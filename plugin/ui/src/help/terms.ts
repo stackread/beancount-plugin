@@ -1,6 +1,8 @@
 // The definitions of the special terms of the app: one entry for each term and each meaning
-// (spec #450, Q5 and Q12c). Each tooltip and each legend of definitions reads this module. No
-// other file holds the text of a definition.
+// (spec #450, Q5 and Q12c). A tooltip of a column title and a legend of definitions read this
+// module. No other file holds the text of a definition of `TERMS` (terms.test.ts checks it).
+// The legends of src/report/monthGrid.ts and src/budget/overview.ts still hold their own texts:
+// tickets #468 and #469 move them into this module.
 // No EUI component. All text is German (Austria) (CR-1).
 // Rules: H-5 (fewer than 40 words), H-6 (the tooltip starts with the full term; sentence case and
 // full punctuation; plain text), V-11 (one word for one thing: the words of the page), V-15 (no

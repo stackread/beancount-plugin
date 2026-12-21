@@ -107,9 +107,11 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 
 Rules:
 
-- `terms.ts` is the only home of the text of a definition. `terms.test.ts` fails when a different
-  file of `src/` repeats a definition, and when a definition has 40 words or more, no period at
-  the end or a line break.
+- `terms.ts` is the only home of the text of each definition of `TERMS`. `terms.test.ts` fails
+  when a different file of `src/` repeats such a definition. It also fails when a tooltip text
+  has 40 words or more, or a definition has no period at the end or has a line break.
+- The legends of `src/report/monthGrid.ts` and `src/budget/overview.ts` still hold their own
+  texts. Tickets #468 and #469 of spec #450 move them into `terms.ts`.
 - Before you write a definition, read the code that computes the value. The comment at the top of
   `terms.ts` has the steps.
 - To show a definition at a column title of `ListTable`, give the column `help`:
