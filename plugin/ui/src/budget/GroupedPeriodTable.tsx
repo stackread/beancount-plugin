@@ -5,7 +5,8 @@
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/tables/custom/ (EuiTable from the low-level parts; `mobileOptions.header` on each
 //     EuiTableRowCell; `setScopeRow`; `sticky` only on the first or the last column; a custom
-//     table handles its own state; EuiTableFooter),
+//     table handles its own state; EuiTableFooter; `tooltipProps` of EuiTableHeaderCell: the
+//     `nameTooltip` of a column of components/tables/basic/, an icon with a tooltip after the title),
 //   components/tables/layout-guidelines/ (`scrollableInline` with `tableLayout="auto"`,
 //     `responsiveBreakpoint={false}`, widths in em, numbers right, no wrap of amounts, column
 //     titles not cut),
@@ -21,7 +22,8 @@
 // status has a text; a warning status has an icon), E-20 and HS-3 (the warning badge of a row has
 // a tooltip that tells the next step; a group row shows the count), A-11 and A-12 (the group
 // button has a tooltip with its accessible name, and `aria-expanded`; its label names the
-// action), F-12 (the short name of a category; the account is its tooltip), F-1, F-2, F-4, F-5
+// action), H-4 to H-6 and Q11 of spec #450 (a column title with a term has a question-mark icon
+// with the definition in a tooltip: `PeriodTableColumn.help`), F-12 (the short name of a category; the account is its tooltip), F-1, F-2, F-4, F-5
 // and F-13 (each value through src/format.ts).
 import type { CSSProperties, ReactNode } from 'react';
 import {
@@ -42,7 +44,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatCount, formatSignedAmount, formatWholeAmount } from '../format';
-import { SEVERITY_BADGE_COLOR, StatusCell } from '../list/columns';
+import { helpTooltip, SEVERITY_BADGE_COLOR, StatusCell } from '../list/columns';
 import type { StatusConfig } from '../list/types';
 
 /**
@@ -56,6 +58,11 @@ export interface PeriodTableColumn {
   /** The column title (L-3, PG-5). */
   name: string;
   format: PeriodValueFormat;
+  /**
+   * The help of the column (H-4 to H-6): the tooltip text "<Begriff>: <Definition>" of a term of
+   * src/help/terms.ts (`tooltipText()`). The title gets a question-mark icon with this tooltip.
+   */
+  help?: string;
 }
 
 /** One row: a category. */
@@ -124,8 +131,8 @@ export interface GroupedPeriodTableProps {
 
 // Widths in em (PG-6). The first column takes the rest of the width. A longer name wraps.
 const NAME_MIN_WIDTH = '18em';
-/** An amount column: "Unterschied zum Budget" on one line, "−1.234.567 €". */
-export const AMOUNT_WIDTH = '14em';
+/** An amount column: "Unterschied zum Budget" and its help icon on one line, not cut (PG-5); "−1.234.567 €". */
+export const AMOUNT_WIDTH = '16em';
 /** The status column: the badge "12 über Budget" with its icon. */
 export const STATUS_WIDTH = '11em';
 
@@ -195,6 +202,10 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
             width={AMOUNT_WIDTH}
             minWidth={AMOUNT_WIDTH}
             maxWidth={AMOUNT_WIDTH}
+            // H-4, PG-5: a question-mark icon in the primary color directly after the title. No
+            // column of this table sorts, so EUI renders EuiIconTip: the icon takes the keyboard
+            // focus (PG-12) and has the name "Erklärung zu <Spaltentitel>" (A-2).
+            tooltipProps={column.help ? helpTooltip(column.name, column.help, false) : undefined}
           >
             <span className="eui-textNoWrap">{column.name}</span>
           </EuiTableHeaderCell>

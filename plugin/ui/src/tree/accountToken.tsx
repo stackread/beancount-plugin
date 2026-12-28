@@ -2,7 +2,8 @@
 // and the color of each type (spec #133, Q11 and Q18; ADR 0019).
 // EUI page (read December 2026, CR-15, IM-1): components/display/icons/, sections "Tokens" and
 //   "Custom tokens" (EuiToken takes each icon as `iconType`; `shape`, `size`, `color` and `fill`
-//   can be set; an icon without a title is decoration).
+//   can be set; an icon without a title and without `aria-label` is decoration; `aria-label` gives
+//   the icon the role `img` and its name, without a `<title>` element in the SVG).
 // Rules: CR-4 and A-10 (the icon and the shape tell the type, not only the color), HS-7 (recorded
 // exception: the colors of the chart palette next to a status badge), PG-12 and PG-14 (3:1 for the
 // icon against its fill and for the token against the row, in each display mode: the test is
@@ -16,7 +17,7 @@ interface AccountTokenStyle {
   iconType: string;
   color: NonNullable<EuiTokenProps['color']>;
   shape: 'square' | 'circle';
-  /** The German name of the type: the accessible name and the title of the token (A-2). */
+  /** The German name of the type: the accessible name of the token (A-2). */
   label: string;
 }
 
@@ -64,6 +65,9 @@ export function accountTokenProps({ type, inUnits = false, closed = false }: Acc
 export function AccountToken(props: AccountTokenProps) {
   const { colorMode } = useEuiTheme();
   const { label, ...token } = accountTokenProps(props);
-  // The type is the accessible name of the token and the tooltip of the browser (PT-17, A-2).
-  return <EuiToken {...token} size="s" fill={accountTokenFill(colorMode)} title={label} aria-label={label} />;
+  // The type is the accessible name of the token (PT-17, A-2). The token has no tooltip.
+  // The keyboard and a touch screen do not reach a `title` (H-4a).
+  // `EuiToolTip` needs an anchor with the keyboard focus (H-4), and the rows of the tree have one
+  // tab stop (N-5).
+  return <EuiToken {...token} size="s" fill={accountTokenFill(colorMode)} aria-label={label} />;
 }

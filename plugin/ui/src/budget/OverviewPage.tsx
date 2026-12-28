@@ -11,16 +11,15 @@
 // still needs the page header), components/layout/page-header/ (`pageTitle` as a string,
 // `description` of one sentence), components/display/skeleton/ (EuiSkeletonRectangle with
 // `isLoading` and `contentAriaLabel`), components/display/empty-prompt/ (a title in a heading, a
-// body), components/containers/panel/, components/containers/popover/ and
-// components/display/description-list/ (the terms, src/grid/MonthGrid.tsx: `TermsPopover`); see
-// src/budget/GroupedPeriodTable.tsx for the tables.
+// body), components/containers/panel/; see src/budget/GroupedPeriodTable.tsx for the tables.
 // Rules: PG-1 (page header with the title and a description of one sentence; no primary action:
 // the page does not write, ST-2), Q11 of ADR 0014 ("Gebucht bis (date)"; the period is the running
 // year up to the running month; the period control comes with ticket #203), AP-1 (no metric row),
 // V3 (two tables in one panel: income, then the expense groups), TB-2 and PG-13 (the count line
-// above the tables on the left, all rows on one page), H-25 to H-27 (one link at the upper right
-// opens the terms of the columns), ST-1 and ST-2 (the empty state of a period without a booking
-// and without a budget: the action is only in the chat), E-16 (the error banner of local.json),
+// above the tables on the left, all rows on one page), H-4, H-4b and Q11 of spec #450 (each
+// column title with a special term has a tooltip with its definition; the page has no link
+// "Begriffe anzeigen"), ST-1 and ST-2 (the empty state of a period without a booking and without
+// a budget: the action is only in the chat), E-16 (the error banner of local.json),
 // PG-12 (each control works with the keyboard), F-8 and F-13 (each value through format.ts).
 // The period (ticket #203): FL-8 and V2 (the period control of PeriodControl.tsx on the right side
 // of the page header), PG-3 (the period is in the hash: "#budget/uebersicht?von=2026-01&bis=2026-12";
@@ -55,13 +54,12 @@
 // December 2026, CR-15): dataviz/theming/, dataviz/accessibility-features/, and the pages that
 // TimeChart names.
 // The states (ticket #206): V5 and V20 (a period without budget months shows only the booked
-// amounts: no status, no toggles, a search with only the fields that show, and the terms that
-// show), F-11 (the text line under the tables names the budget months when only some months have
+// amounts: no status, no toggles and a search with only the fields that show), F-11 (the text line under the tables names the budget months when only some months have
 // budget entries), Q16 and ST-2 (an information callout below the page header when today is later
 // than the last booked day; no button). EUI pages (read December 2026, CR-15):
 // components/display/callout/ (EuiCallOut with `title`, `iconType` and the default color primary
 // for information; the short text in `text`) and components/display/text/ (EuiText `size="xs"` and
-// `color="subdued"` for the text line).
+// `color="subdued"` for the text line: `DataNote` of src/help/, H-35).
 // The forecast (ticket #207): V10 and V11 (one view in two modes: `OverviewView` and
 // `ForecastView` share `BudgetLayout`, the hooks of the hash and of the search, the period control,
 // the chart and the tables), Q1a, ST-1 to ST-3 and CR-10 (without an active plan, "Forecast" shows
@@ -106,7 +104,7 @@ import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
 import { formatDate } from '../format';
-import { TermsPopover, type MonthGridTerm } from '../grid/MonthGrid';
+import { DataNote } from '../help/DataNote';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
 import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
@@ -145,14 +143,12 @@ import {
   FORECAST_HASH,
   FORECAST_TITLE,
   forecastTables,
-  forecastTerms,
   NO_PLAN_FORECAST_TEXT,
   NO_PLAN_OVERVIEW_TEXT,
   NO_PLAN_TITLE,
   OVERVIEW_HASH,
   OVERVIEW_TITLE,
   overviewTables,
-  overviewTerms,
   PLAN_BASIS_TITLE,
   planBasisFacts,
   planLaterText,
@@ -160,7 +156,6 @@ import {
   periodText,
   STALE_DATA_TEXT,
   staleDataTitle,
-  TERMS_LABEL,
   VIEW_ACTIVE_PLAN,
   type OverviewTables,
 } from './overview';
@@ -392,7 +387,6 @@ interface BudgetLayoutProps<I extends FilterItem> {
   chart: Omit<TimeChartProps, 'height'> | null;
   tables: OverviewTables | null;
   rowCount: number;
-  terms: MonthGridTerm[];
   budgetNote: string | null;
 }
 
@@ -416,7 +410,6 @@ function BudgetLayout<I extends FilterItem>({
   chart,
   tables,
   rowCount,
-  terms,
   budgetNote,
 }: BudgetLayoutProps<I>) {
   const { query, collapsed, changeQuery, toggleGroup, selectPeriod } = view;
@@ -595,18 +588,11 @@ function BudgetLayout<I extends FilterItem>({
                 </>
               )}
               <EuiPanel hasBorder>
-                {/* TB-2: the count at the upper left. H-25: the link to the terms at the upper right. */}
-                <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
-                  <EuiFlexItem grow={false}>
-                    <EuiText size="xs" data-test-subj="overviewCount">
-                      {countText(rowCount, tables.groupCount)}
-                      {queryError ? `, ${LAST_VALID_NOTE}` : ''}
-                    </EuiText>
-                  </EuiFlexItem>
-                  <EuiFlexItem grow={false}>
-                    <TermsPopover label={TERMS_LABEL} items={terms} />
-                  </EuiFlexItem>
-                </EuiFlexGroup>
+                {/* TB-2: the count at the upper left. */}
+                <EuiText size="xs" data-test-subj="overviewCount">
+                  {countText(rowCount, tables.groupCount)}
+                  {queryError ? `, ${LAST_VALID_NOTE}` : ''}
+                </EuiText>
                 <EuiSpacer size="s" />
                 {tables.income && (
                   <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
@@ -616,13 +602,8 @@ function BudgetLayout<I extends FilterItem>({
                   <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
                 )}
                 {budgetNote && (
-                  // F-11, V20: the budget and the status use fewer months than the period.
-                  <>
-                    <EuiSpacer size="s" />
-                    <EuiText size="xs" color="subdued" data-test-subj="overviewBudgetMonths">
-                      <p>{budgetNote}</p>
-                    </EuiText>
-                  </>
+                  // F-11, V20: the budget and the status use fewer months than the period (H-35).
+                  <DataNote data-test-subj="overviewBudgetMonths">{budgetNote}</DataNote>
                 )}
               </EuiPanel>
             </>
@@ -725,7 +706,6 @@ export function OverviewView({
       chart={chart}
       tables={tables}
       rowCount={rows.length}
-      terms={overviewTerms(withBudget)}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
   );
@@ -818,7 +798,6 @@ export function ForecastView({
       chart={chart}
       tables={tables}
       rowCount={rows.length}
-      terms={forecastTerms(withBudget)}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
   );

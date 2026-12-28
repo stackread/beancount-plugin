@@ -10,6 +10,7 @@
 // is in the chat), glossary ("Dauerauftrag", "Empfänger", "Kategorie").
 import { accountLabels } from '../account';
 import type { ScheduleList } from '../data/DataSource';
+import { TERMS, tooltipText } from '../help/terms';
 import type { ListConfig, StatusValue } from '../list/types';
 import { daysIn, upcomingPayments, type PaymentStatus } from '../report/forecast';
 import { PAYMENT_STATUS_VALUES } from '../report/paymentStatus';
@@ -162,7 +163,8 @@ export const dauerauftraegeConfig: ListConfig<ScheduleRow> = {
     { field: 'nextDate', name: 'Nächster Termin', type: 'date' },
     { field: 'status', name: 'Status', type: 'status' },
     { field: 'amount', name: 'Betrag', type: 'amount' },
-    { field: 'repetition', name: 'Wiederholung', type: 'text', widthEm: 10 },
+    // H-4, H-4b: the definition is in src/help/terms.ts (spec #450).
+    { field: 'repetition', name: TERMS.repetition.term, type: 'text', widthEm: 10, help: tooltipText(TERMS.repetition) },
   ],
   searchFields: ['payee', 'category'],
   filters: [

@@ -70,6 +70,44 @@ const cellsOf = (name: string | RegExp) =>
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
 
+describe('GroupedPeriodTable: the help of a column title (H-4, PG-12)', () => {
+  const HELP = 'Budget: der Betrag für den Zeitraum.';
+  const withHelp: GroupedPeriodTableConfig = {
+    ...CONFIG,
+    columns: [{ ...CONFIG.columns[0], help: HELP }, ...CONFIG.columns.slice(1)],
+  };
+
+  it('shows a question-mark icon in the primary color directly after the title, with the name "Erklärung zu <Spaltentitel>"', () => {
+    renderWithEui(<Harness config={withHelp} />);
+    const icon = within(table()).getByLabelText('Erklärung zu Budget');
+    const header = within(table()).getByRole('columnheader', { name: /Budget/ });
+    expect(header).toContainElement(icon);
+    expect(header.textContent).toBe('Budget');
+    // The title is before the icon.
+    expect(within(header).getByText('Budget').compareDocumentPosition(icon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(icon.getAttribute('class')).toMatch(/primary/);
+  });
+
+  it('shows the tooltip with the pointer and with the keyboard focus', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<Harness config={withHelp} />);
+    const anchor = within(table()).getByLabelText('Erklärung zu Budget').closest<HTMLElement>('[tabindex]')!;
+    expect(anchor.tabIndex).toBe(0);
+    await user.hover(anchor);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(HELP);
+    await user.unhover(anchor);
+    act(() => anchor.focus());
+    expect(anchor).toHaveFocus();
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(HELP);
+  });
+
+  it('shows no icon at a title without help', () => {
+    renderWithEui(<Harness />);
+    expect(within(table()).queryByLabelText(/^Erklärung zu /)).toBeNull();
+    expect(within(table()).getAllByRole('columnheader')[1].querySelector('svg, [data-euiicon-type]')).toBeNull();
+  });
+});
+
 describe('GroupedPeriodTable: content (PT-16)', () => {
   it('names the table and its columns', () => {
     renderWithEui(<Harness />);

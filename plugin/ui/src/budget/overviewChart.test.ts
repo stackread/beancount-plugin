@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import type { CategoryGroup, CategoryKind } from '../report/types';
 import { MAX_LINES, overviewChartConfig } from './overviewChart';
 import type { PeriodRow } from './model';
@@ -110,6 +111,8 @@ describe('overviewChartConfig: the running month (V4)', () => {
   it('tells under the chart that the last month of the period is booked only up to a day', () => {
     const config = overviewChartConfig(ROWS, YEAR, false, '2026-03-07')!;
     expect(config.explanation).toBe('März 2026 ist erst bis 07.03.2026 gebucht.');
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(config.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('has no text when the month is booked to its last day, or when the period ends before it', () => {

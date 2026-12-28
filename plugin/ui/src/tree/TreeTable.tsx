@@ -3,6 +3,9 @@
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/tables/custom/ (EuiTable from the low-level parts; `mobileOptions.header` on each
 //     EuiTableRowCell; `textOnly={false}` for a cell with a button or a token; `setScopeRow`),
+//   components/tables/basic/ and components/display/tooltip/ (the tooltip of a column title:
+//     `tooltipProps` of EuiTableHeaderCell renders EuiIconTip after the title; the icon takes the
+//     keyboard focus, and `iconProps` sets its color and its `aria-label`),
 //   components/tables/layout-guidelines/ (`scrollableInline` with `tableLayout="auto"`,
 //     `responsiveBreakpoint={false}`, numbers right, no wrap of amounts: `eui-textNoWrap`),
 //   components/navigation/buttons/button/ (EuiButtonIcon: `aria-label` is necessary, the default
@@ -15,12 +18,13 @@
 //     arrow before each parent, a blank slot before a row without children).
 // Not EuiTreeView: a node has one label, so the amounts do not align, and a click always toggles
 // the node (ADR 0019).
-// Rules: N-5 (roles of a tree grid, one tab stop, arrow keys, only a row gets the focus), PG-4 to
+// Rules: N-5 (roles of a tree grid, one tab stop of the rows, arrow keys, only a row gets the focus), PG-4 to
 // PG-7 (amounts right, not cut, tabular numerals), PG-12 (the focus is visible on the row), PG-13
 // and TB-2 (all rows, a count line), PG-23 (an empty amount cell), A-11 (the arrow button has a
 // tooltip with its accessible name), CR-4 and A-10 (the selected row has a line at its start and
 // `aria-current`, not only a color), AP-15 (spacing and colors from the theme), ST-1 (empty
-// state), F-1, F-2 and F-13 (each amount through src/format.ts).
+// state), F-1, F-2 and F-13 (each amount through src/format.ts), H-4, H-4b and PG-5 (the help of
+// the title of the amount column: a question-mark icon with a tooltip that the keyboard reaches).
 import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   EuiBadge,
@@ -42,6 +46,8 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatAmount } from '../format';
+import { DataNote } from '../help/DataNote';
+import { helpTooltip } from '../list/columns';
 
 /** One row of the tree. */
 export interface TreeTableRow {
@@ -68,6 +74,12 @@ export interface TreeTableTexts {
   nameColumn: string;
   /** The title of the amount column: "Saldo" (PG-5). */
   amountColumn: string;
+  /**
+   * The definition of the title of the amount column. Give it when the title is a special term
+   * (H-4b). The title gets a question-mark icon in the primary color with this text in a tooltip
+   * (H-4). Take the text from `tooltipText()` of src/help/terms.ts: "Saldo: der Stand …" (H-6).
+   */
+  amountColumnHelp?: string;
   /** The count line above the tree: "15 Konten und Kategorien" (TB-2). */
   count: string;
   /** The name and the tooltip of the arrow button of an open parent: "Bank zuklappen" (A-11). */
@@ -149,7 +161,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
     selectedId === undefined || has(selectedId)
       ? selectedId
       : [...ancestorIds(rows, selectedId)].reverse().find((id) => has(id));
-  // N-5: one tab stop: the row that had the focus last, or the selected row, or the first row.
+  // N-5: one tab stop of the rows: the row that had the focus last, or the selected row, or the first row.
   const tabStopId = has(focusedId) ? focusedId : has(selectedId) ? selectedId : visible[0]?.row.id;
 
   if (rows.length === 0) {
@@ -249,7 +261,13 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
       >
         <EuiTableHeader>
           <EuiTableHeaderCell scope="col">{texts.nameColumn}</EuiTableHeaderCell>
-          <EuiTableHeaderCell scope="col" align="right">
+          <EuiTableHeaderCell
+            scope="col"
+            align="right"
+            // H-4: the icon is directly after the title, takes the keyboard focus and has the
+            // name "Erklärung zu Saldo". EUI renders `EuiIconTip` for a title that does not sort.
+            tooltipProps={texts.amountColumnHelp ? helpTooltip(texts.amountColumn, texts.amountColumnHelp, false) : undefined}
+          >
             <span className="eui-textNoWrap">{texts.amountColumn}</span>
           </EuiTableHeaderCell>
         </EuiTableHeader>
@@ -329,7 +347,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                             color="text"
                             iconType={open ? 'chevronSingleDown' : 'chevronSingleRight'}
                             aria-label={toggleLabel}
-                            // N-5: the tree has one tab stop. The arrow keys open and close a row.
+                            // N-5: the rows of the tree have one tab stop. The arrow keys open and close a row.
                             tabIndex={-1}
                             onClick={() => {
                               setOpen(row.id, !open);
@@ -386,14 +404,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
           })}
         </EuiTableBody>
       </EuiTable>
-      {texts.explanation && (
-        <>
-          <EuiSpacer size="s" />
-          <EuiText size="xs" color="subdued">
-            {texts.explanation}
-          </EuiText>
-        </>
-      )}
+      {/* H-35: the text line directly below the tree. */}
+      {texts.explanation && <DataNote data-test-subj="treeTableNote">{texts.explanation}</DataNote>}
     </>
   );
 }

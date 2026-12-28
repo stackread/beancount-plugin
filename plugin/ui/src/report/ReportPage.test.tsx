@@ -6,6 +6,7 @@ import { ERROR_STATES, NO_BOOK, RELOAD_LABEL } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
+import { TERMS, tooltipText } from '../help/terms';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource, setTabVisible } from '../test/fakeSource';
 import { expectNoSkippedLevel, titleSize } from '../test/headings';
@@ -382,18 +383,43 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
     expect(screen.queryByLabelText('Über Budget')).not.toBeInTheDocument();
   });
 
-  it('opens the popover "Begriffe" with the 4 terms (H-25 to H-27)', async () => {
-    const user = userEvent.setup();
+  it('has no button "Begriffe" or "Begriffe anzeigen" in the grid of "Ausgaben" (Q11 of spec #450)', async () => {
     await renderReport(demo(), 'ausgaben');
-    await user.click(screen.getByRole('button', { name: 'Begriffe' }));
-    const popover = await screen.findByRole('dialog');
-    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual([
-      'Ausgegeben',
-      'Budget',
-      'Erwartet bis Jahresende',
-      'Unterschied zum Budget',
-    ]);
-    expect(within(popover).getAllByRole('definition')).toHaveLength(4);
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Begriffe/ })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['ausgaben', 'Ausgegeben', 'Ausgegeben'],
+    ['ausgaben/budget', 'Budget', 'Budget'],
+    ['ausgaben/unterschied', 'Unterschied', 'Unterschied zum Budget'],
+  ])('shows the definition of the term of the view at the column of its year sum: %s (Q11 of spec #450)', async (path, term, column) => {
+    await renderReport(demo(), path);
+    expect(selectedView()).toEqual([term]);
+    // The view buttons take no icon.
+    const views = screen.getByRole('group', { name: 'Werte der Tabelle' });
+    expect(within(views).queryByRole('button', { name: /^Erklärung zu / })).not.toBeInTheDocument();
+    const header = screen.getByRole('columnheader', { name: new RegExp(`^${column}`) });
+    const icon = within(header).getByRole('button', { name: `Erklärung zu ${column}` });
+    act(() => icon.focus());
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.textContent!.startsWith(term)).toBe(true);
+    expect(tooltip.textContent!.startsWith(`${column}: `)).toBe(true);
+  });
+
+  it('shows the definitions of "Erwartet bis Jahresende" and "Unterschied zum Budget" from terms.ts (H-4)', async () => {
+    await renderReport(demo(), 'ausgaben');
+    const definitions = [TERMS.expectedYearEndOfExpenses, TERMS.differenceToBudgetOfYear];
+    for (const entry of definitions) {
+      const icon = screen.getByRole('button', { name: `Erklärung zu ${entry.term}` });
+      act(() => icon.focus());
+      await waitFor(() => expect(icon).toHaveAccessibleDescription(tooltipText(entry)));
+      act(() => icon.blur());
+    }
+    // Each help icon of the grid takes the keyboard focus and has a name with "Erklärung zu".
+    const icons = within(screen.getByRole('table')).getAllByRole('button', { name: /^Erklärung zu / });
+    expect(icons).toHaveLength(4);
+    for (const icon of icons) expect(icon).toHaveAttribute('tabindex', '0');
   });
 
   it('shows the empty state of the grid for a tab without a category (ST-1)', async () => {

@@ -5,11 +5,18 @@
 // `Chart`, a number value with `valueFormatter`, a trend or a progress bar but not both, "N/A" for
 // a value that is not finite, the card in an `EuiPanel` without padding and with overflow hidden),
 // components/layout/flex/ (EuiFlexGrid: `columns` 1 to 4, `gutterSize`, responsive by default: one
-// column on small screens), components/containers/panel/ (`hasBorder`, `paddingSize="none"`),
+// column on small screens; EuiFlexGroup with `justifyContent` and `alignItems` for the line of the
+// heading, responsive by default: on a small screen the link is below the heading; EuiFlexItem
+// `grow={false}` keeps the width of the link),
+// components/containers/popover/, components/display/description-list/ and
+// components/navigation/buttons/button/ (the legend of definitions, src/help/TermsLegend.tsx),
+// components/containers/panel/ (`hasBorder`, `paddingSize="none"`),
 // components/display/title/ (EuiTitle `size="m"` around an `h2`).
 // Rules: PT-19 and the IM-1 row "Metric card" (dev/design-standard/components-charts.md, section 22),
 // V10 and D-32 (the heading of the row is an h2 with EuiTitle "m", EuiSpacer "xxl" above and "m"
-// below), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
+// below), H-25 to H-27, H-4b and Q10 of spec #450 (a card title takes no icon: the row has the link
+// "Begriffe anzeigen" at the right end of the line of the heading, only with a special term;
+// PG-16 and CR-17: the heading keeps its size), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
 // "m"; no raw CSS grid, IM-2), C-21a, C-24 and C-24a (a plain background; the trend is a light gray
 // area), C-26 (the arrow of a negative value is the first character of the extra text; the caller
 // gives it in `extra.icon`), C-26a and HS-9 (only a comparison with a budget has a status: the
@@ -29,6 +36,7 @@ import { useId } from 'react';
 import { Chart, DARK_THEME, LayoutDirection, LIGHT_THEME, Metric, Settings, type MetricDatum, type PartialTheme } from '@elastic/charts';
 import {
   EuiFlexGrid,
+  EuiFlexGroup,
   EuiFlexItem,
   EuiIcon,
   EuiPanel,
@@ -41,6 +49,8 @@ import {
   type UseEuiTheme,
 } from '@elastic/eui';
 import { formatMetricAmount, NOT_AVAILABLE } from '../format';
+import { TermsLegend } from '../help/TermsLegend';
+import type { Term } from '../help/terms';
 import { SEVERITY_BADGE_COLOR } from '../list/columns';
 import type { Severity } from '../list/types';
 
@@ -109,9 +119,17 @@ export interface MetricGridProps {
   /** The main message of the row for screen readers (D-33). */
   description?: string;
   cards: MetricCard[];
+  /**
+   * The terms of the cards that need a definition, in the order of the cards (H-25, Q10 of spec
+   * #450). With a term, the line of the heading has the link "Begriffe anzeigen" at its right end.
+   * Without a term, the row has no link.
+   */
+  terms?: readonly Term[];
   /** Called with the hash of a card on a click. Default: it sets `location.hash` (PG-12). */
   onNavigate?: (hash: string) => void;
 }
+
+const NO_TERMS: readonly Term[] = [];
 
 function setLocationHash(hash: string): void {
   window.location.hash = hash;
@@ -125,7 +143,7 @@ function TargetIcon({ color }: { color: string }) {
   return <EuiIcon type="sortRight" color={color} aria-hidden />;
 }
 
-export function MetricGrid({ heading, description, cards, onNavigate = setLocationHash }: MetricGridProps) {
+export function MetricGrid({ heading, description, cards, terms = NO_TERMS, onNavigate = setLocationHash }: MetricGridProps) {
   const theme = useEuiTheme();
   const { colorMode, euiTheme } = theme;
   const headingId = useId();
@@ -188,9 +206,18 @@ export function MetricGrid({ heading, description, cards, onNavigate = setLocati
   return (
     <section aria-labelledby={headingId} aria-describedby={description ? descriptionId : undefined}>
       <EuiSpacer size="xxl" />
-      <EuiTitle size="m">
-        <h2 id={headingId}>{heading}</h2>
-      </EuiTitle>
+      <EuiFlexGroup alignItems="center" justifyContent="spaceBetween" gutterSize="s">
+        <EuiFlexItem>
+          <EuiTitle size="m">
+            <h2 id={headingId}>{heading}</h2>
+          </EuiTitle>
+        </EuiFlexItem>
+        {terms.length > 0 && (
+          <EuiFlexItem grow={false}>
+            <TermsLegend items={terms} />
+          </EuiFlexItem>
+        )}
+      </EuiFlexGroup>
       {description && (
         <EuiScreenReaderOnly>
           <p id={descriptionId}>{description}</p>

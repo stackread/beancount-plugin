@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { balanceChartConfig, balanceDomainOf, balanceWarning, overdraftBandLabel, VARIABLE_CAUSE } from './balanceChart';
 import {
   dailyBalance,
@@ -56,6 +57,8 @@ describe('balanceChartConfig', () => {
     expect(config.explanation).toBe(
       `Die Fläche zeigt den Bereich unter dem Überziehungsrahmen (−1.000${NBSP}€). „Heute“ trennt gebuchte und erwartete Werte.`,
     );
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(config.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('has no line "Jahreswechsel" when the horizon ends in the year of the book', () => {
@@ -89,6 +92,8 @@ describe('balanceChartConfig', () => {
     expect(past.series[0].projected).toBeUndefined();
     expect(past.referenceLines).toEqual([{ axis: 'value', value: 0, label: `0${NBSP}€` }]);
     expect(past.explanation).toBe(`Die Fläche zeigt den Bereich unter dem Überziehungsrahmen (−1.000${NBSP}€).`);
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(past.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
     expect(past.description).toBe(
       `Gebuchter Kontostand des Girokontos im Jahr 2026. Der tiefste Stand ist 984${NBSP}€ im Jänner 2026.`,
     );

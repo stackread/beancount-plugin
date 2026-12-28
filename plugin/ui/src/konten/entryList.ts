@@ -138,12 +138,12 @@ export function entryRows(entries: readonly Entry[], categories: readonly Catego
   return entries.map((entry) => entryRow(entry, categories)).reverse();
 }
 
-/** The status values of a transaction (PG-11, HS-1, HS-3). */
+/** The status values of a transaction (PG-11, HS-1, HS-3). The tooltip starts with the status (the example of HS-3, spec #450). */
 export const ENTRY_STATUS = {
   offen: {
     label: 'Offen',
     severity: 'warning',
-    tooltip: 'Die Buchung ist noch nicht vollständig. Prüf sie im Chat.',
+    tooltip: 'Offen. Die Buchung ist noch nicht vollständig. Prüf sie im Chat.',
   },
   gebucht: { label: 'Gebucht', severity: 'good' },
 } as const;

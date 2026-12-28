@@ -6,10 +6,21 @@ import { formatMonth, formatSignedMetricAmount, MINUS, NBSP } from '../format';
 import type { ActivePlan, DebtList, DebtRow, UsualMonth } from '../data/DataSource';
 import { DEMO_PLAN_START, demoBalances, demoDebts, demoProposal, demoUsualMonth } from '../demo/plan';
 import { formatMetricAmount } from '../format';
+import { TERMS } from '../help/terms';
+import { dailyBalance, DEFAULT_HORIZON, lowestExpected } from '../report/forecast';
 import type { Book } from '../report/types';
+import type { MetricCard } from './MetricGrid';
 import {
   averageSubtitle,
+  BUDGET_DIFFERENCE_TITLE,
   budgetDifference,
+  DEBT_FREE_TITLE,
+  LOWEST_BALANCE_TITLE,
+  NET_WORTH_SUBTITLE,
+  NET_WORTH_TITLE,
+  rowTerms,
+  SURPLUS_SUBTITLE,
+  YEAR_SURPLUS_TITLE,
   DEBT_TOO_LONG,
   DEBT_VALUES_MISSING,
   debtFree,
@@ -688,5 +699,129 @@ describe('outlookCards (Q20, Q21, ticket #281)', () => {
     expect(Number.isNaN(cards[0].value)).toBe(true);
     expect(Number.isNaN(cards[1].value)).toBe(true);
     expect(Number.isNaN(cards[2].value)).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The terms of a row for its legend of definitions (spec #450, Q10 and Q12d, ticket #470).
+
+describe('rowTerms (H-25, Q10, Q12d of spec #450)', () => {
+  const YEAR3 = { from: '2026-01', to: '2026-03' };
+  const book = () => [smallBook(2026, '2026-12-07', NOVEMBER_DECEMBER)];
+  const names = (cards: MetricCard[]) => rowTerms(cards).map((term) => term.term);
+
+  it('gives "Fixkosten" and "Sparquote" for the row of the period, in the order of the cards', () => {
+    const past = periodCards(figures([3000, 3000, 3000], [2000, 2500, 2800]), YEAR3, '2026-04', '2026-03-31');
+    expect(rowTerms(past)).toEqual([TERMS.fixedCosts, TERMS.savingsRate]);
+  });
+
+  it('gives no entry for "Überschuss" while the subtitle of the card defines the term (Q12d)', () => {
+    const past = periodCards(figures([3000, 3000, 3000], [2000, 2500, 2800]), YEAR3, '2026-04', '2026-03-31');
+    expect(past.find((card) => card.title === 'Überschuss')!.subtitle).toBe(SURPLUS_SUBTITLE);
+    expect(names(past)).not.toContain('Überschuss');
+    // A period with the running month: the subtitle names the last booked day, not the definition.
+    const running = periodCards(withRunningMonth(figures([3000, 3000, 500], [2000, 2000, 100])), YEAR3, '2026-03', '2026-03-07');
+    expect(rowTerms(running)).toEqual([TERMS.fixedCosts, TERMS.surplus, TERMS.savingsRate]);
+  });
+
+  it('gives "Unterschied zum Budget" for the row of the running month, and no entry for "Nettovermögen"', () => {
+    const cards = monthCards({ books: book(), bookedUntil: '2026-12-07', plan: plan(), balances: demoBalances() });
+    expect(cards.find((card) => card.title === NET_WORTH_TITLE)!.subtitle).toBe(NET_WORTH_SUBTITLE);
+    expect(rowTerms(cards)).toEqual([TERMS.budgetDifferenceOfMonth]);
+    expect(Object.values(TERMS).map((term) => term.term)).not.toContain(NET_WORTH_TITLE);
+  });
+
+  it('gives the terms of the row "Ausblick" in the order of the cards', () => {
+    const cards = outlookCards({ books: books(), bookedUntil: '2026-12-07', plan: plan(), debts: demoDebts(), usual: demoUsualMonth() });
+    expect(rowTerms(cards)).toEqual([TERMS.debtFreeIn, TERMS.yearSurplus, TERMS.lowestBalance]);
+  });
+
+  it('gives an empty list for a row without a term to define', () => {
+    expect(rowTerms([{ title: 'Einnahmen', value: 1 }, { title: 'Ausgaben pro Monat', subtitle: 'Durchschnitt', value: 2 }])).toEqual([]);
+  });
+
+  it('uses the words of the cards for the terms (V-11)', () => {
+    expect(TERMS.budgetDifferenceOfMonth.term).toBe(BUDGET_DIFFERENCE_TITLE);
+    expect(TERMS.debtFreeIn.term).toBe(DEBT_FREE_TITLE);
+    expect(TERMS.yearSurplus.term).toBe(YEAR_SURPLUS_TITLE);
+    expect(TERMS.lowestBalance.term).toBe(LOWEST_BALANCE_TITLE);
+  });
+});
+
+describe('the definitions of the terms agree with the functions that compute the values (Q5 of spec #450)', () => {
+  const book = () => [smallBook(2026, '2026-12-07', NOVEMBER_DECEMBER)];
+
+  it('"Überschuss": periodKeyFigures() subtracts the expenses of the period from its income', () => {
+    expect(TERMS.surplus.definition).toBe('Die Einnahmen minus die Ausgaben des Zeitraums.');
+    expect(periodKeyFigures(figures([3000, 3000], [2000, 2400])).surplus).toBe(6000 - 4400);
+  });
+
+  it('"Sparquote": periodKeyFigures() divides the surplus by the income', () => {
+    expect(TERMS.savingsRate.definition).toBe('Der Anteil des Überschusses an den Einnahmen.');
+    const key = periodKeyFigures(figures([3000, 3000], [2000, 2400]));
+    expect(key.savingsRate).toBeCloseTo((key.surplus / key.income) * 100, 6);
+  });
+
+  it('"Fixkosten": periodKeyFigures() divides the expenses of the group "Fixkosten" by the expenses', () => {
+    expect(TERMS.fixedCosts.definition).toBe('Der Anteil der Gruppe Fixkosten an den Ausgaben.');
+    // monthFigures() counts only the expense group "Fixkosten" into `fixedCosts`.
+    const month = monthFigures(book(), { from: '2026-11', to: '2026-11' }, '2026-12');
+    expect(month.fixedCosts).toEqual([800]);
+    expect(periodKeyFigures(month).fixedShare).toBeCloseTo((800 / 1300) * 100, 6);
+  });
+
+  it('"Unterschied zum Budget": budgetDifference() counts a category with its budget or the higher booked amount', () => {
+    expect(TERMS.budgetDifferenceOfMonth.definition).toBe(
+      'Die erwarteten Ausgaben des Monats minus das Budget. Eine Kategorie zählt mit ihrem Budget oder mit dem gebuchten Betrag, wenn er höher ist.',
+    );
+    const small = plan({ amounts: { 'Expenses:Miete': { '2026-12': 700 }, 'Expenses:Essen': { '2026-12': 400 } } });
+    // Miete: 800 booked, higher than its budget of 700. Essen: 180 booked, so its budget of 400 counts.
+    expect(budgetDifference(book(), small, '2026-12')!.difference).toBe(800 + 400 - (700 + 400));
+  });
+
+  it('"Schuldenfrei in": monthsToDebtFree() pays the amount of the card each month until each debt is 0', () => {
+    expect(TERMS.debtFreeIn.definition).toBe(
+      'Die Zeit, bis alle Schulden bezahlt sind, wenn du jeden Monat den Betrag der Karte zahlst.',
+    );
+    const result = debtFree(demoDebts(), demoUsualMonth())!;
+    const debts = demoDebts().debts.map((debt) => ({
+      account: debt.account,
+      balance: Number(debt.balance),
+      rate: Number(debt.interest_rate),
+      minimum: Number(debt.minimum_payment),
+    }));
+    expect(result.months).toBe(monthsToDebtFree(debts, result.payment));
+    // The subtitle of the card shows this payment: "<Betrag> pro Monat, …".
+    const card = outlookCards({ books: books(), bookedUntil: '2026-12-07', plan: null, debts: demoDebts(), usual: demoUsualMonth() })[0];
+    expect(card.subtitle).toContain(`${formatMetricAmount(result.payment)} pro Monat`);
+  });
+
+  it('"Erwarteter Überschuss bis Jahresende": yearSurplus() counts booked amounts, then the budget, and the higher amount in the running month', () => {
+    expect(TERMS.yearSurplus.definition).toBe(
+      'Die Einnahmen minus die Ausgaben des ganzen Jahres. Abgeschlossene Monate zählen mit den gebuchten Beträgen, spätere Monate mit dem Budget. Im laufenden Monat zählt der höhere der beiden Beträge.',
+    );
+    // The running month is November: 3000 of income and 1300 of expenses are booked in it.
+    const november = [smallBook(2026, '2026-11-30', NOVEMBER_DECEMBER.filter(([date]) => date < '2026-12'))];
+    const active = plan({
+      first_month: '2026-11',
+      amounts: {
+        'Income:Gehalt': { '2026-11': 2500, '2026-12': 3000 },
+        'Expenses:Miete': { '2026-11': 900, '2026-12': 800 },
+        'Expenses:Essen': { '2026-11': 400, '2026-12': 400 },
+      },
+    });
+    // November: income max(2500, 3000), Miete max(900, 800), Essen max(400, 500). December: the budget.
+    expect(yearSurplus(november, active, '2026-11')).toBe(3000 - 900 - 500 + (3000 - 800 - 400));
+    // A complete month counts with its booked amounts: with December as the running month, November is booked.
+    const december = plan({ first_month: '2026-11', amounts: { 'Expenses:Miete': { '2026-11': 5000 } } });
+    expect(yearSurplus(book(), december, '2026-12')).toBe(3000 - 1300 - 980);
+  });
+
+  it(`"Tiefster Kontostand": lowestBalance() reads the expected balance of the next ${DEFAULT_HORIZON} months`, () => {
+    expect(TERMS.lowestBalance.definition).toBe(
+      `Der niedrigste erwartete Stand des Girokontos in den nächsten ${DEFAULT_HORIZON} Monaten.`,
+    );
+    const newest = demoHousehold();
+    expect(lowestBalance([newest])).toEqual(lowestExpected(dailyBalance(newest, DEFAULT_HORIZON)));
   });
 });

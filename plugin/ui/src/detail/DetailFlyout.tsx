@@ -152,12 +152,9 @@ export interface DetailFlyoutProps {
 
 /** A value token: a box in the sentence, plain text for a screen reader. */
 function ValueToken({ value }: { value: string }) {
-  // EuiBadge renders a span with the text; the title attribute repeats the text for a cut value.
-  return (
-    <EuiBadge color="hollow" title={value}>
-      {value}
-    </EuiBadge>
-  );
+  // EuiBadge renders a span with the text. EUI itself repeats the text in a title attribute for a
+  // cut value, so this code sets none (H-4a).
+  return <EuiBadge color="hollow">{value}</EuiBadge>;
 }
 
 export function ReasonSentence({ parts }: { parts: ReasonPart[] }) {

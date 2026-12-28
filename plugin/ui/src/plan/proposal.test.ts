@@ -4,6 +4,7 @@ import type { PlanProposal } from '../data/DataSource';
 import { demoHousehold } from '../demo/haushalt';
 import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoBalances, demoDebts, demoDrafts, demoUsualMonth } from '../demo/plan';
 import { MINUS, NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import {
   accountRows,
   addMonths,
@@ -162,6 +163,8 @@ describe('tab "Übersicht"', () => {
 
   it('names the categories that are not booked each month, outside the sum (Q19)', () => {
     expect(data.income.notEachMonth).toBe(`Nicht jeden Monat gebucht und nicht in der Summe: Sonderzahlungen (${euro('867')} im Durchschnitt).`);
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(data.income.notEachMonth!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
     expect(data.expenses.notEachMonth).toBeNull();
     expect(data.income.sums.average).toBe(4510);
   });
@@ -185,6 +188,8 @@ describe('tab "Kategorien und Monate" (PT-13)', () => {
     expect(rows.some((row) => row.id.startsWith('Income:'))).toBe(false);
     expect(rows.every((row) => row.months.length === 12 && row.months.every((cell) => cell.value !== null))).toBe(true);
     expect(grid.texts.explanation).toContain('Jänner 2027–Dezember 2028');
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(grid.texts.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('leaves the months outside the plan empty', () => {

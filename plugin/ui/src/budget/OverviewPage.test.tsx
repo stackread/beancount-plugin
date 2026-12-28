@@ -1,15 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
 import { demoHousehold } from '../demo/haushalt';
 import { MINUS, NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import type { Book, ReportData } from '../report/types';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
+import { expectDataNote } from '../test/dataNote';
 import { OverviewPage, OverviewView } from './OverviewPage';
-import { BUDGET_STATUS, budgetMonthsText, countText, OVERVIEW_TERMS, overviewTables, overviewTerms, periodText, staleDataTitle } from './overview';
+import { TERMS, tooltipText } from '../help/terms';
+import { BUDGET_STATUS, budgetMonthsText, countText, overviewTables, periodText, staleDataTitle } from './overview';
 import { periodRows } from './model';
 
 const demo = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
@@ -36,7 +39,8 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Gebucht bis 07.12.2026.')).toBeInTheDocument();
     // The page does not write (ST-2): the only buttons are the period, the search, the filters, the
-    // terms and the group buttons.
+    // help icons of the column titles and the group buttons. No button "Begriffe anzeigen" (Q11 of
+    // spec #450).
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
@@ -44,8 +48,13 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
       'Über Budget (3)',
       'Ohne Budget',
       'Gruppe4',
-      'Begriffe anzeigen',
+      'Erklärung zu Budget',
+      'Erklärung zu Eingenommen',
+      'Erklärung zu Unterschied zum Budget',
       'Gruppe Einnahmen einklappen',
+      'Erklärung zu Budget',
+      'Erklärung zu Ausgegeben',
+      'Erklärung zu Übrig',
       'Gruppe Fixkosten einklappen',
       'Gruppe Variabel einklappen',
       'Gruppe Sparen und Kredit einklappen',
@@ -187,30 +196,58 @@ describe('OverviewView: group rows that collapse', () => {
   });
 });
 
-describe('OverviewView: terms (H-25 to H-27)', () => {
-  it('opens one list with the terms of the columns from the link "Begriffe anzeigen"', async () => {
-    const user = userEvent.setup();
+/** The help icon of a column title: the element that takes the keyboard focus. */
+const helpIcon = (column: string, tableName: string) =>
+  within(table(tableName)).getByLabelText(`Erklärung zu ${column}`).closest<HTMLElement>('[tabindex]')!;
+
+describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of spec #450)', () => {
+  const HELP: Array<[string, string, string]> = [
+    [INCOME, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [INCOME, 'Eingenommen', 'Eingenommen: die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.'],
+    [INCOME, 'Unterschied zum Budget', 'Unterschied zum Budget: Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.'],
+    [EXPENSES, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [EXPENSES, 'Ausgegeben', 'Ausgegeben: die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.'],
+    [EXPENSES, 'Übrig', 'Übrig: Budget minus Ausgegeben. Ein Betrag mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.'],
+  ];
+
+  it('has no button "Begriffe anzeigen"', () => {
     renderWithEui(<OverviewView data={demo()} />);
-    await user.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
-    const dialog = await screen.findByRole('dialog');
-    // H-26: the popover title uses the words of the link.
-    expect(within(dialog).getByText('Begriffe anzeigen')).toBeInTheDocument();
-    expect(within(dialog).getAllByRole('term').map((term) => term.textContent)).toEqual([
-      'Budget',
-      'Ausgegeben',
-      'Übrig',
-      'Eingenommen',
-      'Unterschied zum Budget',
-    ]);
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).toBeNull();
+    expect(screen.queryByText('Begriffe anzeigen')).toBeNull();
   });
 
-  it('has a term for each amount column, and each definition is a full sentence (L-11)', () => {
+  it.each(HELP)('%s: the title "%s" has a help icon with a tooltip that starts with the term', async (tableName, column, text) => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} />);
+    const icon = helpIcon(column, tableName);
+    // H-4: the icon is in the cell of its column title.
+    expect(icon.closest('th')).toHaveTextContent(column);
+    await user.hover(icon);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    expect(text.startsWith(`${column}: `)).toBe(true);
+  });
+
+  it('gives each help icon the keyboard focus, and the focus shows the tooltip (PG-12)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} />);
+    const icons = HELP.map(([tableName, column]) => helpIcon(column, tableName));
+    // The Tab key reaches each icon, in the order of the columns.
+    const reached: Element[] = [];
+    for (let step = 0; step < 60 && reached.length < icons.length; step += 1) {
+      await user.tab();
+      if (icons.includes(document.activeElement as HTMLElement)) reached.push(document.activeElement!);
+    }
+    expect(reached).toEqual(icons);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltipText(TERMS.remaining));
+  });
+
+  it('has a definition for each amount column, from src/help/terms.ts', () => {
     const tables = overviewTables(periodRows(demo().books, { from: '2026-01', to: '2026-12' }), { from: '2026-01', to: '2026-12' });
-    const columns = new Set([...tables.income!.columns, ...tables.expenses!.columns].map((column) => column.name));
-    expect(new Set(OVERVIEW_TERMS.map((item) => item.term))).toEqual(columns);
-    for (const item of OVERVIEW_TERMS) expect(item.definition).toMatch(/^[A-ZÄÖÜ].*\.$/);
+    const texts = Object.values(TERMS).map(tooltipText);
+    for (const column of [...tables.income!.columns, ...tables.expenses!.columns]) {
+      expect(texts, column.name).toContain(column.help);
+      expect(column.help?.startsWith(`${column.name}: `), column.name).toBe(true);
+    }
   });
 });
 
@@ -413,15 +450,12 @@ describe('OverviewView: a period without budget months (V5, V20, ticket #206)', 
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toContain('Gruppe4');
   });
 
-  it('lists only the terms of the columns that show (H-26)', async () => {
-    const user = userEvent.setup();
+  it('shows a help icon only at the columns that show', () => {
     renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
-    await user.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Ausgegeben')).toBeInTheDocument();
-    expect(within(dialog).getByText('Eingenommen')).toBeInTheDocument();
-    expect(within(dialog).queryByText('Budget')).toBeNull();
-    expect(within(dialog).queryByText('Übrig')).toBeNull();
+    expect(screen.getByLabelText('Erklärung zu Eingenommen')).toBeInTheDocument();
+    expect(screen.getByLabelText('Erklärung zu Ausgegeben')).toBeInTheDocument();
+    expect(screen.getAllByLabelText(/^Erklärung zu /)).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).toBeNull();
   });
 
   it('has a search with only the fields that show: a budget field is an error', async () => {
@@ -460,7 +494,8 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
 
   it('names the budget months in a text line under the tables', () => {
     renderWithEui(<OverviewView data={data} today="2026-03-10" />);
-    expect(document.querySelector('[data-test-subj="overviewBudgetMonths"]')).toHaveTextContent(
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('overviewBudgetMonths')).toHaveTextContent(
       'Budget und Status zählen nur die Monate mit Budget: Februar–März 2026.',
     );
   });
@@ -510,12 +545,9 @@ describe('texts of the states (ticket #206)', () => {
     expect(budgetMonthsText(['2027-01', '2027-02', '2027-12'], 24)).toBe(
       'Budget und Status zählen nur die Monate mit Budget: Jänner–Februar 2027, Dezember 2027.',
     );
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(budgetMonthsText(['2027-01', '2027-02', '2027-12'], 24)!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
     expect(budgetMonthsText(['2027-01'], 1)).toBeNull();
     expect(budgetMonthsText([], 12)).toBeNull();
-  });
-
-  it('keeps all terms with a budget, and only the booked amounts without one', () => {
-    expect(overviewTerms(true)).toBe(OVERVIEW_TERMS);
-    expect(overviewTerms(false).map((item) => item.term)).toEqual(['Ausgegeben', 'Eingenommen']);
   });
 });

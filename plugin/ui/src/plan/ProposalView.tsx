@@ -11,7 +11,9 @@
 // `mobileOptions.header` on each EuiTableRowCell; `setScopeRow`), components/tables/layout-guidelines/
 // (`scrollableInline` with `tableLayout="auto"`, `responsiveBreakpoint={false}`, numbers right,
 // no wrap of an amount, the tooltip of a column title through its tooltip prop with
-// `icon: 'question'`, not an EuiToolTip in the name), components/navigation/buttons/group/ (children API
+// `icon: 'question'`, not an EuiToolTip in the name), components/display/tooltip/ (EuiToolTip
+// around an element that the keyboard reaches: the short name of an account with `tabIndex={0}`;
+// a screen reader reads the content as the description of the element), components/navigation/buttons/group/ (children API
 // of EUI 124.0.0: `variant="selection"`, `type="single"`, `legend`, one EuiButton child with an id
 // that is unique on the page for each year, `idSelected`, `onChange(id)`; no deprecated `options`,
 // `color` or `name`), components/display/skeleton/,
@@ -25,7 +27,9 @@
 // where the sum has a meaning: not for the balances of asset accounts next to debts), F-3 (2
 // tables, "Einnahmen" and "Ausgaben"; "Einnahmen minus Ausgaben" with a sign), F-4, F-5 (whole
 // euros on each component of the page), F-11 (the period of each column in the subtitle), F-13
-// (each value through src/format.ts), H-4 and H-5 (the tooltip of "Änderung"), ST-4 (a skeleton
+// (each value through src/format.ts), H-4, H-4b, H-5, H-6 and H-27 (a question-mark icon with the
+// definition of src/help/terms.ts at each column title with a special term), F-12, PG-12 and H-4a
+// (the full account in a tooltip that the keyboard reaches, no HTML `title` attribute), ST-4 (a skeleton
 // while the numbers of today load), E-2 and E-16 (the numbers of today do not load: an error
 // banner in the tab, and the chart and the facts stay), HS-10 (the numbers load again after a
 // change of the book), AP-15 (only tokens of the theme), IM-2 (EUI utility classes
@@ -54,6 +58,7 @@ import {
   EuiTabs,
   EuiText,
   EuiTitle,
+  EuiToolTip,
   useEuiTheme,
 } from '@elastic/eui';
 import { CommandTextView, ERROR_STATES, hasNoData } from '../app/PageState';
@@ -62,6 +67,9 @@ import { useBookData, type BookData } from '../data/BookData';
 import type { DataSource, PlanProposal } from '../data/DataSource';
 import { formatCount, formatLongDate, formatSignedAmount, formatWholeAmount } from '../format';
 import { MonthGrid } from '../grid/MonthGrid';
+import { DataNote } from '../help/DataNote';
+import { TERMS, tooltipText, type Term } from '../help/terms';
+import { helpTooltip } from '../list/columns';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import {
   accountRows,
@@ -93,9 +101,36 @@ export type ProposalTabId = (typeof PROPOSAL_TABS)[number]['id'];
  */
 export type PlanNoun = 'Vorschlag' | 'Plan';
 
-const changeTooltip = (noun: PlanNoun) =>
-  `Änderung: der ${noun} minus der Durchschnitt. Ein Pluszeichen bedeutet: Der ${noun} ist höher.`;
-const COLUMNS = { category: 'Kategorie', average: 'Durchschnitt', budget: 'Budget', change: 'Änderung' } as const;
+/** The definition of "Änderung" for each noun: one entry for each meaning (spec #450, Q12c). */
+const CHANGE_TERM: Record<PlanNoun, Term> = { Vorschlag: TERMS.changeOfProposal, Plan: TERMS.changeOfPlan };
+const COLUMNS = {
+  category: 'Kategorie',
+  average: TERMS.averageOfCategory.term,
+  budget: TERMS.budgetOfCategory.term,
+  change: TERMS.changeOfProposal.term,
+} as const;
+
+/**
+ * The help of a column title: a question-mark icon in the primary color with the definition of
+ * `term` (H-4, spec #450). No table of this file sorts, so the icon takes the keyboard focus.
+ */
+const termHelp = (term: Term) => helpTooltip(term.term, tooltipText(term), false);
+
+/** A column of EuiBasicTable with the term as its title and the help of the term. */
+const termColumn = (term: Term) => ({ name: term.term, nameTooltip: termHelp(term) });
+
+/**
+ * The short name of an account or a category. The full account is in a tooltip on an element
+ * that the keyboard reaches (F-12, PG-12; no HTML `title` attribute: spec #450, Q3).
+ */
+function AccountName({ name, account }: { name: string; account: string }) {
+  if (name === account) return <>{name}</>;
+  return (
+    <EuiToolTip content={account}>
+      <span tabIndex={0}>{name}</span>
+    </EuiToolTip>
+  );
+}
 // Widths in em (PG-6): the name of a category, and an amount ("−12.345 €").
 const NAME_MIN_WIDTH = '14em';
 const AMOUNT_MIN_WIDTH = '8em';
@@ -189,18 +224,17 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
         <EuiTableHeaderCell scope="col" minWidth={NAME_MIN_WIDTH}>
           {COLUMNS.category}
         </EuiTableHeaderCell>
-        {[COLUMNS.average, COLUMNS.budget, noun].map((name) => (
-          <EuiTableHeaderCell key={name} scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH}>
-            {name}
-          </EuiTableHeaderCell>
-        ))}
-        <EuiTableHeaderCell
-          scope="col"
-          align="right"
-          minWidth={AMOUNT_MIN_WIDTH}
-          // H-4, PG-5: the explanation of the column is a question-mark icon with a tooltip.
-          tooltipProps={{ content: changeTooltip(noun), icon: 'question' }}
-        >
+        {/* H-4, PG-5: the definition of a term is a question-mark icon with a tooltip after the title. */}
+        <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH} tooltipProps={termHelp(TERMS.averageOfCategory)}>
+          {COLUMNS.average}
+        </EuiTableHeaderCell>
+        <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH} tooltipProps={termHelp(TERMS.budgetOfCategory)}>
+          {COLUMNS.budget}
+        </EuiTableHeaderCell>
+        <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH}>
+          {noun}
+        </EuiTableHeaderCell>
+        <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH} tooltipProps={termHelp(CHANGE_TERM[noun])}>
           {COLUMNS.change}
         </EuiTableHeaderCell>
       </EuiTableHeader>
@@ -218,8 +252,8 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
             <EuiTableRow key={row.account}>
               <EuiTableRowCell setScopeRow mobileOptions={{ header: COLUMNS.category }}>
                 {/* A row of a group with a name is indented under its group row. F-12: the full account is the tooltip. */}
-                <span title={row.account} style={group.name !== undefined ? { paddingInlineStart: euiTheme.size.m } : undefined} /* ui-standard-ignore: IM-2 e: PT-13 indents a member row, EuiTableRowCell has no indent prop */>
-                  {row.label}
+                <span style={group.name !== undefined ? { paddingInlineStart: euiTheme.size.m } : undefined} /* ui-standard-ignore: IM-2 e: PT-13 indents a member row, EuiTableRowCell has no indent prop */>
+                  <AccountName name={row.label} account={row.account} />
                 </span>
               </EuiTableRowCell>
               {overviewCells(row, EuiTableRowCell, false, noun)}
@@ -239,15 +273,8 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
 
 function OverviewTab({ proposal, source, noun }: { proposal: PlanProposal; source: TodayData; noun: PlanNoun }) {
   const data = overview(proposal, source.usual, source.book, noun);
-  const note = (text: string | null) =>
-    text && (
-      <>
-        <EuiSpacer size="s" />
-        <EuiText size="s" color="subdued">
-          <p>{text}</p>
-        </EuiText>
-      </>
-    );
+  // H-35: the text line directly below a table.
+  const note = (text: string | null) => text && <DataNote data-test-subj="proposalNote">{text}</DataNote>;
   return (
     <Section title="Einnahmen und Ausgaben pro Monat" subtitle={data.period}>
       <EuiTitle size="xxs">
@@ -346,11 +373,11 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
           responsiveBreakpoint={false}
           noItemsMessage="Das Haushaltsbuch hat kein Konto mit einem Saldo."
           columns={[
-            { name: 'Konto', minWidth: NAME_MIN_WIDTH, render: (row: AccountRow) => <span title={row.account}>{row.name}</span> },
+            { name: 'Konto', minWidth: NAME_MIN_WIDTH, render: (row: AccountRow) => <AccountName name={row.name} account={row.account} /> },
             // F-3: a view with assets and debts shows a debt with "−".
-            { name: 'Saldo', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <Amount value={row.balance} /> },
-            { name: 'Zinssatz', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
-            { name: 'Mindestrate', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.minimum}</span> },
+            { ...termColumn(TERMS.balanceOfPlanAccount), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <Amount value={row.balance} /> },
+            { ...termColumn(TERMS.interestRate), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
+            { ...termColumn(TERMS.minimumPayment), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.minimum}</span> },
           ]}
         />
       </Section>
@@ -371,7 +398,7 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
                 {
                   name: 'Konto',
                   minWidth: NAME_MIN_WIDTH,
-                  render: (row: DebtPlanRow) => <span title={row.account}>{row.name}</span>,
+                  render: (row: DebtPlanRow) => <AccountName name={row.name} account={row.account} />,
                   footer: <strong>Summe</strong>,
                 },
                 {
@@ -381,9 +408,9 @@ function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: Tod
                   render: (row: DebtPlanRow) => <Amount value={row.balance} />,
                   footer: <Amount value={total((row) => row.balance)} bold />,
                 },
-                { name: 'Zinssatz', align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: DebtPlanRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
+                { ...termColumn(TERMS.interestRate), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: DebtPlanRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
                 {
-                  name: 'Zinsen im Plan',
+                  ...termColumn(TERMS.interestInPlan),
                   align: 'right',
                   minWidth: AMOUNT_MIN_WIDTH,
                   render: (row: DebtPlanRow) => <Amount value={row.interest} />,

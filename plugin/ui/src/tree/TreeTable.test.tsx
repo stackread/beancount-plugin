@@ -3,8 +3,10 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MINUS, NBSP } from '../format';
 import { EuiContext, EuiProvider } from '@elastic/eui';
+import { TERMS, tooltipText } from '../help/terms';
 import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
+import { expectDataNote } from '../test/dataNote';
 import { TreeTable, ancestorIds, visibleRows, type TreeTableProps, type TreeTableRow } from './TreeTable';
 
 const rows: TreeTableRow[] = [
@@ -85,6 +87,8 @@ describe('TreeTable (PT-17)', () => {
     expect(screen.getByRole('columnheader', { name: 'Konto' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Saldo' })).toBeInTheDocument();
     expect(screen.getByText('Ein Konto zeigt den Saldo des letzten gebuchten Tages.')).toBeInTheDocument();
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('treeTableNote')).toHaveTextContent('Ein Konto zeigt den Saldo des letzten gebuchten Tages.');
     expect(rowNames()).toEqual(['Konten', 'Bank', 'Girokonto', 'Altes Sparbuch', 'Depot', 'Kreditkarte', 'Kategorien', 'Miete']);
   });
 
@@ -328,6 +332,47 @@ describe('TreeTable (PT-17)', () => {
     expect(first.style.outline).toMatch(/^2px solid/);
     fireEvent.blur(first);
     expect(first.style.outline).toBe('');
+  });
+
+  it('has no help icon without `amountColumnHelp`', () => {
+    renderTree();
+    expect(screen.queryByRole('button', { name: /^Erklärung zu / })).toBeNull();
+  });
+
+  it('shows a help icon after the title of the amount column: it takes the keyboard focus, has the name "Erklärung zu Saldo" and shows the definition (H-4, PG-12)', async () => {
+    const user = userEvent.setup();
+    const help = tooltipText(TERMS.balanceOfAccount);
+    renderWithEui(
+      <>
+        <button type="button">Davor</button>
+        <TreeTable rows={rows} texts={{ ...texts, amountColumnHelp: help }} />
+      </>,
+    );
+    // EUI replaces the element of the icon when the icon is loaded: read it again for each check.
+    const icon = () => screen.getByRole('button', { name: 'Erklärung zu Saldo' });
+    // The icon is in the header cell, directly after the title, in the primary color.
+    expect(icon().closest('th')).toHaveTextContent('Saldo');
+    expect(icon().closest('th')).toHaveAttribute('role', 'columnheader');
+    expect(icon().matches('svg.euiIcon[class*="-primary"]')).toBe(true);
+    expect(icon()).toHaveAttribute('tabindex', '0');
+    // The Tab key reaches the icon, and the focus shows the definition.
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Davor' })).toHaveFocus();
+    await user.tab();
+    expect(icon()).toHaveFocus();
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent(help);
+    expect(help.startsWith('Saldo: ')).toBe(true);
+    // The next Tab goes to the one tab stop of the rows (N-5).
+    await user.tab();
+    expect(row('Konten')).toHaveFocus();
+  });
+
+  it('shows the definition when the pointer is on the help icon', async () => {
+    const user = userEvent.setup();
+    renderTree({ texts: { ...texts, amountColumnHelp: tooltipText(TERMS.balanceOfAccount) } });
+    await user.hover(screen.getByRole('button', { name: 'Erklärung zu Saldo' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltipText(TERMS.balanceOfAccount));
   });
 
   it('shows an empty state for a tree without rows (ST-1)', () => {

@@ -6,15 +6,16 @@
 // positive), F-4 with its exception R9 ("Übrig" has no "+"; "Unterschied zum Budget" has a sign),
 // F-7 (a no-break space between a number and its unit), F-10 (the period as "Jänner–Dezember
 // 2026"), PG-11, CR-4, E-20 and HS-3 (a status with a text; "Über Budget" has the warning level,
-// an icon and a tooltip that tells the next step; a group row shows the count), H-5 (a tooltip has
-// fewer than 40 words), H-25 to H-27 (one list of terms), TB-2 and PG-13 (the count line), L-11.
+// an icon and a tooltip that tells the next step; a group row shows the count), H-4 to H-6 and Q11
+// of spec #450 (each column title with a term has a tooltip with its definition; the texts are in
+// src/help/terms.ts, this file holds no definition), TB-2 and PG-13 (the count line), L-11.
 // The states of ticket #206: V5 and V20 (a period without budget months shows only the booked
-// amounts; the terms list only the columns that show, H-26), F-11 (the text line names the budget
-// months when the status uses fewer months than the page), Q16 and ST-2 (the callout of old data,
-// without a button), F-7 (a no-break space between the count and "Tagen").
+// amounts), F-11 (the text line names the budget months when the status uses fewer months than
+// the page), Q16 and ST-2 (the callout of old data, without a button), F-7 (a no-break space
+// between the count and "Tagen").
 import type { ActivePlan } from '../data/DataSource';
 import { formatCount, formatDate, formatMonth, formatMonthRange, NBSP } from '../format';
-import type { MonthGridTerm } from '../grid/MonthGrid';
+import { TERMS, tooltipText } from '../help/terms';
 import type { StatusValue } from '../list/types';
 import type { GroupedPeriodTableConfig, PeriodTableGroup } from './GroupedPeriodTable';
 import { forecastSum, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
@@ -46,36 +47,6 @@ export const BUDGET_STATUS: Record<BudgetStatus, StatusValue> = {
   },
   none: { label: 'Ohne Budget', severity: 'unknown' },
 };
-
-/** The link and the title of the popover with the terms (H-26). */
-export const TERMS_LABEL = 'Begriffe anzeigen';
-
-/** The terms of the columns of both tables (H-27). */
-export const OVERVIEW_TERMS: MonthGridTerm[] = [
-  {
-    term: 'Budget',
-    definition:
-      'Der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Der laufende Monat zählt mit seinem ganzen Budget.',
-  },
-  { term: 'Ausgegeben', definition: 'Die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.' },
-  {
-    term: 'Übrig',
-    definition:
-      'Budget minus Ausgegeben. Ein Wert mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.',
-  },
-  { term: 'Eingenommen', definition: 'Die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.' },
-  {
-    term: 'Unterschied zum Budget',
-    definition: 'Eingenommen minus Budget. Ein Wert mit „+“ heißt: mehr als im Budget.',
-  },
-];
-
-/** The terms that show: without budget months only "Ausgegeben" and "Eingenommen" (V5, H-26). */
-export function overviewTerms(withBudget: boolean): MonthGridTerm[] {
-  return withBudget
-    ? OVERVIEW_TERMS
-    : OVERVIEW_TERMS.filter((item) => item.term === 'Ausgegeben' || item.term === 'Eingenommen');
-}
 
 /**
  * The text line under the tables when only some months of the period have budget entries (V20,
@@ -131,12 +102,28 @@ function tableGroups(groups: PeriodGroup[], withBudget: boolean): PeriodTableGro
       id: row.account,
       name: row.label,
       // F-12: the label in the cell, the account in the tooltip.
-      nameTooltip: row.account,
+      nameTooltip: row.account, // ui-standard-ignore: H-4 the tooltip of a row name with the account, not the help of a column title
       values: withBudget ? [row.budget, row.booked, row.rest] : [row.booked],
       status: withBudget ? (row.status ?? undefined) : undefined,
     })),
   }));
 }
+
+/** The tooltip of each column title of "Übersicht" (H-4, Q11 of spec #450). */
+const HELP = {
+  budget: tooltipText(TERMS.budgetOfPeriod),
+  spent: tooltipText(TERMS.spentInPeriod),
+  remaining: tooltipText(TERMS.remaining),
+  received: tooltipText(TERMS.receivedInPeriod),
+  difference: tooltipText(TERMS.differenceToBudgetOfIncome),
+};
+
+/** The tooltip of each column title of "Forecast" (H-4, V32). */
+const FORECAST_HELP = {
+  budget: tooltipText(TERMS.budgetOfPlan),
+  booked: tooltipText(TERMS.bookedInPeriod),
+  forecast: tooltipText(TERMS.forecastOfPeriod),
+};
 
 const GROUP_TEXTS: GroupedPeriodTableConfig['texts'] = {
   collapseGroup: (name) => `Gruppe ${name} einklappen`,
@@ -173,11 +160,11 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
             rowColumnName: 'Kategorie',
             columns: withBudget
               ? [
-                  { id: 'budget', name: 'Budget', format: 'amount' },
-                  { id: 'booked', name: 'Eingenommen', format: 'amount' },
-                  { id: 'rest', name: 'Unterschied zum Budget', format: 'signed' },
+                  { id: 'budget', name: 'Budget', format: 'amount', help: HELP.budget },
+                  { id: 'booked', name: 'Eingenommen', format: 'amount', help: HELP.received },
+                  { id: 'rest', name: 'Unterschied zum Budget', format: 'signed', help: HELP.difference },
                 ]
-              : [{ id: 'booked', name: 'Eingenommen', format: 'amount' }],
+              : [{ id: 'booked', name: 'Eingenommen', format: 'amount', help: HELP.received }],
             groups: tableGroups(income, withBudget),
             statusColumn: withBudget ? 'space' : 'none',
             texts: GROUP_TEXTS,
@@ -190,12 +177,12 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
             rowColumnName: 'Kategorie',
             columns: withBudget
               ? [
-                  { id: 'budget', name: 'Budget', format: 'amount' },
-                  { id: 'booked', name: 'Ausgegeben', format: 'amount' },
+                  { id: 'budget', name: 'Budget', format: 'amount', help: HELP.budget },
+                  { id: 'booked', name: 'Ausgegeben', format: 'amount', help: HELP.spent },
                   // R9: a remaining amount has no "+".
-                  { id: 'rest', name: 'Übrig', format: 'amount' },
+                  { id: 'rest', name: 'Übrig', format: 'amount', help: HELP.remaining },
                 ]
-              : [{ id: 'booked', name: 'Ausgegeben', format: 'amount' }],
+              : [{ id: 'booked', name: 'Ausgegeben', format: 'amount', help: HELP.spent }],
             groups: tableGroups(expenses, withBudget),
             ...(withBudget
               ? { statusColumn: 'show' as const, status: { columnName: 'Status', values: BUDGET_STATUS } }
@@ -211,8 +198,8 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
 
 // ---- The page "Forecast" (ticket #207, ADR 0014: Q1a, V10, V11, V21 to V23, V26, V32) ----
 // Rules: CR-1 and L-1 with the exception for "Forecast" (glossary), V-11 (the column, the field of
-// the search, the legend and the terms say "Forecast", not "Erwartet"), V-7 and A-4 (the block of
-// the plan as a description list), F-8 (dates with the year), F-10 (the months of the plan),
+// the search, the legend of the chart and the definitions say "Forecast", not "Erwartet"), V-7 and
+// A-4 (the block of the plan as a description list), F-8 (dates with the year), F-10 (the months of the plan),
 // ST-1 to ST-3 and CR-10 (the empty state without a plan), V20 and V23 (the callouts of
 // "Übersicht" that need the plan).
 
@@ -269,26 +256,6 @@ export function planBasisFacts(
   ];
 }
 
-/** The terms of the columns of "Forecast" (H-27, V32). */
-export const FORECAST_TERMS: MonthGridTerm[] = [
-  {
-    term: 'Budget',
-    definition:
-      'Der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen. Der laufende Monat zählt mit seinem ganzen Budget.',
-  },
-  { term: 'Gebucht', definition: 'Die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.' },
-  {
-    term: 'Forecast',
-    definition:
-      'Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums. Der laufende Monat zählt mit seinem Budget oder mit dem gebuchten Betrag, wenn dieser höher ist.',
-  },
-];
-
-/** The terms that show: without budget months only "Gebucht" and "Forecast" (V5, H-26). */
-export function forecastTerms(withBudget: boolean): MonthGridTerm[] {
-  return withBudget ? FORECAST_TERMS : FORECAST_TERMS.filter((item) => item.term !== 'Budget');
-}
-
 function forecastTableGroups(rows: ForecastRow[], kind: 'income' | 'expense', withBudget: boolean): PeriodTableGroup[] {
   return withForecastSums(periodGroups(rows, kind)).map((group) => ({
     id: group.group,
@@ -298,7 +265,7 @@ function forecastTableGroups(rows: ForecastRow[], kind: 'income' | 'expense', wi
     rows: group.rows.map((row) => ({
       id: row.account,
       name: row.label,
-      nameTooltip: row.account,
+      nameTooltip: row.account, // ui-standard-ignore: H-4 the tooltip of a row name with the account, not the help of a column title
       values: withBudget ? [row.budget, row.booked, row.forecast] : [row.booked, row.forecast],
       status: withBudget ? (row.status ?? undefined) : undefined,
     })),
@@ -314,13 +281,13 @@ export function forecastTables(rows: ForecastRow[], period: Period, withBudget =
   const range = periodText(period);
   const columns: GroupedPeriodTableConfig['columns'] = withBudget
     ? [
-        { id: 'budget', name: 'Budget', format: 'amount' },
-        { id: 'booked', name: 'Gebucht', format: 'amount' },
-        { id: 'forecast', name: 'Forecast', format: 'amount' },
+        { id: 'budget', name: 'Budget', format: 'amount', help: FORECAST_HELP.budget },
+        { id: 'booked', name: 'Gebucht', format: 'amount', help: FORECAST_HELP.booked },
+        { id: 'forecast', name: 'Forecast', format: 'amount', help: FORECAST_HELP.forecast },
       ]
     : [
-        { id: 'booked', name: 'Gebucht', format: 'amount' },
-        { id: 'forecast', name: 'Forecast', format: 'amount' },
+        { id: 'booked', name: 'Gebucht', format: 'amount', help: FORECAST_HELP.booked },
+        { id: 'forecast', name: 'Forecast', format: 'amount', help: FORECAST_HELP.forecast },
       ];
   const income = forecastTableGroups(rows, 'income', withBudget);
   const expenses = forecastTableGroups(rows, 'expense', withBudget);
