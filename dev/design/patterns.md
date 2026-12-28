@@ -48,12 +48,7 @@ PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahl
 ([ADR 0135](../adr/0135-key-figures-page.md)). The component, the row of the period, the row of
 the running month and the row "Ausblick" are built.
 Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19
-([ADR 0450](../adr/0450-tooltip-at-each-term.md)). The entries describe the target. The code
-follows with the tickets of the spec:
-
-- #470 builds the legend of PT-19.
-- #472 removes the `title` of the token of PT-17.
-
+([ADR 0450](../adr/0450-tooltip-at-each-term.md)). The change is built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
