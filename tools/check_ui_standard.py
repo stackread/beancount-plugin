@@ -825,7 +825,7 @@ def _help_hits(code: str, rel: str) -> list[tuple[int, int, str, str, str]]:
         value = _text_value(code, value_pos, jsx)
         if value and _sentence_ends(value[0]) > HINT_SENTENCES:
             hits.append((start, value[1], "H-17", f"Hint text with {_sentence_ends(value[0])} sentences.",
-                         f"Hint text has {HINT_SENTENCES} lines at maximum (H-17, BU-10); the checker "
+                         f"Hint text has {HINT_SENTENCES} lines at maximum (H-17, BU-10). The checker "
                          f"counts {HINT_SENTENCES} sentences for them. Shorten the text, or use a "
                          "syntax reference (H-21)."))
 

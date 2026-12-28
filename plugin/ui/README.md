@@ -913,7 +913,9 @@ for each month. Example: `src/budget/overview.ts` writes the two configurations 
    column. Compute the sums yourself from the rounded rows (F-5): the table does not add them.
    Sort the rows yourself (PG-9).
 4. Give each row a `name` and its `values`. Optional: `nameTooltip` shows the account of a
-   category as a tooltip of the name (F-12).
+   category as a tooltip of the name (F-12). The UI checker reads each `nameTooltip` as the help
+   of a column title (H-4). Put the marker `ui-standard-ignore: H-4 <reason>` on the line
+   ([Checks of the UI checker](../../dev/language-standard/help.md#checks-of-the-ui-checker)).
 5. Optional: set `statusColumn` to `show` and give `status` with the column title and one
    `StatusValue` for each value. Give each row its `status`. A warning status has an `icon` and a
    `tooltip` that tells the next step (CR-4, HS-3).

@@ -200,10 +200,10 @@ home of the exact patterns and of the marker `ui-standard-ignore`.
 
 | Rule | Finding |
 | --- | --- |
-| H-5 | A tooltip text or a definition of `plugin/ui/src/help/terms.ts` with 40 words or more. |
-| H-4a | A `title` attribute on an HTML element or on `EuiToken`, `EuiIcon`, `EuiBadge`. |
-| H-4 | `tooltipProps` or `nameTooltip` with a value that is not the result of `helpTooltip()` of `plugin/ui/src/list/columns.tsx`. An `EuiIconTip` with the question-mark icon without `color="primary"`. |
-| H-17 | A hint text (`helpText`) with more than 2 sentences. The checker counts 2 sentences for the 2 lines of H-17. |
+| H-5 | A tooltip text or a definition that is too long. |
+| H-4a | A `title` attribute as a tooltip. |
+| H-4 | A help icon of a column title that does not come from the shared helper. A question-mark icon that is not in the primary color. |
+| H-17 | A hint text that is too long. |
 
-The checks of H-5 and H-17 read only a literal text. The checker cannot judge the words of a
-definition (H-6) or find a special term without a definition (H-4b). The review does that.
+The checker cannot judge the words of a definition (H-6) or find a special term without a
+definition (H-4b). The review does that.
