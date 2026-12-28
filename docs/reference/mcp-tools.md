@@ -505,7 +505,7 @@ Claude.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `account` | The account of the statement, for example `Assets:Bank:Giro`. | Required |
+| `account` | The account of the statement, for example `Assets:Bank:Giro`. A whole account name: it starts with `Assets`, `Liabilities`, `Equity`, `Income` or `Expenses`, and each part after a colon starts with a capital letter or a digit. | Required |
 | `file_path` | The full path of the statement file. It must be a regular file. The server reads the file in place. It does not copy the file into the book. Maximum 8 MB. | One source is required |
 | `statement_id` | The id (`stm_…`) of a statement that the plugin already keeps. | One source is required |
 | `content` | The text of the statement, or its bytes in base64. Only for a client without file access. | One source is required |
@@ -520,7 +520,7 @@ Claude.
 | `decimal_separator` | The decimal separator. | Found in the file |
 | `sign` | `normal` or `inverted`: is a positive amount money in or money out? | `auto` |
 | `opening_balance` | The opening balance, for the `balance` shape. | None |
-| `counter_account` | The account of the other side for each row. | None |
+| `counter_account` | The account of the other side for each row. A whole account name, as for `account`. | None |
 
 Give exactly one of `file_path`, `statement_id` and `content`. Else the tool stops and reads
 nothing.
@@ -581,8 +581,9 @@ names the row. The book does not change.
 
 Errors: no account; not exactly one source; a path that is not a regular file, for example a
 directory or a named pipe; a file larger than 8 MB; a file that the plugin cannot read; the
-currency is not clear; a currency that is not a currency code; in a Bank Austria export, an
-amount that a book cannot hold.
+currency is not clear; a currency that is not a currency code; `account` or `counter_account`
+is not a whole account name, for example with a space or a line break; in a Bank Austria
+export, an amount that a book cannot hold.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
@@ -1277,6 +1278,11 @@ No parameters.
 On the first call, the tool starts a local web server in the MCP server of the plugin. The web
 server uses a free port of `127.0.0.1`. Thus, only your computer can get to the page. The web
 server stops when the Claude desktop app stops the plugin.
+
+The browser does not get the address of the page with the token directly. The tool writes a
+small start file that only your user account can read, in the folder for temporary files. The
+browser opens this file, and the file forwards it to the page. The tool deletes the file after
+10 minutes, and when the plugin stops.
 
 Returns two values:
 

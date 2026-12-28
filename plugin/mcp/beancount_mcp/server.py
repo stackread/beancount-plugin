@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import html
 import inspect
 import json
 import os
 import subprocess
 import sys
 import sysconfig
+import tempfile
+import time
 from datetime import date
 from pathlib import Path
 
@@ -1535,6 +1538,49 @@ _OPEN_BROWSER = (
 )
 BROWSER_SECONDS = 10
 
+# The start file forwards the browser to the URL with the token. The link is for
+# a browser that does not follow the refresh.
+_START_PAGE = (
+    '<!doctype html>\n<meta charset="utf-8">\n<meta name="referrer" content="no-referrer">\n'
+    '<meta http-equiv="refresh" content="0;url={url}">\n<title>Haushaltsbuch</title>\n'
+    '<p><a href="{url}">Haushaltsbuch öffnen</a></p>\n'
+)
+_START_PREFIX = "beancount-page-"
+_start_files: list[tuple[float, Path]] = []
+
+
+def _write_start_file(url: str) -> Path:
+    """A file that forwards the browser to `url`. Only the user can read it.
+
+    The browser command gets the path of this file, not `url`: each user of the
+    computer can read the arguments of a process (for example in
+    /proc/<pid>/cmdline), and `url` has a token for the page. ``mkstemp`` makes
+    the file with the mode 0600 and a random name.
+    """
+    _remove_start_files(older_than=webui.TOKEN_SECONDS)
+    handle, name = tempfile.mkstemp(prefix=_START_PREFIX, suffix=".html")
+    with os.fdopen(handle, "w", encoding="utf-8") as fh:
+        fh.write(_START_PAGE.format(url=html.escape(url, quote=True)))
+    path = Path(name)
+    _start_files.append((time.monotonic(), path))
+    return path
+
+
+def _remove_start_files(older_than: float = 0) -> None:
+    """Delete the start files of this process that are older than `older_than` seconds.
+
+    A start file is no use after the life of its token. The server deletes all
+    of them when it stops.
+    """
+    now = time.monotonic()
+    keep = []
+    for made, path in _start_files:
+        if now - made >= older_than:
+            path.unlink(missing_ok=True)
+        else:
+            keep.append((made, path))
+    _start_files[:] = keep
+
 
 def _open_in_browser(url: str) -> bool:
     """Open `url` in the browser. True when the browser started.
@@ -1544,10 +1590,23 @@ def _open_in_browser(url: str) -> bool:
     transport. A browser command that does not return (a browser in the
     terminal, or BROWSER without "&") keeps the helper alive: it counts as started.
 
-    The URL goes to the helper on stdin, not in its arguments: each user of the
-    computer can read the arguments of a process (for example in
-    /proc/<pid>/cmdline), and the URL has a token for the page.
+    No process gets `url` in its arguments. The helper and the browser get the
+    address of a start file (`_write_start_file`), and the helper reads it on
+    stdin.
     """
+    try:
+        path = _write_start_file(url)
+    except OSError:
+        return False
+    opened = _start_browser(path.as_uri())
+    if not opened:
+        path.unlink(missing_ok=True)
+        _start_files[:] = [entry for entry in _start_files if entry[1] != path]
+    return opened
+
+
+def _start_browser(address: str) -> bool:
+    """Give `address` to the helper process. True when the browser started."""
     try:
         helper = subprocess.Popen(
             [sys.executable, "-c", _OPEN_BROWSER], stdin=subprocess.PIPE,
@@ -1555,9 +1614,9 @@ def _open_in_browser(url: str) -> bool:
     except OSError:
         return False
     try:
-        helper.stdin.write(url.encode("utf-8") + b"\n")
+        helper.stdin.write(address.encode("utf-8") + b"\n")
         helper.stdin.close()
-    except OSError:  # the helper ended before it read the URL
+    except OSError:  # the helper ended before it read the address
         pass
     try:
         return helper.wait(BROWSER_SECONDS) == 0
@@ -1642,6 +1701,7 @@ async def _serve() -> None:
         await mcp.run_stdio_async()
     finally:
         await webui.stop()
+        _remove_start_files()
 
 
 def _make_files_private() -> None:

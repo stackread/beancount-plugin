@@ -212,7 +212,7 @@ def _validate(kind: str, pattern: str, account: str | None, opened: set[str]):
     if not text:
         raise RuleError("empty pattern", "bad_pattern")
     if account is not None:
-        if not _ACCOUNT_RE.match(account):
+        if not _ACCOUNT_RE.fullmatch(account):
             raise RuleError(
                 f"{account!r} is not an account; write it without quotes, "
                 "like Expenses:Groceries", "bad_account"

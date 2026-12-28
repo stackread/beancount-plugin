@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import asyncio
 import gzip
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import httpx
 import pytest
@@ -857,8 +860,20 @@ def test_open_ui_opens_the_browser_and_gives_no_url(server, testbuch, page, monk
     assert codes == [303, 403, 303]
 
 
-def test_the_helper_gets_the_url_on_stdin_not_in_its_arguments(server, tmp_path, monkeypatch):
-    """Each user of the computer can read the arguments of a process. The token is not in them."""
+def page_url(start: str) -> str:
+    """The URL with the token in the start file at the address `start` (a file URL)."""
+    text = Path(url2pathname(urlsplit(start).path)).read_text(encoding="utf-8")
+    match = re.search(r'content="0;url=([^"]+)"', text)
+    assert match, text
+    return html.unescape(match.group(1))
+
+
+def test_no_process_gets_the_token_in_its_arguments(server, tmp_path, monkeypatch):
+    """Each user of the computer can read the arguments of a process. The token is not in them.
+
+    The helper and the browser get the address of a start file. Only the user can read the
+    file, and it forwards the browser to the URL with the token.
+    """
     script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
     script.write_text(FAKE_BROWSER, encoding="utf-8")
     monkeypatch.setenv("BROWSER", f"{sys.executable} {script} {opened} %s")
@@ -869,11 +884,44 @@ def test_the_helper_gets_the_url_on_stdin_not_in_its_arguments(server, tmp_path,
         started.append([str(arg) for arg in args])
         return real_popen(args, *more, **options)
     monkeypatch.setattr(subprocess, "Popen", popen)
-    url = "http://127.0.0.1:9/?token=the-token-of-the-test"
-    assert server._open_in_browser(url) is True
-    assert opened.read_text(encoding="utf-8") == url
-    assert len(started) == 1
-    assert not [arg for arg in started[0] if "the-token-of-the-test" in arg]
+    url = "http://127.0.0.1:9/?token=the-token-of-the-test&x=<1>"
+    try:
+        assert server._open_in_browser(url) is True
+        browser_argument = opened.read_text(encoding="utf-8")
+        assert browser_argument.startswith("file://")
+        assert "the-token-of-the-test" not in browser_argument
+        assert len(started) == 1
+        assert not [arg for arg in started[0] if "the-token-of-the-test" in arg]
+        assert page_url(browser_argument) == url
+        start = Path(url2pathname(urlsplit(browser_argument).path))
+        if os.name != "nt":
+            assert start.stat().st_mode & 0o777 == 0o600
+    finally:
+        server._remove_start_files()
+    assert not start.exists()
+
+
+def test_a_start_file_goes_when_the_browser_does_not_open(server, monkeypatch):
+    given: list[str] = []
+    monkeypatch.setattr(server, "_start_browser", lambda address: bool(given.append(address)))
+    assert server._open_in_browser("http://127.0.0.1:9/?token=t") is False
+    assert not Path(url2pathname(urlsplit(given[0]).path)).exists()
+    assert server._start_files == []
+
+
+def test_a_start_file_goes_after_the_life_of_its_token(server, monkeypatch):
+    monkeypatch.setattr(server, "_start_browser", lambda address: True)
+    clock = [1000.0]
+    monkeypatch.setattr(server.time, "monotonic", lambda: clock[0])
+    try:
+        server._open_in_browser("http://127.0.0.1:9/?token=first")
+        (_, first), = server._start_files
+        clock[0] += webui.TOKEN_SECONDS
+        server._open_in_browser("http://127.0.0.1:9/?token=second")
+        assert not first.exists()
+        assert len(server._start_files) == 1
+    finally:
+        server._remove_start_files()
 
 
 def test_open_ui_does_not_open_the_browser_when_the_variable_is_set(
@@ -1066,7 +1114,7 @@ def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
         make_testbuch(stdio, isolated_home)
         result = stdio.tool("open_ui")["structuredContent"]
         assert result["opened"] is True and result.get("url") is None
-        browser_url = opened.read_text(encoding="utf-8")
+        browser_url = page_url(opened.read_text(encoding="utf-8"))
         assert httpx.get(browser_url, timeout=10).status_code == 303
         stdio.tool("book_version")
         code, rest, stderr = stdio.close()
@@ -1088,7 +1136,7 @@ def test_the_token_of_the_browser_is_not_on_stdout_or_stderr(page, isolated_home
         make_testbuch(stdio, isolated_home)
         result = stdio.tool("open_ui")
         assert result["structuredContent"].get("url") is None
-        browser_url = opened.read_text(encoding="utf-8")
+        browser_url = page_url(opened.read_text(encoding="utf-8"))
         token = urlsplit(browser_url).query.partition("token=")[2]
         assert token
         with httpx.Client(timeout=10) as browser:  # the token is used, as a browser does
@@ -1102,6 +1150,8 @@ def test_the_token_of_the_browser_is_not_on_stdout_or_stderr(page, isolated_home
     stdout = stdio.lines + rest.splitlines()
     assert not [line for line in stdout if token in line]
     assert token not in stderr
+    # The server deletes its start file when it stops.
+    assert not Path(url2pathname(urlsplit(opened.read_text(encoding="utf-8")).path)).exists()
 
 
 def test_the_token_of_the_result_is_only_in_the_answer(stdio, isolated_home):

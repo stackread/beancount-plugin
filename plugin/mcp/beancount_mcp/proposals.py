@@ -615,7 +615,7 @@ def parse_overrides(overrides) -> tuple[dict, dict]:
         raise ProposalError("overrides.payees and overrides.rows must be JSON objects.")
     bad = [
         v for v in list(payees.values()) + list(rows.values())
-        if not isinstance(v, str) or not (v == SKIP or _ACCOUNT_RE.match(v))
+        if not isinstance(v, str) or not (v == SKIP or _ACCOUNT_RE.fullmatch(v))
     ]
     if bad:
         raise ProposalError(
