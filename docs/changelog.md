@@ -4,6 +4,26 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.5.1 - 2026-12-28
+
+### Changed
+
+- The installed plugin is smaller: it has about 1.9 MB on your computer, before about 9.0 MB.
+  The page "Haushaltsbuch" has 0.9 MB of it, before 5.2 MB. The pages look and work as before.
+
+### Fixed
+
+- The link next to a chart of the page "Haushaltsbuch" shows its arrow icon again, for example
+  on the page "Kennzahlen".
+- The note "Aus den Buchungen erkannt" of the page "Daueraufträge" shows its icon again.
+- [`propose_transactions`](reference/mcp-tools.md#propose_transactions) accepts for `account`
+  and `counter_account` only a whole account name, for example `Expenses:Food`. It refuses a
+  name with a space or a line break. The book does not change. `commit_proposal` checks the
+  account names of the proposal again before it writes.
+- [`open_ui`](reference/mcp-tools.md#open_ui) gives the browser a start file that only your user
+  account can read, not the address of the page. Other users of the computer cannot see the
+  address in the list of processes.
+
 ## 0.5.0 - 2026-12-28
 
 ### Added
