@@ -50,16 +50,19 @@ It also finds 4 deviations from the help rules of dev/language-standard/help.md,
    `iframe` is its accessible name and is free. The `title` of each other component is a
    heading, for example of `EuiCallOut`.
 3. A help icon outside the shared helper (H-4). The value of each prop or key `tooltipProps` or
-   `nameTooltip` must be a call of `helpTooltip()` of plugin/ui/src/list/columns.tsx. A spread
-   of the call, a function of the file that returns it, and `undefined` are also correct. That
-   file, the files of plugin/ui/src/help/ and the test files are free. In .tsx/.jsx the check
-   also finds an `EuiIconTip` with the question-mark icon without `color="primary"`. The
-   question mark is the icon of `type="question"` and of an `EuiIconTip` without `type`.
+   `nameTooltip` must contain a call of `helpTooltip()` of plugin/ui/src/list/columns.tsx, for
+   example in a spread or a conditional expression. A function of the file that returns the
+   result of the call, and `undefined` alone, are also correct. The file columns.tsx, the files
+   of plugin/ui/src/help/ and the test files are free. The check does not read the shorthand of
+   a key (`{ nameTooltip }`). In .tsx/.jsx the check also finds an `EuiIconTip` with the
+   question-mark icon without `color="primary"`. The question mark is the icon of
+   `type="question"` and of an `EuiIconTip` without `type`.
 4. A hint text of more than 2 sentences (H-17, BU-10): the value of the prop or key `helpText`.
    The checker counts 2 sentences for the 2 lines of H-17.
 
-Checks 1 and 4 read only a literal text: a string literal, string literals joined with "+", or a
-constant of the same file with such a value. The finding is on the line of the prop or the key.
+Checks 1 and 4 read only a literal text. A literal text is a string literal, string literals
+joined with "+", or a constant of the same file with such a value. The finding is on the line
+of the prop or the key.
 
 Usage:
     python3 tools/check_ui_standard.py FILE...          check these files

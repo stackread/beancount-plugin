@@ -914,7 +914,8 @@ for each month. Example: `src/budget/overview.ts` writes the two configurations 
    Sort the rows yourself (PG-9).
 4. Give each row a `name` and its `values`. Optional: `nameTooltip` shows the account of a
    category as a tooltip of the name (F-12). The UI checker reads each `nameTooltip` as the help
-   of a column title (H-4). Put the marker `ui-standard-ignore: H-4 <reason>` on the line
+   of a column title (H-4). Put the marker `ui-standard-ignore: H-4 <reason>` in a comment on the
+   line of `nameTooltip`
    ([Checks of the UI checker](../../dev/language-standard/help.md#checks-of-the-ui-checker)).
 5. Optional: set `statusColumn` to `show` and give `status` with the column title and one
    `StatusValue` for each value. Give each row its `status`. A warning status has an `icon` and a
