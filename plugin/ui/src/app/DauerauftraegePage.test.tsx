@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { demoSchedules } from '../data/demoSource';
+import { TERMS, tooltipText } from '../help/terms';
+import { dauerauftraegeConfig } from './dauerauftraege';
 import { FakeSource, householdSchedules, setTabVisible } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
@@ -15,6 +17,8 @@ function renderApp(source: FakeSource) {
   renderWithEui(<App source={source} onNewBuild={vi.fn()} />);
 }
 
+/** The question-mark icon of a column help: the icon in the primary color in a column title (H-4). */
+const HELP_ICON = 'svg.euiIcon[class*="-primary"]';
 const main = () => within(screen.getByRole('main'));
 /** The text of one column of each row. A cell holds the column title for small screens first. */
 const column = (index: number, title: string) =>
@@ -46,6 +50,26 @@ describe('page "Daueraufträge" (spec #136 R6 to R10)', () => {
     // Q7 of spec #71: the page only reads.
     expect(main().queryByRole('button', { name: /anlegen|löschen|bearbeiten/ })).not.toBeInTheDocument();
     expect(screen.queryByText(FOUND_TITLE)).not.toBeInTheDocument();
+  });
+
+  it('shows the definition of "Wiederholung" at its column title, for the pointer and for the keyboard (H-4, H-6, spec #450)', async () => {
+    renderApp(new FakeSource());
+    await screen.findByText('1–12 von 12 Daueraufträgen');
+    const text = tooltipText(TERMS.repetition);
+    expect(text.startsWith('Wiederholung: ')).toBe(true);
+    expect(dauerauftraegeConfig.columns.filter((column) => column.help !== undefined)).toEqual([
+      expect.objectContaining({ name: 'Wiederholung', help: text }),
+    ]);
+    // The column sorts: the question-mark icon is in the sort button, and the tooltip is on the button.
+    const header = main().getByRole('columnheader', { name: /^Wiederholung/ });
+    const button = within(header).getByRole('button');
+    expect(button.querySelector(HELP_ICON)).not.toBeNull();
+    act(() => button.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    act(() => button.blur());
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    fireEvent.mouseOver(button);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
   });
 
   it('sorts by "Nächster Termin", the soonest first; the row "Beendet" stands at the end in both directions (PG-9, R10)', async () => {
