@@ -17,20 +17,26 @@ In each other run of the CI, the branch of the run (GITHUB_REF_NAME). Outside th
 that is checked out.
 
 Mode fragment: check that the branch has a changelog fragment exactly when it changes what the
-plugin ships. The mode does not run on main, on release/* and on release-work/*. In a pull
-request, the name main is the branch of a fork, so the mode runs. The mode compares the working
-tree with the shared commit. So it also sees a change that is not committed, and a new file that
-git does not ignore. It fails in each of these cases:
+plugin ships. The mode does not run on main, on release/* and on release-work/*. A branch
+release-work/<version> is the work branch of a release (spec #513, decision C8). A pull request
+is stricter, because the name of its head branch is free:
+
+- A pull request from a branch main comes from a fork. The mode runs.
+- A pull request from release/* has no fragment check only when its base is main.
+- A pull request from release-work/* has no fragment check only when its base is release/*.
+
+The mode compares the working tree with the shared commit. So it also sees a change that is not
+committed, and a new file that git does not ignore. The mode asks only whether changelog.d/
+holds a fragment: a fragment that the base already has counts (spec #513, section "The check of
+a branch"). It fails in each of these cases:
 
 - The branch changes a file in plugin/mcp/beancount_mcp/webui/. Only a release commits the
   shipped page.
 - The branch changes a file in plugin/ or in ui/, and changelog.d/ holds no fragment. Each file
   of changelog.d/ except README.md is a fragment.
-- The branch adds a fragment and changes no file in plugin/ and no file in ui/, and the run is a
-  pull request of the CI. In each other run, the mode prints a note and does not fail: the
-  coordinator adds the fragment of a spec when it creates the spec branch, before the first
-  ticket changes a file in plugin/ or ui/ (changelog.d/README.md). The pull request into main
-  has the check.
+- The branch adds a fragment and changes no file in plugin/ and no file in ui/. A spec branch
+  has its fragment from its start (changelog.d/README.md). So this case also fails on a spec
+  branch, until the first ticket that changes a file in plugin/ or ui/ is in it.
 - changelog.d/ holds a fragment, and tools/release.py --next-version fails. The message of the
   tool follows.
 
@@ -39,8 +45,9 @@ only in the CI, for a pull request from release/* to main. It compares the commi
 shared commit. It fails in each of these cases:
 
 - plugin/.claude-plugin/plugin.json or plugin/mcp/beancount_mcp/__init__.py differs from the
-  base in more than the value of the version, the two files have different versions, or the
-  version is not higher than the version of the base.
+  base in more than the value of the version.
+- The two version files have different versions.
+- The version is not higher than the version of the base.
 - A file of changelog.d/ is new or changed, or changelog.d/README.md changed. A release only
   deletes fragments.
 - docs/changelog.md lost or changed a line, a new line is outside the section of the new
@@ -76,7 +83,7 @@ INIT_PY = "plugin/mcp/beancount_mcp/__init__.py"
 SHIPPED_PAGE = "plugin/mcp/beancount_mcp/webui/"
 # A change of a file in one of these folders changes what the plugin ships (spec #513, C2).
 SHIPPED = ("plugin/", "ui/")
-# The fragment check does not run on these branches. A release deletes the fragments.
+# The mode fragment does not run on these branches. A release deletes the fragments.
 NO_FRAGMENT_CHECK = ("release/", "release-work/")
 # The same patterns as tools/release.py: the version line of each version file.
 PLUGIN_VERSION = re.compile(r'("version":\s*")([^"]*)(")')
@@ -182,8 +189,14 @@ def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
         print("Not checked: the branch is main.")
         return 0
     if branch.startswith(NO_FRAGMENT_CHECK):
-        print(f"Not checked: the branch {branch} is a release branch.")
-        return 0
+        # In a pull request, the name alone is not enough: only the two pull requests of a
+        # release have no fragment check.
+        target = env.get("GITHUB_BASE_REF", "")
+        of_a_release = (target == "main" if branch.startswith("release/")
+                        else target.startswith("release/"))
+        if not pull_request or of_a_release:
+            print(f"Not checked: the branch {branch} is a release branch.")
+            return 0
     try:
         changes = changes_of_working_tree(root, merge_base(root, base))
     except BaseNotFound as error:
@@ -205,13 +218,11 @@ def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
         problems.append(f"The branch changes what the plugin ships: {_names(shipped)}. "
                         f"{FRAGMENTS} holds no fragment. Add one (format: {FRAGMENTS_README}).")
     if added and not shipped:
-        text = (f"The branch adds a fragment ({_names(added)}) and changes no file in plugin/ "
-                f"and no file in ui/. Such a change has no fragment ({FRAGMENTS_README}).")
-        if pull_request:
-            problems.append(f"{text} Delete the fragment.")
-        else:
-            print(f"Note: {text} A pull request of this branch fails until the branch changes "
-                  f"such a file, or until the fragment is gone.")
+        problems.append(f"The branch adds a fragment ({_names(added)}) and changes no file in "
+                        f"plugin/ and no file in ui/ against {base}. Such a change has no "
+                        f"fragment ({FRAGMENTS_README}). Delete the fragment. When {base} is "
+                        f"not the base of this branch, name the base: tools/check.sh --base "
+                        f"<ref>.")
     if fragments:
         tool = subprocess.run([sys.executable, str(RELEASE_TOOL), "--next-version",
                                "--root", str(root)], capture_output=True, text=True,
@@ -298,11 +309,9 @@ def changelog_problem(old: list[str], new: list[str], version: str) -> str | Non
     if gained == 0:
         return (f"{where} the file has no new line. A release adds the section of the new "
                 f"version.")
-    # The new lines are one block new[i:i + gained]. Equal lines at its border, for example
-    # blank lines, allow more than one position i. One position inside the section is enough.
-    for i in range(len(old) - suffix, prefix + 1):
-        if i > unreleased and i + gained <= end:
-            return None
+    # The new lines are one block: new[prefix:prefix + gained].
+    if prefix > unreleased and prefix + gained <= end:
+        return None
     return outside
 
 

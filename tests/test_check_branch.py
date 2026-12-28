@@ -154,27 +154,29 @@ def test_the_message_names_at_most_5_changed_files(repo: Path, capsys) -> None:
     assert "and 2 more" in out
 
 
-def test_a_fragment_without_a_change_of_a_shipped_file_fails_in_a_pull_request(
-        repo: Path, capsys) -> None:
+@pytest.mark.parametrize("env", [LOCAL, CI_PUSH, CI_PR])
+def test_a_fragment_without_a_change_of_a_shipped_file_fails(repo: Path, capsys, env) -> None:
     _write(repo, "README.md", "# Example, changed\n")
     _write(repo, "changelog.d/1.md", FRAGMENT)
     _commit(repo)
-    assert _fragment(repo, CI_PR) == 1
+    assert _fragment(repo, env) == 1
     out = capsys.readouterr().out
     assert "FAIL: The branch adds a fragment (changelog.d/1.md)" in out
     assert "no file in plugin/ and no file in ui/" in out and "Delete the fragment" in out
 
 
-@pytest.mark.parametrize("env", [LOCAL, {**CI_PUSH, "GITHUB_REF_NAME": "spec/9-example"}])
-def test_a_spec_branch_with_only_its_fragment_passes_with_a_note_outside_a_pull_request(
-        repo: Path, capsys, env) -> None:
+def test_a_ticket_branch_without_a_shipped_change_passes_only_against_its_spec_branch(
+        repo: Path, capsys) -> None:
     # The coordinator adds the fragment when it creates the spec branch (changelog.d/README.md).
-    _git(repo, "checkout", "--quiet", "-b", "spec/9-example")
+    _git(repo, "checkout", "--quiet", "-b", "spec/9-example", "main")
     _write(repo, "changelog.d/9.md", FRAGMENT)
     _commit(repo)
-    assert _fragment(repo, env) == 0
-    out = capsys.readouterr().out
-    assert "Note: The branch adds a fragment (changelog.d/9.md)" in out and "FAIL" not in out
+    _git(repo, "checkout", "--quiet", "-b", "ticket/10-example")
+    _write(repo, "README.md", "# Example, changed\n")
+    _commit(repo)
+    assert _fragment(repo, LOCAL, base="spec/9-example") == 0
+    assert _fragment(repo, LOCAL, base="main") == 1
+    assert "name the base: tools/check.sh --base <ref>" in capsys.readouterr().out
 
 
 def test_a_change_of_the_shipped_page_fails_also_with_a_fragment(repo: Path, capsys) -> None:
@@ -276,6 +278,21 @@ def test_in_the_ci_the_branch_comes_from_the_environment(repo: Path, capsys) -> 
     capsys.readouterr()
 
 
+@pytest.mark.parametrize("head, base, result", [
+    ("release/0.3.1", "main", 0),
+    ("release-work/0.3.1", "release/0.3.1", 0),
+    ("release/0.3.1", "spec/9-example", 1),
+    ("release-work/0.3.1", "main", 1),
+])
+def test_in_a_pull_request_only_the_two_pull_requests_of_a_release_have_no_fragment_check(
+        repo: Path, capsys, head, base, result) -> None:
+    _write(repo, "ui/src/app.ts", "export const a = 2\n")
+    _commit(repo)
+    env = {**CI_PR, "GITHUB_HEAD_REF": head, "GITHUB_BASE_REF": base}
+    assert _fragment(repo, env) == result
+    capsys.readouterr()
+
+
 def test_a_pull_request_from_a_branch_main_of_a_fork_is_checked(repo: Path, capsys) -> None:
     _write(repo, "ui/src/app.ts", "export const a = 2\n")
     _commit(repo)
@@ -307,14 +324,12 @@ def test_without_a_shared_commit_the_check_fails_in_the_ci(repo: Path, capsys) -
     assert _fragment(repo, LOCAL, base="other") == 0
 
 
-def test_outside_a_git_repository_the_check_fails_only_in_the_ci(tmp_path: Path, capsys) -> None:
+def test_outside_a_git_repository_the_check_fails_only_in_the_ci(
+        tmp_path: Path, capsys, monkeypatch) -> None:
     # GIT_CEILING_DIRECTORIES: git does not look for a repository above the temporary folder.
-    os.environ["GIT_CEILING_DIRECTORIES"] = str(tmp_path.parent)
-    try:
-        assert _fragment(tmp_path, CI_PR) == 1
-        assert _fragment(tmp_path, LOCAL) == 0
-    finally:
-        del os.environ["GIT_CEILING_DIRECTORIES"]
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    assert _fragment(tmp_path, CI_PR) == 1
+    assert _fragment(tmp_path, LOCAL) == 0
     assert "is not in a git repository" in capsys.readouterr().out
 
 
