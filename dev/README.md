@@ -267,8 +267,8 @@ broadcast, come after step 14 of this list.
       `uv run --project plugin python tools/release.py --notes <version>`.
    6. Open the PR from the work branch into the release branch:
       `gh api repos/stackread/beancount-plugin/pulls -f title='Release <version>' -f head=release-work/<version> -f base=release/<version> -F body=@<file>`.
-   7. Squash-merge it. No CI run starts for it ([Tests](#tests)): the CI of the release PR runs the
-      full check in step 9.
+   7. No CI run starts for this PR ([Tests](#tests)): the CI of the release PR runs the full check
+      in step 9. Squash-merge it:
       `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`.
       GitHub writes the commit "Release <version> (#<pr>)" and deletes the work branch.
    8. Open the release PR:
