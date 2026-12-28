@@ -6,10 +6,10 @@
 // server of the MCP server (plugin/mcp/beancount_mcp/webui.py) serves it with a new Testbuch, and
 // Chromium opens each link of the side menu (plugin/ui/src/app/menu.ts).
 //
-// On each page, the script then opens the states that only a click shows (ticket #492): a popover,
-// a flyout, a sorted column, an open row, a search with an error, the options of a combo box. A
-// state can show an icon that the page does not hold (plugin/ui/src/app/bundledIcons.ts). For
-// that, the script does this on each page:
+// On each page, the script then opens the states that only a click shows (ticket #492).
+// Examples: a popover, a flyout, a sorted column, an open row, a search with an error. A state
+// can show an icon that the page does not hold (plugin/ui/src/app/bundledIcons.ts). For that, the
+// script does this on each page:
 //   - it clicks each button of the page one time, and the buttons of the header on the first page.
 //     Buttons with the same name count as one button. After each click it presses Escape,
 //   - it clicks the first link in a table, and opens the address of the page again,

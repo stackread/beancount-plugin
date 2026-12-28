@@ -28,6 +28,11 @@ const LIST = 'src/app/bundledIcons.ts';
 const NAME = /(['"])([A-Za-z]\w*)\1/g;
 /** The key or the attribute of an icon, up to its value: `iconType=`, `icon: `. */
 const ICON_KEY = /(?<![\w$.])(?:iconType|icon)\s*[=:]\s*/g;
+/**
+ * `timelineAvatar` of a comment of `EuiCommentList`, up to a string: the name of an icon. Its
+ * value can also be an element, for example a spinner.
+ */
+const AVATAR_KEY = /(?<![\w$.])timelineAvatar\s*[=:]\s*(?=['"])/g;
 /** A tag of an EUI component whose `type` is an icon. */
 const ICON_TAG = /<(?:EuiIcon|EuiIconTip)\b[^<]*?(?<![\w$])type\s*=\s*/g;
 /** A constant for an icon: `ERROR_ICON = `, `const ICON_MENU: EuiIconType = `, `x: EuiIconType = `. */
@@ -53,14 +58,15 @@ function valueEnd(code: string, start: number): number {
 
 /**
  * The icons that the text of a file names, each with its line. A name counts in these places: the
- * value of `iconType` or `icon`, the `type` of `EuiIcon` or `EuiIconTip`, a constant for an icon
- * (`…_ICON`, `ICON_…`, the type `EuiIconType`) and a function with the result `EuiIconType`.
+ * value of `iconType` or `icon`, a string as `timelineAvatar`, the `type` of `EuiIcon` or `EuiIconTip`, a
+ * constant for an icon (`…_ICON`, `ICON_…`, the type `EuiIconType`) and a function with the result
+ * `EuiIconType`. A new prop of EUI that takes the name of an icon needs its own pattern here.
  */
 export function namedIcons(text: string): { name: string; line: number }[] {
   // A comment can name an icon. Only code counts.
   const code = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
   const ranges: [number, number][] = [];
-  for (const pattern of [ICON_KEY, ICON_TAG, ICON_CONSTANT]) {
+  for (const pattern of [ICON_KEY, AVATAR_KEY, ICON_TAG, ICON_CONSTANT]) {
     for (const match of code.matchAll(pattern)) {
       const start = match.index + match[0].length;
       ranges.push([start, valueEnd(code, start)]);
@@ -147,6 +153,9 @@ describe('the list of the icons of the page (spec #455, Q11)', () => {
     ]);
     expect(iconFindings('budget/Page.tsx', "<EuiIconTip type='comment' content={note} />", list)).toHaveLength(1);
     expect(iconFindings('budget/Page.tsx', "<EuiCallOut iconType={isLate ? 'clock' : undefined} />", list)).toHaveLength(1);
+    expect(iconFindings('chat/Chat.tsx', "const comment = { timelineAvatar: 'clock', timelineAvatarAriaLabel: label };", list)).toEqual([
+      finding('chat/Chat.tsx', 1, 'clock'),
+    ]);
   });
 
   it('passes for an icon of the list, and for a name that is not an icon', () => {
@@ -159,6 +168,7 @@ describe('the list of the icons of the page (spec #455, Q11)', () => {
     expect(iconFindings('app/Page.tsx', "// EUI 124 has no icon `iInCircle`: iconType='iInCircle'.", list)).toEqual([]);
     expect(iconFindings('app/Page.tsx', "<EuiButton iconType={action.iconType} onClick={() => open('rocket')} />", list)).toEqual([]);
     expect(iconFindings('chat/Chat.tsx', "<EuiBadge iconType={state === 'waiting' ? 'check' : undefined} />", list)).toEqual([]);
+    expect(iconFindings('chat/Chat.tsx', 'const comment = { timelineAvatar: <EuiLoadingSpinner size="l" aria-label={label} /> };', list)).toEqual([]);
   });
 
   it('leaves out the files that the page build does not hold', () => {

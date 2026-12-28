@@ -10,14 +10,9 @@
 // not load it. The icons also show when the server gives no answer, for example in the error
 // banner (spec #71, research P1).
 //
-// The list is the contract of the page: a spec that needs a new icon adds it here.
-// To add an icon:
-//   1. Find its file in node_modules/@elastic/eui/es/components/icon/icon_map.js. The name of an
-//      icon and the name of its file can differ: `list` is the file `list_bullet`.
-//   2. Import the file here and add the name to one of the two groups.
-// Use one name for one file. src/app/bundledIcons.test.ts fails when the app code names an icon
-// outside the list. `tools/check.sh --part ui --page-run` fails when a page of the shipped page
-// shows one.
+// The list is the contract of the page: a spec that needs a new icon adds it here. The steps to
+// add an icon and the checks of the list are in plugin/ui/README.md, section "The icons of the
+// page".
 import { appendIconComponentCache } from '@elastic/eui/es/components/icon/icon';
 import { icon as apps } from '@elastic/eui/es/components/icon/assets/apps';
 import { icon as calendar } from '@elastic/eui/es/components/icon/assets/calendar';
