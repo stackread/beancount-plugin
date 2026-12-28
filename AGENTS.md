@@ -35,7 +35,8 @@ The full rules for all text of this repository, with the language for each audie
 - Prototypes: check briefly. Start `npm run dev`, open the changed page, read the console, click the changed feature once.
 - Prototypes: no fresh clone, no full test suite, no clicking through every page.
 - Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds, copy
-  check of the workflow, size limits) and the path of the end user once. The CI runs the same command.
+  check of the workflow, size limits, changelog fragment of the branch, content of a release PR)
+  and the path of the end user once. The CI runs the same command.
 - Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
 
 ## Shell commands
@@ -139,6 +140,39 @@ The skill `retro` files each gap of the workflow there too, not in the package r
 - Real book data stays local. Example: `ui/src/data/local.json` is in `.gitignore`.
 - Only the release builds and commits `plugin/mcp/beancount_mcp/webui/` (the shipped page). A
   ticket PR and a spec PR do not commit it.
+
+### Release with each merge
+
+These rules win over the text of the skills `release`, `develop` and `write-docs` (spec #513, ADR
+[0513](dev/adr/0513-release-with-each-merge.md)).
+
+- For a release, follow only [`dev/README.md`](dev/README.md#make-a-release), section "Make a
+  release", also when the developer typed `/release`. Do not follow the steps of the skill `release`.
+- After step 14 and after step F4 of `develop`, make the release when the merged branch has a
+  changelog fragment. The approval of a merge covers its release only for the version that the
+  question named. When the version changes, ask again.
+- Give each change in `plugin/` or `ui/` a fragment, also when the end user sees nothing. The rule of
+  [`changelog.d/README.md`](changelog.d/README.md#which-change-has-a-fragment) wins over "an entry
+  only for a change that the end user can see" of the skill `write-docs`.
+- While `changelog.d/` on `main` holds a fragment, merge only the release PR or a repair PR of the
+  open release into `main`.
+- Merge each pull request into `main` with a merge commit. This rule wins over "squash-merge" in
+  step F4 of `develop` and in the fast-lane steps of `spec.md`.
+  - Do not commit on a branch `ticket/*`, `finding/*` or `release/*` that merges into `main`. Commit
+    on its work branch, and squash-merge a pull request from the work branch into it.
+  - To bring `main` into such a branch, use the call "update branch" of GitHub for its pull request.
+  - A spec branch and its ticket branches have no work branch: their merges do not change.
+
+The names of the work branches:
+
+| Branch into `main` | Work branch |
+| --- | --- |
+| `release/<version>` | `release-work/<version>` |
+| `ticket/<n>-<slug>` of the fast lane | `ticket-work/<n>-<slug>` |
+| `finding/<n>-<slug>` | `finding-work/<n>-<slug>` |
+
+The commands are in [`dev/README.md`](dev/README.md#merge-a-small-change), section "Merge a small
+change".
 
 ### Security findings
 

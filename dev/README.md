@@ -10,7 +10,12 @@ Each change goes through the workflow `develop`
 pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
 agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
 spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
-one ticket, one session, one PR to `main`.
+one ticket, one session, one PR to `main` ([Merge a small change](#merge-a-small-change)).
+
+Each PR to `main` gets a merge commit. A squash merge is only for a PR into another branch: a ticket
+PR into its spec branch, or a work branch into its branch. When the merged branch has a changelog
+fragment, the same session makes the release directly after the merge
+([Make a release](#make-a-release)).
 
 The workflow is the package
 [`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow). Its README
@@ -41,6 +46,44 @@ The rules for a finding are in [`develop`, section "Findings"](../.claude/skills
 A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule
 is in [`AGENTS.md`](../AGENTS.md#skills).
 
+### Merge a small change
+
+A small change is a fast-lane ticket or a finding fix. Its PR to `main` gets a merge commit, as each
+PR to `main`. The agent does not commit on `ticket/<n>-<slug>`: it commits on the work branch
+`ticket-work/<n>-<slug>`. For a finding fix, the names are `finding/<n>-<slug>` and
+`finding-work/<n>-<slug>`. So GitHub makes each commit that the change puts on `main` (ADR
+[0513](adr/0513-release-with-each-merge.md), C20). These steps replace the steps "Branch", "PR" and
+"Merge" of the fast lane in [`spec.md`](../.claude/skills/develop/spec.md#fast-lane-and-finding-fix).
+
+1. Create the branch from `main` without a commit: `git fetch origin main`, then
+   `git push origin origin/main:refs/heads/ticket/<n>-<slug>`.
+2. Create the work branch: `git fetch origin ticket/<n>-<slug>`, then
+   `git checkout -B ticket-work/<n>-<slug> origin/ticket/<n>-<slug>`. Build, check and review the
+   change there (steps 6 to 9 of `develop`). Push it.
+3. Open a PR from the work branch into `ticket/<n>-<slug>`. Wait until its CI passes. Then
+   squash-merge it:
+   `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`. GitHub
+   deletes the work branch.
+4. Open the PR from `ticket/<n>-<slug>` to `main`. Its body starts with `Closes #<n>`. Give the
+   developer the URL.
+5. For a repair after this, do steps 2 and 3 again.
+6. Merge the PR with [the steps of a release](#before-the-merge), from step 1.
+
+#### Bring `main` into the branch
+
+Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
+`gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
+`git fetch origin ticket/<n>-<slug>` and check it out:
+`git checkout -B ticket/<n>-<slug> origin/ticket/<n>-<slug>`.
+
+With a conflict, the call fails. A squash merge cannot resolve it, because it does not record `main`
+as a parent. Then make the branch again from the new `main`:
+
+1. Create the work branch from `origin/ticket/<n>-<slug>`, as in step 2. Run
+   `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push.
+2. Delete the branch: `git push origin --delete ticket/<n>-<slug>`. GitHub closes its PR.
+3. Do steps 1, 3 and 4 again. The new PR names the closed PR.
+
 ### Update the workflow
 
 Do not change a copied file by hand. `node .claude/workflow/scripts/check.mjs` (step "Workflow
@@ -64,7 +107,7 @@ copy" of `tools/check.sh`) fails on each changed or missing file. An update is a
 | Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
 | Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
 | Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
-| Skill [`release`](../.claude/skills/release/SKILL.md) | A version release ([Make a release](#make-a-release)). |
+| Skill [`release`](../.claude/skills/release/SKILL.md) | The command `/release` of the developer. The steps are in [Make a release](#make-a-release), not in the skill. |
 | Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
 | Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow as a `finding` issue in `stackread/beancount-plugin` ([`AGENTS.md`](../AGENTS.md#skills)). |
 | [`design-standard.md`](design-standard.md) | Design rules. |
@@ -92,110 +135,265 @@ after the command. The steps of each phase are in
 
 An agent with skill support also starts each skill without the slash command when the request
 matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
-Only the developer starts `release`, `sweep` and `retro`.
+Only the developer starts the skills `release`, `sweep` and `retro`. A merge with a changelog
+fragment starts a release without the skill ([Make a release](#make-a-release)).
 
 ## Make a release
 
 A release brings the changes on `main` to the end user. Claude Code keeps an installed plugin on
-its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Only the
-developer starts a release (spec #336, decision Q13). A release of a version is not the release
-of tickets in step 5 of `develop`.
+its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Each merge into
+`main` that brings a changelog fragment gets a release, directly after the merge. One approval of
+the developer covers the merge and its release (spec #513, ADR
+[0513](adr/0513-release-with-each-merge.md)). A release of a version is not the release of tickets
+in step 5 of `develop`.
 
-[`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
-tree. Its docstring tells what it does and when it stops. The workflow
+This section is the only source of the release steps. The skill
+[`release`](../.claude/skills/release/SKILL.md) has other steps: do not follow them
+([`AGENTS.md`](../AGENTS.md#release-with-each-merge)).
+
+- **Which merge gets a release:** a merge of a branch with a fragment. Each change of a file in
+  `plugin/` or `ui/` has one
+  ([Which change has a fragment](../changelog.d/README.md#which-change-has-a-fragment)).
+- **Who writes the line `Impact:`:** the coordinator of a spec, or the session of a change without
+  a spec ([Line `Impact:`](../changelog.d/README.md#line-impact)). The line sets the level of the
+  release ([Levels](../changelog.d/README.md#levels)).
+- **The agent of the release:** the session that merges the PR into `main`. It is the coordinator
+  of a spec, or the session of a fast-lane ticket or of a finding fix. In the steps, "the agent" is
+  this session.
+- **`/release` of the developer** starts the same steps. A session with a PR that is not merged
+  starts at step 1. Each other session starts at [A release that is open](#a-release-that-is-open).
+- **`/release <version>`** is for version 1.0.0 only. The approval then names this version. Step 7
+  runs `uv run --project plugin python tools/release.py <version>`.
+
+[`tools/release.py`](../tools/release.py) calculates the version and writes the changelog and the
+version in the working tree. Its docstring tells what it does and when it stops. The workflow
 [`release.yml`](../.github/workflows/release.yml) creates the tag and the GitHub release after the
-merge (spec #408, decision Q4). A cloud session cannot create a tag (HTTP 403,
-#380).
+merge of the release PR. A cloud session cannot create a tag (HTTP 403, #380).
 
-Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
-breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
-small change.
+The agent does not commit on `release/<version>`. It commits on the work branch
+`release-work/<version>`. So GitHub makes each commit that the release puts on `main`, and shows it
+as verified (ADR 0513, C8).
 
-The skill [`release`](../.claude/skills/release/SKILL.md) is the home of the procedure. It reads
-the facts of [`.claude/workflow/config.md`](../.claude/workflow/config.md), section "Release".
-These steps give the commands of this repository for each step of the skill.
+### Before the merge
 
-1. The developer types `/release` or `/release <version>` in a session.
-2. The agent proposes the version:
+1. **Agent: check that no release is open.**
+   1. Run `git fetch origin main`.
+   2. Run `git ls-tree --name-only origin/main changelog.d/`. It must print only
+      `changelog.d/README.md`.
+   3. If it prints a fragment, do not merge. Follow
+      [A release that is open](#a-release-that-is-open).
+2. **Agent: bring `main` into the branch and run the checks.**
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
-      example in a cloud session, run `git fetch --unshallow origin main` first.
-   2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
-   3. Check the tag. Read the current version:
-      `git show origin/main:plugin/.claude-plugin/plugin.json | grep '"version"'`. Compare it with
-      the last tag of step 2.2. If the tag is not `v<current version>`, stop and tell the
-      developer the tag and the version.
-
-      The remedy: the developer creates the missing tag by hand, on the commit that set the
-      version. A cloud session cannot create a tag (HTTP 403, see above). `release.yml` tags only
-      the commit that changes the version. `tools/release.py` checks the tag again before it
-      writes (step 3.2, see its docstring).
-   4. List the merge commits since the tag:
-      `git log --merges --first-parent --oneline v<last version>..origin/main`.
-   5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
-      line "Release impact":
-      `gh api repos/stackread/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
-      A spec without the line counts as "minor" when its changelog entries have "Added", else as
-      "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
-      end user can see counts as "patch", another change as "none".
-   6. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
-      `git log --no-merges --first-parent --oneline v<last version>..origin/main`. Read the PR
-      of each one in the same way as a `fix/…` merge.
-   7. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
-      `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
-   8. Show the list of specs and finding PRs with their impact and the proposed version. The
-      developer confirms the version.
-3. The agent prepares the release PR:
-   1. Create the branch from the newest `main`: `git fetch origin main`, then
-      `git checkout -b release/<version> origin/main`.
-   2. Run `uv run --project plugin python tools/release.py`. The script calculates the version
-      from the levels of the fragments ([`changelog.d/README.md`](../changelog.d/README.md)). The
-      date is today;
-      `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site. If the script stops because of the tag,
-      run the command that its error message names. Then do step 2.3. When the tag is correct,
-      run the command of this step again. If the script stops again, stop and tell the developer
-      the error message.
-   3. Build the shipped page: `npm --prefix ui ci`, then
-      `npm --prefix ui run build:page`.
-   4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs
-      Chromium ([Tests](#tests)).
-   5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
-      be in the commit, also a new file `assets/<name>.js.gz` and the removal of a script that
-      the build does not write any more. Commit all changes with the message
-      "Release <version>", with the commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
-   6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
-      holds the printed section of step 3.2, or the output of
-      `uv run --project plugin python tools/release.py --notes <version>`.
-4. The agent waits for the macOS jobs of the release PR. Only a release PR has them
-   ([Tests](#tests)). They are not required status checks of `main`, so GitHub does not block the merge
-   without them. Do not merge the release PR before both jobs pass.
-   1. Read the two jobs of the newest run of the release PR, until both have a `conclusion`:
-      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0].id'`,
-      then
+      example in a cloud session, run `git fetch --unshallow origin main --tags` instead.
+   2. If `git log --oneline HEAD..origin/main` prints a commit, bring `main` into the branch. For a
+      spec branch, run `git merge --no-edit origin/main` and push. For a branch `ticket/*` or
+      `finding/*`, follow [Bring `main` into the branch](#bring-main-into-the-branch).
+   3. Run `tools/check.sh`. It must pass.
+3. **Agent: run the checks of the release PR now.** So a problem shows before the merge.
+   1. Start the workflow `tests` by hand on the pushed branch. Only such a run and a release PR
+      have the macOS jobs ([Tests](#tests)):
+      `gh api -X POST repos/stackread/beancount-plugin/actions/workflows/tests.yml/dispatches -f ref=<branch>`.
+   2. Read the run:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=<branch>&event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0] | [.id, .head_sha, .status, .conclusion] | @tsv'`.
+      The run can appear some seconds later. Its `head_sha` must be the newest commit of the
+      branch. Read it again until `status` is `completed`.
+   3. Read the two macOS jobs of the run:
       `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | select(.name | endswith("(macos-latest)")) | [.name, .status, .conclusion] | @tsv'`.
-   2. If the `conclusion` of `python (macos-latest)` or `ui (macos-latest)` is `cancelled`, run
-      the job again (recipe "Re-run the failed jobs of a run" of
-      [`recipes.md`](../.claude/skills/develop/recipes.md)):
-      `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`.
-      Then do step 4.1 again. GitHub cancels a macOS job when no hosted runner takes it.
-   3. If the `conclusion` of one of the two jobs is not `success` and not `cancelled`, for
-      example `failure` or `timed_out`, stop. Tell the developer the job and the URL of the run,
-      and ask the developer.
-   4. Tell the developer that both jobs pass.
-5. After the approval of the developer in the session, the agent publishes the release:
-   1. Merge with a merge commit:
-      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
-      answer holds the SHA of the merge commit.
-   2. The push to `main` starts the workflow `release.yml`. It creates the tag and the GitHub
-      release. Wait for its run on the merge commit until `status` is `completed`:
-      `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | .id, .status, .conclusion'`.
-   3. If `conclusion` is not `success`, read the log of the failed job:
-      `gh api repos/stackread/beancount-plugin/actions/runs/<id>/jobs --jq '.jobs[] | .name, .conclusion, .html_url'`.
-      Tell the developer the cause and the URL of the run. Stop the release here.
-   4. Tell the developer the URL of the release:
-      `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`.
-6. The end user selects "Check for updates"
-   ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
+      Each `conclusion` must be `success`. For `cancelled`, follow
+      [A cancelled macOS job](#a-cancelled-macos-job). For another value, repair the cause on the
+      branch and start again at step 2.
+   4. Build the shipped page: `npm --prefix ui ci`, then `npm --prefix ui run build:page`. Without
+      this build, `--page` fails on each branch that changes `ui/`.
+   5. Run `tools/check.sh --part ui --page --page-run`. It must pass. `--page-run` needs Chromium
+      ([Tests](#tests)). Run only the part `ui`: the part `python` fails while the working tree
+      holds the new build. It passed in step 2.
+   6. Discard the build: `git checkout -- plugin/mcp/beancount_mcp/webui`, then
+      `git clean -f plugin/mcp/beancount_mcp/webui`. Only the release commits it.
+4. **Agent: get the version and list the security findings.**
+   1. Run `uv run --project plugin python tools/release.py --next-version`. It prints the version.
+   2. List each security finding of the session with the result of its probe
+      ([`AGENTS.md`](../AGENTS.md#security-findings)). Write the list only in the session.
+5. **Agent: ask for the one approval. Developer: answer in the session.** The question names the
+   PR, the version and each security finding. Example of the answer: "approved: merge spec PR #n
+   and release 0.6.0". A GitHub comment is not an approval.
+
+   A branch without a fragment gets no release. For it, steps 3, 4.1, 6.3 and 7 to 14 do not run,
+   and the question names no version.
+6. **Agent: check again and merge.**
+   1. Do step 1 again. If a release is open now, stop.
+   2. If `main` moved, do step 2 again. A merge without a conflict keeps the approval. After a
+      conflict that you resolved by hand, ask for the approval again.
+   3. Do step 4.1 again. If the version is not the approved version, stop and ask again.
+   4. Check that the CI of the PR passes: recipe "Read the CI checks of a PR" of
+      [`recipes.md`](../.claude/skills/develop/recipes.md).
+   5. Merge with a merge commit:
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`.
+
+### After the merge
+
+Do the release directly after the merge. The other items of step 14 of `develop`, for example the
+broadcast, come after step 14 of this list.
+
+7. **Agent: prepare the release on the work branch.**
+   1. Do step 2.1 again.
+   2. Run `git checkout --detach origin/main`. Then run
+      `uv run --project plugin python tools/release.py --next-version`. If the version is not the
+      approved version, stop and ask again.
+   3. Look for old branches of this version:
+      `git ls-remote --heads origin release/<version> release-work/<version>`. For each one, list
+      its open PRs:
+      `gh api 'repos/stackread/beancount-plugin/pulls?state=open&head=stackread:<branch>' --jq '.[] | [.number, .base.ref, .title] | @tsv'`.
+      Without an open PR, delete the branch: `git push origin --delete <branch>`. With an open PR,
+      follow [A release that is open](#a-release-that-is-open).
+   4. Create the release branch without a commit:
+      `git push origin origin/main:refs/heads/release/<version>`.
+   5. Create the work branch from the same commit: `git fetch origin release/<version>`, then
+      `git checkout -B release-work/<version> origin/release/<version>`.
+   6. Run `uv run --project plugin python tools/release.py`. It checks the tag of the current
+      version first. The date is today; `--date YYYY-MM-DD` sets another date.
+
+      If the script stops because of the tag, run the command that its message names. Then run the
+      script again. If it stops again, stop and tell the developer the message. The developer
+      creates or repairs the tag by hand, on the commit that set the version.
+8. **Agent: build the page and open the release PR.**
+   1. Build the shipped page: `npm --prefix ui ci`, then `npm --prefix ui run build:page`.
+   2. Run `tools/check.sh --page --page-run`. It must pass.
+   3. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must be
+      in the commit, also a new file `assets/<name>.js.gz` and the removal of a script that the
+      build does not write any more.
+   4. Commit all changes with the message "Release <version>" and the commit rules of
+      [`AGENTS.md`](../AGENTS.md). Push: `git push -u origin release-work/<version>`.
+   5. Write the text of the release into a file outside the repository. The text is the output of
+      `uv run --project plugin python tools/release.py --notes <version>`.
+   6. Open the PR from the work branch into the release branch:
+      `gh api repos/stackread/beancount-plugin/pulls -f title='Release <version>' -f head=release-work/<version> -f base=release/<version> -F body=@<file>`.
+   7. Wait until its CI passes (recipe "Read the CI checks of a PR"). Then squash-merge it:
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`.
+      GitHub writes the commit "Release <version> (#<pr>)" and deletes the work branch.
+   8. Open the release PR:
+      `gh api repos/stackread/beancount-plugin/pulls -f title='Release <version>' -f head=release/<version> -f base=main -F body=@<file>`.
+9. **Agent: wait for the CI of the release PR.** Each job must pass, also the step "Content of a
+   release PR" ([Checks of a branch](#checks-of-a-branch)) and the two macOS jobs. The macOS jobs are
+   not required status checks of `main`, so GitHub does not block a merge without them.
+   1. Read the run:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0] | [.id, .head_sha, .status, .conclusion] | @tsv'`.
+      Its `head_sha` must be the newest commit of `release/<version>`. Wait until `status` is
+      `completed` and `conclusion` is `success`.
+   2. Read the two macOS jobs with the command of step 3.3. For `cancelled`, follow
+      [A cancelled macOS job](#a-cancelled-macos-job). For another failure, follow
+      [A release that fails](#a-release-that-fails).
+   3. If `main` moved, do step 1.2 again. When `main` holds a fragment that `release/<version>` did
+      not take, start again with steps 5 to 8 of [A security advisory](#a-security-advisory).
+      Otherwise bring `main` into the release branch with the call "update branch" of GitHub:
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. So GitHub makes
+      this merge commit too. Then do step 9 again. If the call fails because of a conflict, close the
+      release PR and delete its branch ([A release that is open](#a-release-that-is-open), step 3).
+      Then start again at step 7.
+10. **Agent: list each security finding since step 4.** With such a finding, stop and ask the
+    developer.
+11. **Agent: merge the release PR with a merge commit.** It needs no second approval:
+    `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
+    answer holds the SHA of the merge commit.
+12. **Agent: wait for the workflow `release.yml`.**
+    1. Read its run on the merge commit until `status` is `completed`:
+       `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | [.id, .status, .conclusion, .html_url] | @tsv'`.
+    2. If `conclusion` is not `success`, read the failed job:
+       `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | [.name, .conclusion, .html_url] | @tsv'`.
+    3. For a temporary cause, for example a network error, run the job again:
+       `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`.
+    4. If it fails again, or the cause is in the merge commit, stop. Tell the developer the cause
+       and the URL of the run. **Developer:** create the missing tag by hand.
+13. **Agent: check the tag and the GitHub release.**
+    1. Run `git ls-remote --tags origin "v<version>^{}"`. It must print the SHA of the merge commit.
+    2. Run `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`. It
+       must print the URL of the GitHub release.
+14. **Agent: tell the developer the URL of the GitHub release.** The end user then selects "Check
+    for updates" ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
+
+### A cancelled macOS job
+
+GitHub cancels a macOS job when no hosted runner takes it.
+
+1. **Agent:** wait until the run is completed. Then run the job again:
+   `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`. If the
+   call fails, ask the developer to start the re-run.
+2. **Agent:** read the jobs again with the command of step 3.3.
+3. **Agent:** after 3 re-runs without a result, stop and ask the developer.
+
+### A release that fails
+
+These steps apply when a step from 7 to 11 fails. The release files are the two version files,
+`docs/changelog.md`, `changelog.d/` and `plugin/mcp/beancount_mcp/webui/`.
+
+- **The repair is inside the release files.** **Agent:** repair it on the work branch.
+  1. If GitHub deleted the work branch, create it again: `git fetch origin release/<version>`, then
+     `git checkout -B release-work/<version> origin/release/<version>`.
+  2. Repair the failure ([Checks of a branch](#checks-of-a-branch) has the repairs). Do steps 8.2 to
+     8.7 again. The release PR takes the new commit. Continue at step 9.
+- **The repair needs another file.**
+  1. **Agent:** stop. Tell the developer the failure and the repair.
+  2. **Developer:** approve the repair PR in the session.
+  3. **Agent:** close an open release PR and delete its branch, with the two commands of
+     [A release that is open](#a-release-that-is-open), step 3.
+  4. **Agent:** make the repair PR to `main` with
+     [the steps of a small change](#merge-a-small-change). It changes or adds a fragment when
+     [`changelog.d/README.md`](../changelog.d/README.md#which-change-has-a-fragment) asks for one.
+     Steps 2 to 6 apply to it. Step 1 does not stop it: it is the repair of the open release.
+  5. **Agent:** after its merge, start again at step 7. If the version differs, ask again.
+
+### A release that is open
+
+A release is open from the merge of a fragment into `main` until its tag exists. The same steps
+apply when the developer merged a PR with a fragment on GitHub, without a session.
+
+A session finds the state with three facts:
+
+| Fact | Command |
+| --- | --- |
+| A fragment on `main` | `git fetch origin main`, then `git ls-tree --name-only origin/main changelog.d/`. Each file except `README.md` is a fragment. |
+| An open release PR | `gh api 'repos/stackread/beancount-plugin/pulls?state=open&per_page=100' --jq '.[] \| select(.head.ref \| startswith("release/")) \| [.number, .head.ref, .title] \| @tsv'` |
+| The tag of the version on `main` | `git show origin/main:plugin/.claude-plugin/plugin.json \| grep '"version"'`, then `git ls-remote --tags origin v<version>`. No output: the tag is missing. |
+
+| State | Next step |
+| --- | --- |
+| No fragment, and the tag exists | No release is open. |
+| No fragment, and the tag is missing | The release PR is merged, but `release.yml` did not finish. Tell the developer. Continue at step 12, with the merge commit of the release PR. |
+| A fragment | Do the steps below. |
+
+1. **Agent:** tell the developer the three facts and the version of
+   `uv run --project plugin python tools/release.py --next-version`. Run it after
+   `git checkout --detach origin/main`. Do not merge your own PR.
+2. **Developer:** tell whether another session makes this release. If one does, the agent waits
+   until that release has its tag. Otherwise, approve the release in this session, with the version.
+3. **Agent:** if a release PR is open, close it:
+   `gh api -X PATCH repos/stackread/beancount-plugin/pulls/<pr> -f state=closed`. Delete its branch:
+   `git push origin --delete release/<version>`.
+4. **Agent:** finish the release from step 7. Then continue with your own PR at step 1.
+
+### A security advisory
+
+A confidential security fix comes from the private fork of a security advisory
+([`AGENTS.md`](../AGENTS.md#security-findings)).
+
+1. **Session of the fix:** write the fragment `changelog.d/<GHSA-id>.md`
+   ([`changelog.d/README.md`](../changelog.d/README.md)). No CI runs in a private fork, so run
+   `tools/check.sh` yourself.
+2. **Developer:** merge the advisory on GitHub. An agent cannot do this. The developer can merge it
+   at each time, also while a release is open.
+3. **Developer:** tell a session to release the advisory. This session is the agent of the release.
+4. **Agent:** run `git fetch origin main`, then
+   `git ls-tree --name-only origin/main changelog.d/`. It must print the fragment. If it does not,
+   add the fragment with a repair PR ([A release that fails](#a-release-that-fails)).
+5. **Agent:** if a release PR is open, close it and delete its branch, with the two commands of
+   [A release that is open](#a-release-that-is-open), step 3. The new release takes all fragments.
+6. **Agent:** run `git checkout --detach origin/main`. Then do step 3 of the release with the
+   branch `main`. A push to `main` has no macOS job and no check of the page. For a failure, follow
+   [A release that fails](#a-release-that-fails): a repair needs a repair PR.
+7. **Agent:** do step 4 of the release. Ask the developer for the approval, with the version.
+   **Developer:** answer in the session.
+8. **Agent:** continue at step 7 of the release.
+9. **Developer:** after the release, publish the advisory. Give the released version as the patched
+   version.
 
 ## Architecture
 
