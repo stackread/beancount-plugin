@@ -6,6 +6,19 @@
 // server of the MCP server (plugin/mcp/beancount_mcp/webui.py) serves it with a new Testbuch, and
 // Chromium opens each link of the side menu (plugin/ui/src/app/menu.ts).
 //
+// On each page, the script then opens the states that only a click shows (ticket #492): a popover,
+// a flyout, a sorted column, an open row, a search with an error, the options of a combo box. A
+// state can show an icon that the page does not hold (plugin/ui/src/app/bundledIcons.ts). For
+// that, the script does this on each page:
+//   - it clicks each button of the page one time, and the buttons of the header on the first page.
+//     Buttons with the same name count as one button. After each click it presses Escape,
+//   - it clicks the first link in a table, and opens the address of the page again,
+//   - it opens the last page of a table with more than one page,
+//   - it types "(" into each search field, and clears the field,
+//   - it clicks each combo box.
+// The line of a page in the output has the number of its states. The clicks change only the
+// Testbuch of this run.
+//
 // Usage, from any directory:
 //   node tools/check_page_run.mjs
 //       build the page into a temporary folder (vite build --mode page) and open its pages
@@ -16,7 +29,9 @@
 //   - writes an error to the console, or throws an error,
 //   - starts a request that fails or gets a status of 400 or more,
 //   - shows "Seite nicht gefunden", the empty state "Noch kein Buch" or an error state,
-//   - still shows its skeleton, shows no heading or has open requests after 30 seconds.
+//   - still shows its skeleton, shows no heading or has open requests after 30 seconds,
+//   - shows an icon that the page does not hold, also in one of its states: the page then writes
+//     "The page does not hold the icon …" to the console (plugin/ui/scripts/pageCuts.mjs).
 // It also fails in these cases:
 //   - the start page has a status of 400 or more,
 //   - the side menu has no link, or fewer links than plugin/ui/src/app/menu.ts (only with a build),
@@ -50,9 +65,20 @@ const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in plugin
 const SERVER_START_MS = 180_000; // the first `uv run` can install the packages of the plugin
 const PAGE_MS = 30_000;
 const QUIET_MS = 500;
+const STATE_MS = 5_000; // one state of a page: a click and its requests
+const STATE_QUIET_MS = 250;
+const MAX_STATES = 40; // the states of one page
 
 /** The links of the side menu. The side menu has the accessible name "Navigation" (PT-11). */
 const MENU_LINKS = 'nav[aria-label="Navigation"] a[href^="#"]';
+/** The buttons of a page. A button with `href` is a link: the pass over the side menu opens the pages. */
+const PAGE_BUTTONS = 'main button:not([disabled])';
+const HEADER_BUTTONS = '.euiHeader button:not([disabled])';
+const SEARCH_FIELDS = 'main input[type="search"]';
+const COMBO_BOXES = 'main input[role="combobox"]';
+const TABLE_LINKS = 'main tbody a[href^="#"]';
+/** The links of the pagination of a table: a page that is not open, the next page. */
+const PAGINATION_LINKS = 'main .euiPagination a';
 const NOT_FOUND = 'Seite nicht gefunden';
 const NO_BOOK = 'Noch kein Buch';
 
@@ -179,10 +205,94 @@ async function openPages(browser, url, expectedLinks, log) {
   };
 
   const results = [];
-  const finish = (name) => {
+  const finish = (name, states) => {
     results.push({ page: name, problems });
-    log(`  ${problems.length === 0 ? 'ok  ' : 'FAIL'}  ${name}`);
+    log(`  ${problems.length === 0 ? 'ok  ' : 'FAIL'}  ${name}${states === undefined ? '' : `, ${states} states`}`);
     problems = [];
+  };
+
+  /** Wait until the requests of a state end and each icon has its file. */
+  const quiet = async () => {
+    const end = Date.now() + STATE_MS;
+    for (;;) {
+      await page.waitForTimeout(50);
+      const loading = await page.evaluate(() => document.querySelectorAll('svg[data-is-loading]').length);
+      if (pending === 0 && loading === 0 && Date.now() - lastActivity >= STATE_QUIET_MS) return;
+      if (Date.now() > end) return;
+    }
+  };
+  /** The problems since `from`, each with the state that showed it. */
+  const mark = (from, state) => {
+    for (let index = from; index < problems.length; index += 1) {
+      if (!problems[index].startsWith(`${state}: `)) problems[index] = `${state}: ${problems[index]}`;
+    }
+  };
+  /** Close a popover, a flyout or a modal, and open the address of the page again. */
+  const restore = async (hash) => {
+    await page.keyboard.press('Escape').catch(() => {});
+    if (await page.evaluate(() => window.location.hash) !== hash) {
+      await page.evaluate((target) => { window.location.hash = target; }, hash);
+      lastActivity = Date.now();
+    }
+    await quiet();
+  };
+  /** One state: do `action`, wait for its requests and its icons, restore the page. */
+  const state = async (name, hash, action) => {
+    const from = problems.length;
+    lastActivity = Date.now();
+    // A control can go away after an earlier click. Then the state has nothing to show.
+    const done = await action().then(() => true, () => false);
+    if (done) await quiet();
+    await restore(hash);
+    mark(from, name);
+    return done;
+  };
+  /** The name of each button of `selector`, in the order of the page. */
+  const buttonNames = (selector) => page.$$eval(selector, (buttons) => buttons
+    .filter((button) => button.getClientRects().length > 0)
+    .map((button) => (button.getAttribute('aria-label') ?? button.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 60)));
+  /** Click each button of `selector` with a new name. */
+  const clickButtons = async (selector, hash, seen) => {
+    let count = 0;
+    for (;;) {
+      const names = await buttonNames(selector);
+      const index = names.findIndex((name) => !seen.has(name));
+      if (index === -1 || count >= MAX_STATES) return count;
+      seen.add(names[index]);
+      const visible = page.locator(selector).filter({ visible: true });
+      if (await state(`click "${names[index]}"`, hash, () => visible.nth(index).click({ timeout: STATE_MS }))) count += 1;
+    }
+  };
+  /**
+   * Open the states of the page that is open now. `withHeader`: also the buttons of the header.
+   * Gives the number of the states.
+   */
+  const openStates = async (hash, withHeader) => {
+    let count = 0;
+    if (withHeader) count += await clickButtons(HEADER_BUTTONS, hash, new Set());
+    count += await clickButtons(PAGE_BUTTONS, hash, new Set());
+    if (await page.locator(TABLE_LINKS).count() > 0) {
+      if (await state('click the first link of a table', hash, () => page.locator(TABLE_LINKS).first().click({ timeout: STATE_MS }))) count += 1;
+    }
+    if (await page.locator(PAGINATION_LINKS).count() > 1) {
+      // The last link is "next page". The link before it is the last page: its arrows differ.
+      const last = page.locator(PAGINATION_LINKS).nth(await page.locator(PAGINATION_LINKS).count() - 2);
+      if (await state('open the last page of a table', hash, () => last.click({ timeout: STATE_MS }))) count += 1;
+    }
+    for (let index = 0; index < await page.locator(SEARCH_FIELDS).count(); index += 1) {
+      const field = page.locator(SEARCH_FIELDS).nth(index);
+      const typed = await state('search for "("', hash, async () => {
+        await field.fill('(', { timeout: STATE_MS });
+        await field.press('Enter');
+      });
+      if (typed) count += 1;
+      await field.fill('', { timeout: STATE_MS }).then(() => field.press('Enter')).catch(() => {});
+      await quiet();
+    }
+    for (let index = 0; index < await page.locator(COMBO_BOXES).count(); index += 1) {
+      if (await state('open a combo box', hash, () => page.locator(COMBO_BOXES).nth(index).click({ timeout: STATE_MS }))) count += 1;
+    }
+    return count;
   };
 
   try {
@@ -207,7 +317,9 @@ async function openPages(browser, url, expectedLinks, log) {
       await page.waitForFunction((hash) => window.location.hash === hash, link.hash, { timeout: PAGE_MS })
         .catch(() => problems.push(`the link does not open the address ${link.hash}`));
       await settle();
-      finish(`${link.label} (${link.hash})`);
+      // The states of a page that did not open tell nothing.
+      const states = problems.length === 0 ? await openStates(link.hash, index === 0) : undefined;
+      finish(`${link.label} (${link.hash})`, states);
     }
   } finally {
     await context.close();

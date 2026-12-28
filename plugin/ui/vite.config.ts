@@ -12,15 +12,16 @@ const PAGE_DIR = '../mcp/beancount_mcp/webui';
 // so a new build must change the same files, and the directory must have few files:
 // - only index.html, not the catalog page,
 // - file names without a hash,
-// - one chunk for the icons of EUI. EUI loads each icon with a dynamic import: without this
-//   rule, each of the more than 500 icons is its own file.
+// - one chunk. The page has no dynamic import: EUI has one for each of its 534 icon files, and the
+//   plugin `pageCuts` replaces them. The page holds only the icons of src/app/bundledIcons.ts.
 // The build also writes LICENSES.txt: the licence notices of the packages in the bundle.
-// The plugin `pageCuts` leaves two parts out of the page that no page uses (scripts/pageCuts.mjs,
-// spec #455). The parts are the languages of the syntax highlighter `refractor` and the data of
-// the time zones of `moment-timezone` except UTC.
+// The plugin `pageCuts` leaves three parts out of the page that no page uses
+// (scripts/pageCuts.mjs, spec #455). The parts are the languages of the syntax highlighter
+// `refractor`, the data of the time zones of `moment-timezone` except UTC, and the icons of EUI
+// outside the list src/app/bundledIcons.ts.
 const pageBuild = {
-  // The chunk of the app has 2.7 MB. The page is a local page, so the size is accepted.
-  chunkSizeWarningLimit: 3000,
+  // The page is one chunk of 3.1 MB. The page is a local page, so the size is accepted.
+  chunkSizeWarningLimit: 3500,
   outDir: PAGE_DIR,
   emptyOutDir: true,
   rollupOptions: {
@@ -29,8 +30,6 @@ const pageBuild = {
       entryFileNames: 'assets/[name].js',
       chunkFileNames: 'assets/[name].js',
       assetFileNames: 'assets/[name][extname]',
-      manualChunks: (id: string) =>
-        id.includes('/@elastic/eui/es/components/icon/assets/') ? 'icons' : undefined,
     },
   },
 };
