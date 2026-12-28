@@ -12,12 +12,12 @@
 // The app follows location.hash, so a reload shows the same page.
 // The pages read the book through the data layer (ADR 0011, layer L5): `source` is the HTTP
 // source in the shipped page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
+// This file does not import the demo source: the page build has no demo data (spec #455, Q5).
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
 import { BookDataProvider, useBookData, useWorkingData } from '../data/BookData';
 import { AppToastProvider } from './AppToast';
 import type { DataSource } from '../data/DataSource';
-import { demoSource } from '../data/demoSource';
 import { ForecastPage, OverviewPage } from '../budget/OverviewPage';
 import { FORECAST_HASH, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { AppFrame } from '../frame/AppFrame';
@@ -184,8 +184,8 @@ function NotFoundPage() {
 }
 
 export interface AppProps {
-  /** The source of the data of the book. The default is the demo data. */
-  source?: DataSource;
+  /** The source of the data of the book. It has no default: a default pulls its module into the page build. */
+  source: DataSource;
   /** Called when the files of the page changed. The default loads the page again. */
   onNewBuild?: () => void;
 }
@@ -224,7 +224,7 @@ function Pages({ hash }: { hash: string }) {
   );
 }
 
-export function App({ source = demoSource, onNewBuild }: AppProps) {
+export function App({ source, onNewBuild }: AppProps) {
   const [hash, setHash] = useState(currentHash);
 
   useEffect(() => {

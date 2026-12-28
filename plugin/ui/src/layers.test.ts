@@ -1,5 +1,6 @@
 // The check "a page has no fetch" (ADR 0011, spec #71 Q28): only the client (src/api/) calls
 // `fetch`, and only the client and the data layer (src/data/) call `callTool`.
+// The check "the page build has no demo data" (spec #455, Q5) is `demoFindings` below.
 import { describe, expect, it } from 'vitest';
 
 // The text of each source file of src/, by its path: "./app/App.tsx". Vite reads the files.
@@ -50,6 +51,33 @@ export function layerFindings(file: string, text: string): string[] {
   return [...callFindings, ...importFindings];
 }
 
+// The check "the page build has no demo data" (spec #455, Q5): a module of the page build does not
+// import src/demo/ or src/data/demoSource.ts. The build drops only an import() behind the dev mode.
+/** The folders and files that the page build does not hold: the demo data, the catalog page, the helpers of the tests. */
+const NOT_IN_PAGE = /^(demo\/|catalog\/|test\/|katalog\.tsx$|data\/demoSource\.ts$)/;
+/** The path of an import of the demo data: "../demo/plan", "./data/demoSource". */
+const DEMO_PATH = /['"][^'"]*(\/demo\/[^'"]*|\/demoSource)['"]/;
+const DEV_GUARD = 'import.meta.env.DEV';
+
+/**
+ * The findings for the text of one file of src/: one for each line that imports the demo data.
+ * Not a finding: a type import, and an `import()` in a line with the guard `import.meta.env.DEV`.
+ */
+export function demoFindings(file: string, text: string): string[] {
+  if (NOT_IN_PAGE.test(file)) return [];
+  const code = text.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  return code
+    .split('\n')
+    .map((line, index) => {
+      if (!DEMO_PATH.test(line) || /^\s*(import|export)\s+type\b/.test(line)) return '';
+      const guarded = /(?<![\w$.])import\s*\(/.test(line) && line.includes(DEV_GUARD);
+      return guarded
+        ? ''
+        : `${file}:${index + 1} imports the demo data. The page build must not hold it: use import() in a line with ${DEV_GUARD}.`;
+    })
+    .filter((finding) => finding !== '');
+}
+
 describe('layers of the app (ADR 0011)', () => {
   it('finds no fetch( outside src/api/ and no callTool( outside src/api/ and src/data/', () => {
     const files = Object.entries(SOURCES);
@@ -83,6 +111,33 @@ describe('layers of the app (ADR 0011)', () => {
 
   it('finds a call after a URL in the same line', () => {
     expect(layerFindings('app/Page.tsx', "const url = 'http://127.0.0.1/mcp'; void fetch(url);")).toHaveLength(1);
+  });
+
+  it('finds no import of the demo data in a module of the page build (spec #455, Q5)', () => {
+    const files = Object.entries(SOURCES);
+    expect(files.map(([path]) => path)).toContain('./data/demoSource.ts');
+    expect(files.flatMap(([path, text]) => demoFindings(path.replace(/^\.\//, ''), text))).toEqual([]);
+  });
+
+  it('fails for an import of src/demo/ or demoSource without the guard of the dev mode', () => {
+    const finding = (file: string) => [expect.stringContaining(`${file}:1 imports the demo data`)];
+    expect(demoFindings('app/App.tsx', "import { demoSource } from '../data/demoSource';")).toEqual(finding('app/App.tsx'));
+    expect(demoFindings('budget/OverviewPage.tsx', "import { demoHousehold } from '../demo/haushalt';")).toEqual(finding('budget/OverviewPage.tsx'));
+    expect(demoFindings('main.tsx', "const source = import('./data/demoSource');")).toEqual(finding('main.tsx'));
+    expect(demoFindings('main.tsx', "export { demoSource } from './data/demoSource';")).toEqual(finding('main.tsx'));
+    // A static import in a line with the guard is still in the page build.
+    expect(demoFindings('main.tsx', "import { demoSource } from './data/demoSource'; if (import.meta.env.DEV) use(demoSource);")).toHaveLength(1);
+  });
+
+  it('allows the import() behind the dev mode, a type import, a comment and the files outside the page build', () => {
+    const guarded = "const source = import.meta.env.DEV ? import('./data/demoSource') : httpSource;";
+    expect(demoFindings('main.tsx', guarded)).toEqual([]);
+    expect(demoFindings('app/Page.tsx', "import type { Buchung } from '../demo/buchungen';")).toEqual([]);
+    expect(demoFindings('app/Page.tsx', "// The demo source is in '../data/demoSource'.")).toEqual([]);
+    const fixed = "import { demoHousehold } from '../demo/haushalt';";
+    for (const file of ['demo/plan.ts', 'catalog/TrendPage.tsx', 'test/fakeSource.ts', 'katalog.tsx', 'data/demoSource.ts']) {
+      expect(demoFindings(file, fixed)).toEqual([]);
+    }
   });
 
   it('does not count a comment or a different name', () => {

@@ -3,6 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../app/App';
 import { POLL_MS } from '../data/BookData';
+import { demoSource } from '../data/demoSource';
 import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
 import { stubChartSize } from '../test/chartSize';
 import { expectDataNote } from '../test/dataNote';
@@ -17,7 +18,7 @@ import { TERMS, tooltipText, type Term } from '../help/terms';
 stubChartSize();
 stubTextMeasure();
 
-function renderApp(hash: string, source?: DataSource) {
+function renderApp(hash: string, source: DataSource = demoSource) {
   window.location.hash = hash;
   return renderWithEui(<App source={source} onNewBuild={() => undefined} />);
 }

@@ -2,8 +2,12 @@
 // The built page reads the book of the MCP server over HTTP (ADR 0011). `npm run dev` has no MCP
 // server: it shows the demo data.
 import { App } from './app/App';
-import { demoSource } from './data/demoSource';
+import type { DataSource } from './data/DataSource';
 import { httpSource } from './data/httpSource';
 import { mount } from './mount';
 
-mount(<App source={import.meta.env.DEV ? demoSource : httpSource} />);
+// The build replaces `import.meta.env.DEV` with `false` and drops the import. So the built page
+// has no demo data (spec #455, Q5). src/layers.test.ts checks the guard.
+const source: Promise<DataSource> = import.meta.env.DEV ? import('./data/demoSource').then((module) => module.demoSource) : Promise.resolve(httpSource);
+
+void source.then((loaded) => mount(<App source={loaded} />));
