@@ -15,6 +15,7 @@ for (const [name, input, output] of [
   ['a closing word before a Markdown link', 'Fixes [the bug](https://github.com/o/r/issues/5)', '[the bug](https://github.com/o/r/issues/5)'],
   ['a closing word before a Markdown link with marks', 'closes: **[a [b]\nc]( <www.github.com/o/r/pull/5>)**', '**[a [b]\nc]( &lt;www.github.com/o/r/pull/5>)**'],
   ['a closing word before a Markdown link with a definition', 'Fixes [the bug][1], fix [it]\n\n[1]: https://github.com/o/r/issues/5', '[the bug][1], [it]\n\n[1]: https://github.com/o/r/issues/5'],
+  ['a closing word before other forms of a link', 'Fixes [a\\]b](x/issues/5) fix [the [x [y]] bug](x/issues/5) close ![i](x) [bug](x/pull/5)', '[a\\]b](x/issues/5) [the [x [y]] bug](x/issues/5) ![i](x) [bug](x/pull/5)'],
   ['a text in brackets without a definition', 'Fix [the list][1]', undefined],
   ['a closing word in the text of a Markdown link', '[fixes #6](../issues/5)', '[#6](../issues/5)'],
   ['a Markdown link to another page', 'Fix [the page](https://example.com/a)', undefined],

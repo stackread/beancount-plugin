@@ -66,12 +66,15 @@ export class GitCli implements Git {
   async deleteWorkBranch(name: string): Promise<void> {
     if (!isWorkBranch(name)) throw new GitError(`"${name}" is not a work branch. It stays.`);
     const worktrees = await this.#git(['worktree', 'list', '--porcelain', '-z']);
+    // Sandcastle names the folder after the branch. The path counts too: an agent can leave another
+    // branch, no branch or a rebase in the worktree.
+    const folder = join(realpathSync(this.#root), '.sandcastle', 'worktrees');
+    const usual = join(folder, name.replaceAll('/', '-'));
     for (const entry of worktrees.split('\0\0')) {
       const fields = entry.split('\0');
-      if (!fields.includes(`branch refs/heads/${name}`)) continue;
       const path = fields[0]!.replace(/^worktree /, '');
+      if (path !== usual && !fields.includes(`branch refs/heads/${name}`)) continue;
       // An agent can write this path into the local .git. So delete only a folder of Sandcastle.
-      const folder = join(realpathSync(this.#root), '.sandcastle', 'worktrees');
       if (path !== join(folder, basename(path))) {
         throw new GitError(`The worktree of "${name}" is not in ${folder}: ${path}. Remove it yourself.`);
       }

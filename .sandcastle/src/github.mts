@@ -57,7 +57,7 @@ export interface NewPullRequest {
 export interface GitHub {
   /** The issue, or null when the repository has no issue with this number. */
   readIssue(number: number): Promise<Issue | null>;
-  /** All sub-issues of an issue, open and closed, in the order of GitHub. */
+  /** All sub-issues, open and closed, in the order of GitHub. One of another repository is an error. */
   readSubIssues(number: number): Promise<Issue[]>;
   /** The issues that block this issue. A blocker of another repository is an error. */
   readBlockers(number: number): Promise<Issue[]>;
@@ -155,15 +155,20 @@ export class GitHubCli implements GitHub {
   }
 
   readSubIssues(number: number): Promise<Issue[]> {
-    return this.#list(`issues/${number}/sub_issues`, issueSchema);
+    return this.#listOwnIssues(number, 'sub_issues');
   }
 
-  async readBlockers(number: number): Promise<Issue[]> {
-    const path = `issues/${number}/dependencies/blocked_by`;
+  readBlockers(number: number): Promise<Issue[]> {
+    return this.#listOwnIssues(number, 'dependencies/blocked_by');
+  }
+
+  /** GitHub can link an issue of another repository. Its number means another issue here. */
+  async #listOwnIssues(number: number, list: string): Promise<Issue[]> {
+    const path = `issues/${number}/${list}`;
     const items = await this.#list(path, z.intersection(issueSchema, z.object({ repository_url: z.string() })));
-    for (const { number: blocker, repository_url } of items) {
+    for (const { number: linked, repository_url } of items) {
       if (!repository_url.toLowerCase().endsWith(`/repos/${this.#repository.toLowerCase()}`)) {
-        throw new GitHubError(`#${number} is blocked by #${blocker} of another repository: ${repository_url}`);
+        throw new GitHubError(`The list ${path} has #${linked} of another repository: ${repository_url}`);
       }
     }
     return items.map(({ repository_url: _, ...issue }) => issue);

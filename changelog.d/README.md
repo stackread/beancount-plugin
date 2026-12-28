@@ -28,7 +28,9 @@ Who writes the line:
 
 - For a spec, the coordinator creates the fragment with this line when it creates the spec
   branch. The level comes from the line "Release impact" of the spec. The tickets only add
-  entries. The coordinator checks the level before it opens the spec PR.
+  entries. The coordinator checks the level before it opens the spec PR. For a spec with the line
+  `Build: Sandcastle`, the main file creates the branch and the fragment
+  ([ADR 0514](../dev/adr/0514-build-with-sandcastle.md)).
 - In the fast lane and in a finding fix, the session of the change writes the line.
 - For a confidential security fix, the session that writes the fix writes the line.
 

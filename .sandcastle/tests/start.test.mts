@@ -172,6 +172,32 @@ test('without a state file, the round comes from the newest machine comment', as
   assert.equal(world.saved().state.round, 2);
 });
 
+test('without a state file, a finding on a merged ticket shows that it was sent back', async (t) => {
+  const world = createWorld(t);
+  await buildAll(world);
+  world.github.pullRequests.push({ number: 99, state: 'open', head: SPEC_BRANCH, headSha: '', base: 'main', title: '', body: '' });
+  const body = 'Machine text: finding of the CI, round 1';
+  world.github.comments.set(11, [{ author: DEVELOPER, createdAt: '2026-12-28T12:00:00Z', body }]);
+  // Its second build started, but it has no branch yet.
+  world.github.change(11, { labels: ['ready-for-agent'], status: 'In progress' });
+  world.loseState();
+  await world.start();
+  assert.equal(world.show(11), 'ready-for-agent, In progress');
+  assert.equal(world.saved().state.round, 2);
+});
+
+test('a ticket of an earlier round that a person sent back starts a new round', async (t) => {
+  const world = createWorld(t);
+  await buildAll(world);
+  world.github.change(11, { labels: ['ready-for-agent'], status: 'Todo' });
+  await buildAll(world);
+  world.github.change(12, { labels: ['ready-for-agent'], status: 'Todo' });
+  await world.start();
+  await buildAll(world);
+  assert.equal(world.saved().state.round, 3);
+  assert.equal(mergesOf(world, 12), 2);
+});
+
 test('without a state file, a pull request of a later round shows the round', async (t) => {
   const world = createWorld(t);
   world.github.commit(SPEC_BRANCH);

@@ -37,6 +37,8 @@ The command refuses to start in these cases:
 - The number is not the number of an open issue with the label `spec`.
 - The section "Tickets" of the spec has no line `Build: Sandcastle`.
 - A released ticket has other blockers in its section "Blocked by" than in the dependencies of GitHub.
+- A released ticket names a blocker in another form than `#<n>`.
+- A ticket or a blocker is an issue of another repository.
 - The command cannot read the state file of the spec.
 - The git config of the repository has a key that can start a program or change a server
   (`src/git.mts`).
@@ -60,9 +62,10 @@ Without `--dry-run`, it also refuses in these cases:
 4. When the spec has a release impact, add the changelog fragment `changelog.d/<spec-n>.md` with a
    pull request. The fragment has only the line `Impact:`. The format check of the fragments fails
    until a ticket adds an entry.
-5. Compare each open ticket with the state file, and repair what an earlier stop left. This can merge
-   a pull request whose commit passed the gates. It can also close a pull request and delete a
-   work branch `sandcastle/*`.
+5. Compare each open ticket with the state file, and repair what a crash left. This can merge a
+   pull request whose commit passed the gates. It can also close a pull request and delete a work
+   branch `sandcastle/*`, on GitHub and in the checkout with its worktree. The commits and the changed
+   files of this branch are lost. It can also begin the next round.
 6. Select the next ticket.
 
 The table "State at the start" of spec #514 has the rules of step 5. The function `compareTickets`
@@ -72,8 +75,9 @@ in `src/start.mts` builds it. The table "Labels and status of a ticket" of the s
 
 `state-<spec-n>.json` holds what GitHub does not show. `src/state-file.mts` describes each field. The
 main file writes it before and after each step. Do not change it during a build. Without it, a start
-finds the round on GitHub. The tries, the counters, the commits that passed the gates and the order of
-class 3 are lost.
+finds the round on GitHub and in the local work branches. These facts are lost: the tries, the
+counters, the commits that passed the gates, and the order of the tickets after a finding of class 3
+(F19 of [ADR 0514](../dev/adr/0514-build-with-sandcastle.md#loop)).
 
 ## Files
 

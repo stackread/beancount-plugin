@@ -84,3 +84,19 @@ test('no other branch and no worktree of another folder is deleted', async (t) =
   assert.equal(existsSync(other), true);
   await assert.rejects(adapter.deleteWorkBranch('main'), /"main" is not a work branch/);
 });
+
+test('a worktree with a rebase or without a branch is deleted too', async (t) => {
+  const root = temporaryRepository(t);
+  const adapter = new GitCli(root);
+  const name = 'sandcastle/ticket-1-x-r1';
+  const worktree = join(root, '.sandcastle', 'worktrees', 'sandcastle-ticket-1-x-r1');
+  for (const state of ['detached', 'rebase']) {
+    git(root, 'worktree', 'add', '-q', '-b', name, worktree);
+    if (state === 'detached') git(worktree, 'checkout', '-q', '--detach');
+    else assert.throws(() => git(worktree, 'rebase', '-q', '--force-rebase', '--root', '--exec', 'false'));
+    assert.doesNotMatch(git(root, 'worktree', 'list', '--porcelain'), new RegExp(`branch refs/heads/${name}`), state);
+    await adapter.deleteWorkBranch(name);
+    assert.equal(existsSync(worktree), false, state);
+    assert.deepEqual(await adapter.workBranches('sandcastle/'), []);
+  }
+});

@@ -34,8 +34,7 @@ export async function startBuild(spec: Issue, dependencies: StartDependencies): 
       `Spec #${spec.number} needs one line "Release impact: none", "patch", "minor" or "major" in its section "Classification".`,
     );
   }
-  const state =
-    StateFile.open(folder, spec.number) ?? StateFile.create(folder, spec.number, await findRound(spec, dependencies));
+  const state = StateFile.open(folder, spec.number) ?? (await recoverState(spec, dependencies));
   const specBranch = await state.runStartStep('spec-branch', () => ensureSpecBranch(github, spec));
   if (impact !== 'none') {
     await state.runStartStep('fragment', () => ensureFragment(github, spec.number, specBranch, impact));
@@ -45,12 +44,13 @@ export async function startBuild(spec: Issue, dependencies: StartDependencies): 
 }
 
 /**
- * The round without a state file: the round of the newest machine comment, or a higher one that a
- * branch or a pull request of a ticket shows.
+ * Creates a lost state file again. The round is the one of the newest machine comment, or a higher
+ * one that a branch or a pull request of a ticket shows. A ticket with a comment of this round was
+ * sent back after its merge.
  */
-async function findRound(spec: Issue, { git, github, developer }: StartDependencies): Promise<number> {
+async function recoverState(spec: Issue, { git, github, folder, developer }: StartDependencies): Promise<StateFile> {
   const branch = await findSpecBranch(github, spec.number);
-  if (branch === null) return 1;
+  if (branch === null) return StateFile.create(folder, spec.number, 1);
   const tickets = await github.readSubIssues(spec.number);
   const names = (await github.readPullRequests(branch.name)).map(({ head }) => head);
   for (const { number } of tickets) {
@@ -58,20 +58,24 @@ async function findRound(spec: Issue, { git, github, developer }: StartDependenc
     names.push(...(await github.findBranches(prefix)).map(({ name }) => name), ...(await git.workBranches(prefix)));
   }
   const rounds = names.map((name) => readTicketBranch(name)?.round ?? 1);
+  const findings: { number: number; round: number; createdAt: string }[] = [];
   if (await github.hasOpenPullRequest(branch.name, 'main')) {
-    const comments = [];
     for (const { number } of [spec, ...tickets]) {
-      comments.push(...(await github.readComments(number)));
+      for (const { author, body, createdAt } of await github.readComments(number)) {
+        const round = author === developer ? machineRoundOf(body) : null;
+        if (round !== null) findings.push({ number, round, createdAt });
+      }
     }
-    const newest = comments
-      .filter(({ author }) => author === developer)
-      .map(({ body, createdAt }) => ({ round: machineRoundOf(body), createdAt }))
-      .filter(({ round }) => round !== null)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .at(-1);
-    if (newest) rounds.push(newest.round!);
   }
-  return Math.max(1, ...rounds);
+  const newest = findings.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).at(-1);
+  const round = Math.max(1, newest?.round ?? 1, ...rounds);
+  const state = StateFile.create(folder, spec.number, round);
+  for (const found of findings) {
+    if (found.round === round && found.number !== spec.number) {
+      state.changeTicket(found.number, { round, step: 'send-back', done: true });
+    }
+  }
+  return state;
 }
 
 async function compareTickets(
@@ -82,7 +86,7 @@ async function compareTickets(
 ): Promise<void> {
   const pullRequests = await github.readPullRequests(specBranch);
   const rebuild: Issue[] = [];
-  let sentBackAfterMerge = false;
+  const sentBack: number[] = [];
   for (const ticket of await github.readSubIssues(spec)) {
     if (ticket.state !== 'open') continue;
     const { number } = ticket;
@@ -107,18 +111,29 @@ async function compareTickets(
     if (ofRound.some(({ state: found }) => found === 'merged')) {
       if (!sendBackAgain && isInterruptedMerge(ticket, state)) await finishTicket(github, state, ticket);
       else if (ready) {
-        sentBackAfterMerge = true;
+        sentBack.push(number);
         rebuild.push(ticket);
       }
       continue;
     }
     if (!ready) continue;
+    if (last.step === 'merge' && last.done) {
+      // A person sent back a ticket that an earlier round merged. This is a new pass too.
+      sentBack.push(number);
+      rebuild.push(ticket);
+      continue;
+    }
     const passed = ofRound.find((pullRequest) => hasPassed(pullRequest, state, number));
     if (passed) await finishTicket(github, state, ticket, passed);
     else rebuild.push(ticket);
   }
-  // The branch of this round has a merged pull request. A new build needs a new name.
-  if (sentBackAfterMerge) state.change({ round: state.state.round + 1 });
+  // A new round, because the branch of this round can have a merged pull request.
+  // The same write forgets the merge, so that the next start does not count it again.
+  if (sentBack.length > 0) {
+    const forgotten = sentBack.map((number) => [number, { ...state.ticket(number), step: null, done: true }]);
+    const tickets = { ...state.state.tickets, ...Object.fromEntries(forgotten) };
+    state.change({ round: state.state.round + 1, tickets });
+  }
   for (const { number } of rebuild) await removeTicketWork(number, state.state.round, pullRequests, git, github);
 }
 
@@ -130,7 +145,9 @@ const isWorkOf = (branch: string, ticket: number) => readTicketBranch(branch)?.t
  */
 function isInterruptedMerge(ticket: Issue, state: StateFile): boolean {
   const last = state.ticket(ticket.number);
-  if (last.round === state.state.round && last.step === 'merge' && last.done) return false;
+  if (last.round === state.state.round && (last.step === 'send-back' || (last.step === 'merge' && last.done))) {
+    return false;
+  }
   return ticket.status === 'In progress' || (ticket.status === 'In review' && ticket.labels.includes(READY));
 }
 

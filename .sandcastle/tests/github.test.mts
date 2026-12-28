@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { GitHubCli, GitHubError } from '../src/github.mts';
 import { runProgram, type ProgramResult } from '../src/program.mts';
 
-const ISSUE = { number: 5, title: 'T', body: 'a\r\nb', state: 'open', status: { id: 3, name: 'Todo' }, labels: [{ name: 'spec', color: 'x' }], id: 9 };
+const ISSUE = { number: 5, title: 'T', body: 'a\r\nb', repository_url: 'https://api.github.com/repos/Owner/repo', state: 'open', status: { id: 3, name: 'Todo' }, labels: [{ name: 'spec', color: 'x' }], id: 9 };
 
 /** The adapter with a fake program gh. `answers` has one result for each call. */
 function adapter(...answers: Partial<ProgramResult>[]) {
@@ -50,13 +50,14 @@ test('"not found" is null, and each other failure is an error with the message o
   await assert.rejects(adapter({ stdout: '{"number":5}' }).github.readIssue(5), /unknown form[^]*title/);
 });
 
-test('a blocker of another repository is an error', async () => {
+test('a sub-issue or a blocker of another repository is an error', async () => {
   const blocker = (repository: string) => ({
     stdout: JSON.stringify([{ ...ISSUE, repository_url: `https://api.github.com/repos/${repository}` }]),
   });
   const [issue] = await adapter(blocker('Owner/repo')).github.readBlockers(6);
   assert.deepEqual([issue?.number, issue?.status], [5, 'Todo']);
-  await assert.rejects(adapter(blocker('other/repo')).github.readBlockers(6), /#6 is blocked by #5 of another repository/);
+  await assert.rejects(adapter(blocker('other/repo')).github.readBlockers(6), /blocked_by has #5 of another repository/);
+  await assert.rejects(adapter(blocker('other/repo')).github.readSubIssues(6), /sub_issues has #5 of another repository/);
 });
 
 const SHA = 'a'.repeat(40);
