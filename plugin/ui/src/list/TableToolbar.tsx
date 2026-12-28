@@ -401,16 +401,22 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
       </EuiFilterGroup>
     </EuiFlexItem>
   );
-  const columnsItem = columns && (
-    <EuiFlexItem grow={false}>
-      <EuiFormRow display="center">
+  // The popover of "Spalten auswählen". Layout A shows it small in its own row above the toolbar
+  // row (decision of the developer of 2026-12-28); layouts B and C show it in the toolbar row.
+  const columnsPopover = (size: 's' | 'xs') =>
+    columns ? (
         <EuiPopover
           isOpen={isColumnsOpen}
           closePopover={() => setIsColumnsOpen(false)}
           panelPaddingSize="none"
           anchorPosition="downRight"
           button={
-            <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
+            <EuiButtonEmpty
+              size={size}
+              flush={size === 'xs' ? 'right' : undefined}
+              iconType={ICON_COLUMNS}
+              onClick={() => setIsColumnsOpen((open) => !open)}
+            >
               {CHOOSE_COLUMNS_LABEL}
             </EuiButtonEmpty>
           }
@@ -434,8 +440,24 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
             )}
           </EuiSelectable>
         </EuiPopover>
-      </EuiFormRow>
+    ) : (
+      <></>
+    );
+  const columnsItem = columns && (
+    <EuiFlexItem grow={false}>
+      <EuiFormRow display="center">{columnsPopover('s')}</EuiFormRow>
     </EuiFlexItem>
+  );
+  // Layout A: the small row above the toolbar row, at the right end: "Spalten auswählen" and the
+  // link of `extra`, for example "Begriffe".
+  const topRow = layout === 'A' && (columns || extra) && (
+    <>
+      <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="flexEnd" responsive={false}>
+        {columns && <EuiFlexItem grow={false}>{columnsPopover('xs')}</EuiFlexItem>}
+        {extra && <EuiFlexItem grow={false}>{extra}</EuiFlexItem>}
+      </EuiFlexGroup>
+      <EuiSpacer size="xs" />
+    </>
   );
   const controlsItem = controls && (
     <EuiFlexItem grow={false}>
@@ -450,6 +472,7 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
   // "Filter zurücksetzen" is not in the toolbar: it is at the right end of the count line (Q11).
   return (
     <>
+      {topRow}
       {layout === 'B' ? (
         <>
           {/* Layout B: the search field has the first row. The date control and the filters are
@@ -481,8 +504,8 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
           {searchItem}
           {dateItem}
           {layout === 'C' ? filterMenu : filterButtons}
-          {columnsItem}
-          {extraItem}
+          {layout === 'C' && columnsItem}
+          {layout === 'C' && extraItem}
         </EuiFlexGroup>
       )}
       <ProtoVariantBar />

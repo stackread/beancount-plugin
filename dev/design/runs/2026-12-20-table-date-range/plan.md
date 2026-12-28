@@ -199,10 +199,16 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q11 | Where is "Filter zurücksetzen"? | At the right end of the count line, directly above the table header. It shows only when the search text is not empty. | TB-2, FL-9 |
 | Q12 | Which columns get a filter button? | A column with a fixed set of values: a status, a type, a group, a category. Limit: 12 distinct values. A column with more values is only in the suggestions. | FL-9 |
 | Q13 | Which tables? | Each table of a page or a tab, also the tree of "Kontenplan", the tables of "Budget" and the tables of the plan proposal. Sub-tables stay the exception. On a page with a period control, the page period stays and the date control limits only the table. | TB-13; accepted conflict with FL-8 |
+| Q14 | Which layout? | Layout A: one row with the search field, the date button and one button for each filter. "Spalten auswählen" is small in its own row above this row, at the right end. Decision of the developer of 2026-12-28, against the recommendation (layout B). | TB-13, R6, R7 |
+
+Results of layout A with the small row (2026-12-28, 1440 px): the search field has 724 px on
+"Journal" with a range, 500 px on "Daueraufträge", 550 px on "Kommende Zahlungen", 538 px on the
+year grid and 278 px on the entries of "Kontenplan". Each page has one row of controls. The small
+row is 24 px high and 4 px above the search field. The prototype puts the link "Begriffe" of the
+year grid into the small row too: this is an assumption, not a decision.
 
 Open after the prototype of 2026-12-21 (round 3):
 
-- The layout of the toolbar: A, B or C (section 8, `requirements.md`).
 - The suggestions: the list or the tree (prototype of spec #458).
 - Q12 again: the limit of 12 values gives a button for "Empfänger" (11 values in the demo). The
   limit does not tell a fixed set from free text (R15).
