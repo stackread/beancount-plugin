@@ -407,7 +407,8 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
-pytest, the docs site, the copy check of the workflow and the size of the plugin. The part `ui`
+pytest, the docs site, the copy check of the workflow, the size of the plugin and the two
+[checks of a branch](#checks-of-a-branch). The part `ui`
 has the build, the size of the page and the tests of `ui`, and the steps of the flags `--page`
 and `--page-run`. In the part `ui`, the tests run at the same time as the build and the size of
 the page. The logs come after both parts end. The summary
@@ -418,6 +419,8 @@ suite prints its 10 slowest tests, so that you can see a new slow test. Flags:
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for
   debugging.
 - `--page-run` also opens each page of a fresh build of the page in the part `ui` (see below).
+- `--base <ref>` sets the base of the [checks of a branch](#checks-of-a-branch). The default is
+  `origin/main`.
 
 The part `ui` runs `npm ci` in `ui` when `node_modules` is missing or does not match
 `package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
@@ -454,6 +457,61 @@ A test that commits with the git program must turn off the automatic maintenance
 the background. The maintenance writes lock files in `.git/` for a short time. A test that copies
 or deletes the directory at that time fails at random. git 2.56 on macOS wrote
 `.git/objects/maintenance.lock` during a copy (`tests/test_git_history.py`, helper `run_git`).
+
+### Checks of a branch
+
+The part `python` of `tools/check.sh` has two steps that compare the branch with its base (spec
+#513, decisions C2, C16 and C18). Both steps run
+[`tools/check_branch.py`](../tools/check_branch.py). Its docstring is the home of each case.
+`tests/test_check_branch.py` runs both steps on made-up git repositories.
+
+- **Fragment of the branch** (`branch fragment` in the summary). The rule of
+  [`changelog.d/README.md`](../changelog.d/README.md): a branch has a changelog fragment exactly
+  when it changes a file in `plugin/` or in `ui/`. The step does not run on `main`, on
+  `release/*` and on `release-work/*`. It compares the working tree, so it also sees a change
+  that is not committed.
+- **Content of a release PR** (`release PR` in the summary). A release PR changes only what a
+  release may change. The step runs only in the CI, for a pull request from `release/*` to
+  `main`. In each other run, it passes and prints the reason.
+
+The base:
+
+| Run | Base |
+| --- | --- |
+| The CI for a pull request | The base branch of the pull request. A ticket branch of a spec is compared with its spec branch, so the fragment of the spec branch counts. |
+| Each other run of the CI: a push to `spec/**`, a run started by hand | `main` |
+| Outside the CI | `origin/main`, or the ref of `--base` |
+
+- Each step compares with the shared commit of the base and the branch (the merge base). A
+  change that only the base has does not count.
+- In the CI, the job `python` fetches the base branch with the full history and passes
+  `--base origin/<base branch>`. A step that cannot find the base fails in the CI.
+- Outside the CI, a step that cannot find the base passes and prints the reason. A shallow
+  clone, for example in a cloud session, often has no shared commit. To run the steps there,
+  fetch the base first:
+
+  ```bash
+  git fetch --unshallow origin "+refs/heads/main:refs/remotes/origin/main"
+  ```
+
+The repair of each failure of the step "Fragment of the branch":
+
+| Message | Repair |
+| --- | --- |
+| "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the coordinator adds it to the spec branch: tell the coordinator. |
+| "The branch adds a fragment and changes no file in `plugin/` and no file in `ui/`" | Delete the fragment. |
+| "The branch changes the shipped page" | Restore each named file from the base: `git checkout <base> -- plugin/mcp/beancount_mcp/webui`. Only a release commits the shipped page. |
+| "`tools/release.py --next-version` stops" | Repair what the message of the tool names, for example the line `Impact:` of a fragment. |
+
+The repair of each failure of the step "Content of a release PR":
+
+| Message | Repair |
+| --- | --- |
+| A version file "differs from the base in more than the value of the version", or the two versions differ | Restore the file from `main`. Then run the release command again. |
+| "The version … is the version of the base" | Run the release command. It raises the version. |
+| A file of `changelog.d/` "is new or changed", or `changelog.d/README.md` changed | Restore the file from `main`. A release only deletes fragments. |
+| `docs/changelog.md`: "a line of the base is gone or changed", or "a new line is outside the section" | Restore the file from `main`. Then run the release command again: it writes the section of the new version directly under "## Unreleased". |
+| "A release does not change this file" | Take the change out of the release PR. A change of another file needs its own PR ([Make a release](#make-a-release)). |
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `ui`, with
@@ -898,13 +956,15 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
+                                  check_branch.py (the changelog fragment of a branch and the content of a
+                                  release PR, for check.sh, see "Checks of a branch"),
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
+.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)

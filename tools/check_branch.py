@@ -45,7 +45,8 @@ base. It fails in each of these cases:
 
 When a mode cannot find the base: in the CI (GITHUB_ACTIONS is set), the mode fails. Outside the
 CI, it passes and prints the reason. A shallow clone, for example in a cloud session, often has
-no merge base. The repair is: git fetch --unshallow origin main.
+no merge base. The command that fetches the base is in dev/README.md, section "Checks of a
+branch".
 
 Exit code 0: the check passed, or it did not run and printed the reason. 1: the check failed.
 2: usage error (argparse).
@@ -160,7 +161,7 @@ def _no_base(reason: str, env: dict[str, str]) -> int:
               f"base before the check (.github/workflows/tests.yml).")
         return 1
     print(f"Not checked: the check cannot find the base: {reason}. To run the check, fetch the "
-          f"base first: git fetch --unshallow origin main.")
+          f"base first (dev/README.md, section \"Checks of a branch\").")
     return 0
 
 
