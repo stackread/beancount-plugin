@@ -272,6 +272,9 @@ The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the
 (the package data), then `plugin/ui/dist/` (the result of `npm run build`). After a new build,
 load the page again. The process does not need a restart.
 
+The shipped page holds each script as a gzip file. The server sends it with
+`Content-Encoding: gzip` ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+
 To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
 `tests/test_webui.py` do this.
