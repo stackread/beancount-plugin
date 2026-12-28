@@ -9,6 +9,9 @@ Rule: in a job without a `git push` step, each actions/checkout step sets
 Only a job with a `git push` step may keep the token (the tag step of release.yml). Its checkout
 step must set `persist-credentials: true`.
 
+Rule: only what goes to main starts the workflows tests and pages, and tests also starts by hand
+(dev/adr/0514-build-with-sandcastle.md). The job `deploy` of pages runs only on a push to main.
+
 The adversarial tests at the end run the check on made-up workflows.
 """
 
@@ -43,6 +46,16 @@ def checkout_gaps(workflow: dict) -> list[str]:
     return gaps
 
 
+# The triggers of ADR 0514. The value of a trigger without a filter is None.
+TO_MAIN = {"push": {"branches": ["main"]}, "pull_request": {"branches": ["main"]}}
+TRIGGERS = {"tests.yml": {**TO_MAIN, "workflow_dispatch": None}, "pages.yml": TO_MAIN}
+
+
+def triggers(text: str) -> dict:
+    """The triggers of a workflow. YAML 1.1 reads the key `on` as the value true."""
+    return yaml.safe_load(text)[True]
+
+
 def _workflow_files() -> list[Path]:
     return sorted([*WORKFLOWS.glob("*.yml"), *WORKFLOWS.glob("*.yaml")])
 
@@ -55,6 +68,17 @@ def test_the_folder_has_workflows() -> None:
 def test_each_checkout_step_does_not_keep_the_token(path: Path) -> None:
     gaps = checkout_gaps(yaml.safe_load(path.read_text(encoding="utf-8")))
     assert not gaps, f".github/workflows/{path.name}: {gaps}"
+
+
+@pytest.mark.parametrize("name", TRIGGERS)
+def test_only_what_goes_to_main_starts_the_workflow(name: str) -> None:
+    assert triggers((WORKFLOWS / name).read_text(encoding="utf-8")) == TRIGGERS[name]
+
+
+def test_the_docs_site_is_deployed_only_on_a_push_to_main() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "pages.yml").read_text(encoding="utf-8"))
+    assert (workflow["jobs"]["deploy"]["if"]
+            == "github.event_name == 'push' && github.ref == 'refs/heads/main'")
 
 
 def test_the_job_python_fetches_the_base_and_passes_it_to_the_check() -> None:
@@ -76,6 +100,24 @@ def test_the_job_python_fetches_the_base_and_passes_it_to_the_check() -> None:
 
 
 # --- Adversarial cases: the check must fail on a gap and pass without one -------------------------
+
+
+PUSH = "  push:\n    branches: [main]\n"
+PULL_REQUEST = "  pull_request:\n    branches: [main]\n"
+
+
+@pytest.mark.parametrize("name, old, new", [
+    ("tests.yml", PUSH, "  push:\n    branches: [main, 'spec/**']\n"),
+    ("tests.yml", PUSH, "  push:\n"),
+    ("tests.yml", PULL_REQUEST, "  pull_request:\n"),
+    ("tests.yml", "  workflow_dispatch:\n", ""),
+    ("pages.yml", PUSH, "  push:\n    branches: [main, 'spec/**']\n"),
+    ("pages.yml", PULL_REQUEST, "  pull_request:\n"),
+])
+def test_the_check_of_the_triggers_finds_a_change(name: str, old: str, new: str) -> None:
+    text = (WORKFLOWS / name).read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    assert triggers(text.replace(old, new)) != TRIGGERS[name]
 
 
 def _workflow(*steps: dict) -> dict:
