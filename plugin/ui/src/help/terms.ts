@@ -1,8 +1,8 @@
 // The definitions of the special terms of the app: one entry for each term and each meaning
 // (spec #450, Q5 and Q12c). A tooltip of a column title and a legend of definitions read this
 // module. No other file holds the text of a definition of `TERMS` (terms.test.ts checks it).
-// The legends of src/report/monthGrid.ts and src/budget/overview.ts still hold their own texts:
-// tickets #468 and #469 move them into this module.
+// The legend of src/budget/overview.ts still holds its own texts: ticket #469 moves them into
+// this module.
 // No EUI component. All text is German (Austria) (CR-1).
 // Rules: H-5 (fewer than 40 words), H-6 (the tooltip starts with the full term; sentence case and
 // full punctuation; plain text), V-11 (one word for one thing: the words of the page), V-15 (no
@@ -60,6 +60,46 @@ export const TERMS = {
     definition:
       'Das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
   },
+  /** The year grid of the tab "Ausgaben": the year column (`spent` of a row, src/report/model.ts). */
+  spentInYear: {
+    term: 'Ausgegeben',
+    definition: 'Die gebuchten Ausgaben der Kategorie in diesem Jahr, bis heute.',
+  },
+  /** The year grid of the tab "Einnahmen": the year column (`spent` of a row, src/report/model.ts). */
+  receivedInYear: {
+    term: 'Eingenommen',
+    definition: 'Die gebuchten Einnahmen der Kategorie in diesem Jahr, bis heute.',
+  },
+  /** The year grid: the year column (`budget` of a row, src/report/model.ts). */
+  budgetOfYear: {
+    term: 'Budget',
+    definition: 'Der Betrag, den du für eine Kategorie in diesem Jahr geplant hast.',
+  },
+  /** The year grid of the tab "Ausgaben" (`expectedYearEnd` of a row, src/report/model.ts). */
+  expectedYearEndOfExpenses: {
+    term: 'Erwartet bis Jahresende',
+    definition:
+      'Ausgegeben in den vergangenen Monaten, im laufenden Monat der größere Betrag aus Ausgegeben und Budget, in den restlichen Monaten das Budget.',
+  },
+  /** The year grid of the tab "Einnahmen" (`expectedYearEnd` of a row, src/report/model.ts). */
+  expectedYearEndOfIncome: {
+    term: 'Erwartet bis Jahresende',
+    definition:
+      'Eingenommen in den vergangenen Monaten, im laufenden Monat der größere Betrag aus Eingenommen und Budget, in den restlichen Monaten das Budget.',
+  },
+  /** The year grid (`difference` of a row, src/report/model.ts). */
+  differenceToBudgetOfYear: {
+    term: 'Unterschied zum Budget',
+    definition: 'Erwartet bis Jahresende minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
+  },
+  /**
+   * The card "Überschuss" of the page "Kennzahlen" (`periodKeyFigures()` of
+   * src/kennzahlen/keyFigures.ts). Only for a card whose subtitle does not define the term.
+   */
+  surplus: {
+    term: 'Überschuss',
+    definition: 'Die Einnahmen minus die Ausgaben des Zeitraums.',
+  },
   /** The cards of the page "Kennzahlen". */
   savingsRate: {
     term: 'Sparquote',
@@ -70,10 +110,22 @@ export const TERMS = {
     term: 'Fixkosten',
     definition: 'Der Anteil der Gruppe Fixkosten an den Ausgaben.',
   },
+  /** The card of the running month of the page "Kennzahlen" (`budgetDifference()` of src/kennzahlen/keyFigures.ts). */
+  budgetDifferenceOfMonth: {
+    term: 'Unterschied zum Budget',
+    definition:
+      'Die erwarteten Ausgaben des Monats minus das Budget. Eine Kategorie zählt mit ihrem Budget oder mit dem gebuchten Betrag, wenn er höher ist.',
+  },
   /** The cards of the page "Kennzahlen". */
   debtFreeIn: {
     term: 'Schuldenfrei in',
     definition: 'Die Zeit, bis alle Schulden bezahlt sind, wenn du jeden Monat den Betrag der Karte zahlst.',
+  },
+  /** The card of the row "Ausblick" of the page "Kennzahlen" (`yearSurplus()` of src/kennzahlen/keyFigures.ts). */
+  yearSurplus: {
+    term: 'Erwarteter Überschuss bis Jahresende',
+    definition:
+      'Die Einnahmen minus die Ausgaben des ganzen Jahres. Abgeschlossene Monate zählen mit den gebuchten Beträgen, spätere Monate mit dem Budget. Im laufenden Monat zählt der höhere der beiden Beträge.',
   },
   /** The cards of the page "Kennzahlen". */
   lowestBalance: {

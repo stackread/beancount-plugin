@@ -61,13 +61,13 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a time axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
-| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional legend of terms (`TermsLegend` of `src/help/`) and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional help icon with a tooltip at the title of a year column (`help`) and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. |
 | `src/help/` | The help of the special terms (spec #450). See [The help folder](#the-help-folder). |
 | `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `src/budget/` | The pages "Budget > Übersicht" and "Budget > Forecast" and their models (PT-0). See [The budget folder](#the-budget-folder). |
-| `src/kennzahlen/` | The page "Berichte > Kennzahlen" (spec #135, [ADR 0135](../../dev/adr/0135-key-figures-page.md)). `KennzahlenPage.tsx` has the states of the data and `KennzahlenView`: the page header with `PeriodControl` (the period in the hash `#berichte/kennzahlen?von=…&bis=…`; the running year has no query), then the line chart of the income and the expenses of the complete months, or an empty state, then the row of the period, the row of the running month (V8; it reads the active plan and the balances of the accounts) and the row "Ausblick" (it reads the active plan, the debts and the usual month). `keyFigures.ts` has the model without an EUI component: `monthFigures()` (the income, the expenses and the group "Fixkosten" of each month of a period, from `periodRows()` of `src/budget/model.ts`), `incomeExpensesChart()` (the `TimeChart` configuration; `null` below 2 complete months, V5), `periodKeyFigures()` and `periodCards()` (the key figures and the cards of the row of the period), `showsMonthRow()` and `monthCards()` (the cards of the running month: `monthToDate()`, `budgetDifference()` with `forecastRows()` of `src/budget/forecast.ts`, `lastCompleteMonths()`, `netWorth()`), `outlookCards()` (the cards of the row "Ausblick": `debtFree()` with `monthsToDebtFree()`, the simulation of [`dev/debt-plan.md`](../../dev/debt-plan.md#simulation-of-the-debts); `planProgress()`; `yearSurplus()` with `forecastRows()`; `lowestBalance()` with `dailyBalance()` of `src/report/forecast.ts`), the UI texts, `KENNZAHLEN_TITLE` and `KENNZAHLEN_HASH`. `MetricGrid.tsx` is the row of metric cards ([Use MetricGrid](#use-metricgrid)). |
+| `src/kennzahlen/` | The page "Berichte > Kennzahlen" (spec #135, [ADR 0135](../../dev/adr/0135-key-figures-page.md)). `KennzahlenPage.tsx` has the states of the data and `KennzahlenView`: the page header with `PeriodControl` (the period in the hash `#berichte/kennzahlen?von=…&bis=…`; the running year has no query), then the line chart of the income and the expenses of the complete months, or an empty state, then the row of the period, the row of the running month (V8; it reads the active plan and the balances of the accounts) and the row "Ausblick" (it reads the active plan, the debts and the usual month). `keyFigures.ts` has the model without an EUI component: `monthFigures()` (the income, the expenses and the group "Fixkosten" of each month of a period, from `periodRows()` of `src/budget/model.ts`), `incomeExpensesChart()` (the `TimeChart` configuration; `null` below 2 complete months, V5), `periodKeyFigures()` and `periodCards()` (the key figures and the cards of the row of the period), `showsMonthRow()` and `monthCards()` (the cards of the running month: `monthToDate()`, `budgetDifference()` with `forecastRows()` of `src/budget/forecast.ts`, `lastCompleteMonths()`, `netWorth()`), `outlookCards()` (the cards of the row "Ausblick": `debtFree()` with `monthsToDebtFree()`, the simulation of [`dev/debt-plan.md`](../../dev/debt-plan.md#simulation-of-the-debts); `planProgress()`; `yearSurplus()` with `forecastRows()`; `lowestBalance()` with `dailyBalance()` of `src/report/forecast.ts`), `rowTerms()` (the terms of a row of cards for its link "Begriffe anzeigen", H-25), the UI texts, `KENNZAHLEN_TITLE` and `KENNZAHLEN_HASH`. `MetricGrid.tsx` is the row of metric cards ([Use MetricGrid](#use-metricgrid)). |
 | `src/format.ts` | Shared format functions for amounts, units with a currency code (`formatUnits()`, F-6), amounts in a different currency (`formatCurrencyAmount()`, F-6), whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", the values of a metric card (`formatMetricAmount()`, `formatSignedMetricAmount()`, `formatShare()`, `formatChangeWithArrow()` with `changeArrow()`, and `NOT_AVAILABLE` "k. A.", C-30), dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`), days without the year on a time axis (`formatShortDate()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
@@ -103,15 +103,15 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | Path | Content |
 | --- | --- |
 | `terms.ts` | `TERMS`: one entry (`Term`) for each term and each meaning, with the term and its German definition in the legend form. A term with two meanings has two entries, for example `budgetOfCategory` and `budgetOfVariableExpenses`. `tooltipText(entry)` gives the tooltip form: "Budget: der Betrag, …", with an article in lowercase after the colon. |
-| `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. `MonthGrid` (`texts.terms`) and the pages "Übersicht" and "Forecast" use it. |
+| `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. The pages "Übersicht" and "Forecast" and `MetricGrid` (`terms`, [Use MetricGrid](#use-metricgrid)) use it. The list of definitions has a width of 28em, or the width of a narrow window. |
 
 Rules:
 
 - `terms.ts` is the only home of the text of each definition of `TERMS`. `terms.test.ts` fails
   when a different file of `src/` repeats such a definition. It also fails when a tooltip text
   has 40 words or more, or a definition has no period at the end or has a line break.
-- The legends of `src/report/monthGrid.ts` and `src/budget/overview.ts` still hold their own
-  texts. Tickets #468 and #469 of spec #450 move them into `terms.ts`.
+- The legend of `src/budget/overview.ts` still holds its own texts. Ticket #469 of spec #450
+  moves them into `terms.ts`.
 - Before you write a definition, read the code that computes the value. The comment at the top of
   `terms.ts` has the steps.
 - To show a definition at a column title of `ListTable`, give the column `help`:
@@ -126,6 +126,11 @@ Rules:
     (column title)".
   - A column that sorts: the tooltip is on the sort button of the title, and it is the accessible
     description of the button. The icon has no name of its own.
+- To show a definition at the title of a year column of `MonthGrid`, give the column `help` in
+  the same way: `{ id: 'budget', name: 'Budget', format: 'amount', help: tooltipText(TERMS.budgetOfYear) }`.
+  The icon takes the focus. Its accessible name is "Erklärung zu (column title)". The year grid of
+  "Jahresbericht" has an entry for each kind where the text depends on the tab, for example
+  `spentInYear` and `receivedInYear`.
 
 ## The budget folder
 
@@ -822,8 +827,9 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
 6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
    screen reader and `texts.explanation` for the text line under the grid (CR-4).
 7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
-   Optional: `texts.terms.items` adds the link "Begriffe anzeigen" at the upper right. It opens a
-   popover with a definition list (`TermsLegend`, [The help folder](#the-help-folder)).
+   The grid has no link "Begriffe anzeigen". Optional: give a year column `help`, the definition
+   of its title. The title gets a question-mark icon in the primary color with the text in a
+   tooltip ([The help folder](#the-help-folder)).
 8. Optional: give `controls`, for example a button group that selects the values. Keep the
    selected view in the hash (PG-3).
 9. Give `search` for the search toolbar of each table of a page or a tab (TB-13). Give
@@ -955,7 +961,14 @@ element (AP-1). Example: `src/kennzahlen/KennzahlenPage.tsx`.
      the metric chart has one or the other. Example: `outlookCards()`.
    - `href`: the hash of the page that explains the value. Only a card with `href` is a button
      (PG-12).
-4. Give `onNavigate` for a test. The default sets `location.hash`.
+4. Give `terms`: the terms of the cards that need a definition, in the order of the cards
+   (H-25, spec #450). Each term is an entry of `TERMS` in `src/help/terms.ts`. With a term, the
+   line of the heading shows the link "Begriffe anzeigen" at its right end. The link opens the
+   popover "Begriffe" with the definitions (`TermsLegend` of `src/help/`). Without a term, the row
+   has no link. Example: `rowTerms()` in `src/kennzahlen/keyFigures.ts` reads the terms from the
+   titles and the extra labels of the cards. A term that the subtitle of its card defines gets no
+   entry.
+5. Give `onNavigate` for a test. The default sets `location.hash`.
 
 The component does the rest: the heading as an `h2` with the spacers of V10, 4 columns from the
 breakpoint `xl` and 2 below (C-29), a chart of 140 px in its own panel for each card, and the

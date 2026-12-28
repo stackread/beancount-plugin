@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import { sumRows } from '../grid/MonthGrid';
+import { TERMS, tooltipText } from '../help/terms';
 import { categoryRows, monthTotals } from './model';
 import { gridViewPath, gridViews, monthGridConfig, parseGridView } from './monthGrid';
 import type { Book } from './types';
@@ -150,21 +151,41 @@ describe('monthGridConfig', () => {
     expect(config.texts.explanation).toBeUndefined();
   });
 
-  it('has the 4 terms of the popover "Begriffe" for the expenses and the income (H-26)', () => {
-    const terms = monthGridConfig(book, 'expense', expenses, 'booked').texts.terms!;
-    expect(terms.items).toEqual([
-      { term: 'Ausgegeben', definition: 'Die gebuchten Ausgaben bis heute.' },
-      { term: 'Budget', definition: 'Der Betrag für das ganze Jahr.' },
-      {
-        term: 'Erwartet bis Jahresende',
-        definition:
-          'Ausgegeben in den vergangenen Monaten, im laufenden Monat der größere Betrag aus Ausgegeben und Budget, in den restlichen Monaten das Budget.',
-      },
-      { term: 'Unterschied zum Budget', definition: 'Erwartet bis Jahresende minus Budget.' },
+  it('gives each year column the definition of its term from terms.ts, in each view (H-4 to H-6, Q11 of spec #450)', () => {
+    for (const view of ['booked', 'budget', 'difference'] as const) {
+      const columns = monthGridConfig(book, 'expense', expenses, view).yearColumns;
+      expect(columns.map((column) => column.help)).toEqual([
+        tooltipText(TERMS.spentInYear),
+        tooltipText(TERMS.budgetOfYear),
+        tooltipText(TERMS.expectedYearEndOfExpenses),
+        tooltipText(TERMS.differenceToBudgetOfYear),
+      ]);
+      // H-6: the tooltip starts with the full term, the title of its column (V-11).
+      for (const column of columns) expect(column.help!.startsWith(`${column.name}: `)).toBe(true);
+    }
+    const incomeColumns = monthGridConfig(book, 'income', income, 'booked').yearColumns;
+    expect(incomeColumns.map((column) => column.help)).toEqual([
+      tooltipText(TERMS.receivedInYear),
+      tooltipText(TERMS.budgetOfYear),
+      tooltipText(TERMS.expectedYearEndOfIncome),
+      tooltipText(TERMS.differenceToBudgetOfYear),
     ]);
-    const incomeTerms = monthGridConfig(book, 'income', income, 'booked').texts.terms!.items;
-    expect(incomeTerms.map((item) => item.term)).toEqual(['Eingenommen', 'Budget', 'Erwartet bis Jahresende', 'Unterschied zum Budget']);
-    expect(incomeTerms[0].definition).toBe('Die gebuchten Einnahmen bis heute.');
+    for (const column of incomeColumns) expect(column.help!.startsWith(`${column.name}: `)).toBe(true);
+  });
+
+  it('writes the definitions of the year grid with the words of each tab (V-11)', () => {
+    expect(tooltipText(TERMS.spentInYear)).toBe('Ausgegeben: die gebuchten Ausgaben der Kategorie in diesem Jahr, bis heute.');
+    expect(tooltipText(TERMS.receivedInYear)).toBe('Eingenommen: die gebuchten Einnahmen der Kategorie in diesem Jahr, bis heute.');
+    expect(tooltipText(TERMS.budgetOfYear)).toBe('Budget: der Betrag, den du für eine Kategorie in diesem Jahr geplant hast.');
+    expect(TERMS.expectedYearEndOfIncome.definition).toMatch(/^Eingenommen in den vergangenen Monaten/);
+    expect(TERMS.expectedYearEndOfIncome.definition).not.toMatch(/Ausgegeben/);
+    expect(tooltipText(TERMS.differenceToBudgetOfYear)).toBe(
+      'Unterschied zum Budget: Erwartet bis Jahresende minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
+    );
+  });
+
+  it('has no terms of a legend in its texts', () => {
+    expect(monthGridConfig(book, 'expense', expenses, 'booked').texts).not.toHaveProperty('terms');
   });
 
   it('writes the title with the measure, the unit, the period and the view', () => {

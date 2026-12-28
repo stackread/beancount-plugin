@@ -2,7 +2,7 @@
 // in the hash, the line chart and its threshold, the empty states and the states of the data; the
 // rows of the period (ticket #279), of the running month (ticket #280) and "Ausblick" (ticket #281).
 import { describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
@@ -10,6 +10,7 @@ import { demoHousehold } from '../demo/haushalt';
 import { demoBalances, demoDebts, demoProposal, demoUsualMonth } from '../demo/plan';
 import type { ActivePlan } from '../data/DataSource';
 import { MINUS } from '../format';
+import { TERMS } from '../help/terms';
 import type { Book, ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource } from '../test/fakeSource';
@@ -72,9 +73,33 @@ describe('KennzahlenView: the row of the period (PT-19, ticket #279)', () => {
     const names = within(row())
       .getAllByRole('button')
       .map((button) => button.textContent);
-    expect(names).toEqual(['Einnahmen', 'Ausgaben', 'Ausgaben pro Monat']);
+    expect(names).toEqual(['Begriffe anzeigen', 'Einnahmen', 'Ausgaben', 'Ausgaben pro Monat']);
     await userEvent.click(within(row()).getByRole('button', { name: 'Einnahmen' }));
     expect(onNavigate).toHaveBeenCalledWith('#bericht/einnahmen');
+  });
+
+  it('shows "Fixkosten" and "Sparquote" with their definitions in the popover "Begriffe" (ticket #470, H-25, H-26)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<KennzahlenView data={demo()} subPath="?von=2026-01&bis=2026-06" />);
+    const region = screen.getByRole('region', { name: 'Kennzahlen Jänner–Juni 2026' });
+    await user.click(within(region).getByRole('button', { name: 'Begriffe anzeigen' }));
+    const popover = await screen.findByRole('dialog');
+    expect(within(popover).getByText('Begriffe')).toBeInTheDocument();
+    // Q12d: the subtitle "Einnahmen minus Ausgaben" defines "Überschuss", so it has no entry.
+    expect(region.textContent).toContain('Einnahmen minus Ausgaben');
+    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual(['Fixkosten', 'Sparquote']);
+    expect(within(popover).getAllByRole('definition').map((definition) => definition.textContent)).toEqual([
+      TERMS.fixedCosts.definition,
+      TERMS.savingsRate.definition,
+    ]);
+  });
+
+  it('defines "Überschuss" in the popover when the subtitle of the card names the last booked day (Q12d)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<KennzahlenView data={demo()} />);
+    await user.click(within(row()).getByRole('button', { name: 'Begriffe anzeigen' }));
+    const popover = await screen.findByRole('dialog');
+    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual(['Fixkosten', 'Überschuss', 'Sparquote']);
   });
 
   it('names no booked day for a period before the running month (C-31a)', () => {
@@ -132,11 +157,21 @@ describe('KennzahlenView: the row of the running month (V8, ticket #280)', () =>
     const names = within(row())
       .getAllByRole('button')
       .map((button) => button.textContent);
-    expect(names).toEqual(['Ausgaben im Dezember', 'Unterschied zum Budget', 'Nettovermögen']);
+    expect(names).toEqual(['Begriffe anzeigen', 'Ausgaben im Dezember', 'Unterschied zum Budget', 'Nettovermögen']);
     await userEvent.click(within(row()).getByRole('button', { name: 'Ausgaben im Dezember' }));
     expect(onNavigate).toHaveBeenLastCalledWith('#budget/uebersicht?von=2026-12&bis=2026-12');
     await userEvent.click(within(row()).getByRole('button', { name: 'Nettovermögen' }));
     expect(onNavigate).toHaveBeenLastCalledWith('#konten/kontenplan');
+  });
+
+  it('defines "Unterschied zum Budget" in the popover, not "Nettovermögen": its subtitle defines it (ticket #470, Q12d)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<KennzahlenView data={demo()} plan={null} balances={demoBalances()} />);
+    expect(row().textContent).toContain('Vermögen minus Schulden');
+    await user.click(within(row()).getByRole('button', { name: 'Begriffe anzeigen' }));
+    const popover = await screen.findByRole('dialog');
+    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual(['Unterschied zum Budget']);
+    expect(within(popover).getByRole('definition').textContent).toBe(TERMS.budgetDifferenceOfMonth.definition);
   });
 
   it('shows the net worth of the balances of the accounts (Q5)', () => {
@@ -254,11 +289,35 @@ describe('KennzahlenView: the row "Ausblick" (Q20, Q21, ticket #281)', () => {
     for (const title of ['Schuldenfrei in', 'Ziel des aktiven Plans', 'Erwarteter Überschuss bis Jahresende', 'Tiefster Kontostand']) {
       expect(text).toContain(title);
     }
-    expect(within(row()).getAllByRole('button')).toHaveLength(4);
+    // The link "Begriffe anzeigen" and the 4 cards with a target.
+    expect(within(row()).getAllByRole('button')).toHaveLength(5);
     expect(text).toContain('Schulden getilgt, Ziel im');
     expect(text).toContain('Gebucht und Forecast, Jänner–Dezember 2026');
     // The progress bar of the plan has a German name for screen readers (L-1).
     expect(within(row()).getByRole('meter')).toHaveAttribute('aria-valuetext');
+  });
+
+  it('shows "Schuldenfrei in" and "Tiefster Kontostand" in the popover "Begriffe", with the keyboard (ticket #470, PG-12)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<KennzahlenView data={demo()} plan={debtPlan()} {...outlook} />);
+    const link = within(row()).getByRole('button', { name: 'Begriffe anzeigen' });
+    link.focus();
+    await user.keyboard('{Enter}');
+    const popover = await screen.findByRole('dialog');
+    expect(within(popover).getByText('Begriffe')).toBeInTheDocument();
+    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Schuldenfrei in',
+      'Erwarteter Überschuss bis Jahresende',
+      'Tiefster Kontostand',
+    ]);
+    expect(within(popover).getAllByRole('definition').map((definition) => definition.textContent)).toEqual([
+      TERMS.debtFreeIn.definition,
+      TERMS.yearSurplus.definition,
+      TERMS.lowestBalance.definition,
+    ]);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(link).toHaveFocus());
   });
 
   it('opens the page of each card (Q17, PG-12)', async () => {
