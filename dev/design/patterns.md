@@ -337,12 +337,15 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 - **Structure:** from top to bottom:
   1. The search toolbar of PT-10 (TB-13): the controls at its left, for example a button group
      that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
-     filters; "Filter zurücksetzen"; "Spalten auswählen"; at its right end one link with a list
-     icon that opens a popover with the terms of the grid (H-25 to H-27). A grid without rows
-     shows only the controls and the link, without the search.
+     filters; "Filter zurücksetzen"; "Spalten auswählen". The grid has no link "Begriffe
+     anzeigen". A grid without rows shows only the controls, without the search.
   2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
   3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
-     columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
+     columns ("Jän." to "Dez.", F-9), then the year columns. The title of a year column with a
+     special term has a question-mark icon in the primary color directly after it. The icon
+     shows the definition in a tooltip, and the keyboard reaches it (H-4 to H-6, PG-12). The
+     buttons that select the values take no icon: the year column of the selected view has the
+     definition of its term. A group row has the sums of its
      group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
      with tabular numerals and are not cut (PG-4 to PG-7).
   4. A text line that names the running month.
@@ -368,7 +371,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
-  (H-4, H-21, H-22, H-25 to H-34), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
+  (H-4 to H-6, H-21, H-22, H-28 to H-34), `text` (A-2, A-10, A-11), `flows` (FL-9, ST-1, ST-2), `messages`
   (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a
