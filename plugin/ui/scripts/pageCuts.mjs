@@ -1,4 +1,4 @@
-// A Vite plugin for the shipped page (`npm run build:page`): it leaves two parts out of the page
+// A Vite plugin for the shipped page (`npm run build:page`). It leaves two parts out of the page
 // that no page uses (spec #455, Q5.1 and Q5.2, ticket #491).
 //
 // 1. The languages of the syntax highlighter. EUI imports `refractor`, and its index registers

@@ -1,4 +1,4 @@
-// This file must not import `moment-timezone` itself, or a module that imports it: the full
+// This file must not import `moment-timezone` itself, or a module that imports it. The full
 // package loads the data of all zones into the same `moment`.
 import plainMoment from 'moment';
 import latest from 'moment-timezone/data/packed/latest.json';

@@ -15,9 +15,9 @@ const PAGE_DIR = '../mcp/beancount_mcp/webui';
 // - one chunk for the icons of EUI. EUI loads each icon with a dynamic import: without this
 //   rule, each of the more than 500 icons is its own file.
 // The build also writes LICENSES.txt: the licence notices of the packages in the bundle.
-// The plugin `pageCuts` leaves two parts out of the page that no page uses: the languages of the
-// syntax highlighter `refractor`, and the data of the time zones of `moment-timezone` except UTC
-// (scripts/pageCuts.mjs, spec #455).
+// The plugin `pageCuts` leaves two parts out of the page that no page uses (scripts/pageCuts.mjs,
+// spec #455). The parts are the languages of the syntax highlighter `refractor` and the data of
+// the time zones of `moment-timezone` except UTC.
 const pageBuild = {
   // The chunk of the app has 2.7 MB. The page is a local page, so the size is accepted.
   chunkSizeWarningLimit: 3000,
