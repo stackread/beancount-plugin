@@ -5,6 +5,7 @@ import { EuiPageTemplate } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
 import { formatAmount, MINUS, NBSP } from '../format';
 import { BookDataProvider } from '../data/BookData';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { TERMS, tooltipText } from '../help/terms';
 import { isAccountOrBelow } from '../report/entries';
 import type { ReportData } from '../report/types';
@@ -106,6 +107,8 @@ describe('KontenplanPage helpers', () => {
     expect(countText(1)).toBe('1 Konto oder Kategorie');
     expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Jänner–Dezember 2026.');
     expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Juli–Dezember 2026.');
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(explanationText('2026-12-07'))).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('reads the period from the hash and keeps it in the links of the tree (PG-3, ticket #173)', () => {

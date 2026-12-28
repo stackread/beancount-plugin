@@ -6,6 +6,7 @@ import { EuiContext, EuiProvider } from '@elastic/eui';
 import { TERMS, tooltipText } from '../help/terms';
 import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
+import { expectDataNote } from '../test/dataNote';
 import { TreeTable, ancestorIds, visibleRows, type TreeTableProps, type TreeTableRow } from './TreeTable';
 
 const rows: TreeTableRow[] = [
@@ -86,6 +87,8 @@ describe('TreeTable (PT-17)', () => {
     expect(screen.getByRole('columnheader', { name: 'Konto' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Saldo' })).toBeInTheDocument();
     expect(screen.getByText('Ein Konto zeigt den Saldo des letzten gebuchten Tages.')).toBeInTheDocument();
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('treeTableNote')).toHaveTextContent('Ein Konto zeigt den Saldo des letzten gebuchten Tages.');
     expect(rowNames()).toEqual(['Konten', 'Bank', 'Girokonto', 'Altes Sparbuch', 'Depot', 'Kreditkarte', 'Kategorien', 'Miete']);
   });
 

@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import { EuiProvider, useEuiTheme, type EuiThemeColorModeStandard, type EuiThemeComputed } from '@elastic/eui';
 import { DARK_THEME, LIGHT_THEME } from '@elastic/charts';
 import { stubChartSize } from '../test/chartSize';
+import { expectDataNote } from '../test/dataNote';
 import { contrastRatio } from '../test/contrast';
 import {
   SERIES_CONTRAST,
@@ -118,6 +119,8 @@ describe('TimeChart', () => {
     });
     expect(screen.getByText('Über Plan')).toBeInTheDocument();
     expect(screen.getByText('Unter dem Überziehungsrahmen (−1.000 €)')).toBeInTheDocument();
+    // H-35: the labels are in one text line with the form of DataNote.
+    expect(expectDataNote('timeChartNote')).toHaveTextContent('Über PlanUnter dem Überziehungsrahmen (−1.000 €)');
   });
 
   it('shows the explanation in place of the band labels', () => {
@@ -127,6 +130,8 @@ describe('TimeChart', () => {
     });
     expect(screen.getByText('Die Fläche zeigt den Bereich unter dem Überziehungsrahmen (−1.000 €).')).toBeInTheDocument();
     expect(screen.queryByText('Unter dem Überziehungsrahmen')).toBeNull();
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('timeChartNote')).toHaveTextContent('Die Fläche zeigt den Bereich unter dem Überziehungsrahmen (−1.000 €).');
   });
 
   it('shows the label of each reference line at the line (D-36)', () => {

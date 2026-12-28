@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { periodText } from '../budget/overview';
 import { formatDate } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import type { BookAccount, Entry } from '../report/types';
 import { accountTree, findNode } from './accountTree';
 import { MAX_LINES, kontenplanChartConfig } from './kontenplanChart';
@@ -78,6 +79,8 @@ describe('kontenplanChartConfig', () => {
     const year = { from: '2026-01', to: '2026-12' } as const;
     const chart = kontenplanChartConfig({ tree, selected: node('Assets:Bank:Giro'), entries, period: year, today })!;
     expect(chart.explanation).toBe(`Dezember 2026 zeigt den Saldo am ${formatDate(today)}.`);
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(chart.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('shows no chart for a period of 1 month, or without data in the period', () => {

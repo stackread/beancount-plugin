@@ -59,7 +59,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/detail/DetailFlyout.tsx` | `DetailFlyout` (PT-8): push flyout with title, date, header actions, tabs, key facts, reason sentence with value tokens, field table, related sections, one primary action in the footer. |
 | `src/event/EventDetailPage.tsx` | `EventDetailPage` (PT-9): optional link back to the parent page (PG-2), title sentence, status badge, one optional primary action, tabs, facts, chart panel, history panel. |
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
-| `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a time axis of more than one calendar year shows the years (`yearMarks()`). |
+| `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line (`DataNote`, [The help folder](#the-help-folder)). One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a time axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional help icon with a tooltip at the title of a year column (`help`) and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. |
 | `src/help/` | The help of the special terms (spec #450). See [The help folder](#the-help-folder). |
@@ -92,18 +92,21 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 | `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
 | `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. `planDraft()` gives one draft of a plan. `sendMessage()` stores the message in the fake drafts and records the call in `sent`. `sendError` makes it fail. `activeAnswer` sets the active plan. `approvePlan()`, `revert()` and `deleteDraft()` record each call in `writes`; `writeError` makes them fail. |
+| `src/test/dataNote.ts` | `expectDataNote(subject)`: checks that the element with this `data-test-subj` is a text line of `DataNote` (H-35). |
 | `src/test/textMeasure.ts` | `stubTextMeasure()`: lets `EuiComboBox` measure its text in jsdom. A test file with a combo box calls it, after `stubChartSize()`. |
 
 ## The help folder
 
-`src/help/` holds the definitions of the special terms of the app and the legend component (spec
-#450). The rules are H-4 to H-6 and H-25 to H-27 of
+`src/help/` holds the definitions of the special terms of the app, the legend component and the
+text line under an element (spec #450). The rules are H-4 to H-6, H-25 to H-27 and H-35 of
 [`help.md`](../../dev/language-standard/help.md).
 
 | Path | Content |
 | --- | --- |
 | `terms.ts` | `TERMS`: one entry (`Term`) for each term and each meaning, with the term and its German definition in the legend form. A term with two meanings has two entries, for example `budgetOfCategory` and `budgetOfVariableExpenses`. `tooltipText(entry)` gives the tooltip form: "Budget: der Betrag, …", with an article in lowercase after the colon. |
 | `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. `MetricGrid` (`terms`, [Use MetricGrid](#use-metricgrid)) uses it. The list of definitions has a width of 28em, or the width of a narrow window. |
+| `DataNote.tsx` | `DataNote`: the text line directly below a chart, a table, a grid or a tree (H-35). It renders the small spacer and the text in the one form of the line. A text becomes one paragraph. `TimeChart`, `MonthGrid`, `TreeTable`, `OverviewPage` and `ProposalView` use it. |
+| `noteText.ts` | `NOTE_MAX_SENTENCES` (2) and `sentenceCount(text)`: the limit of a text line and the count of the sentences of a text. The file has no EUI import, so a test without a DOM can read it. |
 
 Rules:
 
@@ -117,6 +120,14 @@ Rules:
   The title gets a question-mark icon in the primary color with the tooltip.
 - To show a definition at the title of the amount column of `TreeTable`, give
   `texts.amountColumnHelp` ([Use TreeTable](#use-treetable)).
+- To show a fact of the data below an element, render `<DataNote>{text}</DataNote>` directly
+  after the element. Do not write an `EuiText` for a text line. Give `data-test-subj` to find
+  the line in a test; the default is `dataNote`. `TimeChart`, `MonthGrid` and `TreeTable`
+  render the line themselves. Give `explanation` to `TimeChart` and `texts.explanation` to
+  `MonthGrid` and `TreeTable`.
+- A text of a text line has 2 sentences at maximum. In the test of the model that writes the
+  text, add `expect(sentenceCount(text)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES)`. In the test
+  of the component, `expectDataNote(subject)` of `src/test/dataNote.ts` checks the form.
 - The tooltip of a status is not a definition, and its text is not in `terms.ts`. It starts with
   the status, then a period (HS-3).
 - A column of `GroupedPeriodTable` has the same option `help`
@@ -769,7 +780,8 @@ error without `ariaLabel` or `ariaDescription`.
 5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
    value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
    text label (D-36). The text line under the chart shows the label of each band. If you give an
-   `explanation`, it replaces the band labels: name each band in it (CR-4). If two date lines
+   `explanation`, it replaces the band labels. Name each band in it (CR-4). Write 2 sentences at
+   maximum (H-35). If two date lines
    are near, set `labelAlign: 'end'` on the first line and `labelAlign: 'start'` on the second
    line, so that the labels do not overlap.
 6. Optional: give `subtitle` and a `link` with verb and noun, for example "Verlauf ansehen"
@@ -829,7 +841,8 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
 5. Optional: set `overBudget` or `note` on a month cell. The grid shows an icon with the text of
    `texts.overBudget` or `texts.withNote`. The note is the tooltip of its icon (A-2, CR-4).
 6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
-   screen reader and `texts.explanation` for the text line under the grid (CR-4).
+   screen reader and `texts.explanation` for the text line under the grid (CR-4, H-35). The text line has 2
+   sentences at maximum.
 7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
    The grid has no link "Begriffe anzeigen". Optional: give a year column `help`, the definition
    of its title. The title gets a question-mark icon in the primary color with the text in a
@@ -871,7 +884,8 @@ accounts of `src/demo/kontenbaum.tsx`.
    props `inUnits` and `closed`. Do not write a second mapping of the account types.
 5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the count
    line (TB-2), the names of the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the
-   empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11).
+   empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11, H-35), in 2
+   sentences at maximum.
    Optional: `amountColumnHelp` is the definition of the title of the amount column, when the
    title is a special term (H-4, H-4b). The title gets a question-mark icon in the primary color
    with the tooltip. The icon takes the keyboard focus, and its accessible name is "Erklärung zu

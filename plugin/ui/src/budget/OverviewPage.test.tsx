@@ -5,9 +5,11 @@ import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
 import { demoHousehold } from '../demo/haushalt';
 import { MINUS, NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import type { Book, ReportData } from '../report/types';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
+import { expectDataNote } from '../test/dataNote';
 import { OverviewPage, OverviewView } from './OverviewPage';
 import { TERMS, tooltipText } from '../help/terms';
 import { BUDGET_STATUS, budgetMonthsText, countText, overviewTables, periodText, staleDataTitle } from './overview';
@@ -492,7 +494,8 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
 
   it('names the budget months in a text line under the tables', () => {
     renderWithEui(<OverviewView data={data} today="2026-03-10" />);
-    expect(document.querySelector('[data-test-subj="overviewBudgetMonths"]')).toHaveTextContent(
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('overviewBudgetMonths')).toHaveTextContent(
       'Budget und Status zählen nur die Monate mit Budget: Februar–März 2026.',
     );
   });
@@ -542,6 +545,8 @@ describe('texts of the states (ticket #206)', () => {
     expect(budgetMonthsText(['2027-01', '2027-02', '2027-12'], 24)).toBe(
       'Budget und Status zählen nur die Monate mit Budget: Jänner–Februar 2027, Dezember 2027.',
     );
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(budgetMonthsText(['2027-01', '2027-02', '2027-12'], 24)!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
     expect(budgetMonthsText(['2027-01'], 1)).toBeNull();
     expect(budgetMonthsText([], 12)).toBeNull();
   });
