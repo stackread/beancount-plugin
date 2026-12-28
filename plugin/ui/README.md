@@ -320,7 +320,7 @@ decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plug
 
 | File | Content |
 | --- | --- |
-| `index.html` | The app. The build has no catalog page and no demo data. |
+| `index.html` | The app. The page build holds no catalog page and no demo data. |
 | `assets/index.js`, `assets/index.css` | The code and the styles of the app. |
 | `assets/icons.js` | All icons of EUI in one chunk. Without this rule, each icon is one file. |
 | `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
@@ -358,9 +358,10 @@ Rules:
   - `src/main.tsx` loads `demoSource` with `import()` in a line with `import.meta.env.DEV`. The
     build replaces `import.meta.env.DEV` with `false` and drops the import.
   - The prop `source` of `App` has no default. A default pulls its module into the page build.
-  - `src/layers.test.ts` fails when a file of `src/` imports `src/demo/` or `demoSource` without
-    this guard. A type import passes. The check leaves out `src/demo/`, `src/catalog/`,
-    `src/test/`, `src/katalog.tsx`, `src/data/demoSource.ts` and the test files.
+  - `src/layers.test.ts` fails when a file of `src/` imports `src/demo/`, `src/catalog/`,
+    `src/test/` or `demoSource` without an `import()` in a line with `import.meta.env.DEV`. A
+    type import passes. The check leaves out `src/demo/`, `src/catalog/`, `src/test/`,
+    `src/katalog.tsx`, `src/data/demoSource.ts` and the test files.
 - Two builds of the same sources give the same bytes. A change of the build must keep this, or
   the comparison fails.
 - Do not change a file in `webui/` by hand. Build it again.

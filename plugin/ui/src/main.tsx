@@ -7,7 +7,7 @@ import { httpSource } from './data/httpSource';
 import { mount } from './mount';
 
 // The build replaces `import.meta.env.DEV` with `false` and drops the import. So the built page
-// has no demo data (spec #455, Q5). src/layers.test.ts checks the guard.
+// holds no demo data (spec #455, Q5). src/layers.test.ts checks the guard.
 const source: Promise<DataSource> = import.meta.env.DEV ? import('./data/demoSource').then((module) => module.demoSource) : Promise.resolve(httpSource);
 
 void source.then((loaded) => mount(<App source={loaded} />));

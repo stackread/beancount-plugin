@@ -12,7 +12,7 @@
 // The app follows location.hash, so a reload shows the same page.
 // The pages read the book through the data layer (ADR 0011, layer L5): `source` is the HTTP
 // source in the shipped page (src/main.tsx) and the demo source in `npm run dev` and in the tests.
-// This file does not import the demo source: the page build has no demo data (spec #455, Q5).
+// This file does not import the demo source: the page build holds no demo data (spec #455, Q5).
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { EuiButton, EuiPageTemplate } from '@elastic/eui';
 import { BookDataProvider, useBookData, useWorkingData } from '../data/BookData';

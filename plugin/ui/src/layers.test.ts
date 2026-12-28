@@ -55,8 +55,11 @@ export function layerFindings(file: string, text: string): string[] {
 // import src/demo/ or src/data/demoSource.ts. The build drops only an import() behind the dev mode.
 /** The folders and files that the page build does not hold: the demo data, the catalog page, the helpers of the tests. */
 const NOT_IN_PAGE = /^(demo\/|catalog\/|test\/|katalog\.tsx$|data\/demoSource\.ts$)/;
-/** The path of an import of the demo data: "../demo/plan", "./data/demoSource". */
-const DEMO_PATH = /['"][^'"]*(\/demo\/[^'"]*|\/demoSource)['"]/;
+/**
+ * The path of an import of the demo data: "../demo/plan", "./data/demoSource". Also a path into
+ * src/catalog/ or src/test/: their files import the demo data.
+ */
+const DEMO_PATH = /['"][^'"]*(\/(demo|catalog|test)\/[^'"]*|\/demoSource)['"]/;
 const DEV_GUARD = 'import.meta.env.DEV';
 
 /**
@@ -70,7 +73,8 @@ export function demoFindings(file: string, text: string): string[] {
     .split('\n')
     .map((line, index) => {
       if (!DEMO_PATH.test(line) || /^\s*(import|export)\s+type\b/.test(line)) return '';
-      const guarded = /(?<![\w$.])import\s*\(/.test(line) && line.includes(DEV_GUARD);
+      // "!import.meta.env.DEV" is the page build, not the dev mode.
+      const guarded = /(?<![\w$.])import\s*\(/.test(line) && line.includes(DEV_GUARD) && !line.includes(`!${DEV_GUARD}`);
       return guarded
         ? ''
         : `${file}:${index + 1} imports the demo data. The page build must not hold it: use import() in a line with ${DEV_GUARD}.`;
@@ -125,6 +129,9 @@ describe('layers of the app (ADR 0011)', () => {
     expect(demoFindings('budget/OverviewPage.tsx', "import { demoHousehold } from '../demo/haushalt';")).toEqual(finding('budget/OverviewPage.tsx'));
     expect(demoFindings('main.tsx', "const source = import('./data/demoSource');")).toEqual(finding('main.tsx'));
     expect(demoFindings('main.tsx', "export { demoSource } from './data/demoSource';")).toEqual(finding('main.tsx'));
+    expect(demoFindings('app/App.tsx', "import { FakeSource } from '../test/fakeSource';")).toEqual(finding('app/App.tsx'));
+    expect(demoFindings('app/App.tsx', "import { TrendPage } from '../catalog/TrendPage';")).toEqual(finding('app/App.tsx'));
+    expect(demoFindings('main.tsx', "const source = !import.meta.env.DEV ? import('./data/demoSource') : httpSource;")).toEqual(finding('main.tsx'));
     // A static import in a line with the guard is still in the page build.
     expect(demoFindings('main.tsx', "import { demoSource } from './data/demoSource'; if (import.meta.env.DEV) use(demoSource);")).toHaveLength(1);
   });
