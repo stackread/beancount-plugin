@@ -619,6 +619,7 @@ H4A_MUST_NOT_FIRE = [
     # The title of an iframe is its accessible name.
     '<iframe title="Bericht" src={url} />',
     '<span title="Saldo">Saldo</span> {/* ui-standard-ignore: H-4a demo of the browser tooltip */}',
+    "<span\n  title={\n    row.account // ui-standard-ignore: H-4a demo of the browser tooltip\n  }\n/>",
 ]
 
 H4_MUST_FIRE = [
@@ -629,6 +630,11 @@ H4_MUST_FIRE = [
     '<EuiIconTip type="question" color="subdued" content="Budget: der Betrag." />',
     '<EuiIconTip\n  type={"question"}\n  content="Budget: der Betrag."\n/>',
     '<EuiIconTip content="Budget: der Betrag." />',
+    # A call of helpTooltip() at one place does not free a different place of the file.
+    "<EuiTableHeaderCell tooltipProps={helpTooltip('Budget', help, false)}>Budget</EuiTableHeaderCell>\n"
+    "<EuiTableHeaderCell tooltipProps={{ content: 'Saldo: der Stand.' }}>Saldo</EuiTableHeaderCell>",
+    "const a = { name: 'Budget', nameTooltip: helpTooltip('Budget', help, true) };\n"
+    "const b = { name: 'Art', nameTooltip: { content: 'Art: die Art.' } };",
 ]
 
 H4_MUST_NOT_FIRE = [
@@ -637,6 +643,11 @@ H4_MUST_NOT_FIRE = [
     "const termHelp = (term: Term) => helpTooltip(term.term, tooltipText(term), false);\n"
     "const termColumn = (term: Term) => ({ name: term.term, nameTooltip: termHelp(term) });",
     "<EuiTableHeaderCell tooltipProps={{ ...helpTooltip(name, help, false), tooltipProps: { repositionOnScroll: true } }} />",
+    "<EuiTableHeaderCell\n  tooltipProps={\n    column.help === undefined\n      ? undefined\n"
+    "      : helpTooltip(column.name, column.help, false)\n  }\n>",
+    "<EuiTableHeaderCell tooltipProps={undefined} />",
+    # A marker on a line of the value.
+    "const column = {\n  nameTooltip: {\n    content: help, // ui-standard-ignore: H-4 demo of a help icon by hand\n  },\n};",
     # A read and a type are no help icon.
     "interface Row { nameTooltip?: string }\nconst text = row.nameTooltip;",
     "// tooltipProps={{ content: 'Budget' }}",

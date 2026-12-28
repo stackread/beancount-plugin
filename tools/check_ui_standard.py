@@ -42,17 +42,21 @@ lines. The finding is on the first line of the tag.
 It also finds 4 deviations from the help rules of dev/language-standard/help.md, in the code of
 .ts/.tsx/.js/.jsx:
 
-1. A tooltip of 40 words or more (H-5, BU-9): the value of the key `help`, `tooltip` or
-   `definition` (an entry of plugin/ui/src/help/terms.ts, also for a legend), and the prop
-   `content` of `EuiToolTip` or `EuiIconTip`.
-2. The HTML `title` attribute as a tooltip (H-4a), in .tsx/.jsx: the prop `title` on a lowercase
-   HTML element (not `iframe`) or on `EuiToken`, `EuiIcon`, `EuiBadge`. The `title` of each other
-   component is a heading, for example of `EuiCallOut`.
-3. A help icon outside the shared helper (H-4): the prop or key `tooltipProps` or `nameTooltip` in
-   a file that does not call `helpTooltip()` of plugin/ui/src/list/columns.tsx. That file, the
-   files of plugin/ui/src/help/ and the test files are free. In .tsx/.jsx also an `EuiIconTip`
-   with the question-mark icon (`type="question"` or no `type`) without `color="primary"`.
+1. A tooltip of 40 words or more (H-5, BU-9). The check reads the keys `help`, `tooltip` and
+   `definition`, and the prop `content` of `EuiToolTip` and `EuiIconTip`. An entry of
+   plugin/ui/src/help/terms.ts has the key `definition`, also for a legend.
+2. The HTML `title` attribute as a tooltip (H-4a), in .tsx/.jsx. The check reads the prop `title`
+   on a lowercase HTML element and on `EuiToken`, `EuiIcon`, `EuiBadge`. The `title` of an
+   `iframe` is its accessible name and is free. The `title` of each other component is a
+   heading, for example of `EuiCallOut`.
+3. A help icon outside the shared helper (H-4). The value of each prop or key `tooltipProps` or
+   `nameTooltip` must be a call of `helpTooltip()` of plugin/ui/src/list/columns.tsx. A spread
+   of the call, a function of the file that returns it, and `undefined` are also correct. That
+   file, the files of plugin/ui/src/help/ and the test files are free. In .tsx/.jsx the check
+   also finds an `EuiIconTip` with the question-mark icon without `color="primary"`. The
+   question mark is the icon of `type="question"` and of an `EuiIconTip` without `type`.
 4. A hint text of more than 2 sentences (H-17, BU-10): the value of the prop or key `helpText`.
+   The checker counts 2 sentences for the 2 lines of H-17.
 
 Checks 1 and 4 read only a literal text: a string literal, string literals joined with "+", or a
 constant of the same file with such a value. The finding is on the line of the prop or the key.
@@ -65,12 +69,13 @@ Usage:
 
 Findings in tools/ui_standard_baseline.txt are known and do not fail (use --no-baseline to see
 them). New or changed files must have no findings. To accept one finding in place, put
-"ui-standard-ignore: <RULE> <reason>" in a comment on the same line, or on any line of the JSX
-element for PG-16 and PG-17, or on any line from the prop to the end of its value for the help
-rules. For IM-2, the reason starts with the kind of the exception:
-"ui-standard-ignore: IM-2 c: the chart title wraps at 16em". For TB-13, the reason starts with
-"sub-table" or "pending": "ui-standard-ignore: TB-13 sub-table: the postings of one transaction
-in a flyout", "ui-standard-ignore: TB-13 pending: #250 adds the toolbar".
+"ui-standard-ignore: <RULE> <reason>" in a comment on the same line. For PG-16 and PG-17, each
+line of the JSX element counts. For the help rules, each line from the prop or the key to the
+end of its value counts, and each line of the `EuiIconTip` tag. For IM-2, the reason starts with
+the kind of the exception: "ui-standard-ignore: IM-2 c: the chart title wraps at 16em".
+For TB-13, the reason starts with "sub-table" or "pending": "ui-standard-ignore: TB-13
+sub-table: the postings of one transaction in a flyout", "ui-standard-ignore: TB-13 pending:
+#250 adds the toolbar".
 
 Exit code: 0 without findings, 1 with findings, 2 for a usage error.
 """
@@ -696,7 +701,6 @@ TITLE_COMPONENTS = {"EuiToken", "EuiIcon", "EuiBadge"}
 TITLE_ALLOWED = {"iframe"}
 # H-4: the shared helper gives the help icon of a column title. These files define it.
 HELP_SETTER = re.compile(r"(?<![\w.$-])(tooltipProps|nameTooltip)\s*[=:](?![=:])")
-HELP_HELPER_CALL = re.compile(r"(?:(?<![\w.$])|(?<=\.\.\.))helpTooltip\s*\(")
 HELP_HELPER_FILES = re.compile(r"(?:^|/)src/(?:list/columns\.tsx$|help/)")
 TEST_FILE = re.compile(r"\.test\.[jt]sx?$")
 ICON_TIP_TAG = re.compile(r"<(EuiIconTip)(?![\w.])")
@@ -757,6 +761,44 @@ def _text_value(code: str, pos: int, jsx: bool) -> tuple[str, int] | None:
     return (chain[0], m.end()) if chain else None
 
 
+def _value_end(masked: str, pos: int) -> int:
+    """The offset after the value that starts at pos: of a JSX prop or of a key of an object.
+
+    The value ends at a "," or ";", at a closing bracket of the code around it, or at the space
+    or the ">" after a JSX value. ``masked`` has masked strings.
+    """
+    n = len(masked)
+    while pos < n and masked[pos].isspace():
+        pos += 1
+    depth = 0
+    i = pos
+    while i < n:
+        c = masked[i]
+        if c in "({[":
+            depth += 1
+        elif c in ")}]":
+            if depth == 0:
+                return i
+            depth -= 1
+            if depth == 0 and masked[pos] == "{":
+                return i + 1  # the braces of a JSX expression or of an object
+        elif depth == 0 and c in ",;":
+            return i
+        elif depth == 0 and c in "\"'`" and masked[pos] in "\"'`" and i > pos:
+            return i + 1  # a string as the value of a JSX prop
+        i += 1
+    return n
+
+
+def _helper_names(masked: str) -> str:
+    """A pattern for a call of `helpTooltip` or of a function of the file that returns its result."""
+    names = {"helpTooltip"}
+    # `const termHelp = (term: Term) => helpTooltip(…);`
+    for m in re.finditer(r"(?<![\w.$])const\s+([A-Za-z_$][\w$]*)\s*=[^;]*?(?<![\w.$])helpTooltip\s*\(", masked):
+        names.add(m.group(1))
+    return r"(?:(?<![\w.$])|(?<=\.\.\.))(?:" + "|".join(re.escape(name) for name in sorted(names)) + r")\s*\("
+
+
 def _sentence_ends(text: str) -> int:
     """The number of sentence ends in a text. The period of a day ("3. Dezember") is not one."""
     count = 0
@@ -783,8 +825,9 @@ def _help_hits(code: str, rel: str) -> list[tuple[int, int, str, str, str]]:
         value = _text_value(code, value_pos, jsx)
         if value and _sentence_ends(value[0]) > HINT_SENTENCES:
             hits.append((start, value[1], "H-17", f"Hint text with {_sentence_ends(value[0])} sentences.",
-                         f"Write {HINT_SENTENCES} sentences at maximum (H-17, BU-10). For more text, "
-                         "use a popover at the label (H-20)."))
+                         f"Hint text has {HINT_SENTENCES} lines at maximum (H-17, BU-10); the checker "
+                         f"counts {HINT_SENTENCES} sentences for them. Shorten the text, or use a "
+                         "syntax reference (H-21)."))
 
     for m in TOOLTIP_KEY.finditer(masked):
         tooltip(m.start(), m.end(), False)
@@ -801,14 +844,25 @@ def _help_hits(code: str, rel: str) -> list[tuple[int, int, str, str, str]]:
             hint(m.start(), m.end(), True)
         elif prop == "title" and jsx_file and element not in TITLE_ALLOWED \
                 and (element in TITLE_COMPONENTS or element[0].islower()):
-            hits.append((m.start(), m.end(), "H-4a", f"HTML title attribute on <{element}>.",
+            hits.append((m.start(), _value_end(masked, m.end()), "H-4a",
+                         f"HTML title attribute on <{element}>.",
                          "Use EuiToolTip: the keyboard and a touch screen do not reach a title "
                          "attribute (H-4a)."))
 
     # H-4: the help icon of a column title comes from the shared helper.
-    if not HELP_HELPER_FILES.search(rel) and not TEST_FILE.search(rel) and not HELP_HELPER_CALL.search(masked):
+    # Each `tooltipProps` or `nameTooltip` must take the result of the helper. `undefined` sets no icon.
+    if not HELP_HELPER_FILES.search(rel) and not TEST_FILE.search(rel):
+        helper_call = re.compile(_helper_names(masked))
+        free_until = 0
         for m in HELP_SETTER.finditer(masked):
-            hits.append((m.start(), m.end(), "H-4", f"{m.group(1)} without helpTooltip().",
+            if m.start() < free_until:
+                continue  # a prop inside the value of a help icon of the helper
+            end = _value_end(masked, m.end())
+            value = masked[m.end():end]
+            if helper_call.search(value) or value.strip() in {"undefined", "{undefined}"}:
+                free_until = end
+                continue
+            hits.append((m.start(), end, "H-4", f"{m.group(1)} without helpTooltip().",
                          "Give the help of a column title with helpTooltip() of "
                          "plugin/ui/src/list/columns.tsx (H-4)."))
     if jsx_file:
