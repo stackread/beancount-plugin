@@ -52,6 +52,7 @@ def fragment_errors(path: Path) -> list[str]:
     seen: list[str] = []
     in_group = False
     after_bullet = False
+    entries = 0
     for number, line in enumerate(lines, start=1):
         where = f"{rel}:{number}"
         if number == 1 and IMPACT.match(line):
@@ -87,6 +88,7 @@ def fragment_errors(path: Path) -> list[str]:
             continue
         if BULLET.match(line) and in_group:
             after_bullet = True
+            entries += 1
             if FOR_DEVELOPERS.match(line):
                 errors.append(f"{where}: the entry starts with \"For developers:\". Write what "
                               f"the end user gets. For a change that the end user cannot see, "
@@ -96,6 +98,10 @@ def fragment_errors(path: Path) -> list[str]:
             continue
         errors.append(f"{where}: \"{line.strip()}\" is not an entry under a group. Write each "
                       f"entry as a bullet line \"- …\" under a heading \"### <group>\".")
+    if not errors and entries == 0:
+        # tools/release.py stops for such a fragment too.
+        errors.append(f"{rel}: the fragment has no entry. Add an entry under a group, or delete "
+                      f"the file.")
     return errors
 
 
@@ -205,6 +211,15 @@ def test_a_wrong_line_impact_names_the_file_the_line_and_the_repair(
     assert errors[0].startswith(f"changelog.d/336.md:{line}: "), errors[0]
     assert words in errors[0], errors[0]
     assert repair in errors[0], errors[0]
+
+
+@pytest.mark.parametrize("text", ["Impact: patch\n", "Impact: patch\n\n### Added\n"])
+def test_a_fragment_without_an_entry_is_an_error(tmp_path: Path, text: str) -> None:
+    path = _write(tmp_path, "336.md", text)
+    errors = fragment_errors(path)
+    assert len(errors) == 1, errors
+    assert errors[0].startswith("changelog.d/336.md: the fragment has no entry"), errors[0]
+    assert "Add an entry" in errors[0], errors[0]
 
 
 def test_the_fixed_entry_for_a_change_inside_the_plugin_is_correct(tmp_path: Path) -> None:

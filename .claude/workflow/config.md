@@ -87,8 +87,9 @@ The skill `write-docs` reads these keys.
   file
 - Entry for developers: `dev/README.md`
 - Changelog: `docs/changelog.md`
-- Changelog fragments: `changelog.d/<n>.md` for a spec (`<n>` is the number of the spec), or
-  `changelog.d/<GHSA-id>.md` for a confidential security fix
+- Changelog fragments: `changelog.d/<n>.md` (`<n>`: the number of the spec, or of the issue or
+  the PR of a change without a spec), or `changelog.d/<GHSA-id>.md` for a confidential security
+  fix
 - Format of the changelog fragments: `changelog.d/README.md`
 - Docs check: `tools/check.sh`, part `python`: step "Docs site" (`mkdocs build --strict`) and
   `tests/test_design_docs.py` (relative links)

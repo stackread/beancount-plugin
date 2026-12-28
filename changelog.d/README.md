@@ -16,7 +16,7 @@ A fragment has one of two names. A file with another name stops the release.
 | Name | Pattern | For |
 | --- | --- | --- |
 | `<n>.md` | `^\d+\.md$` | A spec: `<n>` is the number of the spec. A change without a spec: `<n>` is the number of its issue or its PR. |
-| `<GHSA-id>.md` | `^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}\.md$` | A confidential security fix: the ID of its security advisory on GitHub. |
+| `<GHSA-id>.md` | `^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}\.md$` | A confidential security fix: the ID of its security advisory on GitHub. Such a fragment is an advisory fragment. |
 
 ## Line `Impact:`
 

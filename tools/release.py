@@ -20,9 +20,10 @@ It does these steps:
    version X.Y.Z, one time. From 1.0.0: major raises X, minor raises Y, patch raises Z. Before
    1.0.0: major and minor raise Y, patch raises Z.
 3. It writes the section "## <version> - <date>" under an empty "## Unreleased". The groups come
-   in the order Added, Changed, Removed, Fixed. Each group holds the entries of the fragments
-   with a number first, in rising order of the numbers, then the entries of the advisory
-   fragments in the order of their names. The line "Impact:" does not go into the section.
+   in the order Added, Changed, Removed, Fixed. In each group, the entries of the fragments with
+   a number come first, in rising order of the numbers. The entries of the advisory fragments
+   (<GHSA-id>.md) follow, in the order of their names. The line "Impact:" does not go into the
+   section.
 4. It deletes the fragments. It keeps changelog.d/README.md.
 5. It sets the version in plugin/.claude-plugin/plugin.json and in
    plugin/mcp/beancount_mcp/__init__.py (__version__).
@@ -39,12 +40,16 @@ Both modes stop with an error and change no file in each of these cases:
 - A fragment has no line "Impact:" in line 1, the line has an unknown level, or no blank line
   follows it.
 - A fragment has no entry, or a line that is not an entry under a group.
-- The section "## Unreleased" of docs/changelog.md holds an entry or other text.
+- The section "## Unreleased" of docs/changelog.md holds an entry or other text, or the heading
+  "## Unreleased" is missing.
 - The current version is before 1.0.0, and a fragment with "Impact: major" has no entry that
   starts with "Breaking:".
 - changelog.d/ has no fragment.
 - The two version files have different versions, or one of them has no version line that the
   script can write.
+
+The two modes that prepare a release also stop when the date of --date is not a valid date
+YYYY-MM-DD.
 
 Before they write, both modes check the tag of the current version in the local clone (spec #512,
 decision A6). The tag v<current version> must exist. It must point to a commit where plugin.json
@@ -335,10 +340,10 @@ def read_fragment(path: Path) -> Fragment:
 
 
 def read_fragments(root: Path) -> list[Fragment]:
-    """Read each fragment of changelog.d/: the fragments with a number first, in rising order of
-    the numbers, then the advisory fragments in the order of their names. Each file of the folder
-    except README.md is a fragment. Raise ReleaseError for a wrong fragment and when there is no
-    fragment."""
+    """Read each fragment of changelog.d/. The fragments with a number come first, in rising
+    order of the numbers. The advisory fragments follow, in the order of their names. Each file
+    of the folder except README.md is a fragment. Raise ReleaseError for a wrong fragment and
+    when there is no fragment."""
     folder = root / FRAGMENTS
     paths = sorted((p for p in folder.iterdir() if p.is_file() and p.name != "README.md"),
                    key=lambda p: (0, int(p.stem), "") if NUMBER_NAME.match(p.name)
