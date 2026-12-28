@@ -5,6 +5,7 @@ import { App } from '../app/App';
 import { POLL_MS } from '../data/BookData';
 import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
 import { stubChartSize } from '../test/chartSize';
+import { expectDataNote } from '../test/dataNote';
 import { FakeSource, planDraft } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubTextMeasure } from '../test/textMeasure';
@@ -302,6 +303,8 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     expect(main().getByText('3 Kategorien')).toBeInTheDocument();
     expect(main().getByText('13 Kategorien')).toBeInTheDocument();
     expect(main().getByText(/^Nicht jeden Monat gebucht und nicht in der Summe: Sonderzahlungen/)).toBeInTheDocument();
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('proposalNote')).toHaveTextContent(/^Nicht jeden Monat gebucht und nicht in der Summe: Sonderzahlungen/);
     // "Einnahmen minus Ausgaben" has a sign (F-4).
     const balance = main().getByText('Einnahmen minus Ausgaben, Vorschlag').closest('dl')!;
     expect([...balance.querySelectorAll('dd')].map((item) => item.textContent)).toEqual(['+778\u00a0€', '+728\u00a0€']);

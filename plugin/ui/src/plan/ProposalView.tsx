@@ -67,6 +67,7 @@ import { useBookData, type BookData } from '../data/BookData';
 import type { DataSource, PlanProposal } from '../data/DataSource';
 import { formatCount, formatLongDate, formatSignedAmount, formatWholeAmount } from '../format';
 import { MonthGrid } from '../grid/MonthGrid';
+import { DataNote } from '../help/DataNote';
 import { TERMS, tooltipText, type Term } from '../help/terms';
 import { helpTooltip } from '../list/columns';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
@@ -272,15 +273,8 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
 
 function OverviewTab({ proposal, source, noun }: { proposal: PlanProposal; source: TodayData; noun: PlanNoun }) {
   const data = overview(proposal, source.usual, source.book, noun);
-  const note = (text: string | null) =>
-    text && (
-      <>
-        <EuiSpacer size="s" />
-        <EuiText size="s" color="subdued">
-          <p>{text}</p>
-        </EuiText>
-      </>
-    );
+  // H-35: the text line directly below a table.
+  const note = (text: string | null) => text && <DataNote data-test-subj="proposalNote">{text}</DataNote>;
   return (
     <Section title="Einnahmen und Ausgaben pro Monat" subtitle={data.period}>
       <EuiTitle size="xxs">

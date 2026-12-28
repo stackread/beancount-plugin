@@ -52,6 +52,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatCount, formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { DataNote } from '../help/DataNote';
 import type { Term } from '../help/terms';
 import { helpTooltip } from '../list/columns';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
@@ -553,14 +554,8 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
               {sumCells(rows, EuiTableFooterCell)}
             </EuiTableFooter>
           </EuiTable>
-          {texts.explanation && (
-            <>
-              <EuiSpacer size="s" />
-              <EuiText size="xs" color="subdued">
-                {texts.explanation}
-              </EuiText>
-            </>
-          )}
+          {/* H-35: the text line directly below the grid. */}
+          {texts.explanation && <DataNote data-test-subj="monthGridNote">{texts.explanation}</DataNote>}
         </>
       )}
     </>

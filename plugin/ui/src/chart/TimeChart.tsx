@@ -78,6 +78,7 @@ import {
   formatShortMonth,
   formatWholeAmount,
 } from '../format';
+import { DataNote } from '../help/DataNote';
 
 /** One value: an ISO date ("2026-11-18", or "2026-11" for a month) and an amount in euro. */
 export interface TimePoint {
@@ -784,7 +785,10 @@ function TimeLegend({ entries }: { entries: LegendItem[] }) {
   );
 }
 
-/** CR-4, D-36: the text line under the chart explains the bands and the markers without color. */
+/**
+ * CR-4, D-36: the text line under the chart explains the bands and the markers without color.
+ * H-35: `DataNote` gives the line its form.
+ */
 function Notes({
   explanation,
   bands,
@@ -807,15 +811,14 @@ function Notes({
   );
   if (items.length === 0) return null;
   return (
-    <>
-      <EuiSpacer size="s" />
+    <DataNote data-test-subj="timeChartNote">
       <EuiFlexGroup gutterSize="m" responsive={false} wrap>
         {items.map((item, index) => (
           <EuiFlexItem key={index} grow={false}>
-            <EuiText size="xs">{item}</EuiText>
+            {item}
           </EuiFlexItem>
         ))}
       </EuiFlexGroup>
-    </>
+    </DataNote>
   );
 }
