@@ -22,9 +22,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
-# Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow, size of the plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests of ui). The
-# two jobs run at the same time.
+# Each job runs one part of it (ADR 0021). The two jobs run at the same time. The job python runs
+# pytest, the docs site and the copy check of the package agent-dev-workflow. It also checks the size
+# of the plugin, the fragment of the branch and the content of a release PR. The job ui runs the build, the size of the page, the tests of ui and the
+# checks of .sandcastle.
 jobs:
   python:
     strategy:
@@ -87,12 +88,14 @@ jobs:
         with:
           persist-credentials: false
       # ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
-      # the downloaded packages between runs. Its key is the hash of the lock file.
+      # the downloaded packages between runs. Its key is the hash of the two lock files.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: ui/package-lock.json
+          cache-dependency-path: |
+            ui/package-lock.json
+            .sandcastle/package-lock.json
       # Only the release builds and commits the shipped page (plugin/mcp/beancount_mcp/webui/).
       # So only a pull request from a branch release/* also checks that the page is not older
       # than its sources (--page). For the same pull request, the job also opens each page of a

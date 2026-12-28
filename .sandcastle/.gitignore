@@ -1,0 +1,12 @@
+# The token of the agents. .env.example has its name.
+.env
+# Sandcastle writes these folders.
+logs/
+locks/
+worktrees/
+node_modules/
+# The main file writes one state file and one result file for each spec. The builder writes one
+# report file for each ticket.
+state-*.json
+report-*.json
+result-*.json

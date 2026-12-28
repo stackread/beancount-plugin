@@ -600,8 +600,7 @@ of the group `test`):
 uv run --project plugin --group test pytest tests -n auto
 ```
 
-To run all checks (tests, UI standards checker, build and tests of `ui`, build of the
-docs site, checks of a branch), use:
+To run all checks, use:
 
 ```bash
 tools/check.sh
@@ -609,12 +608,14 @@ tools/check.sh
 
 `tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
 pytest, the docs site, the copy check of the workflow, the size of the plugin and the two
-[checks of a branch](#checks-of-a-branch). The part `ui`
-has the build, the size of the page and the tests of `ui`, and the steps of the flags `--page`
-and `--page-run`. In the part `ui`, the tests run at the same time as the build and the size of
-the page. The logs come after both parts end. The summary
-gives the seconds of each step, then the two sizes of the [size limits](#size-limits). Each test
-suite prints its 10 slowest tests, so that you can see a new slow test. Flags:
+[checks of a branch](#checks-of-a-branch). The part `ui` has the build, the size of the page and
+the tests of `ui`. It also has the steps of the flags `--page` and `--page-run`. Its last step runs
+the type check and the tests of [`.sandcastle`](../.sandcastle/README.md#checks).
+
+In the part `ui`, the tests of `ui` run at the same time as the build and the size of the page. The
+logs come after both parts end. The summary gives the seconds of each step, then the two sizes of
+the [size limits](#size-limits). pytest and Vitest each print their 10 slowest tests, so that you
+can see a new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for
@@ -628,6 +629,8 @@ The part `ui` runs `npm ci` in `ui` when `node_modules` is missing or does not m
 `package-lock.json` into `ui/node_modules/.check-lock-sha256`. It compares this hash, not
 the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 When both parts run at the same time, this install runs before the parts start, with direct output.
+The step "Tests of .sandcastle" compares the hash in the same way, in the folder `.sandcastle`. Its
+install runs inside the step.
 
 `tools/check.sh --help` lists the steps and all flags.
 
@@ -1153,6 +1156,8 @@ plugin/skills/                    the skills beancount-accounting, beancount-voi
 ui/                               the source of the page: the app "Haushaltsbuch", reusable EUI components and their
                                   catalog page (ui/README.md). It is outside plugin/, so an installation does not
                                   hold it (dev/adr/0455-ui-source-outside-the-plugin.md)
+.sandcastle/                      the build of one spec with Sandcastle: an own npm package with its tests
+                                  (.sandcastle/README.md, dev/adr/0514-build-with-sandcastle.md)
 tests/                            tests and synthetic test data (tests/fixtures/)
 tools/                            anonymizer for books, Testbuch generator, acceptance test for real exports,
                                   gen_ui_types.py (the TypeScript types of ui from the MCP tools),
