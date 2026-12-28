@@ -343,8 +343,8 @@ The page holds each script of `assets/` only as a gzip file (spec #455, Q7). The
 - The address `assets/index.js.gz` gives 404.
 - A script without a gzip file comes as a plain file. So the server also serves the build of
   `npm run build` (`dist/`) and the shipped page of a release before the gzip files.
-- The gzip file depends only on the bytes of the script: level 9, no time stamp, no file name and
-  no operating system in the header.
+- The gzip file depends only on the bytes of the script and on the zlib of Node.js. The level
+  is 9. The header has no time stamp, no file name and no operating system.
 
 The sources of the hash are the files in `src/`, `scripts/`, `index.html`, `package.json`,
 `package-lock.json`, `tsconfig.json` and `vite.config.ts` that git does not ignore.
@@ -353,7 +353,7 @@ Rules:
 
 - Only the release builds and commits `webui/`
   ([Make a release](../../dev/README.md#make-a-release)).
-- A spec PR and a ticket PR do not commit `webui/`. Each build adds some megabytes to the
+- A spec PR and a ticket PR do not commit `webui/`. Each build adds about 0.9 MB to the
   repository, and two builds on two branches give a merge conflict.
 - `tools/check.sh --page` fails when `sources.sha256` does not match the sources.
 - After a pass of the hash check and of the install of `plugin/ui`, `tools/check.sh --page` builds

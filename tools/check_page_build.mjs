@@ -6,7 +6,7 @@
 // webui/ with an unchanged hash fails.
 //
 // The page holds each script as a gzip file: assets/<name>.js.gz (plugin/ui/scripts/pageGzip.mjs,
-// ticket #494). The script compares the bytes of the gzip files, not the unpacked scripts: the
+// ticket #494). The comparison uses the bytes of the gzip files, not the unpacked bytes: the
 // same sources give the same gzip file. When only the gzip bytes differ, the line of the file
 // says so.
 //

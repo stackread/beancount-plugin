@@ -204,13 +204,13 @@ class _PageFiles(StaticFiles):
     The shipped page holds each script only as a gzip file: `assets/<name>.js.gz`
     (plugin/ui/scripts/pageGzip.mjs; spec #455, Q7). index.html names `assets/<name>.js`. The
     answer to that address has the bytes of the gzip file and `Content-Encoding: gzip`, so the
-    browser unpacks them. The server does not read `Accept-Encoding` and does not unpack: only a
-    browser on this computer loads the page, and each browser that runs the page accepts gzip.
+    browser unpacks them. The server does not read `Accept-Encoding` and does not unpack. The
+    reason: each browser that runs the page accepts gzip.
 
     A script without a gzip file is sent as a plain file. Two page folders have this layout: the
     shipped page of a release before the gzip files, and the build of `npm run build`
-    (`CLONE_PAGE`). The address of a gzip file itself gives 404, as each address that index.html
-    does not use.
+    (`CLONE_PAGE`). The address of a gzip file itself gives 404, as an address without a file
+    does.
     """
 
     def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
