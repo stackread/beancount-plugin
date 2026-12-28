@@ -15,7 +15,7 @@ export class GitError extends Error {
 
 // An agent can write into the local .git (section "Security" of spec #514). A value there can name
 // a program that git starts. So each command turns off the hooks, the file monitor and the
-// automatic maintenance, and it refuses a local config with one of the keys below.
+// automatic maintenance. It also refuses a local config with one of the keys below.
 const SAFE_OPTIONS = [
   '-c', 'core.hooksPath=/dev/null',
   '-c', 'core.fsmonitor=false',

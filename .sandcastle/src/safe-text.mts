@@ -44,7 +44,7 @@ function replaceParts(text: string): string {
   const withoutClosingWords = removeClosingWords(
     text
       .replace(/\r\n?/g, '\n')
-      .replace(/[^\P{C}\n\t]/gu, '')
+      .replace(/[^\P{C}\n\t]|\p{Default_Ignorable_Code_Point}/gu, '')
       // An entity such as "&#64;" is another way to write "@".
       .replace(/&(?!(?:amp|lt);)(?=#?[a-z0-9]+;)/gi, '&amp;')
       .replace(/claude/gi, 'agent')

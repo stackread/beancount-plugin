@@ -21,7 +21,7 @@ for (const [name, input, output] of [
   ['a word before the end of an earlier sentence', 'This is a fix. #9 is open.', undefined],
   ['a word that holds a closing word', 'The prefix #9', undefined],
   ['the word Claude', 'Claude wrote CLAUDE.md and .claude/', 'agent wrote agent.md and .agent/'],
-  ['the word Claude with a hidden character', 'Cl\u00adau\u200bde', 'agent'],
+  ['the word Claude with a hidden character', 'Cl\u00adau\u200bd\ufe0fe\u034f', 'agent'],
   ['a hidden comment', 'a <!-- secret --> b', 'a &lt;!-- secret --> b'],
   ['line ends', 'a\r\nb\rc', 'a\nb\nc'],
 ] as const) {

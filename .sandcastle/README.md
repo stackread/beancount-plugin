@@ -51,24 +51,13 @@ The command refuses to start in these cases:
 | `src/issue-text.mts` | Reads the sections of an issue: the line `Build: Sandcastle` and the blockers. |
 | `src/program.mts` | Runs a program with an argument list, without a shell. |
 | `src/safe-text.mts` | The function `safeText`. Each later text for GitHub goes through it. |
-| `tests/*.test.mts` | The tests, one file for each file of `src/` with logic. `package.test.mts` checks the package, the ignored files, the step of `tools/check.sh` and Sandcastle with a fake agent. |
+| `tests/*.test.mts` | The tests of `src/`. `github.test.mts` also tests `src/program.mts`. `package.test.mts` tests `src/config.mts`, the package, the ignored files, the step of `tools/check.sh` and Sandcastle with a fake agent. |
 | `tests/fakes/` | `FakeGit` and `FakeGitHub` have the interfaces of the adapters. `claude` is a fake agent. |
 | `tests/temporary-repository.mts` | A git repository in a temporary folder, for the tests. |
 | `package.json`, `package-lock.json` | The packages, each with an exact version. |
 | `tsconfig.json` | The settings of the type check. |
 | `.env.example` | The name of the variable that `.env` needs for a build. |
-| `.gitignore` | The local files of a build. |
-
-git ignores these local files:
-
-| File | Content |
-| --- | --- |
-| `.env` | The token of the agents. |
-| `logs/`, `locks/`, `worktrees/` | The folders that Sandcastle writes. |
-| `node_modules/` | The installed packages. |
-| `state-<spec-n>.json` | The state file of a spec. |
-| `report-<n>.json` | The report file of a ticket. |
-| `result-<spec-n>.json` | The result file of a spec. |
+| `.gitignore` | The local files of a build: the token, the folders of Sandcastle, the state files, the report files and the result files. |
 
 ## Checks
 

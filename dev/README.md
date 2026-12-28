@@ -629,8 +629,8 @@ The part `ui` runs `npm ci` in `ui` when `node_modules` is missing or does not m
 `package-lock.json` into `ui/node_modules/.check-lock-sha256`. It compares this hash, not
 the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 When both parts run at the same time, this install runs before the parts start, with direct output.
-The step "Tests of .sandcastle" installs its packages in the same way, with a hash in
-`.sandcastle/node_modules/`.
+The step "Tests of .sandcastle" compares the hash in the same way, in the folder `.sandcastle`. Its
+install runs inside the step.
 
 `tools/check.sh --help` lists the steps and all flags.
 
