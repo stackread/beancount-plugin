@@ -12,7 +12,7 @@ const PAGE_DIR = '../mcp/beancount_mcp/webui';
 // so a new build must change the same files, and the directory must have few files:
 // - only index.html, not the catalog page,
 // - file names without a hash,
-// - one chunk. The page has no dynamic import: EUI has one for each of its 534 icon files, and the
+// - one chunk. The page has no dynamic import: EUI has one for each name of its 534 icon files, and the
 //   plugin `pageCuts` replaces them. The page holds only the icons of src/app/bundledIcons.ts.
 // The build also writes LICENSES.txt: the licence notices of the packages in the bundle.
 // The plugin `pageCuts` leaves three parts out of the page that no page uses

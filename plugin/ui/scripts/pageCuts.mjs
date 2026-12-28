@@ -10,8 +10,9 @@
 //    `data/packed/latest.json`: 725 kB. Each chart over time sets the zone UTC. So the import
 //    `moment-timezone` gets `src/page/momentTimezoneUtc.ts`: the code without data, with the zone
 //    UTC only.
-// 3. The icons of EUI outside the list of the page. The icon map of EUI (`icon_map.js`) has one
-//    `import()` for each of its 534 icon files, so the build holds each file: 795 kB. The page
+// 3. The icons of EUI outside the list of the page. The icon map of EUI (`icon_map.js`) has 571
+//    names for 534 icon files and one `import()` for each name, so the build holds each file:
+//    795 kB. The page
 //    shows only the icons of the list `src/app/bundledIcons.ts`, which imports their files and
 //    registers them. So the plugin replaces each `import()` of the icon map. An icon outside the
 //    list then writes a message with `console.error` and shows the empty icon.

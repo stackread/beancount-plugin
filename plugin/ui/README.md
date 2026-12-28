@@ -322,7 +322,7 @@ decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plug
 | File | Content |
 | --- | --- |
 | `index.html` | The app. The page build holds no catalog page and no demo data. |
-| `assets/index.js`, `assets/index.css` | The code and the styles of the app, with the icons of the list ([The icons of the page](#the-icons-of-the-page)). |
+| `assets/index.js` | The code and the styles of the app, with the icons of the list ([The icons of the page](#the-icons-of-the-page)). |
 | `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
 | `sources.sha256` | The hash of the sources of the build. `scripts/page-hash.mjs` writes it. |
 
@@ -380,7 +380,7 @@ plugin. `npm run dev`, `npm run build` and `npm test` keep the full packages.
 | --- | --- | --- |
 | The languages of the syntax highlighter `refractor` (EUI uses it for `EuiCode` and `EuiCodeBlock`) | The core of `refractor` with the language `text`, the default of `EuiCode`, and the language `esql` that EUI registers. | The import `refractor` gets `refractor/core.js`. The plugin removes the 4 languages that the core loads itself. |
 | The data of the time zones of `moment-timezone` (`@elastic/charts` uses it for a chart over time) | The code of `moment-timezone` and the zone UTC. `TimeChart` sets `timeZone: 'UTC'`. | The import `moment-timezone` gets `src/page/momentTimezoneUtc.ts`. |
-| The icon files of EUI (534 files, one `import()` for each in the icon map of EUI) | The icons of the list `src/app/bundledIcons.ts` ([The icons of the page](#the-icons-of-the-page)). | The plugin replaces each `import()` of `icon_map.js` of EUI. The list imports its icon files. |
+| The icon files of EUI (571 names for 534 files, one `import()` for each name in the icon map of EUI) | The icons of the list `src/app/bundledIcons.ts` ([The icons of the page](#the-icons-of-the-page)). | The plugin replaces each `import()` of `icon_map.js` of EUI. The list imports its icon files. |
 
 The plugin stops the build with a message in these cases:
 
@@ -409,9 +409,9 @@ shipped page differs. So run `tools/check.sh --part ui --page-run` after each of
 
 ### The icons of the page
 
-The shipped page holds only the icons of one list: `src/app/bundledIcons.ts` (49 icons in
-December 2026). The list is the contract of the page (spec #455, Q11): a spec that needs a new
-icon adds it to the list.
+The shipped page holds only the icons of one list: `src/app/bundledIcons.ts`. The page build
+prints their number: "The page holds (number) icon files of EUI". The list is the contract of the
+page (spec #455, Q11): a spec that needs a new icon adds it to the list.
 
 - The list imports the file of each icon and registers it with `appendIconComponentCache` of EUI.
   `src/main.tsx` imports the list first. So an icon of the list shows without a request, also
@@ -437,12 +437,15 @@ Three checks keep the list correct:
 | Check | It fails when |
 | --- | --- |
 | `src/app/bundledIcons.test.ts` (`npm test`) | The app code names an icon outside the list. The message names the icon, the file and the list. The comment of `namedIcons()` lists the places where a name counts. The check leaves out `src/catalog/`, `src/demo/`, `src/test/`, `src/katalog.tsx` and the test files. It also fails when `APP_ICONS` has an icon that the app code does not name, and when a name has the wrong file. |
-| The plugin `pageCuts` (`npm run build:page`) | The bundle holds an icon file that the list does not import. |
+| The plugin `pageCuts` (`npm run build:page`) | The cases of the icon files in [Parts that the page build leaves out](#parts-that-the-page-build-leaves-out). |
 | `tools/check.sh --part ui --page-run` | A page or one of its states shows an icon outside the list. The states are in the comment block of `tools/check_page_run.mjs`. |
 
 A new EUI component, or a new prop of one, can show an icon that the app code does not name. The
-first check does not find it. Then open the state in the shipped page (`--page-run`, or
-`npm run build:page` and `open_ui`), read the console, and add the icon to `EUI_ICONS`.
+first check does not find it. Then do these steps:
+
+1. Open the state in the shipped page: `--page-run`, or `npm run build:page` and `open_ui`.
+2. Read the name of the icon in the console.
+3. Add the icon to `EUI_ICONS`.
 
 EUI names these icons in the code of components that the app uses, for states that the app does
 not use. They are not in the list:
@@ -451,6 +454,8 @@ not use. They are not in the list:
   (`flyoutMenuProps`, the history of flyouts).
 - `transitionTopIn` and the 7 other `transition…` icons: the button of a collapsible panel of
   `EuiResizableContainer`.
+- `minusCircle`: the message of an `EuiBasicTable` with the prop `error`.
+- `user`: a comment of `EuiCommentList` without `timelineAvatar`.
 
 `--page-run` does not open these states: a toast, the menu of a small screen, and a page that
 needs data that the Testbuch does not have. Check such a state by hand when you change it.

@@ -45,7 +45,6 @@ import { icon as inspect } from '@elastic/eui/es/components/icon/assets/inspect'
 import { icon as list } from '@elastic/eui/es/components/icon/assets/list_bullet';
 import { icon as magnify } from '@elastic/eui/es/components/icon/assets/magnify';
 import { icon as minus } from '@elastic/eui/es/components/icon/assets/minus';
-import { icon as minusCircle } from '@elastic/eui/es/components/icon/assets/minus_circle';
 import { icon as money } from '@elastic/eui/es/components/icon/assets/money';
 import { icon as moon } from '@elastic/eui/es/components/icon/assets/moon';
 import { icon as payment } from '@elastic/eui/es/components/icon/assets/payment';
@@ -60,7 +59,6 @@ import { icon as sparkles } from '@elastic/eui/es/components/icon/assets/sparkle
 import { icon as stopFill } from '@elastic/eui/es/components/icon/assets/stop_fill';
 import { icon as sun } from '@elastic/eui/es/components/icon/assets/sun';
 import { icon as tableOfContents } from '@elastic/eui/es/components/icon/assets/table_of_contents';
-import { icon as user } from '@elastic/eui/es/components/icon/assets/user';
 import { icon as visBarVertical } from '@elastic/eui/es/components/icon/assets/chart_bar_vertical';
 import { icon as warning } from '@elastic/eui/es/components/icon/assets/warning';
 
@@ -90,14 +88,12 @@ export const EUI_ICONS = {
   dot, // EuiHealth
   ellipsis, // EuiBasicTable: the menu of the actions of a row
   errorFill, // EuiCallOut and EuiToast: the icon of the color danger. EUI imports the file itself.
-  external, // EuiLink with `external` or `target="_blank"`
+  external, // EuiContextMenuItem with `target="_blank"`: the links of the user menu on a small screen
   magnify, // EuiFieldSearch and EuiSearchBar
-  minusCircle, // EuiBasicTable: the message of a table with an error
   question, // EuiIconTip, and the tooltip of EuiTableHeaderCell
   return: returnIcon, // EuiSelectable and EuiComboBox: the hint of the Enter key at the active option
   sortable, // EuiTableHeaderCell: a column that can sort and does not sort now
   stopFill, // EuiCheckbox: the state "some rows selected" of a table
-  user, // EuiCommentList: the avatar of a message without an icon
 };
 
 /** Each icon of the page, by the name that `EuiIcon` takes as `type`. */
