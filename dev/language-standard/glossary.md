@@ -15,7 +15,7 @@ technical word of the tools.
   one exception ([L-1](text.md#language-and-spelling)).
 
 This module has no definition text for the end user. The German definition of each term for the
-end user is in `plugin/ui/src/help/terms.ts` (H-27). Ticket #467 of spec #450 creates the file.
+end user is in `plugin/ui/src/help/terms.ts` (H-27).
 
 "Plan for a period" and "Way to a goal" are two things. The first is "Budget" and the second is
 "Plan". Do not use "Plan" for the amounts of a period in UI text.
