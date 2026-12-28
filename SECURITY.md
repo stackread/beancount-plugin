@@ -4,7 +4,7 @@ This file tells you how to report a security weakness of the plugin without maki
 
 ## Report a weakness
 
-1. Open a [private security report](https://github.com/b0r1sp/beancount-plugin/security/advisories/new)
+1. Open a [private security report](https://github.com/stackread/beancount-plugin/security/advisories/new)
    on GitHub.
 2. Write what you did, what happened and which version of the plugin you used.
 3. Write no names, IBANs, amounts or files from a real book. Use made-up values.

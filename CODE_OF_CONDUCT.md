@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement through a
-[private report](https://github.com/b0r1sp/beancount-plugin/security/advisories/new)
+[private report](https://github.com/stackread/beancount-plugin/security/advisories/new)
 on GitHub. Write "Code of conduct" in the title of the report.
 All complaints will be reviewed and investigated promptly and fairly.
 

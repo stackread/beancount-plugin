@@ -319,7 +319,7 @@ then `entryRows()` and `entryListConfig()` with its own title.
 
 The end user has no Node.js. So git holds the built app "Haushaltsbuch" as package data of
 `beancount_mcp`: `plugin/mcp/beancount_mcp/webui/`. The tool `open_ui` serves this directory. The
-decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+decisions are Q10 and Q30 of [spec #71](https://github.com/stackread/beancount-plugin/issues/71).
 
 `npm run build:page` writes the directory. The mode `page` in `vite.config.ts` sets the build:
 
