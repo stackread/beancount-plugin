@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { demoRules } from '../data/demoSource';
+import { TERMS, tooltipText } from '../help/terms';
 import { FakeSource, ruleList, setTabVisible } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
@@ -32,6 +33,8 @@ function goTo(hash: string) {
   });
 }
 
+/** The question-mark icon of a column help: the icon in the primary color in a column title (H-4). */
+const HELP_ICON = 'svg.euiIcon[class*="-primary"]';
 const pageHeader = () => screen.queryByRole('heading', { name: 'Regeln', level: 1 });
 const banner = () => screen.queryByText(CONNECTION_LOST_TITLE);
 const patterns = () =>
@@ -75,6 +78,43 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(await screen.findByText('Die Kategorie gibt es im Buch nicht. Ändere die Regel im Chat.')).toBeInTheDocument();
     // A skipped rule is a row, not a callout (review R6).
     expect(screen.queryByText(/Regel hat einen Fehler/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Reihenfolge', TERMS.ruleOrder],
+    ['Muster', TERMS.rulePattern],
+    ['Art', TERMS.ruleKind],
+  ])('shows the definition of "%s" at its column title, for the pointer and for the keyboard (H-4, H-6, spec #450)', async (name, term) => {
+    const source = new FakeSource();
+    source.rulesAnswer = demoRules();
+    renderApp(source);
+    await screen.findByText('1–13 von 13 Regeln');
+    const text = tooltipText(term);
+    expect(text.startsWith(`${name}: `)).toBe(true);
+    // The column sorts: the question-mark icon is in the sort button, and the tooltip is on the button.
+    const header = within(screen.getByRole('main')).getByRole('columnheader', { name: new RegExp(`^${name}`) });
+    const button = within(header).getByRole('button');
+    expect(button.querySelector(HELP_ICON)).not.toBeNull();
+    // The keyboard: the focus on the sort button shows the definition.
+    act(() => button.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    act(() => button.blur());
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    // The pointer.
+    fireEvent.mouseOver(button);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+  });
+
+  it('has a help icon only at the columns with a special term', async () => {
+    const source = new FakeSource();
+    source.rulesAnswer = demoRules();
+    renderApp(source);
+    await screen.findByText('1–13 von 13 Regeln');
+    const withIcon = within(screen.getByRole('main'))
+      .getAllByRole('columnheader')
+      .filter((header) => header.querySelector(HELP_ICON))
+      .map((header) => within(header).getByRole('button').textContent?.replace(/[↦↵]/g, ''));
+    expect(withIcon).toEqual(['Reihenfolge', 'Muster', 'Art']);
   });
 
   it('opens in the order of the book; the skipped rules stand at the end in each direction (spec #136 R4, F1)', async () => {

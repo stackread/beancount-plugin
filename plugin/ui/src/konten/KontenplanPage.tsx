@@ -52,6 +52,7 @@ import { PeriodControl } from '../budget/PeriodControl';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
 import { formatAmount, formatCount, formatDate, formatUnits } from '../format';
+import { TERMS, tooltipText } from '../help/terms';
 import { findItemLink } from '../list/columns';
 import { readHashQuery } from '../list/hashQuery';
 import { ListTable } from '../list/ListTable';
@@ -180,7 +181,9 @@ export function amountText(node: AccountNode): string | undefined {
 const TREE_TEXTS: Omit<TreeTableTexts, 'count' | 'explanation'> = {
   label: KONTENPLAN_TITLE,
   nameColumn: 'Konto',
-  amountColumn: 'Saldo',
+  // H-4, H-4b: the definition is in src/help/terms.ts (spec #450).
+  amountColumn: TERMS.balanceOfAccount.term,
+  amountColumnHelp: tooltipText(TERMS.balanceOfAccount),
   collapse: (name) => `${name} zuklappen`,
   expand: (name) => `${name} aufklappen`,
   // ST-1: only closed accounts without a balance. The switch above the tree shows them.

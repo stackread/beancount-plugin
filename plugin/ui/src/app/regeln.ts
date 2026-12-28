@@ -6,12 +6,14 @@
 // of a rule that the book skips is a badge with a text and a tooltip that tells the cause and
 // where to repair), spec #136 R4 and Q4 (the first column "Reihenfolge" is the place of the rule in
 // the order in which the book applies the rules; a skipped rule has no place and stands at the
-// end), PG-9 (the list opens in this order), H-4 to H-6 (the help text of the column), V-11 and the
+// end), PG-9 (the list opens in this order), H-4 to H-6 (the help of the columns "Reihenfolge",
+// "Muster" and "Art": the definitions are in src/help/terms.ts, spec #450), V-11 and the
 // glossary (kinds of a rule: "IBAN", "Empfänger", "Notiz"), ST-1
 // to ST-3 (the empty state has no button: the action is in the chat; its body does not repeat
 // the description of the page), E-8 (the tooltip tells exactly what is wrong), L-15.
 import { accountLabels } from '../account';
 import type { RuleList, SkippedRule } from '../data/DataSource';
+import { TERMS, tooltipText } from '../help/terms';
 import type { ListConfig } from '../list/types';
 
 /** One row of the list: a rule that the book uses, or a rule that the book skips. */
@@ -38,14 +40,6 @@ export interface RuleRow {
 
 /** The texts of the kinds of a rule (glossary). A kind that the book does not know shows as it is. */
 export const KIND_LABELS: Record<string, string> = { iban: 'IBAN', payee: 'Empfänger', text: 'Notiz' };
-
-/**
- * The help text of the column "Reihenfolge" (H-4 to H-6). It tells what `rules.py` does: the most
- * specific kind wins (text before iban before payee), and in one kind the newer rule wins.
- */
-export const ORDER_HELP =
-  'Reihenfolge, in der das Haushaltsbuch die Regeln prüft. Die erste Regel, die passt, gilt. ' +
-  'Notiz kommt vor IBAN, IBAN vor Empfänger. In einer Art gilt die neuere Regel.';
 
 const REPAIR = 'Ändere die Regel im Chat.';
 
@@ -96,9 +90,9 @@ export const regelnConfig: ListConfig<RuleRow> = {
     noResults: { title: 'Keine Regeln gefunden', body: 'Keine Regel passt zur Suche oder zum Filter.' },
   },
   columns: [
-    { field: 'order', name: 'Reihenfolge', type: 'number', help: ORDER_HELP },
-    { field: 'pattern', name: 'Muster', type: 'text', widthEm: 16 },
-    { field: 'kind', name: 'Art', type: 'text', widthEm: 8 },
+    { field: 'order', name: TERMS.ruleOrder.term, type: 'number', help: tooltipText(TERMS.ruleOrder) },
+    { field: 'pattern', name: TERMS.rulePattern.term, type: 'text', widthEm: 16, help: tooltipText(TERMS.rulePattern) },
+    { field: 'kind', name: TERMS.ruleKind.term, type: 'text', widthEm: 8, help: tooltipText(TERMS.ruleKind) },
     {
       field: 'category',
       name: 'Kategorie',

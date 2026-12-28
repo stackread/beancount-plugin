@@ -123,7 +123,7 @@ describe('one mapping for the tokens of the account types (spec #133, Q11 and Q1
     }
   });
 
-  it('renders a token of size s with the type as its accessible name and its title', () => {
+  it('renders a token of size s with the type as its accessible name, and no `title` as a tooltip (A-2, H-4a)', () => {
     const { container } = render(
       <EuiProvider colorMode="light">
         <AccountToken type="liability" />
@@ -132,7 +132,9 @@ describe('one mapping for the tokens of the account types (spec #133, Q11 and Q1
     const token = container.querySelector('.euiToken')!;
     expect(token.className).toMatch(/-square-/);
     expect(token.className).toMatch(/-s-/);
-    expect(container.querySelector('[aria-label="Schulden"]')).not.toBeNull();
-    expect(container.querySelector('svg title')).toHaveTextContent('Schulden');
+    expect(container.querySelector('[role="img"][aria-label="Schulden"]')).not.toBeNull();
+    // Neither the HTML attribute nor the `<title>` element of the SVG: a browser shows both as a tooltip.
+    expect(container.querySelector('[title]')).toBeNull();
+    expect(container.querySelector('svg title')).toBeNull();
   });
 });

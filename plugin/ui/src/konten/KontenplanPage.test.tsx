@@ -5,6 +5,7 @@ import { EuiPageTemplate } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
 import { formatAmount, MINUS, NBSP } from '../format';
 import { BookDataProvider } from '../data/BookData';
+import { TERMS, tooltipText } from '../help/terms';
 import { isAccountOrBelow } from '../report/entries';
 import type { ReportData } from '../report/types';
 import { reportSource } from '../test/fakeSource';
@@ -190,6 +191,46 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
     await user.click(periodButton());
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
     await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-11&bis=2026-11&q=miete'));
+  });
+});
+
+describe('Help of the page "Kontenplan" (spec #450)', { timeout: 30000 }, () => {
+  it('shows a help icon after "Saldo" with the definition of terms.ts (H-4, H-6)', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const icon = within(tree()).getByRole('button', { name: 'Erklärung zu Saldo' });
+    expect(icon).toHaveAttribute('tabindex', '0');
+    await user.hover(icon);
+    const text = tooltipText(TERMS.balanceOfAccount);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    expect(text.startsWith('Saldo: ')).toBe(true);
+  });
+
+  it('names an account token with its type and gives it no `title` (A-2, H-4a)', async () => {
+    await renderPage();
+    expect(within(tree()).getAllByRole('img', { name: 'Vermögen' }).length).toBeGreaterThan(0);
+    // The rows of the tree. EUI gives the text of a column title a `title` for a cut title.
+    expect(tree().querySelector('tbody [title], tbody svg title')).toBeNull();
+  });
+
+  it('has no `title=` attribute in a source file of src/tree/ and src/konten/ (H-4a)', () => {
+    const sources = import.meta.glob<string>(
+      ['../tree/*.tsx', './*.tsx', '!../tree/*.test.tsx', '!./*.test.tsx'],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    const files = Object.entries(sources);
+    expect(files.length).toBeGreaterThan(4);
+    // A `title=` on an HTML element or on an icon is a tooltip of the browser. These EUI
+    // components take `title` as a heading, not as a tooltip.
+    const heading = /<(EuiEmptyPrompt|EuiPageTemplate\.EmptyPrompt|DetailFlyout|EuiCallOut|TimeChart)\b/;
+    const findings = files.flatMap(([path, text]) =>
+      text
+        .split('\n')
+        .map((line, index) => ({ line, index, previous: text.split('\n').slice(Math.max(0, index - 3), index + 1).join('\n') }))
+        .filter(({ line, previous }) => /\btitle=/.test(line) && !heading.test(previous))
+        .map(({ index }) => `${path}:${index + 1}`),
+    );
+    expect(findings).toEqual([]);
   });
 });
 

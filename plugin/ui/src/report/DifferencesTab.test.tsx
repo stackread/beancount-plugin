@@ -143,7 +143,7 @@ describe('tab "Unterschiede"', () => {
     // The keyboard reaches the status, and the tooltip tells where to write the note.
     const anchor = badge.closest('[tabindex="0"]') as HTMLElement;
     fireEvent.mouseOver(anchor);
-    expect(await screen.findByText('Schreib die Notiz im Chat.')).toBeInTheDocument();
+    expect(await screen.findByText('Notiz fehlt. Schreib die Notiz im Chat.')).toBeInTheDocument();
   });
 
   it('opens the details with "Details ansehen" and writes the row into the hash (PG-3, BU-7)', async () => {

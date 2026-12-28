@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { demoRules } from '../data/demoSource';
 import { ruleList } from '../test/fakeSource';
 import { sortItems } from '../list/ListTable';
-import { ORDER_HELP, REASON_TOOLTIPS, regelnConfig, ruleRows } from './regeln';
+import { TERMS, tooltipText } from '../help/terms';
+import { REASON_TOOLTIPS, regelnConfig, ruleRows } from './regeln';
 
 describe('ruleRows (spec #71 Q8)', () => {
   it('gives one row for each rule of the book, with the kind as a term of the glossary', () => {
@@ -60,11 +61,36 @@ describe('regelnConfig (spec #71 Q7, Q8)', () => {
     expect(regelnConfig.texts.firstUse.action).toBeUndefined();
   });
 
-  it('opens in the order of the book; "Reihenfolge" is a number with a help text of fewer than 40 words (PG-9, H-5)', () => {
+  it('opens in the order of the book; "Reihenfolge" is a number (PG-9)', () => {
     expect(regelnConfig.defaultSort).toEqual({ field: 'order', direction: 'asc' });
-    const column = regelnConfig.columns[0];
-    expect(column).toMatchObject({ field: 'order', type: 'number', help: ORDER_HELP });
-    expect(ORDER_HELP.split(' ').length).toBeLessThan(40);
+    expect(regelnConfig.columns[0]).toMatchObject({ field: 'order', type: 'number' });
+  });
+
+  it('gives "Reihenfolge", "Muster" and "Art" the help text of terms.ts, and no other column (H-4 to H-6, spec #450)', () => {
+    const help = Object.fromEntries(regelnConfig.columns.map((column) => [column.name, column.help]));
+    expect(help).toEqual({
+      Reihenfolge: tooltipText(TERMS.ruleOrder),
+      Muster: tooltipText(TERMS.rulePattern),
+      Art: tooltipText(TERMS.ruleKind),
+      Kategorie: undefined,
+      Status: undefined,
+    });
+    // H-6: each tooltip starts with the full term, then a colon.
+    for (const [name, text] of Object.entries(help)) {
+      if (text !== undefined) expect(text.startsWith(`${name}: `)).toBe(true);
+    }
+    expect(help.Reihenfolge).toBe(
+      'Reihenfolge: die Folge, in der das Haushaltsbuch die Regeln prüft. Die erste Regel, die passt, gilt. ' +
+        'Notiz kommt vor IBAN, IBAN vor Empfänger. In einer Art gilt die neuere Regel.',
+    );
+  });
+
+  it('holds no definition text: the file reads each help text from terms.ts (spec #450, Q5)', () => {
+    const source = Object.values(import.meta.glob<string>('./regeln.ts', { query: '?raw', import: 'default', eager: true }))[0];
+    expect(source).toContain("from '../help/terms'");
+    // A help text in the file would be a string after `help:`.
+    expect(source).not.toMatch(/help:\s*['"`]/);
+    expect(source).not.toMatch(/_HELP\b/);
   });
 
   it('has a tooltip for each reason code that tells to change the rule in the chat (HS-3, H-5)', () => {

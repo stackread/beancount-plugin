@@ -80,6 +80,45 @@ export const TERMS = {
     term: 'Tiefster Kontostand',
     definition: 'Der niedrigste erwartete Stand des Girokontos in den nächsten 6 Monaten.',
   },
+  /**
+   * The amount column of the tree of the page "Kontenplan" (`accountTree()` of
+   * src/konten/accountTree.ts): an account has its balance on the last booked day, a category has
+   * the sum of its postings in the period of the page.
+   */
+  balanceOfAccount: {
+    term: 'Saldo',
+    definition:
+      'Der Stand eines Kontos am letzten gebuchten Tag. Eine Kategorie zeigt die Summe ihrer Buchungen im gewählten Zeitraum.',
+  },
+  /**
+   * The column "Reihenfolge" of the list "Regeln". It tells what `rules.py` does: the most
+   * specific kind wins (text before iban before payee), and in one kind the newer rule wins.
+   */
+  ruleOrder: {
+    term: 'Reihenfolge',
+    definition:
+      'Die Folge, in der das Haushaltsbuch die Regeln prüft. Die erste Regel, die passt, gilt. ' +
+      'Notiz kommt vor IBAN, IBAN vor Empfänger. In einer Art gilt die neuere Regel.',
+  },
+  /**
+   * The column "Muster" of the list "Regeln" (`Rule.matches()` of `rules.py`): the IBAN, or the
+   * text that the book searches in the payee or in the narration, without regard to case.
+   */
+  rulePattern: {
+    term: 'Muster',
+    definition:
+      'Der Text, den das Haushaltsbuch in einer neuen Buchung sucht. Groß- und Kleinschreibung machen keinen Unterschied.',
+  },
+  /** The column "Art" of the list "Regeln": the kinds `iban`, `payee` and `text` of `rules.py`. */
+  ruleKind: {
+    term: 'Art',
+    definition: 'Die Stelle der Buchung, an der das Haushaltsbuch das Muster sucht: die IBAN, der Empfänger oder die Notiz.',
+  },
+  /** The column "Wiederholung" of the list "Daueraufträge" (`repetitionText()` of src/app/dauerauftraege.ts). */
+  repetition: {
+    term: 'Wiederholung',
+    definition: 'Wie oft die Zahlung im Jahr kommt: jeden Monat, in mehreren Monaten, einmal im Jahr oder nur ein einziges Mal.',
+  },
 } as const satisfies Record<string, Term>;
 
 /** The articles that start a definition. In a tooltip, they are lowercase after the colon. */
