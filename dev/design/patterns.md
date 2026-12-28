@@ -106,8 +106,7 @@ pattern. They are examples, not a model to copy.
   (due, overdue, paid, skipped) and the running balance. A control for the horizon. In the chart of
   PT-1: the forecast as a dashed line. The list uses PT-10.
 - **Base:** `ui/src/report/ForecastTab.tsx`, `Schedule` in `ui/src/report/types.ts`,
-  `custom "schedule"` entries, research in `docs/research/plan-forecast-variance.md` (beanahead as
-  model).
+  `custom "schedule"` entries, REF-B1 (beanahead as model).
 - **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`, `help` (H-4, H-4b: a
   tooltip at each column title with a special term, for example "Kontostand danach").
 - **Typical decisions:** Tolerance for amount and date when a real transaction matches a planned

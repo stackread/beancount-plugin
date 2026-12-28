@@ -28,8 +28,8 @@ version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, AD
 | `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
 
 The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
-A gap of the workflow itself is a `finding` issue in `stackread/agent-dev-workflow`, not in this
-repository.
+A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule
+is in [`AGENTS.md`](../AGENTS.md#skills).
 
 ### Update the workflow
 
@@ -56,7 +56,7 @@ copy" of `tools/check.sh`) fails on each changed or missing file. An update is a
 | Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
 | Skill [`release`](../.claude/skills/release/SKILL.md) | A version release ([Make a release](#make-a-release)). |
 | Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
-| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow in the package repository. |
+| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow as a `finding` issue in `stackread/beancount-plugin` ([`AGENTS.md`](../AGENTS.md#skills)). |
 | [`design-standard.md`](design-standard.md) | Design rules. |
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
 | [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |

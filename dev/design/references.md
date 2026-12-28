@@ -7,9 +7,6 @@ workflow adds new entries in step 3 (`.claude/skills/feature-design/research.md`
 The products in this catalog are examples. They are not the fixed sources of the workflow and not
 a model to copy. Each run selects the sources for its request.
 
-The Beancount ecosystem (Fava budgets, beanahead, beanhub-import, fava-dashboards and more) is in
-`docs/research/plan-forecast-variance.md` on branch `feature/plan-forecast`.
-
 ## Actual Budget
 
 Source: the documentation source in `github.com/actualbudget/docs` (folder `docs/`), the same text

@@ -22,6 +22,9 @@ language:
 - Write steps as a numbered list. Write results as a bulleted list.
 - Give numbers, names, files and commands exactly.
 - Write short paragraphs of at most six sentences.
+- Write each command that the developer runs in its own code block, so that each command has a
+  copy button. Write the explanation outside the code block. Do not put two commands into one
+  block.
 
 The full rules for all text of this repository, with the language for each audience, are in
 `dev/language-standard.md`.
@@ -89,9 +92,13 @@ its `SKILL.md` and follow the steps.
 | `sweep` | `.claude/skills/sweep/SKILL.md` |
 | `retro` | `.claude/skills/retro/SKILL.md` |
 
-Do not change a file in `.claude/skills/` or `.claude/workflow/scripts/` by hand. File a gap of
-the workflow as an issue with the label `finding` in `stackread/agent-dev-workflow`. The copy
-check and the update steps are in `dev/README.md`, section "Update the workflow".
+Do not change a file in `.claude/skills/` or `.claude/workflow/scripts/` by hand. The copy check
+and the update steps are in `dev/README.md`, section "Update the workflow".
+
+File a gap of the workflow as an issue with the label `finding` in `stackread/beancount-plugin`.
+The skill `retro` files each gap of the workflow there too, not in the package repository. The
+package repository `stackread/agent-dev-workflow` is archived and takes no issue. This rule wins
+over the text of the skill.
 
 ## Way of working
 
@@ -125,6 +132,63 @@ check and the update steps are in `dev/README.md`, section "Update the workflow"
 - Real book data stays local. Example: `ui/src/data/local.json` is in `.gitignore`.
 - Only the release builds and commits `plugin/mcp/beancount_mcp/webui/` (the shipped page). A
   ticket PR and a spec PR do not commit it.
+
+### Security findings
+
+These rules win over the text of the skills. The skill `develop` says "fix a critical finding in
+the current work" and "write each review finding into the PR". For a security finding, the rules
+below apply.
+
+- A finding that can harm security is always critical. A finding in the same class as the current
+  fix (the same input, the same sink, the same check) is critical too.
+- Test each security finding at once with a short probe. Write the result. Do not decide alone
+  that a security finding is out of scope.
+- Fix a security finding in the current work only when the fix is inside the scope of the
+  current ticket or request. Then write the fix into the PR, without the steps of an attack.
+- In each other case, stop:
+  - With the developer in the session, ask the developer.
+  - A ticket session of phase B sets the label `blocked`, writes "security finding, details in
+    the session" into the ticket, and tells the coordinator. The developer answers in the ticket
+    session, as for each other stop (`.claude/skills/develop/coordinate.md`, step 11).
+- Before each merge and before each release, list each security finding of the session with its
+  test result. For each one, the developer decides: fix it in the current work, make a new
+  confidential fix, or file a public finding. Do not merge without the decision in the session.
+- "File a public finding" is possible only when the probe shows no weakness. Never write a
+  weakness that is not fixed into a public issue, a public PR or a public comment.
+- A confidential fix uses a private security report of GitHub and its private fork.
+  [`SECURITY.md`](SECURITY.md) names the address of the report.
+
+### Review of a spec before its tickets
+
+These rules apply to the spec lane only.
+
+- After the grilling and before the first ticket of a spec is created, a fresh sub-agent reviews
+  the spec. It has not seen the session.
+- The sub-agent gets the spec issue, the repository and the sources that the spec names. It does
+  not get the conclusions of the session. It only reads.
+- The task of the sub-agent:
+  - Check each statement of the spec against the source, with file and line.
+  - Find what the spec removes and whether it replaces it.
+  - Go through one change step by step, and name each step without an owner.
+  - Find contradictions, the risk of the build order, a scope that is too large, and the security
+    gaps.
+  - Mark each finding as verified or inferred.
+  - Give a verdict: build as it is, build after named repairs, or restructure.
+- The session shows the developer the full result, and each point where it differs from the view
+  of the session.
+- The developer decides on each finding. No ticket is created before that.
+
+### Sessions of a roadmap
+
+- A roadmap is an issue with the label `roadmap`. It lists the specs of one goal and the state
+  of each.
+- A roadmap has one session of its own. Give it the title `Roadmap #<n>: <title>`.
+- The roadmap session writes the roadmap and keeps the state of its parts. It builds no spec and
+  writes no ticket.
+- Each spec of a roadmap runs in a separate session, with the title `Spec #<n>: <title>`. The
+  roadmap session starts it and writes its session ID into the roadmap.
+- The session of a spec reports to the roadmap session when the state of the spec changes: the
+  tickets are released, the spec PR is open, the spec is merged.
 
 ## Mistakes that agents often make
 
