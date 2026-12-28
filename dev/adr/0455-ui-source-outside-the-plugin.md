@@ -26,6 +26,8 @@ Measured facts before the spec (commit a04a6a2, 2026-12-20, release 0.4.0):
 | `plugin/ui/` in the installed plugin | about 2,900 kB | — |
 
 - The installed folder `plugin/` had about 9.0 MB.
+- The tracked files of `plugin/ui/` had 2,500,762 bytes directly before the move. The table has
+  the number of spec #455.
 - `index.js` held code that no page uses: the languages of `refractor` (588 kB), the data of all
   time zones of `moment-timezone` (725 kB) and the demo data (25 kB).
 - `icons.js` held 534 icon files of EUI. The app code names 35 icons.
@@ -36,7 +38,7 @@ Measured facts before the spec (commit a04a6a2, 2026-12-20, release 0.4.0):
 ## Decision
 
 1. **The UI source is in `ui/`** in the root of this repository, outside `plugin/` (Q2). Reason:
-   the installation copies only `plugin/`, so a folder outside it costs the end user no byte. One
+   the installation copies only `plugin/`, so an installation does not hold a folder outside it. One
    `git mv` moves it, and git keeps the history of each file.
 2. **No package and no second repository** (Q3). Reason: no other project uses the UI. A package
    needs a registry, a version and a release of its own. A second repository splits a change of a
@@ -66,7 +68,7 @@ Measured facts after the spec (fresh page build of the spec branch, 2026-12-28):
 | `webui/` total | 903,397 |
 | `plugin/` without `webui/` (tracked files) | 948,098 |
 
-- The built page has 903,397 bytes. The page of release 0.4.0 has 5,219,754 bytes.
+- The built page has 903,397 bytes. The page of release 0.4.0 has 5,219,774 bytes.
 - The page holds 47 icon files of EUI, not 534.
 - `plugin/` without `webui/` has 948,098 bytes. With `plugin/ui/` it had about 3.4 MB.
 - The limits of the spec are 1.0 MB for `webui/` and 1.5 MB for the rest of `plugin/` (Q12).
@@ -86,8 +88,9 @@ Measured facts after the spec (fresh page build of the spec branch, 2026-12-28):
 
 ## Consequences
 
-- Each tool, test, workflow and document names `ui/`. The keys "UI source", "Demo data", "Dev
-  server" and "Generated files" of `.claude/workflow/config.md` have the new path. The build
+- Each tool, test, workflow and document names `ui/`. The keys "UI source", "Demo data" and
+  "Dev server" and the sections "Generated files" and "Surfaces of the end user" of
+  `.claude/workflow/config.md` have the new path. The build
   command is `npm --prefix ui run build:page`.
 - `CLONE_PAGE` of `plugin/mcp/beancount_mcp/webui.py` is `ui/dist/` in the root of a clone. An
   installed plugin has no such folder and serves the shipped page.

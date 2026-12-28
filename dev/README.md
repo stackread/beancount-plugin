@@ -132,8 +132,8 @@ These steps give the commands of this repository for each step of the skill.
       with absolute links to the docs site.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.
-   4. Run `tools/check.sh --page --page-run`. It must pass. The CI of a release PR runs the part
-      `ui` with the same two flags. `--page-run` needs Chromium ([Tests](#tests)).
+   4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs
+      Chromium ([Tests](#tests)).
    5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
       be in the commit, also a new file `assets/<name>.js.gz` and the removal of a script that
       the build does not write any more. Commit all changes with the message

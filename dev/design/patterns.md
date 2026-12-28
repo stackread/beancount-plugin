@@ -428,8 +428,8 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   `EuiCommentList` and `EuiResizableContainer`), `PlanPages.tsx` in `ui/src/plan/` (the
   page "Neuer Plan" and the page of a draft) and `PlanChat.tsx` next to it (the input of each
   state). See [Use Chat](../../ui/README.md#use-chat). Spec #134 builds the results and
-  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`ui/src/plan/`
-  on the branch `proto/2026-12-13-plan-with-claude`).
+  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`src/plan/`
+  of the UI source on the branch `proto/2026-12-13-plan-with-claude`).
 - **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
   FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
   `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
@@ -466,7 +466,7 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
 - **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
   variant B). No panel inside a panel. No metric row (AP-1).
 - **Base:** none in `ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
-  `ui/src/proto/settings/AllgemeinPage.tsx` (variant A) on the branch
+  `src/proto/settings/AllgemeinPage.tsx` of the UI source (variant A) on the branch
   `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
   REF-FV1, not their code.
 - **Rules:** core (BU-4, AP-1), `pages` (PG-1), `flows` (ST-2), `numbers` (F-1, F-8, F-13),
