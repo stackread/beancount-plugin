@@ -226,7 +226,7 @@ def test_the_hash_ignores_a_local_book_and_the_line_endings(ui_copy):
 
 
 def test_the_hash_script_without_a_built_page_tells_the_build_command(ui_copy):
-    (ui_copy.parent / "mcp" / "beancount_mcp" / "webui" / "index.html").unlink()
+    (ui_copy.parent / "plugin" / "mcp" / "beancount_mcp" / "webui" / "index.html").unlink()
     result = page_hash(ui_copy, "--write")
     assert result.returncode == 1 and "npm run build:page" in result.stderr
     assert page_hash(ui_copy, "--help").returncode == 2

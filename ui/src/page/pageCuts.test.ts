@@ -88,10 +88,10 @@ describe('pageCuts', () => {
     const bundle = (...ids: string[]) => ({ 'assets/index.js': { type: 'chunk', modules: Object.fromEntries(ids.map((id) => [id, {}])) } });
     expect(() => hooks.generateBundle.call(context, {}, bundle(LIST, icon('warning')))).not.toThrow();
     expect(() => hooks.generateBundle.call(context, {}, bundle(LIST, icon('warning'), icon('rocket')))).toThrow(
-      /The page holds 1 icon file\(s\) of EUI outside the list of its icons: .*rocket\.js\. Add each icon to plugin\/ui\/src\/app\/bundledIcons\.ts/,
+      /The page holds 1 icon file\(s\) of EUI outside the list of its icons: .*rocket\.js\. Add each icon to ui\/src\/app\/bundledIcons\.ts/,
     );
     expect(() => hooks.generateBundle.call(context, {}, bundle('/x/src/main.tsx', icon('warning')))).toThrow(
-      /The page does not hold the list of its icons, plugin\/ui\/src\/app\/bundledIcons\.ts/,
+      /The page does not hold the list of its icons, ui\/src\/app\/bundledIcons\.ts/,
     );
   });
 
