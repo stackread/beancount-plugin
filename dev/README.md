@@ -94,7 +94,8 @@ of tickets in step 5 of `develop`.
 [`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
 tree. Its docstring tells what it does and when it stops. The workflow
 [`release.yml`](../.github/workflows/release.yml) creates the tag and the GitHub release after the
-merge (spec #408, decision Q4). A cloud session cannot create a tag (#380).
+merge (spec #408, decision Q4). A cloud session cannot create a tag (HTTP 403,
+#380).
 
 Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
 breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
@@ -115,10 +116,9 @@ These steps give the commands of this repository for each step of the skill.
       developer the tag and the version.
 
       The remedy: the developer creates the missing tag by hand, on the commit that set the
-      version. An agent cannot create a tag (HTTP 403, see above). `release.yml` tags only the
-      commit that changes the version. `tools/release.py` checks that the tag
-      `v<current version>` exists in the local clone and points to a commit with that version
-      (step 3.2).
+      version. A cloud session cannot create a tag (HTTP 403, see above). `release.yml` tags only
+      the commit that changes the version. `tools/release.py` checks the tag again before it
+      writes (step 3.2, see its docstring).
    4. List the merge commits since the tag:
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
    5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
@@ -139,10 +139,10 @@ These steps give the commands of this repository for each step of the skill.
       `git checkout -b release/<version> origin/main`.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site. If the script stops because of the tag
-      (see its docstring), do step 2.1 again, and step 2.3. The command of the message does both
-      commands of step 2.1 in one. When the tag is correct, run the
-      command of this step again.
+      with absolute links to the docs site. If the script stops because of the tag,
+      run the command that its error message names. Then do step 2.3. When the tag is correct,
+      run the command of this step again. If the script stops again, stop and tell the developer
+      the error message.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.
    4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs

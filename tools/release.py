@@ -32,8 +32,8 @@ error and changes no file in each of these cases:
 - git is not installed.
 - The root is not in a git repository.
 
-A shallow clone, for example in a cloud session, has no tags. Run
-"git fetch origin main --tags --unshallow" first.
+In a shallow clone, for example in a cloud session, fetch the tags first (dev/README.md, section
+"Make a release", step 2.1).
 
 Mode --notes <version>: print the section "## <version> - <date>" of docs/changelog.md without
 its heading line, with absolute links to the docs site. It changes no file. The workflow
