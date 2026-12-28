@@ -12,8 +12,8 @@ const REFERENCE = [
   String.raw`https?://\S{1,300}/(?:issues|pull)/\d`,
 ].join('|');
 // The parts of a text that matter for a closing word: a reference, a tag, a word, the end of a
-// sentence. Each repetition has a limit, so that a planted text does not cost much time.
-const TOKEN = new RegExp(`(?<reference>${REFERENCE})|(?<tag><[^<>]{0,300}>)|(?<word>[\\p{L}\\p{N}]+)|[.!?;]`, 'giu');
+// sentence. An address in "<" and ">" is a reference, not a tag. Each repetition has a limit, so that a planted text does not cost much time.
+const TOKEN = new RegExp(`(?<reference>${REFERENCE})|(?<tag></?[a-z][a-z0-9]{0,20}(?:\\s[^<>]{0,300})?>)|(?<word>[\\p{L}\\p{N}]+)|[.!?;]`, 'giu');
 
 /**
  * Returns the text with at most `limit` characters and without these parts:

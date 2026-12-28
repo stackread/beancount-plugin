@@ -36,7 +36,7 @@ test('the step of tools/check.sh runs the type check and the tests, and the help
   assert.match(script, /npm run typecheck && npm test/);
   assert.match(script, /run "sandcastle" /);
   const help = spawnSync('bash', [join(ROOT, 'tools/check.sh'), '--help'], { encoding: 'utf8' });
-  assert.match(help.stdout, /13\. Tests of \.sandcastle: /);
+  assert.match(help.stdout, /13\. Tests of \.sandcastle\b/);
 });
 
 // The later tickets build on this: the real package, without a sandbox and with a fake agent.

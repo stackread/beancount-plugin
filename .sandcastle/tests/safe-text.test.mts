@@ -13,6 +13,8 @@ for (const [name, input, output] of [
   ['a closing word before an address', 'fix owner/repo#4 close https://github.com/o/r/issues/5', 'owner/repo#4 https://github.com/o/r/issues/5'],
   ['a closing word with marks', '_fixes_ **#6** Closed\n#7', '__ **#6** \n#7'],
   ['a closing word before a tag', 'Fixes <b>#7</b>', '<b>#7</b>'],
+  ['a closing word before a tag with an attribute', 'Fixes <b class="x">#7</b>', '<b class="x">#7</b>'],
+  ['a closing word before an address in brackets', 'Fixes <https://github.com/o/r/issues/5> closes <#12>', '<https://github.com/o/r/issues/5> <#12>'],
   ['two closing words', 'fix closes #8', '#8'],
   ['a word before the end of an earlier sentence', 'This is a fix. #9 is open.', undefined],
   ['a word that holds a closing word', 'The prefix #9', undefined],
