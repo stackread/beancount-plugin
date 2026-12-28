@@ -154,13 +154,27 @@ def test_the_message_names_at_most_5_changed_files(repo: Path, capsys) -> None:
     assert "and 2 more" in out
 
 
-def test_a_fragment_without_a_change_of_a_shipped_file_fails(repo: Path, capsys) -> None:
+def test_a_fragment_without_a_change_of_a_shipped_file_fails_in_a_pull_request(
+        repo: Path, capsys) -> None:
     _write(repo, "README.md", "# Example, changed\n")
     _write(repo, "changelog.d/1.md", FRAGMENT)
     _commit(repo)
-    assert _fragment(repo) == 1
+    assert _fragment(repo, CI_PR) == 1
     out = capsys.readouterr().out
-    assert "changelog.d/1.md" in out and "no file in plugin/ and no file in ui/" in out
+    assert "FAIL: The branch adds a fragment (changelog.d/1.md)" in out
+    assert "no file in plugin/ and no file in ui/" in out and "Delete the fragment" in out
+
+
+@pytest.mark.parametrize("env", [LOCAL, {**CI_PUSH, "GITHUB_REF_NAME": "spec/9-example"}])
+def test_a_spec_branch_with_only_its_fragment_passes_with_a_note_outside_a_pull_request(
+        repo: Path, capsys, env) -> None:
+    # The coordinator adds the fragment when it creates the spec branch (changelog.d/README.md).
+    _git(repo, "checkout", "--quiet", "-b", "spec/9-example")
+    _write(repo, "changelog.d/9.md", FRAGMENT)
+    _commit(repo)
+    assert _fragment(repo, env) == 0
+    out = capsys.readouterr().out
+    assert "Note: The branch adds a fragment (changelog.d/9.md)" in out and "FAIL" not in out
 
 
 def test_a_change_of_the_shipped_page_fails_also_with_a_fragment(repo: Path, capsys) -> None:
@@ -361,7 +375,7 @@ def test_the_check_of_a_release_pr_runs_only_for_a_pull_request_from_release_to_
     assert "Not checked" in capsys.readouterr().out
 
 
-def test_a_release_pr_is_compared_with_the_shared_commit_of_the_base(release_pr: Path) -> None:
+def test_the_check_compares_a_release_pr_with_the_shared_commit_of_the_base(release_pr: Path) -> None:
     _git(release_pr, "checkout", "--quiet", "main")
     _write(release_pr, "README.md", "# Example, changed on main\n")
     _commit(release_pr, "A change on main after the start of the release")
@@ -388,12 +402,14 @@ def test_two_different_versions_fail(release_pr: Path, capsys) -> None:
     assert f"{INIT}: the version is 0.3.2" in capsys.readouterr().out
 
 
-def test_a_release_pr_with_the_version_of_the_base_fails(release_pr: Path, capsys) -> None:
-    _write(release_pr, PLUGIN_JSON, _plugin_json())
-    _write(release_pr, INIT, INIT_PY)
+@pytest.mark.parametrize("version", ["0.3.0", "0.2.9", "0.3"])
+def test_a_release_pr_without_a_higher_version_fails(release_pr: Path, capsys, version) -> None:
+    _write(release_pr, PLUGIN_JSON, _plugin_json(version))
+    _write(release_pr, INIT, INIT_PY.replace("0.3.0", version))
     _commit(release_pr)
     assert _release_pr(release_pr) == 1
-    assert "A release raises the version" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert f"the version {version} is not higher than the version 0.3.0 of the base" in out
 
 
 @pytest.mark.parametrize("path, text, rule", [

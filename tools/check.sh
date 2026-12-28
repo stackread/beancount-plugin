@@ -44,17 +44,21 @@
 #      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
 #      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
 #   5. Fragment of the branch: tools/check_branch.py fragment (spec #513, C2 and C16). It
-#      compares the working tree with the shared commit of the base (--base) and the branch. It
-#      fails when the branch changes a file in plugin/ or ui/ and changelog.d/ holds no
-#      fragment, when the branch adds a fragment and changes no such file, when the branch
-#      changes a file in plugin/mcp/beancount_mcp/webui/, and when changelog.d/ holds a fragment
-#      and tools/release.py --next-version fails. It does not run on main, release/* and
-#      release-work/*: the step passes and prints the reason.
+#      compares the working tree with the shared commit of the base (--base) and the branch.
+#      It does not run on main, release/* and release-work/*: the step passes and prints the
+#      reason. It fails in these cases:
+#      - The branch changes a file in plugin/ or ui/, and changelog.d/ holds no fragment.
+#      - A pull request adds a fragment and changes no file in plugin/ or ui/. Another run
+#        prints a note for this case.
+#      - The branch changes a file in plugin/mcp/beancount_mcp/webui/.
+#      - changelog.d/ holds a fragment, and tools/release.py --next-version fails.
 #   6. Content of a release PR: tools/check_branch.py release-pr (spec #513, C18). It runs only
 #      in the CI, for a pull request from release/* to main. In each other run, the step passes
-#      and prints the reason. It fails when the pull request changes more than a release may
-#      change: the value of the version in the two version files, deleted fragments, the section
-#      of the new version in docs/changelog.md, and files in plugin/mcp/beancount_mcp/webui/.
+#      and prints the reason. It fails when the pull request changes more than these 4 things:
+#      - the value of the version in the two version files,
+#      - fragments, which it deletes,
+#      - docs/changelog.md, which gains the section of the new version,
+#      - files in plugin/mcp/beancount_mcp/webui/.
 #   Steps 5 and 6 fail in the CI when they cannot find the base. Outside the CI, they pass then
 #   and print the reason. The docstring of tools/check_branch.py lists each case.
 # Part ui:

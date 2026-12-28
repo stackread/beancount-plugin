@@ -9,8 +9,8 @@ mode calls git with an argument list, without a shell, and git only reads. No mo
 
 The base: --base names the ref of the base branch, by default origin/main. The CI passes the base
 branch of the pull request, or origin/main for each other run (.github/workflows/tests.yml). Each
-mode compares with the merge base of the base ref and HEAD. So a change that only the base
-branch has does not count.
+mode compares with the shared commit of the base ref and HEAD (git merge-base). So a change that
+only the base branch has does not count.
 
 The branch: in the CI for a pull request, the head branch of the pull request (GITHUB_HEAD_REF).
 In each other run of the CI, the branch of the run (GITHUB_REF_NAME). Outside the CI, the branch
@@ -19,24 +19,28 @@ that is checked out.
 Mode fragment: check that the branch has a changelog fragment exactly when it changes what the
 plugin ships. The mode does not run on main, on release/* and on release-work/*. In a pull
 request, the name main is the branch of a fork, so the mode runs. The mode compares the working
-tree with the base. So it also sees a change that is not committed, and a new file that git does
-not ignore. It fails in each of these cases:
+tree with the shared commit. So it also sees a change that is not committed, and a new file that
+git does not ignore. It fails in each of these cases:
 
 - The branch changes a file in plugin/mcp/beancount_mcp/webui/. Only a release commits the
   shipped page.
 - The branch changes a file in plugin/ or in ui/, and changelog.d/ holds no fragment. Each file
   of changelog.d/ except README.md is a fragment.
-- The branch adds a fragment and changes no file in plugin/ and no file in ui/.
+- The branch adds a fragment and changes no file in plugin/ and no file in ui/, and the run is a
+  pull request of the CI. In each other run, the mode prints a note and does not fail: the
+  coordinator adds the fragment of a spec when it creates the spec branch, before the first
+  ticket changes a file in plugin/ or ui/ (changelog.d/README.md). The pull request into main
+  has the check.
 - changelog.d/ holds a fragment, and tools/release.py --next-version fails. The message of the
   tool follows.
 
 Mode release-pr: check that a release PR changes only what a release may change. The mode runs
 only in the CI, for a pull request from release/* to main. It compares the commit HEAD with the
-base. It fails in each of these cases:
+shared commit. It fails in each of these cases:
 
 - plugin/.claude-plugin/plugin.json or plugin/mcp/beancount_mcp/__init__.py differs from the
   base in more than the value of the version, the two files have different versions, or the
-  version is the version of the base.
+  version is not higher than the version of the base.
 - A file of changelog.d/ is new or changed, or changelog.d/README.md changed. A release only
   deletes fragments.
 - docs/changelog.md lost or changed a line, a new line is outside the section of the new
@@ -45,7 +49,7 @@ base. It fails in each of these cases:
 
 When a mode cannot find the base: in the CI (GITHUB_ACTIONS is set), the mode fails. Outside the
 CI, it passes and prints the reason. A shallow clone, for example in a cloud session, often has
-no merge base. The command that fetches the base is in dev/README.md, section "Checks of a
+no shared commit. The command that fetches the base is in dev/README.md, section "Checks of a
 branch".
 
 Exit code 0: the check passed, or it did not run and printed the reason. 1: the check failed.
@@ -201,9 +205,13 @@ def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
         problems.append(f"The branch changes what the plugin ships: {_names(shipped)}. "
                         f"{FRAGMENTS} holds no fragment. Add one (format: {FRAGMENTS_README}).")
     if added and not shipped:
-        problems.append(f"The branch adds a fragment ({_names(added)}) and changes no file in "
-                        f"plugin/ and no file in ui/. Such a change has no fragment "
-                        f"({FRAGMENTS_README}). Delete the fragment.")
+        text = (f"The branch adds a fragment ({_names(added)}) and changes no file in plugin/ "
+                f"and no file in ui/. Such a change has no fragment ({FRAGMENTS_README}).")
+        if pull_request:
+            problems.append(f"{text} Delete the fragment.")
+        else:
+            print(f"Note: {text} A pull request of this branch fails until the branch changes "
+                  f"such a file, or until the fragment is gone.")
     if fragments:
         tool = subprocess.run([sys.executable, str(RELEASE_TOOL), "--next-version",
                                "--root", str(root)], capture_output=True, text=True,
@@ -242,6 +250,14 @@ def _version_file(root: Path, base_commit: str, path: str,
     problem = None if same else (f"{path}: the file differs from the base in more than the "
                                  f"value of the version. A release changes only the version.")
     return old_match.group(2), new_match.group(2), problem
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    """The numbers of a version X.Y.Z, to compare two versions. A text that is not X.Y.Z gives
+    an empty tuple, which is lower than each version."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        return ()
+    return tuple(int(part) for part in version.split("."))
 
 
 def changelog_problem(old: list[str], new: list[str], version: str) -> str | None:
@@ -315,9 +331,9 @@ def check_release_pr(root: Path, base: str, env: dict[str, str]) -> int:
         if new_plugin != new_init:
             problems.append(f"{INIT_PY}: the version is {new_init}, but {PLUGIN_JSON} has "
                             f"{new_plugin}. A release writes the same version into both files.")
-        elif new_plugin == old_plugin:
-            problems.append(f"{PLUGIN_JSON}: the version {new_plugin} is the version of the "
-                            f"base. A release raises the version.")
+        elif _version_key(new_plugin) <= _version_key(old_plugin or ""):
+            problems.append(f"{PLUGIN_JSON}: the version {new_plugin} is not higher than the "
+                            f"version {old_plugin} of the base. A release raises the version.")
 
     for path, status in sorted(changes.items()):
         if path in (PLUGIN_JSON, INIT_PY, CHANGELOG):

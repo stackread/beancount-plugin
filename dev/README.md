@@ -400,7 +400,7 @@ uv run --project plugin --group test pytest tests -n auto
 ```
 
 To run all checks (tests, UI standards checker, build and tests of `ui`, build of the
-docs site), use:
+docs site, checks of a branch), use:
 
 ```bash
 tools/check.sh
@@ -469,7 +469,9 @@ The part `python` of `tools/check.sh` has two steps that compare the branch with
   [`changelog.d/README.md`](../changelog.d/README.md): a branch has a changelog fragment exactly
   when it changes a file in `plugin/` or in `ui/`. The step does not run on `main`, on
   `release/*` and on `release-work/*`. It compares the working tree, so it also sees a change
-  that is not committed.
+  that is not committed. A fragment without such a change fails only in a pull request. Each
+  other run prints a note: the spec branch has its fragment before the first ticket changes a
+  file in `plugin/` or `ui/`.
 - **Content of a release PR** (`release PR` in the summary). A release PR changes only what a
   release may change. The step runs only in the CI, for a pull request from `release/*` to
   `main`. In each other run, it passes and prints the reason.
@@ -478,11 +480,11 @@ The base:
 
 | Run | Base |
 | --- | --- |
-| The CI for a pull request | The base branch of the pull request. A ticket branch of a spec is compared with its spec branch, so the fragment of the spec branch counts. |
+| The CI for a pull request | The base branch of the pull request. The step compares a ticket branch of a spec with its spec branch, so the fragment of the spec branch counts. |
 | Each other run of the CI: a push to `spec/**`, a run started by hand | `main` |
 | Outside the CI | `origin/main`, or the ref of `--base` |
 
-- Each step compares with the shared commit of the base and the branch (the merge base). A
+- Each step compares with the shared commit of the base and the branch (`git merge-base`). A
   change that only the base has does not count.
 - In the CI, the job `python` fetches the base branch with the full history and passes
   `--base origin/<base branch>`. A step that cannot find the base fails in the CI.
@@ -499,19 +501,22 @@ The repair of each failure of the step "Fragment of the branch":
 | Message | Repair |
 | --- | --- |
 | "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the coordinator adds it to the spec branch: tell the coordinator. |
-| "The branch adds a fragment and changes no file in `plugin/` and no file in `ui/`" | Delete the fragment. |
-| "The branch changes the shipped page" | Restore each named file from the base: `git checkout <base> -- plugin/mcp/beancount_mcp/webui`. Only a release commits the shipped page. |
+| "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/", in a pull request | Delete the fragment. |
+| "The branch changes the shipped page" | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
 | "`tools/release.py --next-version` stops" | Repair what the message of the tool names, for example the line `Impact:` of a fragment. |
+| "The check cannot find the base", in the CI | Read the log of the step "Fetch the base of the branch" of the job `python`. When the fetch failed for a temporary cause, run the job again. |
 
 The repair of each failure of the step "Content of a release PR":
 
 | Message | Repair |
 | --- | --- |
 | A version file "differs from the base in more than the value of the version", or the two versions differ | Restore the file from `main`. Then run the release command again. |
-| "The version … is the version of the base" | Run the release command. It raises the version. |
+| "The version … is not higher than the version … of the base" | Run the release command. It raises the version. |
+| A version file or `docs/changelog.md` "is missing in the base or in the release PR", or "the version line is missing" | Restore the file from `main`. Then run the release command again. |
 | A file of `changelog.d/` "is new or changed", or `changelog.d/README.md` changed | Restore the file from `main`. A release only deletes fragments. |
-| `docs/changelog.md`: "a line of the base is gone or changed", or "a new line is outside the section" | Restore the file from `main`. Then run the release command again: it writes the section of the new version directly under "## Unreleased". |
+| `docs/changelog.md`: "a line of the base is gone or changed", "a new line is outside the section", "the heading "## Unreleased" is missing", "the section … is not directly under "## Unreleased"", or "the file has no new line" | Restore the file from `main`. Then run the release command again: it writes the section of the new version directly under "## Unreleased". |
 | "A release does not change this file" | Take the change out of the release PR. A change of another file needs its own PR ([Make a release](#make-a-release)). |
+| "The check cannot find the base" | The same repair as for the step "Fragment of the branch". |
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
 The script needs Playwright and its Chromium. Playwright is a dev dependency of `ui`, with
@@ -646,6 +651,9 @@ Community files:
 - A job with a `git push` step can keep the token. Its checkout step must set
   `persist-credentials: true`. Today this is the job `release` of `release.yml`. It pushes the
   tag of a release.
+- The job `python` of `tests.yml` fetches the base before it runs `tools/check.sh`, and passes
+  the base with `--base` ([Checks of a branch](#checks-of-a-branch)). No `run` of the job holds
+  a `${{ }}` expression.
 
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
 `docs`. `tools/check.sh` runs them in the step "Docs site".

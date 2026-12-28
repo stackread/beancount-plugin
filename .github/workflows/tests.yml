@@ -52,8 +52,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Steps 5 and 6 of tools/check.sh compare the branch with its base (spec #513, decisions C2
-      # and C18): the base branch of a pull request, or main for each other run. The checkout is
+      # Steps 5 and 6 of tools/check.sh compare the branch with its base (spec #513, decisions C2,
+      # C16 and C18): the base branch of a pull request, or main for each other run. The checkout is
       # shallow and has no base commit. So this step fetches the base branch and the full history
       # of both, to find their shared commit. The repository is public: the fetch needs no
       # token. A run on main has no such check and no fetch. The name of the base goes through
