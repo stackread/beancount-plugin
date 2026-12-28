@@ -4,9 +4,14 @@ The repository is stackread/beancount-plugin, and the docs site is
 https://stackread.github.io/beancount-plugin/ (decision A1). Three old names must not come back.
 This file builds each old name from two parts, so that it does not hold one itself.
 
-These files keep an old name (decision A2): the ADRs in dev/adr/, the released sections of
-docs/changelog.md, the copy of the workflow package in .claude/skills/ and the shipped page in
-plugin/mcp/beancount_mcp/webui/. The login of the commit author alone is not an old name.
+Four places keep an old name (decision A2):
+
+- the ADRs in dev/adr/;
+- the released sections of docs/changelog.md;
+- the copy of the workflow package in .claude/skills/;
+- the shipped page in plugin/mcp/beancount_mcp/webui/.
+
+The login of the commit author alone is not an old name.
 
 Each check is a function that takes paths or text, so that the tests at the end can run it on
 made-up files. Each assertion message says what to repair.
