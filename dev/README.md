@@ -111,12 +111,14 @@ These steps give the commands of this repository for each step of the skill.
    2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
    3. Check the tag. Read the current version:
       `git show origin/main:plugin/.claude-plugin/plugin.json | grep '"version"'`. Compare it with
-      the result of `git describe --tags --abbrev=0 origin/main` (step 2.2). If the tag is not
-      `v<current version>`, stop and tell the developer the tag and the version. The remedy: the
-      developer creates the missing tag by hand, on the commit that set the version. A cloud
-      session cannot create a tag (HTTP 403, #380), and `release.yml` tags only the commit that
-      changes the version. `tools/release.py` checks that the tag `v<current version>` exists in
-      the local clone and points to a commit with that version (step 3.2).
+      the last tag of step 2.2. If the tag is not `v<current version>`, stop and tell the
+      developer the tag and the version.
+
+      The remedy: the developer creates the missing tag by hand, on the commit that set the
+      version. An agent cannot create a tag (HTTP 403, see above). `release.yml` tags only the
+      commit that changes the version. `tools/release.py` checks that the tag
+      `v<current version>` exists in the local clone and points to a commit with that version
+      (step 3.2).
    4. List the merge commits since the tag:
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
    5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
@@ -138,7 +140,8 @@ These steps give the commands of this repository for each step of the skill.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
       with absolute links to the docs site. If the script stops because of the tag
-      (see its docstring), do step 2.1 again, and step 2.3. When the tag is correct, run the
+      (see its docstring), do step 2.1 again, and step 2.3. The command of the message does both
+      commands of step 2.1 in one. When the tag is correct, run the
       command of this step again.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.

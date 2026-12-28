@@ -241,7 +241,7 @@ def check_tag(root: Path, version: str) -> None:
             f"Fetch the tags first: git fetch origin main --tags --unshallow. A shallow clone, "
             f"for example in a cloud session, has no tags. In a full clone, run the command without --unshallow. "
             f"Then run the release again. If it stops again, the tag {tag} of the current "
-            f"version {version} is missing on GitHub: the developer creates it by hand "
+            f"version {version} is missing on GitHub. The developer creates it by hand "
             f"(dev/README.md, section \"Make a release\").")
     shown = _git(root, "show", f"refs/tags/{tag}^{{commit}}:./{PLUGIN_JSON.as_posix()}")
     try:
