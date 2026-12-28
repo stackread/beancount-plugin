@@ -142,7 +142,7 @@ These steps give the commands of this repository for each step of the skill.
       holds the printed section of step 3.2, or the output of
       `uv run --project plugin python tools/release.py --notes <version>`.
 4. The agent waits for the macOS jobs of the release PR. Only a release PR has them
-   ([Tests](#tests)). They are not required checks of `main`, so GitHub does not block the merge
+   ([Tests](#tests)). They are not required status checks of `main`, so GitHub does not block the merge
    without them. Do not merge the release PR before both jobs pass.
    1. Read the two jobs of the newest run of the release PR, until both have a `conclusion`:
       `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0].id'`,
@@ -153,8 +153,9 @@ These steps give the commands of this repository for each step of the skill.
       [`recipes.md`](../.claude/skills/develop/recipes.md)):
       `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`.
       Then do step 4.1 again. GitHub cancels a macOS job when no hosted runner takes it.
-   3. If the `conclusion` of one of the two jobs is `failure`, stop. Tell the developer the job
-      and the URL of the run, and ask the developer.
+   3. If the `conclusion` of one of the two jobs is not `success` and not `cancelled`, for
+      example `failure` or `timed_out`, stop. Tell the developer the job and the URL of the run,
+      and ask the developer.
    4. Tell the developer that both jobs pass.
 5. After the approval of the developer in the session, the agent publishes the release:
    1. Merge with a merge commit:
@@ -404,7 +405,9 @@ When both parts run at the same time, this install runs before the parts start, 
 GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
 in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). A new run on the
 same branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)).
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)). A run
+that the developer or an agent starts by hand has its own group. It does not cancel the run of a
+push, and a push does not cancel it.
 
 Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
 ([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):

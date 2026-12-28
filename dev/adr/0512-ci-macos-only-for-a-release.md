@@ -1,16 +1,18 @@
 # ADR 0512: CI on macOS only for a release
 
 Status: accepted, 2026-12-28. Replaces Q2 of [ADR 0016](0016-ci-macos-only-for-main.md) and Q6 of
-[ADR 0359](0359-vitest-5-and-ui-on-macos.md): macOS no longer runs for a push to `main` and for
-each pull request to `main`. Replaces other ADRs in part: see
+[ADR 0359](0359-vitest-5-and-ui-on-macos.md). macOS no longer runs for a push to `main` and for
+each pull request to `main`. Replaces in part Q5 and Q11 of [ADR 0021](0021-faster-tests.md),
+Q10 of [ADR 0408](0408-switch-to-agent-dev-workflow.md) and one line of
+[ADR 0336](0336-workflow-review-parallel-specs-and-releases.md): see
 [Text of other ADRs that this ADR replaces](#text-of-other-adrs-that-this-adr-replaces).
 Spec [#512](https://github.com/stackread/beancount-plugin/issues/512), decision A3. Ticket #518.
 
 ## Context
 
 The workflow `tests` (`.github/workflows/tests.yml`) has two jobs, `python` and `ui`. Since ADR
-0016 and ADR 0359, both jobs ran on Ubuntu for each run, and on macOS for a push to `main` and a
-pull request to `main`.
+0016 and ADR 0359, both jobs ran on Ubuntu for each run. They also ran on macOS for a push to
+`main` and a pull request to `main`.
 
 Facts of 2026-12-28, from the section "macOS in the CI" of spec #512:
 
@@ -21,8 +23,8 @@ Facts of 2026-12-28, from the section "macOS in the CI" of spec #512:
 - Of the last 40 runs of the workflow `tests` before 13:00 UTC, 10 had macOS jobs. 8 of these 10
   failed. No run without macOS failed, and 2 of them were cancelled.
 - The review of the spec read 5 of the 8 failed runs: 52295646425, 52291649007, 52291044164,
-  52248683150 and 52206968531. In each one, a macOS job was cancelled with 0 steps after 15 to
-  19 minutes. Each job that ran passed.
+  52248683150 and 52206968531. In each one, GitHub cancelled a macOS job with 0 steps after 15
+  to 19 minutes. Each job that ran passed.
 
 The cause of the failed runs is the queue of the hosted macOS runners, not the code. It is the
 cause 1 of ADR 0016 ("The job was not acquired by Runner of type hosted"). The rule of ADR 0016
@@ -36,7 +38,7 @@ The spec also repairs finding #506. UI class: K0. The change is to the CI only.
 | # | Decision |
 | --- | --- |
 | A3 | The macOS jobs run only for a pull request whose head branch starts with `release/`. Each other pull request and each push has only the two Ubuntu jobs. |
-| A3 | Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status checks of `main`. The two macOS jobs are not required checks. |
+| A3 | Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status checks of `main`. The two macOS jobs are not required status checks. |
 | A3 | The developer rejected the removal of all macOS runs. Reason: a hosted runner is a fresh machine, as the machine of an end user. A release must pass on it. |
 
 The details from the review of the spec:
@@ -46,12 +48,13 @@ The details from the review of the spec:
    true. `tests/test_ci_matrix.py` reads `tests.yml` as text and fails on another expression.
 2. **Manual start.** `tests.yml` has the trigger `workflow_dispatch`. A run that the developer or
    an agent starts by hand has the macOS jobs. It verifies a repair of a macOS failure on a
-   branch, before a release. The concurrency group of such a run has the prefix `manual-`. So it
-   does not cancel the run of a push to the same branch, and a push does not cancel it.
+   branch, before a release. The concurrency group of such a run has the part `manual-` after
+   the name of the workflow. So it does not cancel the run of a push to the same branch, and a
+   push does not cancel it.
 3. **Owner of the macOS run of a release.** The agent of the release waits for
    `python (macos-latest)` and `ui (macos-latest)` of the release PR. It runs a cancelled job
-   again. On a failure, it stops and asks the developer. The release PR is not merged before
-   both jobs pass. The step is in [`dev/README.md`](../README.md#make-a-release), section "Make
+   again. On a failure, it stops and asks the developer. The agent does not merge the release PR
+   before both jobs pass. The step is in [`dev/README.md`](../README.md#make-a-release), section "Make
    a release".
 4. **Step of the developer.** The developer removes `python (macos-latest)` and
    `ui (macos-latest)` from the required status checks of `main` before the merge of the spec PR
@@ -72,21 +75,21 @@ The details from the review of the spec:
 
 ## Consequences
 
-- A spec PR, a finding PR and a fast-lane PR to `main` run on Ubuntu only, as a ticket PR and a
+- A spec PR, a finding PR and a fast-lane PR to `main` run on Ubuntu only. A ticket PR and a
   push to a spec branch already did. A problem that only macOS shows appears first in the
-  release PR, or in a run that is started by hand.
+  release PR, or in a run that the developer or an agent starts by hand.
 - A push to `main` has no macOS job. The merge commit of a release ran on macOS as the release
   PR.
 - A release takes longer when GitHub cancels a macOS job: the agent of the release runs the job
   again and waits.
-- The two macOS jobs are not required checks. The rule "do not merge the release PR before both
+- The two macOS jobs are not required status checks. The rule "do not merge the release PR before both
   jobs pass" is a step of the release, not a setting of GitHub.
 - A pull request from a fork whose head branch starts with `release/` also has the macOS jobs.
   The jobs get no secret and no write permission, as each job of a pull request from a fork.
 - The real test of the new matrix is the spec PR of spec #512: its run has no macOS job. A
   ticket PR cannot show the change, because its base is the spec branch.
 
-## Text of other ADRs that this ADR replaces
+### Text of other ADRs that this ADR replaces
 
 Only the ADRs 0016 and 0359 get a status line that points to this ADR. The ADRs 0021, 0336 and
 0408 keep their text. The lines are the lines of each file on 2026-12-28, with the new status
@@ -94,11 +97,11 @@ line in the ADRs 0016 and 0359.
 
 | ADR | Lines | Text | Now |
 | --- | --- | --- | --- |
-| [0016](0016-ci-macos-only-for-main.md) | 29 to 30, 47 to 48 | Q2: macOS runs for a push to `main` and for a pull request to `main`. A problem that only macOS shows appears first in the spec PR. | macOS runs for a pull request from `release/*` and for a run that is started by hand. Such a problem appears first in the release PR. |
+| [0016](0016-ci-macos-only-for-main.md) | 29 to 30, 47 to 48 | Q2: macOS runs for a push to `main` and for a pull request to `main`. A problem that only macOS shows appears first in the spec PR. | macOS runs for a pull request from `release/*` and for a run that the developer or an agent starts by hand. Such a problem appears first in the release PR. |
 | [0359](0359-vitest-5-and-ui-on-macos.md) | 48 to 49, 69 to 71 | Q6: the job `ui` runs on macOS for a push to `main` and a pull request to `main`. | The job `ui` keeps the matrix of the job `python`, with the new rule. The other decisions of ADR 0359 stay. |
 | [0021](0021-faster-tests.md) | 44, 56 | Q5: the rule "macOS only for `main`" of ADR 0016 stays. Q11: the job `python` runs on "Ubuntu, plus macOS for `main`". | "macOS only for a release" for both jobs. |
-| [0408](0408-switch-to-agent-dev-workflow.md) | 23 | Q10: the ruleset of `main` has "the 4 required checks". | The ruleset has 2 required checks, the two Ubuntu jobs. The other parts of Q10 stay. |
-| [0336](0336-workflow-review-parallel-specs-and-releases.md) | 194 | The ruleset of `main` stays with "the 4 required checks". | The ruleset has 2 required checks, the two Ubuntu jobs. |
+| [0408](0408-switch-to-agent-dev-workflow.md) | 23 | Q10: the ruleset of `main` has "the 4 required checks". | The ruleset has 2 required status checks, the two Ubuntu jobs. The other parts of Q10 stay. |
+| [0336](0336-workflow-review-parallel-specs-and-releases.md) | 194 | The ruleset of `main` stays with "the 4 required checks". | The ruleset has 2 required status checks, the two Ubuntu jobs. |
 
 ## Sources
 

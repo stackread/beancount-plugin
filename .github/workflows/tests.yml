@@ -12,9 +12,10 @@ on:
 # A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
 # request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
 # run. A run on main is never cancelled: each run on main has its own group (its run ID), because
-# GitHub cancels a pending run when a newer run joins the same group. A run that is started by
-# hand has the ref of its branch. Its group has the prefix "manual-", so it does not cancel the
-# run of a push to the same branch, and a push does not cancel it.
+# GitHub cancels a pending run when a newer run joins the same group. A run that the developer
+# or an agent starts by hand has the ref of its branch. Its group has the part "manual-" after
+# the name of the workflow. So it does not cancel the run of a push to the same branch. A push
+# does not cancel it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -28,11 +29,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runs only for a pull request from a branch release/* and for a run that is
-        # started by hand (ADR 0512). Ubuntu runs for each run. GitHub has few hosted macOS
-        # runners: when many runs wait, GitHub cancels a macOS job after about 15 minutes without
-        # a runner ("The job was not acquired by Runner of type hosted"). A release needs the
-        # macOS run: a hosted runner is a fresh machine, as the machine of an end user.
+        # macOS runs only for a pull request from a branch release/* and for a run that the
+        # developer or an agent starts by hand (ADR 0512). Ubuntu runs for each run. GitHub has
+        # few hosted macOS runners: when many runs wait, GitHub cancels a macOS job after about
+        # 15 minutes without a runner ("The job was not acquired by Runner of type hosted"). A
+        # release needs the macOS run: a hosted runner is a fresh machine, as the machine of an
+        # end user.
         os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.
@@ -58,9 +60,9 @@ jobs:
       fail-fast: false
       matrix:
         # The same rule as the job python (ADR 0512): macOS only for a pull request from a branch
-        # release/* and for a run that is started by hand. Vitest 3 stopped on macOS with
-        # 'Timeout calling "onTaskUpdate"' (ADR 0021); Vitest 5 has no such timeout, so the job
-        # ui runs on macOS too (ADR 0359).
+        # release/* and for a run that the developer or an agent starts by hand. Vitest 3 stopped
+        # on macOS with 'Timeout calling "onTaskUpdate"' (ADR 0021); Vitest 5 has no such
+        # timeout, so the job ui runs on macOS too (ADR 0359).
         os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.

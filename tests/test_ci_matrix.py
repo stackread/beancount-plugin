@@ -1,9 +1,10 @@
 """Text check of the matrix of .github/workflows/tests.yml (ticket #518, spec #512, decision A3).
 
-The jobs `python` and `ui` run on macOS only for a pull request from a branch `release/*` and for
-a run that is started by hand (dev/adr/0512-ci-macos-only-for-a-release.md). A test cannot
-evaluate an expression of GitHub. So this test reads the workflow as text and compares the
-expression of the matrix with the exact expression of the ADR.
+The jobs `python` and `ui` run on macOS only in two cases: a pull request from a branch
+`release/*`, and a run that the developer or an agent starts by hand
+(dev/adr/0512-ci-macos-only-for-a-release.md). A test cannot evaluate an expression of GitHub.
+So this test reads the workflow as text and compares the expression of the matrix with the exact
+expression of the ADR.
 """
 from __future__ import annotations
 
