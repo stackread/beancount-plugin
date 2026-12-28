@@ -1,8 +1,8 @@
 // The definitions of the special terms of the app: one entry for each term and each meaning
 // (spec #450, Q5 and Q12c). A tooltip of a column title and a legend of definitions read this
 // module. No other file holds the text of a definition of `TERMS` (terms.test.ts checks it).
-// The legends of src/report/monthGrid.ts and src/budget/overview.ts still hold their own texts:
-// tickets #468 and #469 move them into this module.
+// The legend of src/report/monthGrid.ts still holds its own texts: ticket #468 moves them into
+// this module.
 // No EUI component. All text is German (Austria) (CR-1).
 // Rules: H-5 (fewer than 40 words), H-6 (the tooltip starts with the full term; sentence case and
 // full punctuation; plain text), V-11 (one word for one thing: the words of the page), V-15 (no
@@ -59,6 +59,50 @@ export const TERMS = {
     term: 'Im Forecast',
     definition:
       'Das Budget minus die schon gebuchten Ausgaben des Monats. Der Forecast verteilt den Betrag gleichmäßig auf die restlichen Tage.',
+  },
+  /** The tables of "Budget › Übersicht": the budget of a period (`periodRows()` of src/budget/model.ts). */
+  budgetOfPeriod: {
+    term: 'Budget',
+    definition:
+      'Der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.',
+  },
+  /** The table of the expenses of "Budget › Übersicht". */
+  spentInPeriod: {
+    term: 'Ausgegeben',
+    definition: 'Die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.',
+  },
+  /** The table of the expenses of "Budget › Übersicht" (`restOf()` of src/budget/model.ts). */
+  remaining: {
+    term: 'Übrig',
+    definition:
+      'Budget minus Ausgegeben. Ein Betrag mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.',
+  },
+  /** The table of the income of "Budget › Übersicht". */
+  receivedInPeriod: {
+    term: 'Eingenommen',
+    definition: 'Die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.',
+  },
+  /** The table of the income of "Budget › Übersicht" (`restOf()` of src/budget/model.ts). */
+  differenceToBudgetOfIncome: {
+    term: 'Unterschied zum Budget',
+    definition: 'Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
+  },
+  /** The tables of "Budget › Forecast": the budget of the plan (`forecastRows()` of src/budget/forecast.ts). */
+  budgetOfPlan: {
+    term: 'Budget',
+    definition:
+      'Der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen. Der laufende Monat zählt mit seinem ganzen Budget.',
+  },
+  /** The tables of "Budget › Forecast". */
+  bookedInPeriod: {
+    term: 'Gebucht',
+    definition: 'Die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.',
+  },
+  /** The tables of "Budget › Forecast" (`forecastRows()` of src/budget/forecast.ts). */
+  forecastOfPeriod: {
+    term: 'Forecast',
+    definition:
+      'Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums. Der laufende Monat zählt mit seinem Budget oder mit dem gebuchten Betrag, wenn dieser höher ist.',
   },
   /** The cards of the page "Kennzahlen". */
   savingsRate: {

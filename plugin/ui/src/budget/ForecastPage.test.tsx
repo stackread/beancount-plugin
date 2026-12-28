@@ -1,12 +1,13 @@
 // Tests of the page "Budget > Forecast" (ticket #207 of spec #132: Q1a, V10, V11, V21, V22, V26,
 // V32) and of the callouts of "Übersicht" that need the active plan (V20, V23).
 import { describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BookDataProvider } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
+import { TERMS, tooltipText } from '../help/terms';
 import type { Book, ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
 import { FakeSource } from '../test/fakeSource';
@@ -52,6 +53,9 @@ const EXPENSES = 'Ausgaben nach Gruppe und Kategorie, Jänner 2026–Dezember 20
 const INCOME = 'Einnahmen nach Kategorie, Jänner 2026–Dezember 2027';
 const CHART = 'Gebucht und Forecast in € je Monat nach Gruppe, Jänner 2026–Dezember 2027';
 const table = (name: string) => screen.getByRole('table', { name });
+/** The help icon of a column title: the element that takes the keyboard focus. */
+const helpIcon = (column: string, tableName: string) =>
+  within(table(tableName)).getByLabelText(`Erklärung zu ${column}`).closest<HTMLElement>('[tabindex]')!;
 const legendLabels = () =>
   within(screen.getByRole('list', { name: 'Legende' }))
     .getAllByRole('listitem')
@@ -129,10 +133,35 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
 
   it('says "Forecast", never "Erwartet", in each text of the page (V32)', async () => {
     renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
+    await userEvent.hover(helpIcon('Forecast', EXPENSES));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Forecast: Gebucht plus die Beträge deines aktiven Plans/);
     expect(document.body.textContent).not.toMatch(/erwartet/i);
     expect(screen.getByRole('heading', { name: CHART, level: 2 })).toBeInTheDocument();
-    expect(screen.getByText(/^Gebucht plus die Beträge deines aktiven Plans/)).toBeInTheDocument();
+  });
+
+  it('has no button "Begriffe anzeigen" (Q11 of spec #450)', () => {
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+    expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).toBeNull();
+    expect(screen.queryByText('Begriffe anzeigen')).toBeNull();
+  });
+
+  it.each([
+    ['Budget', tooltipText(TERMS.budgetOfPlan), 'Budget: der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen.'],
+    ['Gebucht', tooltipText(TERMS.bookedInPeriod), 'Gebucht: die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.'],
+    ['Forecast', tooltipText(TERMS.forecastOfPeriod), 'Forecast: Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums.'],
+  ])('gives the title "%s" of both tables a help icon with its definition (H-4 to H-6)', async (column, text, start) => {
+    expect(text.startsWith(start)).toBe(true);
+    for (const tableName of [INCOME, EXPENSES]) {
+      const { unmount } = renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+      const icon = helpIcon(column, tableName);
+      expect(icon.closest('th')).toHaveTextContent(column);
+      // PG-12: the icon takes the keyboard focus, and the focus shows the tooltip.
+      expect(icon.tabIndex).toBe(0);
+      act(() => icon.focus());
+      expect(icon).toHaveFocus();
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+      unmount();
+    }
   });
 
   it('gives each group row and the footer the sums of their rows', () => {
