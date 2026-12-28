@@ -44,7 +44,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatCount, formatSignedAmount, formatWholeAmount } from '../format';
-import { helpIconLabel, SEVERITY_BADGE_COLOR, StatusCell } from '../list/columns';
+import { helpTooltip, SEVERITY_BADGE_COLOR, StatusCell } from '../list/columns';
 import type { StatusConfig } from '../list/types';
 
 /**
@@ -205,11 +205,7 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
             // H-4, PG-5: a question-mark icon in the primary color directly after the title. No
             // column of this table sorts, so EUI renders EuiIconTip: the icon takes the keyboard
             // focus (PG-12) and has the name "Erklärung zu <Spaltentitel>" (A-2).
-            tooltipProps={
-              column.help
-                ? { content: column.help, iconProps: { color: 'primary', 'aria-label': helpIconLabel(column.name) } }
-                : undefined
-            }
+            tooltipProps={column.help ? helpTooltip(column.name, column.help, false) : undefined}
           >
             <span className="eui-textNoWrap">{column.name}</span>
           </EuiTableHeaderCell>

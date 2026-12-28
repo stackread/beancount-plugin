@@ -17,7 +17,8 @@
 // Rules: P-2 and spec #134, Q23 (the start shows only the chat), Q30 and H-18 (examples in a
 // combo box above the text area; a selected example goes into the text area), P-3 and H-20b
 // (each field has a visible label, "(optional)" and no asterisk, no placeholder), V-18 and H-16
-// (the limit of the plan is the hint text of the field for the goal), CR-2, V-10, W-3 and S-9
+// (the limit of the plan is the hint text of the field for the goal: 2 sentences at maximum,
+// V-18 and spec #450; 2 lines at maximum, H-17 and BU-10), CR-2, V-10, W-3 and S-9
 // (each action has a verb and a noun; one primary button for each group, at the right end; the
 // send button has no fill while the page has the primary action of a proposal), CR-8 and BU-4,
 // V-17 (the buttons of the answers), E-12 to E-14 and E-16 (a write that fails: an error banner
@@ -58,9 +59,14 @@ export const GOAL_EXAMPLES = [
   'Ich will pro Monat 200 € weniger ausgeben.',
 ] as const;
 
-/** The limit of a plan that Claude writes (V-18). */
+/**
+ * The limit of a plan that Claude writes, as the hint text of the field "Ziel" (V-18): the data
+ * that the plan uses, what the plan is not, and what the user must check. 2 sentences at maximum
+ * (V-18, spec #450), 2 lines at maximum (H-17, BU-10). A chat answer of the skill debt-plan
+ * tells the same limit in its own words: a chat answer is not hint text.
+ */
 export const PLAN_LIMIT =
-  'Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.';
+  'Der Plan rechnet mit den Zahlen deines Haushaltsbuchs und ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.';
 
 const INTRO =
   'Beschreib dein Ziel in eigenen Worten: Claude stellt dir Fragen und rechnet dann einen Plan aus den Zahlen deines Haushaltsbuchs.';

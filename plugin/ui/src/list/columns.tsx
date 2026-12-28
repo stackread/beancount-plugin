@@ -195,8 +195,10 @@ export const helpIconLabel = (columnName: string): string => `Erklärung zu ${co
  * - A column that sorts: EUI puts the tooltip on the sort button of the title. The icon is in the
  *   button and has no name of its own, so the name of the button stays the title. The tooltip is
  *   the accessible description of the button while it shows.
+ * A table that is not a ListTable uses it too: `nameTooltip` of a column of EuiBasicTable, and
+ * `tooltipProps` of EuiTableHeaderCell (src/plan/ProposalView.tsx).
  */
-function helpTooltip(columnName: string, help: string, sortable: boolean) {
+export function helpTooltip(columnName: string, help: string, sortable: boolean) {
   return {
     content: help,
     iconProps: sortable ? { color: 'primary' } : { color: 'primary', 'aria-label': helpIconLabel(columnName) },

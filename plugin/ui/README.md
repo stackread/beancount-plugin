@@ -117,6 +117,10 @@ Rules:
   The title gets a question-mark icon in the primary color with the tooltip.
 - A column of `GroupedPeriodTable` has the same option `help`
   ([Use GroupedPeriodTable](#use-groupedperiodtable)).
+- To show a definition at a column title of a table that is not a `ListTable`, use `helpTooltip()`
+  of `src/list/columns.tsx`: `helpTooltip(term.term, tooltipText(term), false)`. Give the result
+  to `nameTooltip` of a column of `EuiBasicTable`, or to `tooltipProps` of `EuiTableHeaderCell`.
+  Example: `src/plan/ProposalView.tsx`.
 - The keyboard reaches the tooltip of each column with `help` (PG-12):
   - A column that does not sort: the icon takes the focus. Its accessible name is "Erklärung zu
     (column title)".
