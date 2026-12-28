@@ -81,6 +81,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/plan/ProposalView.tsx`, `src/plan/proposal.ts` | The results below the chat of a draft with a proposal: the facts, the chart of the debts and 3 tabs. `proposal.ts` has the model without an EUI component. See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hooks `useBookData()`, `useWorkingData()` and `useBookWrite()`. See [Data of the book](#data-of-the-book). |
+| `src/page/` | Modules only for the shipped page. `momentTimezoneUtc.ts` is `moment-timezone` with the zone UTC only. `pageCuts.test.ts` tests the plugin `scripts/pageCuts.mjs`. See [Parts that the page build leaves out](#parts-that-the-page-build-leaves-out). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
 | `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
@@ -359,6 +360,38 @@ Rules:
 
 To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
 outside a release, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
+
+### Parts that the page build leaves out
+
+The plugin `pageCuts` (`scripts/pageCuts.mjs`) leaves two parts of npm packages out of the shipped
+page, because no page uses them (spec #455, Q5). They made 1.3 MB of `assets/index.js`. Only the
+mode `page` uses the plugin. `npm run dev`, `npm run build` and `npm test` keep the full packages.
+
+| Part | The page keeps | The page build does this |
+| --- | --- | --- |
+| The languages of the syntax highlighter `refractor` (EUI uses it for `EuiCode` and `EuiCodeBlock`) | The core of `refractor` with the language `text`, the default of `EuiCode`, and the language `esql` that EUI registers. | The import `refractor` gets `refractor/core.js`. The plugin removes the 4 languages that the core loads itself. |
+| The data of the time zones of `moment-timezone` (`@elastic/charts` uses it for a chart over time) | The code of `moment-timezone` and the zone UTC. `TimeChart` sets `timeZone: 'UTC'`. | The import `moment-timezone` gets `src/page/momentTimezoneUtc.ts`. |
+
+The plugin stops the build with a message when the bundle holds a language of `refractor` or the
+data file of `moment-timezone`. It also stops when `refractor/core.js` of a new version does not
+have the lines that the plugin removes.
+
+A page that needs one of these parts shows no error in `npm run dev` and in the tests. Only the
+shipped page differs. So run `tools/check.sh --part ui --page-run` after each of these changes:
+
+- **A code block with a language**, for example `<EuiCodeBlock language="json">`. Without its
+  language, the shipped page shows the code as plain text, without colors and without an error.
+  To add the language:
+  1. Add a module to `src/page/` that imports `refractor` and the language, and registers it:
+     `refractor.register(json)` with `import json from 'refractor/lang/json'`.
+  2. Import the module in the component that shows the code block.
+  3. Allow the file of the language in `LEFT_OUT` of `scripts/pageCuts.mjs`. A language can need
+     other languages: its file names them with `require`.
+- **A chart with a time zone other than UTC.** Without the data of the zone, `moment-timezone`
+  writes "Moment Timezone has no data for (zone)" with `console.error` on each call and uses UTC.
+  `--page-run` fails on this message. To add the zone, add its line of
+  `node_modules/moment-timezone/data/packed/latest.json` to `src/page/momentTimezoneUtc.ts`, as
+  for `UTC_ZONE`. Do not load the whole file.
 
 ## Data of the book
 
