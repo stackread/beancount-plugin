@@ -147,7 +147,9 @@ These steps give the commands of this repository for each step of the skill.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
-   2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
+   2. Run `uv run --project plugin python tools/release.py`. The script calculates the version
+      from the levels of the fragments ([`changelog.d/README.md`](../changelog.d/README.md)). The
+      date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
       with absolute links to the docs site. If the script stops because of the tag,
       run the command that its error message names. Then do step 2.3. When the tag is correct,
@@ -901,7 +903,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
+changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
 .github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers

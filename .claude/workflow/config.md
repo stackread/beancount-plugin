@@ -68,9 +68,10 @@ The skill `feature-design` reads these keys for a prototype (step 6).
 
 ## Release
 
-- Release command: `uv run --project plugin python tools/release.py <version>`. It writes the
-  version and moves the changelog fragments into `## <version> - <date>` of the changelog. It
-  prints the new section. `--notes <version>` prints the section of a released version.
+- Release command: `uv run --project plugin python tools/release.py`. It calculates the version
+  from the levels of the changelog fragments, writes the version and moves the fragments into
+  `## <version> - <date>` of the changelog. It prints the new section. `--next-version` prints
+  only the calculated version. `--notes <version>` prints the section of a released version.
 - Tag workflow: `.github/workflows/release.yml`. On the merge of `release/<version>` into the
   default branch, it creates the tag `v<version>` and the GitHub release.
 - Release branch: `release/<version>`
@@ -86,7 +87,9 @@ The skill `write-docs` reads these keys.
   file
 - Entry for developers: `dev/README.md`
 - Changelog: `docs/changelog.md`
-- Changelog fragments: `changelog.d/<spec-n>.md`
+- Changelog fragments: `changelog.d/<n>.md` (`<n>`: the number of the spec, or of the issue or
+  the PR of a change without a spec), or `changelog.d/<GHSA-id>.md` for a confidential security
+  fix
 - Format of the changelog fragments: `changelog.d/README.md`
 - Docs check: `tools/check.sh`, part `python`: step "Docs site" (`mkdocs build --strict`) and
   `tests/test_design_docs.py` (relative links)
