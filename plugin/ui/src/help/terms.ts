@@ -92,6 +92,14 @@ export const TERMS = {
     term: 'Unterschied zum Budget',
     definition: 'Erwartet bis Jahresende minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
   },
+  /**
+   * The card "Überschuss" of the page "Kennzahlen" (`periodKeyFigures()` of
+   * src/kennzahlen/keyFigures.ts). Only for a card whose subtitle does not define the term.
+   */
+  surplus: {
+    term: 'Überschuss',
+    definition: 'Die Einnahmen minus die Ausgaben des Zeitraums.',
+  },
   /** The cards of the page "Kennzahlen". */
   savingsRate: {
     term: 'Sparquote',
@@ -102,10 +110,22 @@ export const TERMS = {
     term: 'Fixkosten',
     definition: 'Der Anteil der Gruppe Fixkosten an den Ausgaben.',
   },
+  /** The card of the running month of the page "Kennzahlen" (`budgetDifference()` of src/kennzahlen/keyFigures.ts). */
+  budgetDifferenceOfMonth: {
+    term: 'Unterschied zum Budget',
+    definition:
+      'Die erwarteten Ausgaben des Monats minus das Budget. Eine Kategorie zählt mit ihrem Budget oder mit dem gebuchten Betrag, wenn er höher ist.',
+  },
   /** The cards of the page "Kennzahlen". */
   debtFreeIn: {
     term: 'Schuldenfrei in',
     definition: 'Die Zeit, bis alle Schulden bezahlt sind, wenn du jeden Monat den Betrag der Karte zahlst.',
+  },
+  /** The card of the row "Ausblick" of the page "Kennzahlen" (`yearSurplus()` of src/kennzahlen/keyFigures.ts). */
+  yearSurplus: {
+    term: 'Erwarteter Überschuss bis Jahresende',
+    definition:
+      'Die Einnahmen minus die Ausgaben des ganzen Jahres. Abgeschlossene Monate zählen mit den gebuchten Beträgen, spätere Monate mit dem Budget. Im laufenden Monat zählt der höhere der beiden Beträge.',
   },
   /** The cards of the page "Kennzahlen". */
   lowestBalance: {

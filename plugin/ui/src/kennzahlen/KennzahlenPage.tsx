@@ -33,7 +33,8 @@
 // period do not wait. C-30: a value whose data cannot load is "k. A.". The row "Ausblick" (Q20,
 // Q21, ticket #281) is below the row of the running month, with the same MetricGrid. It reads the
 // debts (`DEBTS_KEY`) and the usual month without saving accounts (`USUAL_MONTH_KEY`), as the
-// proposal of a plan, and has its own skeleton while they or the plan load (ST-4).
+// proposal of a plan, and has its own skeleton while they or the plan load (ST-4). Each row gets
+// the terms of its cards from `rowTerms()` for the link "Begriffe anzeigen" (H-25, spec #450, Q10).
 import { useMemo } from 'react';
 import { EuiBadge, EuiButton, EuiContext, EuiEmptyPrompt, EuiPageTemplate, EuiSkeletonRectangle, EuiSpacer } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
@@ -68,6 +69,7 @@ import {
   periodCards,
   periodDescription,
   periodHeading,
+  rowTerms,
   SHOW_THIS_YEAR,
   showsMonthRow,
 } from './keyFigures';
@@ -269,16 +271,17 @@ export function KennzahlenView({
               heading={periodHeading(period)}
               description={periodDescription(figures)}
               cards={cards}
+              terms={rowTerms(cards)}
               onNavigate={onNavigate}
             />
           )}
           {month && running && monthLoading && <RowSkeleton />}
           {month && running && !monthLoading && (
-            <MetricGrid heading={monthHeading(running)} description={monthDescription(month)} cards={month} onNavigate={onNavigate} />
+            <MetricGrid heading={monthHeading(running)} description={monthDescription(month)} cards={month} terms={rowTerms(month)} onNavigate={onNavigate} />
           )}
           {outlook && outlookLoading && <RowSkeleton />}
           {outlook && !outlookLoading && (
-            <MetricGrid heading={OUTLOOK_HEADING} description={monthDescription(outlook)} cards={outlook} onNavigate={onNavigate} />
+            <MetricGrid heading={OUTLOOK_HEADING} description={monthDescription(outlook)} cards={outlook} terms={rowTerms(outlook)} onNavigate={onNavigate} />
           )}
         </EuiPageTemplate.Section>
       )}
