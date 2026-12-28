@@ -348,9 +348,7 @@ Rules:
   `npm --prefix plugin/ui run build:page`. The
   CI runs `--page` only for a pull request from `release/*`
   ([Tests](../../dev/README.md#tests)).
-- `tools/check.sh --page-run` opens each page of a fresh build in Chromium, with a Testbuch. It
-  fails on a console error, on a failed request and on a page without content. Run it after each
-  change of the build, for example a change of `vite.config.ts` or of a dependency
+- `tools/check.sh --page-run` opens each page of a fresh build in Chromium
   ([Tests](../../dev/README.md#tests)).
 - `EuiIcon` requests a name that EUI does not have as a file of the server, and the answer is 404.
   The type check does not find such a name. `--page-run` finds it on a page that shows the icon

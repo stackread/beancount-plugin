@@ -361,8 +361,7 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, with `--page` also the check of the shipped page, with `--page-run` also
-the run of the built page). In the part `ui`,
+and tests of `plugin/ui`, with `--page` also the check of the shipped page). In the part `ui`,
 the build and the tests also run at the same time. The logs come after both parts end. The summary
 gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
 new slow test. Flags:
@@ -370,6 +369,7 @@ new slow test. Flags:
 - `--part python` or `--part ui` runs only one part.
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for
   debugging.
+- `--page-run` also opens each page of a fresh build of the page in the part `ui` (see below).
 
 The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or does not match
 `package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
@@ -432,8 +432,8 @@ repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 
 `tools/check.sh --page-run` also opens each page of a fresh build of the page in Chromium
 (`tools/check_page_run.mjs`, ticket #490). No other check opens the built page in a browser. Use
-the flag after each change of the build of the page, for example a change of `vite.config.ts` or
-of a dependency of `plugin/ui`:
+the flag after each change of the build of the page. Examples: a change of `vite.config.ts`, a
+change of a dependency of `plugin/ui`.
 
 ```bash
 tools/check.sh --part ui --page-run
@@ -442,9 +442,9 @@ tools/check.sh --part ui --page-run
 - `tools/page_run_server.py` serves the build with a new Testbuch in a temporary home directory,
   as `open_ui` does. The step reads no book of your computer and writes nothing into `webui/`.
 - The step prints each page that it opened: the start page and each link of the side menu.
-- The step fails when a page writes a console error, when a request fails or gets a status of 400
-  or more, or when a page shows "Seite nicht gefunden" or an error state. The message names the
-  page, and the request or the text.
+- The step fails when a page has an error, for example a console error or a request with the
+  status 404. The comment block at the top of `tools/check_page_run.mjs` lists each case. The
+  message names the page, and the request or the text.
 - The step needs uv, and Playwright with its Chromium: the install of the look step above.
 - To open the pages of a build that exists, give its folder:
   `node tools/check_page_run.mjs <folder>`.
@@ -452,7 +452,7 @@ tools/check.sh --part ui --page-run
   `--page`. Only in this case, the job `ui` installs uv and Chromium.
 
 `tests/test_check_page_run.py` runs the script on made-up page builds. Without uv or the Chromium
-of the Playwright of `plugin/ui`, pytest skips these tests.
+of the Playwright of `plugin/ui`, pytest skips the tests that open a page.
 
 Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
