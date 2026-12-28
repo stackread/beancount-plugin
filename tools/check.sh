@@ -16,6 +16,9 @@
 #   tools/check.sh --page         also check that the shipped page is the build of its sources
 #                                 (part ui). The CI uses it only for a pull request from
 #                                 release/*.
+#   tools/check.sh --page-run     also open each page of a fresh build of the page in Chromium,
+#                                 with a Testbuch (part ui). The CI uses it only for a pull
+#                                 request from release/*.
 #   tools/check.sh --look URL [--look URL]
 #                                 after the parts, also render each page and look for defects
 #                                 (tools/ui_look.mjs)
@@ -58,8 +61,15 @@
 #      `npm --prefix plugin/ui run build:page`. Only the release builds
 #      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
 #      the CI uses --page only for a pull request from release/*.
+#   8. Run of the built page, only with --page-run: node tools/check_page_run.mjs, only after a
+#      pass of step 4. It builds the page from the sources into a temporary folder (vite build
+#      --mode page). tools/page_run_server.py serves the folder with a new Testbuch, as open_ui
+#      does. Chromium opens each link of the side menu. The step prints each page that it opened.
+#      It fails when a page has an error, for example a console error or a request with the
+#      status 404. The comment block of tools/check_page_run.mjs lists each case and tells what
+#      the step needs.
 # After the parts:
-#   8. Render and look for each --look URL. The page must already run (npm run dev). Playwright
+#   9. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
 #
 # The summary at the end gives the seconds of each step. No time fails a run.
@@ -75,6 +85,7 @@ usage() {
 
 looks=()
 page=0
+page_run=0
 part=""
 serial=0
 while [ $# -gt 0 ]; do
@@ -84,6 +95,8 @@ while [ $# -gt 0 ]; do
       looks+=("$2"); shift 2 ;;
     --page)
       page=1; shift ;;
+    --page-run)
+      page_run=1; shift ;;
     --part)
       [ $# -ge 2 ] || { echo "--part needs python or ui." >&2; exit 2; }
       case "$2" in
@@ -178,11 +191,11 @@ test_components() {
   (cd "$components" && npm test -- --reporter=default --reporter=json --outputFile="$tmp/vitest.json")
 }
 ui_build() {
-  step "ui 2/4 Build of plugin/ui"
+  step "ui 2/5 Build of plugin/ui"
   run "plugin/ui build" build_components
 }
 ui_tests() {
-  step "ui 3/4 Tests of plugin/ui"
+  step "ui 3/5 Tests of plugin/ui"
   run "plugin/ui tests" test_components
   node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
 }
@@ -191,7 +204,7 @@ ui_ready=0
 ui_install() {
   results=ui
   local missing="$components/package.json is not on this branch"
-  step "ui 1/4 Install of plugin/ui"
+  step "ui 1/5 Install of plugin/ui"
   if [ ! -f "$components/package.json" ]; then
     skip "plugin/ui install" "$missing"
     skip "plugin/ui build" "$missing"
@@ -214,6 +227,14 @@ shipped_page() {
     return 1
   fi
   node tools/check_page_build.mjs
+}
+# Step 8: open each page of a fresh build of the page in Chromium.
+page_run_step() {
+  if [ "$ui_ready" -ne 1 ]; then
+    echo "The run of the built page needs the install of plugin/ui (step 4). It did not pass."
+    return 1
+  fi
+  node tools/check_page_run.mjs
 }
 part_ui() {
   results=ui
@@ -250,11 +271,17 @@ part_ui() {
       done
     fi
   fi
-  step "ui 4/4 Shipped page"
+  step "ui 4/5 Shipped page"
   if [ "$page" -eq 1 ]; then
     run "shipped page" shipped_page
   else
     skip "shipped page" "no --page"
+  fi
+  step "ui 5/5 Run of the built page"
+  if [ "$page_run" -eq 1 ]; then
+    run "page run" page_run_step
+  else
+    skip "page run" "no --page-run"
   fi
   : > "$tmp/done-ui"
 }
