@@ -4,9 +4,9 @@
 # CI: .github/workflows/pages.yml. Check: tools/check.sh, step "Docs site".
 site_name: Beancount plugin
 site_description: Bookkeeping with Claude in a local, git-backed Beancount book.
-site_url: https://b0r1sp.github.io/beancount-plugin/
-repo_url: https://github.com/b0r1sp/beancount-plugin
-repo_name: b0r1sp/beancount-plugin
+site_url: https://stackread.github.io/beancount-plugin/
+repo_url: https://github.com/stackread/beancount-plugin
+repo_name: stackread/beancount-plugin
 edit_uri: edit/main/docs/
 docs_dir: docs
 site_dir: site

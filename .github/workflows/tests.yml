@@ -1,18 +1,23 @@
 name: tests
 
 # A push to main or to a spec branch starts a run. Other branches run through their PR: a push
-# to a branch with an open PR would otherwise start two runs.
+# to a branch with an open PR would otherwise start two runs. The developer or an agent can also
+# start a run by hand on a branch (workflow_dispatch). Such a run has the macOS jobs (ADR 0512).
 on:
   push:
     branches: [main, 'spec/**']
   pull_request:
+  workflow_dispatch:
 
 # A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
 # request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
 # run. A run on main is never cancelled: each run on main has its own group (its run ID), because
-# GitHub cancels a pending run when a newer run joins the same group.
+# GitHub cancels a pending run when a newer run joins the same group. A run that the developer
+# or an agent starts by hand has the ref of its branch. Its group has the part "manual-" after
+# the name of the workflow. So it does not cancel the run of a push to the same branch. A push
+# does not cancel it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
@@ -24,11 +29,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runs only for a push to main and a pull request to main. GitHub has few hosted
-        # macOS runners: when many runs wait, GitHub cancels a macOS job after about 15 minutes
-        # without a runner ("The job was not acquired by Runner of type hosted"). Ubuntu runs
-        # for each run (ADR 0016).
-        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # macOS runs only for a pull request from a branch release/* and for a run that the
+        # developer or an agent starts by hand (ADR 0512). Ubuntu runs for each run. GitHub has
+        # few hosted macOS runners: when many runs wait, GitHub cancels a macOS job after about
+        # 15 minutes without a runner ("The job was not acquired by Runner of type hosted"). A
+        # release needs the macOS run: a hosted runner is a fresh machine, as the machine of an
+        # end user.
+        os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.
     timeout-minutes: 30
@@ -52,10 +59,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The same rule as the job python (ADR 0016): macOS only for a push to main and a pull
-        # request to main. Vitest 3 stopped on macOS with 'Timeout calling "onTaskUpdate"'
-        # (ADR 0021); Vitest 5 has no such timeout, so macOS runs again (ADR 0359).
-        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # The same rule as the job python (ADR 0512): macOS only for a pull request from a branch
+        # release/* and for a run that the developer or an agent starts by hand. Vitest 3 stopped
+        # on macOS with 'Timeout calling "onTaskUpdate"' (ADR 0021); Vitest 5 has no such
+        # timeout, so the job ui runs on macOS too (ADR 0359).
+        os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.
     timeout-minutes: 30

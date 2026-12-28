@@ -82,8 +82,8 @@ export interface AppFrameProps {
 }
 
 /** The docs pages and the changelog of the plugin (spec #131, A2). */
-export const DOCS_URL = 'https://b0r1sp.github.io/beancount-plugin/';
-export const CHANGELOG_URL = 'https://github.com/b0r1sp/beancount-plugin/blob/main/docs/changelog.md';
+export const DOCS_URL = 'https://stackread.github.io/beancount-plugin/';
+export const CHANGELOG_URL = 'https://github.com/stackread/beancount-plugin/blob/main/docs/changelog.md';
 
 /** The page "Einstellungen › Allgemein" of the app. */
 export const SETTINGS_HASH = '#einstellungen/allgemein';

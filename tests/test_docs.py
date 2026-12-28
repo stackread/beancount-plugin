@@ -42,7 +42,7 @@ ENVIRONMENT_DOC = ROOT / "docs" / "reference" / "environment.md"
 PYPROJECT = ROOT / "plugin" / "pyproject.toml"
 LICENCES_DOC = ROOT / "THIRD_PARTY_LICENSES.md"
 DOCS = ROOT / "docs"
-REPO_URL = "https://github.com/b0r1sp/beancount-plugin"
+REPO_URL = "https://github.com/stackread/beancount-plugin"
 COMMUNITY_DOCS = [ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", ROOT / "CODE_OF_CONDUCT.md"]
 LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, *COMMUNITY_DOCS, ROOT / "dev" / "README.md",
                *sorted(DOCS.rglob("*.md"))]

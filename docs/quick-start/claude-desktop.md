@@ -78,7 +78,7 @@ yet. The new Claude experience comes to the accounts in stages.
 3. Type this address and confirm:
 
    ```text
-   https://github.com/b0r1sp/beancount-plugin
+   https://github.com/stackread/beancount-plugin
    ```
 
 4. Select **Discover**. Find the plugin `beancount` and select it.

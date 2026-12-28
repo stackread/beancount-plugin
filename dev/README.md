@@ -25,11 +25,21 @@ version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, AD
 | [`.claude/workflow/config.md`](../.claude/workflow/config.md) | The facts of this repository for the skills. Only this file of the copy changes in this repository. |
 | `.claude/workflow/scripts/` | `update.sh`, `session-facts.sh`, `frontier.mjs`, `check.mjs`. |
 | `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
-| `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
+| `.claude/settings.json` | The `SessionStart` hook of the package: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
+
+`.claude/settings.json` has a second `SessionStart` hook, which is not a part of the package. At
+each start, resume, compaction and clear of a session, it runs
+[`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision A7):
+
+- In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
+  writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
+  and the address are the key "Commit author" of `.claude/workflow/config.md`.
+- On the computer of the developer, the script changes nothing.
+- The rules for the agent and for the commits of a cloud session are in [`AGENTS.md`](../AGENTS.md#way-of-working).
 
 The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
-A gap of the workflow itself is a `finding` issue in `stackread/agent-dev-workflow`, not in this
-repository.
+A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule
+is in [`AGENTS.md`](../AGENTS.md#skills).
 
 ### Update the workflow
 
@@ -56,7 +66,7 @@ copy" of `tools/check.sh`) fails on each changed or missing file. An update is a
 | Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
 | Skill [`release`](../.claude/skills/release/SKILL.md) | A version release ([Make a release](#make-a-release)). |
 | Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
-| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow in the package repository. |
+| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow as a `finding` issue in `stackread/beancount-plugin` ([`AGENTS.md`](../AGENTS.md#skills)). |
 | [`design-standard.md`](design-standard.md) | Design rules. |
 | [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
 | [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
@@ -94,7 +104,8 @@ of tickets in step 5 of `develop`.
 [`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
 tree. Its docstring tells what it does and when it stops. The workflow
 [`release.yml`](../.github/workflows/release.yml) creates the tag and the GitHub release after the
-merge (spec #408, decision Q4). A cloud session cannot create a tag (#380).
+merge (spec #408, decision Q4). A cloud session cannot create a tag (HTTP 403,
+#380).
 
 Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
 breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
@@ -109,27 +120,39 @@ These steps give the commands of this repository for each step of the skill.
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main` first.
    2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
-   3. List the merge commits since the tag:
+   3. Check the tag. Read the current version:
+      `git show origin/main:plugin/.claude-plugin/plugin.json | grep '"version"'`. Compare it with
+      the last tag of step 2.2. If the tag is not `v<current version>`, stop and tell the
+      developer the tag and the version.
+
+      The remedy: the developer creates the missing tag by hand, on the commit that set the
+      version. A cloud session cannot create a tag (HTTP 403, see above). `release.yml` tags only
+      the commit that changes the version. `tools/release.py` checks the tag again before it
+      writes (step 3.2, see its docstring).
+   4. List the merge commits since the tag:
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
-   4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
+   5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
       line "Release impact":
-      `gh api repos/b0r1sp/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
+      `gh api repos/stackread/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
       A spec without the line counts as "minor" when its changelog entries have "Added", else as
       "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
       end user can see counts as "patch", another change as "none".
-   5. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
+   6. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
       `git log --no-merges --first-parent --oneline v<last version>..origin/main`. Read the PR
       of each one in the same way as a `fix/…` merge.
-   6. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
+   7. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
       `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
-   7. Show the list of specs and finding PRs with their impact and the proposed version. The
+   8. Show the list of specs and finding PRs with their impact and the proposed version. The
       developer confirms the version.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site.
+      with absolute links to the docs site. If the script stops because of the tag,
+      run the command that its error message names. Then do step 2.3. When the tag is correct,
+      run the command of this step again. If the script stops again, stop and tell the developer
+      the error message.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.
    4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs
@@ -141,7 +164,23 @@ These steps give the commands of this repository for each step of the skill.
    6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
       holds the printed section of step 3.2, or the output of
       `uv run --project plugin python tools/release.py --notes <version>`.
-4. After the approval of the developer in the session, the agent publishes the release:
+4. The agent waits for the macOS jobs of the release PR. Only a release PR has them
+   ([Tests](#tests)). They are not required status checks of `main`, so GitHub does not block the merge
+   without them. Do not merge the release PR before both jobs pass.
+   1. Read the two jobs of the newest run of the release PR, until both have a `conclusion`:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0].id'`,
+      then
+      `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | select(.name | endswith("(macos-latest)")) | [.name, .status, .conclusion] | @tsv'`.
+   2. If the `conclusion` of `python (macos-latest)` or `ui (macos-latest)` is `cancelled`, run
+      the job again (recipe "Re-run the failed jobs of a run" of
+      [`recipes.md`](../.claude/skills/develop/recipes.md)):
+      `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`.
+      Then do step 4.1 again. GitHub cancels a macOS job when no hosted runner takes it.
+   3. If the `conclusion` of one of the two jobs is not `success` and not `cancelled`, for
+      example `failure` or `timed_out`, stop. Tell the developer the job and the URL of the run,
+      and ask the developer.
+   4. Tell the developer that both jobs pass.
+5. After the approval of the developer in the session, the agent publishes the release:
    1. Merge with a merge commit:
       `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
       answer holds the SHA of the merge commit.
@@ -153,7 +192,7 @@ These steps give the commands of this repository for each step of the skill.
       Tell the developer the cause and the URL of the run. Stop the release here.
    4. Tell the developer the URL of the release:
       `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`.
-5. The end user selects "Check for updates"
+6. The end user selects "Check for updates"
    ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
 
 ## Architecture
@@ -161,7 +200,7 @@ These steps give the commands of this repository for each step of the skill.
 The end user has two equal entry points: Claude in the chat and the browser page of
 [`ui`](../ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
 on the computer of the end user. Beancount checks each write. The decisions are in
-[spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+[spec #71](https://github.com/stackread/beancount-plugin/issues/71).
 [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
 I4 and the layers of the code.
 
@@ -230,8 +269,8 @@ a paste of many lines as one slash command, and the install fails.
    directory that is not the directory of your real book, for example `/tmp/testbook`.
 
 To install the published version instead of the clone, use the full HTTPS URL in step 2:
-`/plugin marketplace add https://github.com/b0r1sp/beancount-plugin.git`. Do not use the short
-form `b0r1sp/beancount-plugin`. The short form can use SSH, and SSH needs a key.
+`/plugin marketplace add https://github.com/stackread/beancount-plugin.git`. Do not use the short
+form `stackread/beancount-plugin`. The short form can use SSH, and SSH needs a key.
 
 If the server does not start:
 
@@ -387,11 +426,26 @@ When both parts run at the same time, this install runs before the parts start, 
 `tools/check.sh --help` lists the steps and all flags.
 
 GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
-in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). Both jobs run on
-Ubuntu, and also on macOS for a push to `main` and a pull request to `main`. A new run on the same
-branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md),
-[ADR 0359](adr/0359-vitest-5-and-ui-on-macos.md)).
+in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). A new run on the
+same branch or pull request cancels the older run, except on `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)). A run
+that the developer or an agent starts by hand has its own group. It does not cancel the run of a
+push, and a push does not cancel it.
+
+Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
+([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):
+
+- A pull request whose head branch starts with `release/`.
+- A run that the developer or an agent starts by hand.
+
+Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status checks of `main`.
+`tests/test_ci_matrix.py` checks the expression of the matrix in both jobs.
+
+To verify a repair of a macOS failure on a branch, start a run by hand. It has the macOS jobs:
+
+```bash
+gh api -X POST repos/stackread/beancount-plugin/actions/workflows/tests.yml/dispatches -f ref=<branch>
+```
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
@@ -541,6 +595,10 @@ Community files:
 anchors. It does not check the copied skills: the package checks them, and the step "Workflow
 copy" of `tools/check.sh` checks the copy.
 
+`tests/test_repository_name.py` checks each file that git tracks for the three old names of the
+repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
+lists the four places that keep one.
+
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
 fixed seed. Two runs give the same bytes. `--check` writes nothing. It exits 1 when a committed
@@ -598,7 +656,7 @@ Do not raise a limit in a ticket, a finding fix or a release to make the check p
 ## Docs site
 
 The end-user docs in `docs/` are a website on GitHub Pages:
-<https://b0r1sp.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
+<https://stackread.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
 The dependency group `docs` in `plugin/pyproject.toml` installs MkDocs Material. Users do not get
 this group.
 
@@ -838,6 +896,8 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
+                                  set_commit_author.sh (sets the commit author in a cloud session, see
+                                  "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
@@ -856,5 +916,5 @@ dev/architecture-interfaces.html  source of the diagram of the components and in
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
 .claude/skills/                   the 8 skills of the package agent-dev-workflow (read-only copy, see "Development workflow")
 .claude/workflow/                 config.md (the facts of this repository), the scripts, VERSION and checksums of the package
-.claude/settings.json             permissions and the SessionStart hook of the workflow
+.claude/settings.json             permissions and two SessionStart hooks: the facts of the session, and the commit author in a cloud session
 ```
