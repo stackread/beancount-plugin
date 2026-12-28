@@ -5,8 +5,9 @@
 // `Chart`, a number value with `valueFormatter`, a trend or a progress bar but not both, "N/A" for
 // a value that is not finite, the card in an `EuiPanel` without padding and with overflow hidden),
 // components/layout/flex/ (EuiFlexGrid: `columns` 1 to 4, `gutterSize`, responsive by default: one
-// column on small screens; EuiFlexGroup with `justifyContent`, `alignItems` and `responsive={false}`
-// for the line of the heading; EuiFlexItem `grow={false}` keeps the width of the link),
+// column on small screens; EuiFlexGroup with `justifyContent` and `alignItems` for the line of the
+// heading, responsive by default: on a small screen the link is below the heading; EuiFlexItem
+// `grow={false}` keeps the width of the link),
 // components/containers/popover/, components/display/description-list/ and
 // components/navigation/button/ (the legend of definitions, src/help/TermsLegend.tsx),
 // components/containers/panel/ (`hasBorder`, `paddingSize="none"`),
@@ -205,7 +206,7 @@ export function MetricGrid({ heading, description, cards, terms = NO_TERMS, onNa
   return (
     <section aria-labelledby={headingId} aria-describedby={description ? descriptionId : undefined}>
       <EuiSpacer size="xxl" />
-      <EuiFlexGroup alignItems="center" justifyContent="spaceBetween" gutterSize="s" responsive={false}>
+      <EuiFlexGroup alignItems="center" justifyContent="spaceBetween" gutterSize="s">
         <EuiFlexItem>
           <EuiTitle size="m">
             <h2 id={headingId}>{heading}</h2>

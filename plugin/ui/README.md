@@ -103,7 +103,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | Path | Content |
 | --- | --- |
 | `terms.ts` | `TERMS`: one entry (`Term`) for each term and each meaning, with the term and its German definition in the legend form. A term with two meanings has two entries, for example `budgetOfCategory` and `budgetOfVariableExpenses`. `tooltipText(entry)` gives the tooltip form: "Budget: der Betrag, …", with an article in lowercase after the colon. |
-| `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. `MonthGrid` (`texts.terms`) and the pages "Übersicht" and "Forecast" use it. |
+| `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. `MonthGrid` (`texts.terms`), the pages "Übersicht" and "Forecast" and `MetricGrid` (`terms`, [Use MetricGrid](#use-metricgrid)) use it. The list of definitions has a width of 28em, or the width of a narrow window. |
 
 Rules:
 
