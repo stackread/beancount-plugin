@@ -75,7 +75,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(status).toBeInTheDocument();
     expect(screen.getAllByText('Aktiv')[0].closest('[tabindex="0"]')).toBeNull();
     fireEvent.mouseOver(status);
-    expect(await screen.findByText('Fehler. Die Kategorie gibt es im Buch nicht. Ändere die Regel im Chat.')).toBeInTheDocument();
+    expect(await screen.findByText('Fehler. Die Kategorie gibt es im Haushaltsbuch nicht. Ändere die Regel im Chat.')).toBeInTheDocument();
     // A skipped rule is a row, not a callout (review R6).
     expect(screen.queryByText(/Regel hat einen Fehler/)).not.toBeInTheDocument();
   });

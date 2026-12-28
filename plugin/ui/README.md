@@ -120,7 +120,7 @@ Rules:
 - To show a definition at the title of the amount column of `TreeTable`, give
   `texts.amountColumnHelp` ([Use TreeTable](#use-treetable)).
 - The tooltip of a status is not a definition, and its text is not in `terms.ts`. It starts with
-  the status, then a period: "Notiz fehlt. Schreib die Notiz im Chat." (the example of HS-3, spec #450).
+  the status, then a period (HS-3).
 - The keyboard reaches the tooltip of each column with `help` (PG-12):
   - A column that does not sort: the icon takes the focus. Its accessible name is "Erklärung zu
     (column title)".
@@ -878,18 +878,18 @@ accounts of `src/demo/kontenbaum.tsx`.
 
 The rows of the tree have one tab stop. The arrow keys, Home and End move the focus between the
 rows, and the right and the left arrow open and close a parent (N-5). The help icon of
-`amountColumnHelp` is a second tab stop, in the header, before the rows. The tree shows all rows on one page
-(PG-13). All parents are open at first, and the tree opens the rows above the selected row.
+`amountColumnHelp` is a second tab stop, in the header, before the rows. The tree shows all rows
+on one page (PG-13). All parents are open at first, and the tree opens the rows above the
+selected row.
 
 The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
 Sparbuch Geschlossen". `AccountToken` gives its type only as the accessible name. It has no
 `title` and no tooltip. The keyboard does not reach a `title` (H-4a). An anchor of `EuiToolTip`
-in a row would be a second tab stop of the rows (N-5).
-The arrow button is not in that name: the row has `aria-expanded`. When the
-user closes a row above the selected row, the closed row gets the line of the selection, but not
-`aria-current` (CR-4). In the
-dark mode, `AccountToken` uses the `dark` fill of `EuiToken`: the `light` fill gives the icon less
-than 3:1 against the row (PG-12).
+in a row would be a second tab stop of the rows (N-5). The arrow button is not in that name: the
+row has `aria-expanded`. When the user closes a row above the selected row, the closed row gets
+the line of the selection, but not `aria-current` (CR-4). In the dark mode, `AccountToken` uses
+the `dark` fill of `EuiToken`: the `light` fill gives the icon less than 3:1 against the row
+(PG-12).
 
 ## Use GroupedPeriodTable
 

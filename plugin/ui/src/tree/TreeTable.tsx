@@ -74,9 +74,9 @@ export interface TreeTableTexts {
   /** The title of the amount column: "Saldo" (PG-5). */
   amountColumn: string;
   /**
-   * The definition of the title of the amount column, when the title is a special term: the title
-   * gets a question-mark icon in the primary color with this text in a tooltip (H-4, H-4b). Take
-   * the text from `tooltipText()` of src/help/terms.ts: "Saldo: der Stand …" (H-6).
+   * The definition of the title of the amount column. Give it when the title is a special term
+   * (H-4b). The title gets a question-mark icon in the primary color with this text in a tooltip
+   * (H-4). Take the text from `tooltipText()` of src/help/terms.ts: "Saldo: der Stand …" (H-6).
    */
   amountColumnHelp?: string;
   /** The count line above the tree: "15 Konten und Kategorien" (TB-2). */

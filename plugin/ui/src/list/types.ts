@@ -123,7 +123,8 @@ export interface StatusValue {
   severity: Severity;
   /**
    * A tooltip on the status. A warning status tells here where the user repairs the object (HS-3),
-   * for example "Schreib die Notiz im Chat." Fewer than 40 words (H-5).
+   * for example "Notiz fehlt. Schreib die Notiz im Chat." The text starts with the status (HS-3).
+   * Fewer than 40 words (H-5).
    */
   tooltip?: string;
   /**

@@ -134,7 +134,7 @@ export const TERMS = {
   },
   /**
    * The amount column of the tree of the page "Kontenplan" (`accountTree()` of
-   * src/konten/accountTree.ts): an account has its balance on the last booked day, a category has
+   * src/konten/accountTree.ts). An account has its balance on the last booked day. A category has
    * the sum of its postings in the period of the page.
    */
   balanceOfAccount: {
