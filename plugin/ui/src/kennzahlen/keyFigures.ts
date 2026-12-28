@@ -46,6 +46,7 @@ import { DEFAULT_FORECAST_VIEW } from '../report/ForecastTab';
 import { forecastHash, REPORT_HASH, REPORT_HOME } from '../report/ReportPage';
 import { valueDomainOf } from '../report/monthChart';
 import type { Book } from '../report/types';
+import { TERMS, type Term } from '../help/terms';
 import type { MetricCard } from './MetricGrid';
 
 export const KENNZAHLEN_TITLE = 'Kennzahlen';
@@ -204,6 +205,47 @@ export function averageSubtitle(completeMonths: IsoMonth[]): string {
 
 export const NO_COMPLETE_MONTH = 'Noch kein Monat abgeschlossen';
 
+/** The subtitle of the card "Überschuss" of a period without the running month. It defines the term. */
+export const SURPLUS_SUBTITLE = 'Einnahmen minus Ausgaben';
+
+// ---------------------------------------------------------------------------------------------
+// The terms of a row for its legend of definitions (spec #450, Q10 and Q12d, ticket #470). A card
+// title takes no icon, so the row has the link "Begriffe anzeigen" (MetricGrid, H-25, H-26).
+// A term is the title of a card or the label of its extra (V-11: the entry of TERMS has the same
+// text). Each definition is in src/help/terms.ts (Q5). Titles without an entry: "Einnahmen",
+// "Ausgaben", "Ausgaben im <Monat>" and "Ausgaben pro Monat" are words of everyday language;
+// "Nettovermögen" always has the subtitle "Vermögen minus Schulden" and "Ziel des aktiven Plans"
+// always has a subtitle that tells what the percent counts (Q12d, V-8).
+
+/** The terms that are the title of a card. */
+const TITLE_TERMS: readonly Term[] = [
+  TERMS.surplus,
+  TERMS.budgetDifferenceOfMonth,
+  TERMS.debtFreeIn,
+  TERMS.yearSurplus,
+  TERMS.lowestBalance,
+];
+
+/** The terms that are the label of the extra of a card. */
+const EXTRA_TERMS: readonly Term[] = [TERMS.fixedCosts, TERMS.savingsRate];
+
+/** The subtitle that defines the title of its card: with it, the term gets no entry (Q12d). */
+const DEFINING_SUBTITLES: Readonly<Record<string, string>> = { [TERMS.surplus.term]: SURPLUS_SUBTITLE };
+
+/**
+ * The terms of a row of cards that need a definition, in the order of the cards: the title of a
+ * card, then the label of its extra. An empty list: the row shows no link "Begriffe anzeigen".
+ */
+export function rowTerms(cards: MetricCard[]): Term[] {
+  return cards.flatMap((card) => {
+    const defining = DEFINING_SUBTITLES[card.title];
+    const isDefined = defining !== undefined && card.subtitle === defining;
+    const title = isDefined ? undefined : TITLE_TERMS.find((term) => term.term === card.title);
+    const extra = EXTRA_TERMS.find((term) => term.term === card.extra?.label);
+    return [title, extra].filter((term): term is Term => term !== undefined);
+  });
+}
+
 /**
  * The 4 cards of the row of the period (Q9, Q14, Q15, Q17, Q22).
  *
@@ -246,7 +288,7 @@ export function periodCards(
     },
     {
       title: 'Überschuss',
-      subtitle: booked ?? 'Einnahmen minus Ausgaben',
+      subtitle: booked ?? SURPLUS_SUBTITLE,
       value: key.surplus,
       format: formatSignedMetricAmount,
       // C-26, review R5: a negative surplus has an arrow that points down as second signal.

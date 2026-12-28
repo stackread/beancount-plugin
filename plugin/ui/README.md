@@ -951,7 +951,14 @@ element (AP-1). Example: `src/kennzahlen/KennzahlenPage.tsx`.
      the metric chart has one or the other. Example: `outlookCards()`.
    - `href`: the hash of the page that explains the value. Only a card with `href` is a button
      (PG-12).
-4. Give `onNavigate` for a test. The default sets `location.hash`.
+4. Give `terms`: the terms of the cards that need a definition, in the order of the cards
+   (H-25, spec #450). Each term is an entry of `TERMS` in `src/help/terms.ts`. With a term, the
+   line of the heading shows the link "Begriffe anzeigen" at its right end. The link opens the
+   popover "Begriffe" with the definitions (`TermsLegend` of `src/help/`). Without a term, the row
+   has no link. Example: `rowTerms()` in `src/kennzahlen/keyFigures.ts` reads the terms from the
+   titles and the extra labels of the cards. A term that the subtitle of its card defines gets no
+   entry.
+5. Give `onNavigate` for a test. The default sets `location.hash`.
 
 The component does the rest: the heading as an `h2` with the spacers of V10, 4 columns from the
 breakpoint `xl` and 2 below (C-29), a chart of 140 px in its own panel for each card, and the
