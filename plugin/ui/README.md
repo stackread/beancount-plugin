@@ -61,7 +61,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a time axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
-| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional popover with terms and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional popover with terms and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-26; tickets #468 and #469 of spec #450 replace it with tooltips, H-4); the page "Übersicht" uses it too. |
 | `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
@@ -789,7 +789,7 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    screen reader and `texts.explanation` for the text line under the grid (CR-4).
 7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
    Optional: `texts.terms` adds one link at the upper right that opens a popover with a definition
-   list (H-25 to H-27).
+   list (H-26). Ticket #468 of spec #450 replaces it with tooltips (H-4).
 8. Optional: give `controls`, for example a button group that selects the values. Keep the
    selected view in the hash (PG-3).
 9. Give `search` for the search toolbar of each table of a page or a tab (TB-13). Give

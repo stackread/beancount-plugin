@@ -8,7 +8,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
 
 Help content is text in the product that helps the user understand a concept or do a task.
 [ADR 0450](../adr/0450-tooltip-at-each-term.md) records the decisions for the tooltip at a term,
-the legend of definitions and the text line.
+the legend of definitions and the text line. Ticket #467 of spec #450 creates the module
+`plugin/ui/src/help/terms.ts` of H-27.
 
 ### General rules
 
@@ -129,7 +130,8 @@ All mechanisms in this section are optional.
   reference: a search field and a list of sections on the left side, the content on the right
   side. Open it from an icon button directly at the field.
 - **H-24** A popover closes when the user clicks outside it. A flyout has a "Close" button in the
-  footer, or only the close button at the upper right with the reason and the Escape key of H-15.
+  footer, or only the close button at the upper right. H-15 gives the reason and the rule for the
+  Escape key.
 
 ### Legend of definitions for an element whose titles take no icon
 

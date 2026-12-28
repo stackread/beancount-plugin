@@ -47,6 +47,10 @@ PT-17 and PT-18 come from spec #133
 PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
 ([ADR 0135](../adr/0135-key-figures-page.md)). The component, the row of the period, the row of
 the running month and the row "Ausblick" are built.
+Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19
+([ADR 0450](../adr/0450-tooltip-at-each-term.md)). The entries describe the target. The code
+follows with the tickets of the spec: #468 and #469 remove the links "Begriffe" and "Begriffe
+anzeigen", #470 builds the legend of PT-19, #472 removes the `title` of the token of PT-17.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -300,9 +304,9 @@ panel header, the axes, the legend and the accessible text are the same in each 
 - **Structure:** a panel (D-1a). The panel header has the title in bold text at the upper left, an
   optional subtitle under it and an optional link with verb, noun and an arrow icon at the upper
   right (D-6a). Under the header: the plot, the legend from 2 entries (D-17) and a text line that
-  explains the bands and the markers without color (CR-4, D-36), in the form of H-35. The legend is under the chart at
-  each width. The title tells the measure, the unit, the period and the split, so the axes have
-  no title (D-7, D-14).
+  explains the bands and the markers without color (CR-4, D-36), in the form of H-35. The legend
+  is under the chart at each width. The title tells the measure, the unit, the period and the
+  split, so the axes have no title (D-7, D-14).
 - **Configuration:** series of the types bar, line and dashed line. A projected part of a series
   has the hue of its series, a texture (bars) or a dash (lines) and its own name in the legend
   (D-37). An average is a dark line, its values a light line of the same hue (D-23). A budget or a
@@ -587,7 +591,8 @@ one page: pagination cuts the groups apart (PG-13).
   label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
-  F-6, F-11, F-13), `text` (A-10, A-11), `help` (H-4, H-4a, H-4b, H-35), `flows` (ST-1), `implementation` (CR-15, IM-1, AP-15:
+  F-6, F-11, F-13), `text` (A-10, A-11), `help` (H-4, H-4a, H-4b, H-35), `flows` (ST-1),
+  `implementation` (CR-15, IM-1, AP-15:
   spacing from `euiTheme.size`).
 - **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
   row show its own amount or the sum with the rows below it? Which rows are hidden at first, and
