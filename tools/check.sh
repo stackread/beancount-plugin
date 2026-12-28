@@ -95,8 +95,11 @@
 #      error, for example a console error, a request with the status 404 or an icon that the page
 #      does not hold. The comment block of tools/check_page_run.mjs lists each case and tells
 #      what the step needs.
+#  13. Tests of .sandcastle: npm ci as in step 7, but in .sandcastle, then the type check
+#      (npm run typecheck) and the tests (npm test, the test runner of Node.js). The tests make no
+#      network call and need no sandbox. The folder builds a spec (.sandcastle/README.md).
 # After the parts:
-#  13. Render and look for each --look URL. The page must already run (npm run dev). Playwright
+#  14. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
 #
 # The summary at the end gives the seconds of each step. No time fails a run. After the seconds,
@@ -208,18 +211,18 @@ part_python() {
 }
 
 components=ui
-# After each npm ci, install_components writes the SHA-256 of package-lock.json into this file.
-# A different or missing hash means that node_modules is older than package-lock.json. File times
-# do not tell this: a git checkout changes them.
-lock_hash_file="$components/node_modules/.check-lock-sha256"
-lock_hash() {
+lock_hash() {  # lock_hash <folder>
   node -e 'process.stdout.write(require("crypto").createHash("sha256")
-    .update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$components/package-lock.json"
+    .update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$1/package-lock.json"
 }
-install_components() {
-  local current reason=""
-  current="$(lock_hash)" || return 1
-  if [ ! -d "$components/node_modules" ]; then
+# After each npm ci, install_packages writes the SHA-256 of package-lock.json into the file
+# node_modules/.check-lock-sha256. A different or missing hash means that node_modules is older
+# than package-lock.json. File times do not tell this: a git checkout changes them.
+install_packages() {  # install_packages <folder>
+  local folder="$1" current reason=""
+  local lock_hash_file="$folder/node_modules/.check-lock-sha256"
+  current="$(lock_hash "$folder")" || return 1
+  if [ ! -d "$folder/node_modules" ]; then
     reason="node_modules is missing"
   elif [ ! -f "$lock_hash_file" ]; then
     reason="node_modules has no hash of package-lock.json"
@@ -231,7 +234,7 @@ install_components() {
     return 0
   fi
   echo "npm ci: $reason."
-  (cd "$components" && npm ci) && printf '%s\n' "$current" > "$lock_hash_file"
+  (cd "$folder" && npm ci) && printf '%s\n' "$current" > "$lock_hash_file"
 }
 # npm run build runs the type check (tsc --noEmit) before vite build.
 build_components() { (cd "$components" && npm run build); }
@@ -239,7 +242,7 @@ test_components() {
   (cd "$components" && npm test -- --reporter=default --reporter=json --outputFile="$tmp/vitest.json")
 }
 ui_build() {
-  step "ui 2/6 Build of ui"
+  step "ui 2/7 Build of ui"
   run "ui build" build_components
 }
 # Step 9: a fresh build of the page into this folder, then limit 1 of tools/check_size.mjs. The
@@ -248,11 +251,11 @@ ui_build() {
 page_build="$tmp/page"
 page_size() { node tools/check_size.mjs --build-page "$page_build" --summary "$tmp/size-page"; }
 ui_page_size() {
-  step "ui 3/6 Size of the page"
+  step "ui 3/7 Size of the page"
   run "page size" page_size
 }
 ui_tests() {
-  step "ui 4/6 Tests of ui"
+  step "ui 4/7 Tests of ui"
   run "ui tests" test_components
   node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
 }
@@ -261,14 +264,14 @@ ui_ready=0
 ui_install() {
   results=ui
   local missing="$components/package.json is not on this branch"
-  step "ui 1/6 Install of ui"
+  step "ui 1/7 Install of ui"
   if [ ! -f "$components/package.json" ]; then
     skip "ui install" "$missing"
     skip "ui build" "$missing"
     skip "page size" "$missing"
     skip "ui tests" "$missing"
   else
-    run "ui install" install_components
+    run "ui install" install_packages "$components"
     if [ "$(tail -n 1 "$tmp/results-ui" | cut -f 1)" = "FAIL" ]; then
       skip "ui build" "the install failed"
       skip "page size" "the install failed"
@@ -303,6 +306,10 @@ page_run_step() {
   else
     node tools/check_page_run.mjs
   fi
+}
+# Step 13: the package of the Sandcastle build.
+sandcastle_package() {
+  install_packages .sandcastle && (cd .sandcastle && npm run typecheck && npm test)
 }
 part_ui() {
   results=ui
@@ -343,18 +350,20 @@ part_ui() {
       done
     fi
   fi
-  step "ui 5/6 Shipped page"
+  step "ui 5/7 Shipped page"
   if [ "$page" -eq 1 ]; then
     run "shipped page" shipped_page
   else
     skip "shipped page" "no --page"
   fi
-  step "ui 6/6 Run of the built page"
+  step "ui 6/7 Run of the built page"
   if [ "$page_run" -eq 1 ]; then
     run "page run" page_run_step
   else
     skip "page run" "no --page-run"
   fi
+  step "ui 7/7 Tests of .sandcastle"
+  run "sandcastle" sandcastle_package
   : > "$tmp/done-ui"
 }
 

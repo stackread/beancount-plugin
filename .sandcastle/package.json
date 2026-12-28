@@ -1,0 +1,21 @@
+{
+  "name": "beancount-plugin-sandcastle",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Builds the tickets of one spec with Sandcastle (spec #514).",
+  "scripts": {
+    "build-spec": "tsx main.mts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-reporter=spec \"tests/**/*.test.mts\""
+  },
+  "dependencies": {
+    "@ai-hero/sandcastle": "0.21.0",
+    "tsx": "4.23.16",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}

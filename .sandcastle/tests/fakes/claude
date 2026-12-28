@@ -1,0 +1,13 @@
+#!/usr/bin/env node
+// A fake program "claude" for the tests. It makes one commit in the working directory and answers
+// in the form "stream-json" of Claude Code. It makes no network call.
+
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+
+writeFileSync('built.txt', 'built by the fake agent\n');
+execFileSync('git', ['add', 'built.txt']);
+execFileSync('git', ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-q', '-m', 'Build the ticket']);
+const result = 'Done. <promise>COMPLETE</promise>';
+console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: result }] } }));
+console.log(JSON.stringify({ type: 'result', subtype: 'success', result }));
