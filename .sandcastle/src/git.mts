@@ -1,6 +1,6 @@
 // The adapter for git. tests/fakes/fake-git.mts has the same interface.
 
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { isWorkBranch } from './names.mts';
 import { runProgram, type RunProgram } from './program.mts';
@@ -75,9 +75,11 @@ export class GitCli implements Git {
       const path = fields[0]!.replace(/^worktree /, '');
       if (path !== usual && !fields.includes(`branch refs/heads/${name}`)) continue;
       // An agent can write this path into the local .git. So delete only a folder of Sandcastle.
-      if (path !== join(folder, basename(path))) {
-        throw new GitError(`The worktree of "${name}" is not in ${folder}: ${path}. Remove it yourself.`);
+      if (path !== join(folder, basename(path)) || (existsSync(path) && realpathSync(path) !== path)) {
+        throw new GitError(`The worktree of "${name}" is not a folder in ${folder}: ${path}. Remove it yourself.`);
       }
+      // git deletes the file .git first. After a kill during the delete, git refuses the rest.
+      if (!existsSync(join(path, '.git'))) rmSync(path, { recursive: true, force: true });
       // "force" two times: also with changed files, and also when it is locked.
       await this.#git(['worktree', 'remove', '--force', '--force', path]);
     }

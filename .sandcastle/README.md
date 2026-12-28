@@ -37,7 +37,7 @@ The command refuses to start in these cases:
 - The number is not the number of an open issue with the label `spec`.
 - The section "Tickets" of the spec has no line `Build: Sandcastle`.
 - A released ticket has other blockers in its section "Blocked by" than in the dependencies of GitHub.
-- A released ticket names a blocker in another form than `#<n>`.
+- A released ticket names a blocker with its repository or its address, not as `#<n>`.
 - A ticket or a blocker is an issue of another repository.
 - The command cannot read the state file of the spec.
 - The git config of the repository has a key that can start a program or change a server
@@ -68,16 +68,20 @@ Without `--dry-run`, it also refuses in these cases:
    files of this branch are lost. It can also begin the next round.
 6. Select the next ticket.
 
-The table "State at the start" of spec #514 has the rules of step 5. The function `compareTickets`
-in `src/start.mts` builds it. The table "Labels and status of a ticket" of the spec has the labels.
+The table "State at the start" of spec #514 has the rules of step 5. The row "F7, details of ticket
+#544" of [ADR 0514](../dev/adr/0514-build-with-sandcastle.md#loop) adds the rules for the next round and
+for a lost state file. The function `compareTickets` in `src/start.mts` applies these rules. The table "Labels and status of a ticket" of the spec has the labels.
 
 ## State file
 
 `state-<spec-n>.json` holds what GitHub does not show. `src/state-file.mts` describes each field. The
 main file writes it before and after each step. Do not change it during a build. Without it, a start
-finds the round on GitHub and in the local work branches. These facts are lost: the tries, the
-counters, the commits that passed the gates, and the order of the tickets after a finding of class 3
-(F19 of [ADR 0514](../dev/adr/0514-build-with-sandcastle.md#loop)).
+finds the round on GitHub and in the local work branches. These facts are lost:
+
+- the tries,
+- the counters of equal failures,
+- the commits that passed the gates,
+- the order of the tickets after a finding of class 3 (row F19 of ADR 0514).
 
 ## Files
 
@@ -92,7 +96,7 @@ counters, the commits that passed the gates, and the order of the tickets after 
 | `src/names.mts` | The names of the branches. |
 | `src/program.mts` | Runs a program with an argument list, without a shell. |
 | `src/refusal.mts` | The error for a problem that the developer can repair. |
-| `src/safe-text.mts` | The function `safeText`. Each later text for GitHub goes through it. |
+| `src/safe-text.mts` | The function `safeText`. Each text for GitHub goes through it, except a fixed text of the main file. |
 | `src/select-ticket.mts` | Decides which ticket is next. |
 | `src/spec-branch.mts` | Creates the spec branch and the changelog fragment. |
 | `src/start.mts` | The start: it compares GitHub with the state file. |

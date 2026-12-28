@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { GitCli, GitError } from '../src/git.mts';
@@ -80,9 +80,34 @@ test('no other branch and no worktree of another folder is deleted', async (t) =
   const adapter = new GitCli(root);
   const other = join(temporaryFolder(t), 'work');
   git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', other);
-  await assert.rejects(adapter.deleteWorkBranch('sandcastle/ticket-1-x-r1'), /is not in .*Remove it yourself/);
+  await assert.rejects(adapter.deleteWorkBranch('sandcastle/ticket-1-x-r1'), /is not a folder in .*Remove it yourself/);
   assert.equal(existsSync(other), true);
   await assert.rejects(adapter.deleteWorkBranch('main'), /"main" is not a work branch/);
+});
+
+test('a link in place of a worktree is not followed', async (t) => {
+  const root = temporaryRepository(t);
+  const folder = join(root, '.sandcastle', 'worktrees');
+  mkdirSync(folder, { recursive: true });
+  const worktree = join(folder, 'one');
+  git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', worktree);
+  const other = join(temporaryFolder(t), 'other');
+  renameSync(worktree, other);
+  symlinkSync(other, worktree);
+  await assert.rejects(new GitCli(root).deleteWorkBranch('sandcastle/ticket-1-x-r1'), /is not a folder in/);
+  assert.equal(existsSync(join(other, 'README.md')), true);
+});
+
+test('a delete goes on after a kill during an earlier delete', async (t) => {
+  const root = temporaryRepository(t);
+  const worktree = join(root, '.sandcastle', 'worktrees', 'one');
+  for (const rest of [join(worktree, '.git'), worktree]) {
+    git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', worktree);
+    rmSync(rest, { recursive: true });
+    await new GitCli(root).deleteWorkBranch('sandcastle/ticket-1-x-r1');
+    assert.equal(existsSync(worktree), false);
+    assert.equal(git(root, 'branch', '--list', 'sandcastle/*'), '');
+  }
 });
 
 test('a worktree with a rebase or without a branch is deleted too', async (t) => {
