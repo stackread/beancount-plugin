@@ -1,9 +1,10 @@
 // Tests of the component MetricGrid (pattern PT-19, spec #135, ticket #279): the heading of the row,
 // the cards, the buttons of the cards with a target, the accessible text and the columns.
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatShare, formatSignedMetricAmount, NBSP } from '../format';
+import { TERMS } from '../help/terms';
 import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { MetricGrid, type MetricCard } from './MetricGrid';
@@ -54,6 +55,36 @@ describe('MetricGrid (PT-19)', () => {
     expect(buttons[0]).toHaveTextContent('Einnahmen');
     await userEvent.click(buttons[0]);
     expect(onNavigate).toHaveBeenCalledWith('#bericht/einnahmen');
+  });
+
+  it('shows no link "Begriffe anzeigen" for a row without a term to define (H-25, Q10 of spec #450)', () => {
+    renderGrid();
+    expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).toBeNull();
+    renderWithEui(<MetricGrid heading="Ausblick" cards={CARDS} terms={[]} />);
+    expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).toBeNull();
+  });
+
+  it('shows the link "Begriffe anzeigen" in the line of the heading and opens the definitions in the given order (H-25, H-26)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<MetricGrid heading="Kennzahlen Jänner–Dezember 2026" cards={CARDS} terms={[TERMS.fixedCosts, TERMS.savingsRate]} />);
+    const region = screen.getByRole('region', { name: 'Kennzahlen Jänner–Dezember 2026' });
+    const link = within(region).getByRole('button', { name: 'Begriffe anzeigen' });
+    // PG-16, CR-17: the heading stays an h2 in an EuiTitle of the size "m". The link is not in it.
+    const heading = within(region).getByRole('heading', { name: 'Kennzahlen Jänner–Dezember 2026', level: 2 });
+    expect(heading.className).toMatch(/euiTitle-m\b/);
+    expect(heading).not.toContainElement(link);
+    // The link comes after the heading and before the cards: the line of the heading.
+    expect(heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const grid = region.querySelector('[data-test-subj="metricGrid"]')!;
+    expect(link.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(link);
+    const popover = await screen.findByRole('dialog');
+    expect(within(popover).getByText('Begriffe')).toBeInTheDocument();
+    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual(['Fixkosten', 'Sparquote']);
+    expect(within(popover).getAllByRole('definition').map((definition) => definition.textContent)).toEqual([
+      TERMS.fixedCosts.definition,
+      TERMS.savingsRate.definition,
+    ]);
   });
 
   it('describes the trend with its months (D-33)', () => {
