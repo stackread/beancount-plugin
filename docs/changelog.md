@@ -4,6 +4,119 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.5.0 - 2026-12-28
+
+### Added
+
+- A Testbuch: a made-up household in Austria with two adults, one child and a rented flat. Type
+  `/beancount:onboarding` and select „Testbuch ansehen“. The Testbuch goes into the folder
+  `~/.beancount/testbuch`. See [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md).
+- The page "Haushaltsbuch" shows a question-mark icon after each special term of a table, for
+  example after "Unterschied" and "Kontostand danach". Put the pointer on the icon. To use the
+  keyboard, go to the icon or to its column title with the Tab key. A tooltip shows the definition
+  of the term.
+- Each row of cards of the page "Kennzahlen" with a special term has the link "Begriffe anzeigen".
+  The link opens a list with the definition of each term of the row.
+
+### Changed
+
+- The balance chart of the tab "Forecast" of the page "Jahresbericht" writes the months of its
+  time axis as "Jän.", "Feb.", "März". When the chart covers two years, the year stands under the
+  first month of each year.
+- The page "Jahresbericht" counts a month as complete when the book has entries up to its last
+  day. With entries up to 31 December, the year has no running month.
+- The cause next to the label of a low balance names the larger sum before the lowest day. When
+  the variable expenses of the budget take more money than the upcoming payments, the cause names
+  the variable expenses. Otherwise it names the largest payment.
+- The page "Haushaltsbuch" shows the command in code format in the state "Noch kein Buch", in
+  each error state, in the banner of a lost connection and on the page "Diese Adresse gilt nicht
+  mehr", for example `/beancount:report`. The words stay the same.
+- A long payee, narration or description in a table wraps inside its column. The column grows to
+  at most twice its normal width. After 4 lines, the text is cut.
+- On a narrow screen, each table stays a table and scrolls to the side. It no longer shows its
+  rows as cards. This applies also to the table in the details of a difference to the budget
+  on the page "Bericht".
+- For developers: the workflow of the repository is now a read-only copy of the package
+  `stackread/agent-dev-workflow` 1.1.0, with 8 skills. Only `.claude/workflow/config.md` holds
+  the facts of this repository. `tools/check.sh` checks the copy.
+- For developers: the workflow `.github/workflows/release.yml` creates the tag and the GitHub
+  release of a version after the merge of the release PR.
+- For developers: only the release builds and commits the shipped page
+  `plugin/mcp/beancount_mcp/webui/`. A spec branch no longer commits it.
+- [`run_query`](reference/mcp-tools.md#run_query) runs only one statement that reads the book:
+  `SELECT`, `BALANCES`, `JOURNAL` or `PRINT`. It refuses a command of the `bean-query` shell
+  (for example `.output`), a statement that does not read the book, a text that starts with `-`
+  and a second statement after `;`.
+- [`create_book`](reference/mcp-tools.md#create_book) refuses a name with a quotation mark (`"`),
+  a backslash (`\`), a line break, a tab or another control character. It then creates no
+  directory and no file.
+- The page "Haushaltsbuch" sends security headers. No other website can show the page in a
+  frame. The browser loads scripts only from the local address of the page.
+- [`revert`](reference/mcp-tools.md#revert) keeps each change in the book folder that is not in a
+  commit when the plugin cancels the revert. Before, a cancelled revert removed these changes.
+  The page "Haushaltsbuch" uses `revert` only to undo the approval of a plan and to undo that
+  undo. It refuses every other commit and does not change the book.
+- While Claude runs a task of the page "Haushaltsbuch", the tools that change the book refuse,
+  for example `add_transactions`, `approve_plan` and `revert`. The book does not change. The
+  message names the task and how to end it. `set_debt_data` writes only values whose preview
+  was on the page before the task started. The task stops the writes until Claude ends it with
+  `complete_claude_task`, until you delete its draft, or until 30 minutes pass after its start
+  ([`start_claude_task`](reference/mcp-tools.md#start_claude_task)).
+- [`stage_receipt`](reference/mcp-tools.md#stage_receipt) accepts only a full path, for example
+  `~/Downloads/receipt.jpg`. It refuses a relative path, and a hidden file or a file in a hidden
+  folder of your home folder, for example `~/.ssh/`.
+- [`propose_receipt_transaction`](reference/mcp-tools.md#propose_receipt_transaction) changes a
+  line break or another control character in the description of a line item to a space. Each
+  line item stays one comment line of the entry.
+- The write tools, for example [`add_directives`](reference/mcp-tools.md#add_directives), refuse
+  an indented `option`, `plugin` or `include` line. The book does not change.
+- The tooltip of the statuses "Notiz fehlt", "Offen" and "Fehler" starts with the status, for
+  example "Notiz fehlt. Schreib die Notiz im Chat."
+- The icon of an account type in the tree of the page "Kontenplan" shows no tooltip of the
+  browser. A screen reader reads the type as before.
+
+### Removed
+
+- The target group „Kleinunternehmen“: its Testbuch and its starter chart of accounts. The plugin
+  serves only private households. `/beancount:onboarding` asks no target group any more. For
+  other accounts, open your own accounts with `/beancount:onboarding` or in the chat.
+- The parameter `target_group` of the MCP tools
+  [`create_demo_book`](reference/mcp-tools.md#create_demo_book) and
+  [`starter_chart`](reference/mcp-tools.md#starter_chart). Call `create_demo_book(path)` and
+  `starter_chart(language, currency)` instead.
+- The guide "Examine the book in Fava". To see the book in the browser, type
+  [`/beancount:report`](reference/commands/report.md).
+
+### Fixed
+
+- The month charts of the page "Jahresbericht" (tabs "Ausgaben" and "Einnahmen") and of the page
+  "Kennzahlen" show a month with a negative sum under the zero line. Before, the line was cut. A
+  sum is negative when money comes back, for example on a credit card account.
+- The Excel workbook of `/beancount:report excel` writes the text of the book as text. A payee or
+  a narration that starts with `=`, `+`, `-` or `@` shows as the same text in Excel. Excel never
+  calculates it as a formula.
+- `propose_transactions` and `stage_receipt` read only a regular file. A path to a named pipe, a
+  device or a socket gets a clear message at once. Before, the tool could wait without an end.
+  Each tool reads at most its limit, also when the file grows during the read.
+- Only your user account can read the files of the plugin. On macOS and Linux, the plugin
+  creates each folder with the mode `0700` and each file with the mode `0600`: the book with its
+  history, `~/.beancount/config.json`, receipts, Excel workbooks and the working state
+  (`.plugin/`). When the plugin starts, it also sets these modes for the files of earlier
+  versions in `~/.beancount` and in the folder of the book.
+- [`open_ui`](reference/mcp-tools.md#open_ui) gives the address of the page to the browser in a
+  way that other users of the computer cannot read. When the browser opened the page, the result
+  of the tool has no address.
+- [`propose_transactions`](reference/mcp-tools.md#propose_transactions) refuses a currency that
+  is not a currency code, for example `EUR`. This applies to each currency of the file, to the
+  column that `columns` names and to the parameter `currency`. The book does not change.
+- An import keeps a backslash (`\`) in the text of a row as text. Before, a backslash at the
+  end of a text stopped the import, or changed the next text of the row.
+- The import of a Bank Austria export reads only the first sheet of the file. A file with many
+  sheets does not use much memory.
+- The import of a Bank Austria export refuses an amount that is not a number, is infinite or is
+  too large, with the number of the row. Before, the import stopped with an error that did not
+  name the cause.
+
 ## 0.4.0 - 2026-12-19
 
 ### Added
