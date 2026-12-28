@@ -9,13 +9,13 @@
 // heading, responsive by default: on a small screen the link is below the heading; EuiFlexItem
 // `grow={false}` keeps the width of the link),
 // components/containers/popover/, components/display/description-list/ and
-// components/navigation/button/ (the legend of definitions, src/help/TermsLegend.tsx),
+// components/navigation/buttons/button/ (the legend of definitions, src/help/TermsLegend.tsx),
 // components/containers/panel/ (`hasBorder`, `paddingSize="none"`),
 // components/display/title/ (EuiTitle `size="m"` around an `h2`).
 // Rules: PT-19 and the IM-1 row "Metric card" (dev/design-standard/components-charts.md, section 22),
 // V10 and D-32 (the heading of the row is an h2 with EuiTitle "m", EuiSpacer "xxl" above and "m"
-// below), H-25, H-26 and Q10 of spec #450 (a card title takes no icon: the row has the link
-// "Begriffe anzeigen" at the right end of the line of the heading, only with a term to define;
+// below), H-25 to H-27, H-4b and Q10 of spec #450 (a card title takes no icon: the row has the link
+// "Begriffe anzeigen" at the right end of the line of the heading, only with a special term;
 // PG-16 and CR-17: the heading keeps its size), C-29 and V11 (each card 140 px high; 4 columns from the breakpoint "xl", 2 below, 1 below
 // "m"; no raw CSS grid, IM-2), C-21a, C-24 and C-24a (a plain background; the trend is a light gray
 // area), C-26 (the arrow of a negative value is the first character of the extra text; the caller

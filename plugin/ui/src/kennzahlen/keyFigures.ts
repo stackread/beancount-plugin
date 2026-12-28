@@ -210,12 +210,14 @@ export const SURPLUS_SUBTITLE = 'Einnahmen minus Ausgaben';
 
 // ---------------------------------------------------------------------------------------------
 // The terms of a row for its legend of definitions (spec #450, Q10 and Q12d, ticket #470). A card
-// title takes no icon, so the row has the link "Begriffe anzeigen" (MetricGrid, H-25, H-26).
+// title takes no icon, so the row has the link "Begriffe anzeigen" (MetricGrid, H-25, H-26). H-4b:
+// a special term gets a definition; a term that the subtitle of its card defines gets none.
 // A term is the title of a card or the label of its extra (V-11: the entry of TERMS has the same
 // text). Each definition is in src/help/terms.ts (Q5). Titles without an entry: "Einnahmen",
 // "Ausgaben", "Ausgaben im <Monat>" and "Ausgaben pro Monat" are words of everyday language;
-// "Nettovermögen" always has the subtitle "Vermögen minus Schulden" and "Ziel des aktiven Plans"
-// always has a subtitle that tells what the percent counts (Q12d, V-8).
+// "Nettovermögen" always has the subtitle "Vermögen minus Schulden". "Ziel des aktiven Plans" shows
+// a percent only with an active plan, and its subtitle then tells what the percent counts (Q12d,
+// V-8).
 
 /** The terms that are the title of a card. */
 const TITLE_TERMS: readonly Term[] = [
