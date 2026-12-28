@@ -67,6 +67,7 @@ from .ledger import LedgerError
 import beancount_importers
 from beancount_importers.common import ImporterError as BankImporterError
 from beancount_importers.common import is_currency
+from beancount.core.account import is_valid as _is_beancount_account
 
 # The date an account opened BY AN IMPORT is opened on.
 #
@@ -198,6 +199,23 @@ _STMTTRN_RE = re.compile(r"<STMTTRN>(.*?)</STMTTRN>", re.S | re.I)
 _OFX_TAG_RE = re.compile(r"<([A-Z0-9.]+)>([^<]*)", re.I)
 
 
+_ROOT_ACCOUNTS = ("Assets", "Liabilities", "Equity", "Income", "Expenses")
+
+
+def is_account(name: str) -> bool:
+    """True for a whole account name of a book, for example ``Assets:Bank:Giro``.
+
+    The syntax of Beancount (letters with umlauts are allowed), under one of the
+    five root accounts. A name goes into the text of the book: a line break or a
+    space in it would add a directive.
+    """
+    return (
+        isinstance(name, str)
+        and bool(_is_beancount_account(name))
+        and name.split(":", 1)[0] in _ROOT_ACCOUNTS
+    )
+
+
 # --------------------------------------------------------------- data shapes --
 @dataclass
 class Proposal:
@@ -220,6 +238,12 @@ class Proposal:
     def to_beancount(self) -> str:
         # The last guard before the text goes into the book: a stored proposal
         # is read again from disk at the commit.
+        for name in (self.account, self.counter_account):
+            if not is_account(name):
+                raise ImporterError(
+                    f"Row {self.source_row}: {name[:60]!r} is not an account name, for "
+                    "example Expenses:Food. Nothing was written."
+                )
         if not is_currency(self.currency):
             raise ImporterError(
                 f"Row {self.source_row}: {self.currency[:40]!r} is not a currency code, for "
@@ -1870,10 +1894,17 @@ def propose(
             "a bank export are all one side of that account and nothing in the "
             "file says which one it is."
         )
-    if not re.match(r"^(Assets|Liabilities|Equity|Income|Expenses):", account):
+    if not is_account(account):
         raise ImporterError(
-            f"{account!r} is not a beancount account name. It must start with "
-            f"Assets:, Liabilities:, Equity:, Income: or Expenses:."
+            f"{account[:60]!r} is not a beancount account name. It must start with "
+            f"Assets:, Liabilities:, Equity:, Income: or Expenses:, and each part after a "
+            f"colon starts with a capital letter or a digit, for example Assets:Bank:Giro."
+        )
+    counter_account = (counter_account or "").strip()
+    if counter_account and not is_account(counter_account):
+        raise ImporterError(
+            f"counter_account={counter_account[:60]!r} is not a beancount account name, for "
+            "example Expenses:Food. Nothing was proposed."
         )
 
     columns = _coerce_columns(columns)

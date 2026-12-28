@@ -217,3 +217,74 @@ def test_only_the_first_sheet_is_loaded(tmp_path, monkeypatch):
     assert result.rows
     assert opened and all(book.nsheets == 41 for book in opened)
     assert not [book for book in opened for n in range(1, 41) if book.sheet_loaded(n)]
+
+
+# ------------------------------------------------------------ account names ---
+SIMPLE_CSV = "Datum;Verwendungszweck;Betrag\n01.03.2026;Einkauf;-10,00"
+NOT_AN_ACCOUNT = [
+    "Expenses:Food\n2026-01-02 price EUR 99 USD",
+    "Assets:Giro\n2026-01-03 price EUR 77 USD",
+    "Expenses:Food Bar",
+    "Expenses:food",
+    "Expenses",
+    "Ausgaben:Food",
+    "Expenses:Food\n  Assets:Other",
+]
+
+
+@pytest.mark.parametrize("value", NOT_AN_ACCOUNT)
+def test_the_account_of_an_import_must_be_an_account_name(book, value):
+    with pytest.raises(LedgerError, match="not a beancount account name"):
+        propose_csv_on(book, value)
+
+
+@pytest.mark.parametrize("value", NOT_AN_ACCOUNT)
+def test_the_counter_account_of_an_import_must_be_an_account_name(book, value):
+    with pytest.raises(LedgerError, match="not a beancount account name"):
+        json.loads(book.propose_transactions(content=SIMPLE_CSV, account="Assets:Giro",
+                                             currency="EUR", counter_account=value))
+
+
+def propose_csv_on(book, account):
+    return json.loads(book.propose_transactions(content=SIMPLE_CSV, account=account,
+                                                currency="EUR"))
+
+
+def test_an_account_with_an_umlaut_works(book, isolated_home):
+    summary = json.loads(book.propose_transactions(
+        content=SIMPLE_CSV, account="Assets:Bank:Ökobank", currency="EUR",
+        counter_account="Expenses:Café-Bar"))
+    assert commit_all(book, summary)["written"] == 1
+    (txn,) = transactions(load_book(isolated_home))
+    assert [p.account for p in txn.postings] == ["Assets:Bank:Ökobank", "Expenses:Café-Bar"]
+
+
+def test_a_stored_proposal_with_a_wrong_account_is_not_written(book, isolated_home):
+    """The commit reads the proposal from disk again. It checks the account names again."""
+    from beancount_mcp import proposals
+
+    summary = propose_csv_on(book, "Assets:Giro")
+    root = isolated_home / ".beancount" / "main"
+    path = proposals._proposal_path(root, summary["proposal_id"])
+    record = json.loads(path.read_text())
+    record["result"]["proposed"][0]["counter_account"] = "Expenses:Food\n2026-01-02 price EUR 9 USD"
+    path.write_text(json.dumps(record))
+    before = book.get_ledger()
+    with pytest.raises(LedgerError, match="not an account name"):
+        commit_all(book, summary)
+    assert book.get_ledger() == before
+
+
+def test_an_override_with_a_line_break_is_refused(book):
+    summary = propose_csv_on(book, "Assets:Giro")
+    import_id = summary_import_id(book, summary)
+    overrides = json.dumps({"rows": {import_id: "Expenses:Food\n"}})
+    with pytest.raises(LedgerError, match="account name"):
+        book.commit_proposal(summary["proposal_id"], overrides, open_new_accounts=True)
+
+
+def summary_import_id(book, summary):
+    from beancount_mcp import proposals, server
+
+    record = proposals.load_proposal(server._book().root, summary["proposal_id"])
+    return record["result"]["proposed"][0]["import_id"]
