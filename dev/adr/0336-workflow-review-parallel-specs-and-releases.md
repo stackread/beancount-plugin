@@ -7,6 +7,7 @@ Status: accepted, 2026-12-18. Adds rules to
 [ADR 0017](0017-local-ticket-sessions-and-phase-b-in-release-turn.md) and
 [ADR 0020](0020-release-whole-spec-and-fresh-tickets.md). It does not change them.
 [ADR 0408](0408-switch-to-agent-dev-workflow.md) adds the switch to the package (part 3).
+[ADR 0513](0513-release-with-each-merge.md) replaces Q13: each merge with a fragment starts a release.
 
 ## Context
 

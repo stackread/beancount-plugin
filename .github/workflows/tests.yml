@@ -22,7 +22,7 @@ concurrency:
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
 # Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow, size of the plugin) and ui (build, size of the page and tests of ui). The
+# agent-dev-workflow, size of the plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests of ui). The
 # two jobs run at the same time.
 jobs:
   python:
@@ -52,8 +52,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Steps 5 and 6 of tools/check.sh compare the branch with its base (spec #513, decisions C2,
+      # C16 and C18). The base is the base branch of a pull request, or main for each other run.
+      # The checkout is shallow and has no base commit. So this step fetches the base branch and the full history
+      # of both, to find their shared commit. The repository is public: the fetch needs no
+      # token. A run on main has no such check and no fetch. The name of the base goes through
+      # the environment, not into the text of the command.
+      - name: Fetch the base of the branch
+        if: github.ref != 'refs/heads/main'
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: git fetch --no-tags --unshallow origin "+refs/heads/${BASE}:refs/remotes/origin/${BASE}"
       - name: Run the part python
-        run: tools/check.sh --part python
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: tools/check.sh --part python --base "origin/${BASE}"
 
   ui:
     strategy:

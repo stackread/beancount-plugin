@@ -57,6 +57,24 @@ def test_each_checkout_step_does_not_keep_the_token(path: Path) -> None:
     assert not gaps, f".github/workflows/{path.name}: {gaps}"
 
 
+def test_the_job_python_fetches_the_base_and_passes_it_to_the_check() -> None:
+    """Steps 5 and 6 of tools/check.sh need the base commit (spec #513, ticket #536). The name of
+    the base branch comes through the environment: a `${{ }}` expression in the text of a
+    command would put the name into the shell."""
+    workflow = yaml.safe_load((WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["python"]["steps"]
+    runs = [str(step.get("run", "")) for step in steps]
+    fetch = next(i for i, run in enumerate(runs) if run.startswith("git fetch "))
+    check = next(i for i, run in enumerate(runs) if run.startswith("tools/check.sh "))
+    assert fetch < check
+    assert "--unshallow" in runs[fetch] and "refs/remotes/origin/${BASE}" in runs[fetch]
+    assert runs[check] == 'tools/check.sh --part python --base "origin/${BASE}"'
+    for index in (fetch, check):
+        assert steps[index]["env"] == {"BASE": "${{ github.base_ref || 'main' }}"}
+    assert steps[fetch]["if"] == "github.ref != 'refs/heads/main'"
+    assert not any("${{" in run for run in runs)
+
+
 # --- Adversarial cases: the check must fail on a gap and pass without one -------------------------
 
 
