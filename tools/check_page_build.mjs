@@ -5,6 +5,11 @@
 // sources into a temporary folder and compares each file with webui/. So a changed file in
 // webui/ with an unchanged hash fails.
 //
+// The page holds each script as a gzip file: assets/<name>.js.gz (plugin/ui/scripts/pageGzip.mjs,
+// ticket #494). The comparison uses the bytes of the gzip files, not the unpacked bytes: the
+// same sources give the same gzip file. When only the gzip bytes differ, the line of the file
+// says so.
+//
 // Usage, from any directory:
 //   node tools/check_page_build.mjs
 //       build the page into a temporary folder (vite build --mode page) and compare it with webui/
@@ -22,6 +27,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const UI = join(ROOT, 'plugin', 'ui');
@@ -47,11 +53,25 @@ function differences(shipped, built) {
   for (const path of [...new Set([...inShipped, ...inBuilt])].sort()) {
     if (!inBuilt.has(path)) result.push(`${path} (not in the fresh build)`);
     else if (!inShipped.has(path)) result.push(`${path} (missing in webui/)`);
-    else if (!readFileSync(join(shipped, path)).equals(readFileSync(join(built, path)))) {
-      result.push(`${path} (other bytes)`);
+    else {
+      const [inWebui, fresh] = [readFileSync(join(shipped, path)), readFileSync(join(built, path))];
+      if (inWebui.equals(fresh)) continue;
+      result.push(path.endsWith('.gz') && sameUnpacked(inWebui, fresh)
+        ? `${path} (other bytes, the same content after unpacking: `
+          + 'the gzip of another computer or another version of Node.js)'
+        : `${path} (other bytes)`);
     }
   }
   return result;
+}
+
+/** True when two gzip files hold the same bytes. False when one is not a gzip file. */
+function sameUnpacked(one, other) {
+  try {
+    return gunzipSync(one).equals(gunzipSync(other));
+  } catch {
+    return false;
+  }
 }
 
 function compare(shipped, built) {

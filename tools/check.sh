@@ -57,6 +57,8 @@
 #         page from the sources into a temporary folder (vite build --mode page, with the
 #         node_modules of step 4) and compares each file with webui/, without sources.sha256.
 #         It fails with the list of the files that differ. It writes nothing into webui/.
+#         The page holds each script as a gzip file (assets/<name>.js.gz). The step compares
+#         the bytes of the gzip files.
 #      The repair of both is `npm --prefix plugin/ui ci`, then
 #      `npm --prefix plugin/ui run build:page`. Only the release builds
 #      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
@@ -64,8 +66,8 @@
 #   8. Run of the built page, only with --page-run: node tools/check_page_run.mjs, only after a
 #      pass of step 4. It builds the page from the sources into a temporary folder (vite build
 #      --mode page). tools/page_run_server.py serves the folder with a new Testbuch, as open_ui
-#      does. Chromium opens each link of the side menu, and on each page the states that only a
-#      click shows, for example a popover. The step prints each page that it opened. It fails
+#      does, also the gzip files of the scripts. Chromium opens each link of the side menu, and
+#      on each page the states that only a click shows, for example a popover. The step prints each page that it opened. It fails
 #      when a page or a state has an error, for example a console error, a request with the
 #      status 404 or an icon that the page does not hold. The comment block of
 #      tools/check_page_run.mjs lists each case and tells what the step needs.

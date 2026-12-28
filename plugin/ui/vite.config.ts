@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pageCuts } from './scripts/pageCuts.mjs';
+import { pageGzip } from './scripts/pageGzip.mjs';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
 import { testWorkerArgs } from './scripts/testWorkerArgs.mjs';
 
@@ -20,6 +21,8 @@ const PAGE_DIR = '../mcp/beancount_mcp/webui';
 // (scripts/pageCuts.mjs, spec #455). The parts are the languages of the syntax highlighter
 // `refractor`, the data of the time zones of `moment-timezone` except UTC, and the icons of EUI
 // outside the list src/app/bundledIcons.ts.
+// The plugin `pageGzip` writes each script of assets/ as a gzip file and removes the plain file
+// (scripts/pageGzip.mjs, spec #455, Q7). index.html still names the plain file.
 const pageBuild = {
   // The page is one chunk of 3.0 MB. The page is a local page, so the size is accepted.
   chunkSizeWarningLimit: 3500,
@@ -44,7 +47,7 @@ const workerArgs = testWorkerArgs();
 const DOM_LOGIC_TESTS = ['src/api/client.test.ts', 'src/list/hashQuery.test.ts'];
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'page' ? [pageCuts(), pageLicenses()] : [])],
+  plugins: [react(), ...(mode === 'page' ? [pageCuts(), pageLicenses(), pageGzip()] : [])],
   build: {
     // EUI and its icons make one large chunk. Both pages are local pages, so the size is accepted.
     chunkSizeWarningLimit: 2000,

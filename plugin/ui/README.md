@@ -322,12 +322,29 @@ decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plug
 | File | Content |
 | --- | --- |
 | `index.html` | The app. The page build holds no catalog page and no demo data. |
-| `assets/index.js` | The code and the styles of the app, with the icons of the list ([The icons of the page](#the-icons-of-the-page)). |
+| `assets/index.js.gz` | The code and the styles of the app, with the icons of the list ([The icons of the page](#the-icons-of-the-page)), as a gzip file. `scripts/pageGzip.mjs` writes it. |
 | `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
 | `sources.sha256` | The hash of the sources of the build. `scripts/page-hash.mjs` writes it. |
 
 The file names have no hash, so a new build changes the same files. The server sends
 `Cache-Control: no-cache` with each file, so the browser does not use a file of an old build.
+
+The page holds each script of `assets/` only as a gzip file (spec #455, Q7). The script has
+3.0 MB. Its gzip file has 0.8 MB.
+
+- The plugin `pageGzip` (`scripts/pageGzip.mjs`) runs after the build wrote its files. It writes
+  `assets/<name>.js.gz` for each `assets/<name>.js` and removes the plain file. The other files
+  stay plain.
+- `index.html` still names `assets/index.js`. The server of the page (`_PageFiles` in
+  `plugin/mcp/beancount_mcp/webui.py`) answers this address with the bytes of `index.js.gz` and
+  the header `Content-Encoding: gzip`. The browser unpacks the script.
+- The server does not read `Accept-Encoding` and does not unpack: each browser that runs the page
+  accepts gzip.
+- The address `assets/index.js.gz` gives 404.
+- A script without a gzip file comes as a plain file. So the server also serves the build of
+  `npm run build` (`dist/`) and the shipped page of a release before the gzip files.
+- The gzip file depends only on the bytes of the script and on the zlib of Node.js. The level
+  is 9. The header has no time stamp, no file name and no operating system.
 
 The sources of the hash are the files in `src/`, `scripts/`, `index.html`, `package.json`,
 `package-lock.json`, `tsconfig.json` and `vite.config.ts` that git does not ignore.
@@ -336,7 +353,7 @@ Rules:
 
 - Only the release builds and commits `webui/`
   ([Make a release](../../dev/README.md#make-a-release)).
-- A spec PR and a ticket PR do not commit `webui/`. Each build adds some megabytes to the
+- A spec PR and a ticket PR do not commit `webui/`. Each build adds about 0.9 MB to the
   repository, and two builds on two branches give a merge conflict.
 - `tools/check.sh --page` fails when `sources.sha256` does not match the sources.
 - After a pass of the hash check and of the install of `plugin/ui`, `tools/check.sh --page` builds
@@ -362,12 +379,19 @@ Rules:
     `src/test/` or `demoSource` without an `import()` in a line with `import.meta.env.DEV`. A
     type import passes. The check leaves out `src/demo/`, `src/catalog/`, `src/test/`,
     `src/katalog.tsx`, `src/data/demoSource.ts` and the test files.
-- Two builds of the same sources give the same bytes. A change of the build must keep this, or
-  the comparison fails.
+- Two builds of the same sources give the same bytes, also of each gzip file. A change of the
+  build must keep this, or the comparison fails. A gzip file can have other bytes and the same
+  script. Then the comparison says so. The cause is the gzip of another computer or another
+  version of Node.js.
 - Do not change a file in `webui/` by hand. Build it again.
 
 To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
-outside a release, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
+outside a release, undo the build in two steps:
+
+1. Run `git checkout -- ../mcp/beancount_mcp/webui`.
+2. Run `git clean -f ../mcp/beancount_mcp/webui`. It removes each file of the build that git does
+   not hold, for example a new `assets/index.js.gz`. Without this step, the server sends that gzip
+   file for `assets/index.js`.
 
 ### Parts that the page build leaves out
 

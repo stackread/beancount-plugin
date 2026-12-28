@@ -12,6 +12,7 @@ The page is a temporary directory with a small index.html. No test opens a brows
 from __future__ import annotations
 
 import asyncio
+import gzip
 import json
 import os
 import subprocess
@@ -321,12 +322,16 @@ def test_a_cors_preflight_from_another_origin_is_refused(server, testbuch, page)
 @pytest.mark.parametrize("path", [
     "/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt", "/assets/../../secret.txt",
     "/link.txt",
+    # The address of a script: the server looks for `<name>.js.gz` (ticket #494).
+    "/../secret.js", "/%2e%2e/secret.js", "/assets/../../secret.js", "/link.js",
 ])
 def test_a_file_request_stays_in_the_folder_of_the_page(page, path):
     """A request with `..` or a link to a file outside the folder gets no file of the folder above."""
     (page.parent / "secret.txt").write_text("geheim", encoding="utf-8")
+    (page.parent / "secret.js.gz").write_text("geheim", encoding="utf-8")
     (page / "assets").mkdir()
     (page / "link.txt").symlink_to(page.parent / "secret.txt")
+    (page / "link.js.gz").symlink_to(page.parent / "secret.js.gz")
 
     async def raw_get(ui, target: str, cookie: str) -> bytes:
         # httpx removes `..` from a path. The test writes the request line itself.
@@ -380,6 +385,102 @@ def test_each_response_has_the_headers_that_stop_framing_and_type_guessing(serve
         assert response.headers.get("x-frame-options") == "DENY", name
         assert response.headers.get("x-content-type-options") == "nosniff", name
         assert len(response.headers.get_list("content-security-policy")) == 1, name
+
+
+# ------------------------------------------------- the scripts of the page as gzip files ---
+SCRIPT = "console.log('Jänner');\n" * 40
+
+
+async def get_with_session(ui, client, paths, headers=None) -> dict:
+    """GET each path with the session cookie. httpx does not unpack: the test sees the bytes."""
+    first = await client.get(ui.new_url())
+    cookie = {"Cookie": f"{ui.cookie_name}={first.cookies[ui.cookie_name]}"}
+    answers = {}
+    for path in paths:
+        request = client.build_request("GET", path, headers={**cookie, **(headers or {})})
+        response = await client.send(request, stream=True)
+        raw = b"".join([chunk async for chunk in response.aiter_raw()])
+        await response.aclose()
+        answers[path] = (response, raw)
+    return answers
+
+
+@pytest.mark.parametrize("accept_encoding", ["gzip, deflate, br", "identity", None])
+def test_a_script_of_a_page_with_gzip_files_comes_as_gzip(page, accept_encoding):
+    """The layout of a fresh page build: only `assets/<name>.js.gz` (ticket #494)."""
+    packed = gzip.compress(SCRIPT.encode(), mtime=0)
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js.gz").write_bytes(packed)
+    # The server does not read Accept-Encoding: each browser that runs the page accepts gzip.
+    headers = {"Accept-Encoding": accept_encoding} if accept_encoding else {}
+
+    async def scenario(ui, client):
+        if accept_encoding is None:
+            del client.headers["Accept-Encoding"]
+        return await get_with_session(ui, client, ["/assets/index.js", "/"], headers)
+    answers = serve([], page, scenario)
+    response, raw = answers["/assets/index.js"]
+    assert response.status_code == 200
+    assert response.headers["content-encoding"] == "gzip"
+    assert response.headers["content-type"] == "text/javascript; charset=utf-8"
+    assert response.headers["cache-control"] == "no-cache"
+    assert response.headers["content-length"] == str(len(packed))
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "default-src 'self'" in response.headers["content-security-policy"]
+    assert raw == packed
+    assert gzip.decompress(raw).decode() == SCRIPT
+    # index.html stays a plain file.
+    home, home_raw = answers["/"]
+    assert "content-encoding" not in home.headers and home_raw == PAGE.encode()
+
+
+def test_a_stored_script_of_a_page_with_gzip_files_is_not_sent_again(page):
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js.gz").write_bytes(gzip.compress(SCRIPT.encode(), mtime=0))
+
+    async def scenario(ui, client):
+        first = (await get_with_session(ui, client, ["/assets/index.js"]))["/assets/index.js"][0]
+        again = await client.get("/assets/index.js", headers={"If-None-Match": first.headers["etag"]})
+        return again
+    again = serve([], page, scenario)
+    assert again.status_code == 304 and again.content == b""
+    assert again.headers["cache-control"] == "no-cache"
+
+
+def test_a_script_of_a_page_without_gzip_files_comes_as_a_plain_file(page):
+    """The layout of the shipped page of release 0.4.0 and of `npm run build`: `assets/<name>.js`."""
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js").write_text(SCRIPT, encoding="utf-8")
+
+    async def scenario(ui, client):
+        return await get_with_session(ui, client, ["/assets/index.js"])
+    response, raw = serve([], page, scenario)["/assets/index.js"]
+    assert response.status_code == 200
+    assert "content-encoding" not in response.headers
+    assert "javascript" in response.headers["content-type"]
+    assert response.headers["cache-control"] == "no-cache"
+    assert raw == SCRIPT.encode()
+
+
+def test_the_address_of_a_gzip_file_is_an_unknown_address(page):
+    """Only the address that index.html names gives the script. Other files have no gzip file."""
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js.gz").write_bytes(gzip.compress(SCRIPT.encode(), mtime=0))
+    (page / "assets" / "notes.txt.gz").write_bytes(gzip.compress(b"notes", mtime=0))
+    paths = ["/assets/none.js", "/assets/index.js.gz", "/assets/INDEX.JS.GZ", "/assets/index.js.gz.gz",
+             "/assets/notes.txt", "/assets/index"]
+
+    async def scenario(ui, client):
+        return await get_with_session(ui, client, paths)
+    answers = serve([], page, scenario)
+    unknown, unknown_raw = answers["/assets/none.js"]
+    assert unknown.status_code == 404
+    for path in paths:
+        response, raw = answers[path]
+        # The same answer as for a file that does not exist.
+        assert (response.status_code, raw) == (404, unknown_raw), path
+        assert "content-encoding" not in response.headers, path
+        assert response.headers["x-content-type-options"] == "nosniff", path
 
 
 def test_the_policy_allows_no_script_of_another_source():
