@@ -33,9 +33,15 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
     runningMonth: 12,
     monthFormat: 'amount',
     yearColumns: [
-      { id: 'booked', name: 'Ausgegeben', format: 'amount' },
+      { id: 'booked', name: 'Ausgegeben', format: 'amount', help: 'Ausgegeben: die gebuchten Ausgaben.' },
       { id: 'budget', name: 'Budget', format: 'amount' },
-      { id: 'expected', name: 'Erwartet bis Jahresende', format: 'amount', searchName: 'erwartet' },
+      {
+        id: 'expected',
+        name: 'Erwartet bis Jahresende',
+        format: 'amount',
+        searchName: 'erwartet',
+        help: 'Erwartet bis Jahresende: der Betrag am Ende des Jahres.',
+      },
       { id: 'difference', name: 'Unterschied zum Budget', format: 'signed', searchName: 'unterschied' },
     ],
     groups: [
@@ -49,12 +55,6 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
       withNote: 'Mit Notiz',
       runningMonth: 'laufender Monat',
       explanation: 'Dezember 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.',
-      terms: {
-        items: [
-          { term: 'Ausgegeben', definition: 'Die gebuchten Ausgaben bis heute.' },
-          { term: 'Budget', definition: 'Der Betrag für das ganze Jahr.' },
-        ],
-      },
       empty: { title: 'Noch keine Kategorien', body: 'Lege im Chat ein Budget an.' },
     },
     ...change,
@@ -241,24 +241,47 @@ describe('MonthGrid (PT-13)', () => {
     expect(over[0]).toHaveAttribute('tabindex', '0');
   });
 
-  it('opens one popover "Begriffe" with a definition list from the link "Begriffe anzeigen" (H-25 to H-27, V-11)', async () => {
-    const user = userEvent.setup();
+  it('shows a help icon in the primary color directly after the title of a year column with `help` (H-4, PG-5)', () => {
     renderWithEui(<MonthGrid config={config()} />);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Begriffe anzeigen' }));
-    const popover = await screen.findByRole('dialog');
-    expect(within(popover).getByText('Begriffe')).toBeInTheDocument();
-    expect(within(popover).getAllByRole('term').map((term) => term.textContent)).toEqual(['Ausgegeben', 'Budget']);
-    expect(within(popover).getByText('Der Betrag für das ganze Jahr.')).toBeInTheDocument();
+    const icons = screen.getAllByRole('button', { name: /^Erklärung zu / });
+    expect(icons.map((icon) => icon.getAttribute('aria-label'))).toEqual([
+      'Erklärung zu Ausgegeben',
+      'Erklärung zu Erwartet bis Jahresende',
+    ]);
+    // The question mark is the default icon of `tooltipProps` (components/tables/custom/).
+    for (const icon of icons) expect(icon.getAttribute('class')).toMatch(/-primary/);
+    // The icon is in the header cell of its column, after the title.
+    const header = screen.getByRole('columnheader', { name: /^Ausgegeben/ });
+    const title = within(header).getByText('Ausgegeben');
+    expect(title.compareDocumentPosition(within(header).getByRole('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A column without `help` has no icon.
+    expect(within(screen.getByRole('columnheader', { name: 'Budget' })).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('shows the controls and no link without terms', () => {
+  it('reaches each help icon with the keyboard and shows the definition in a tooltip (PG-12, A-2, A-11)', async () => {
+    const user = userEvent.setup();
     const { texts } = config();
-    renderWithEui(
-      <MonthGrid config={config({ texts: { ...texts, terms: undefined } })} controls={<button type="button">Ansicht wählen</button>} />,
-    );
+    // Without the icons of the months, the Tab key goes from one help icon to the next.
+    const plain = (row: MonthGridRow): MonthGridRow => ({ ...row, months: row.months.map((cell) => ({ value: cell.value })) });
+    renderWithEui(<MonthGrid config={config({ texts, groups: [{ id: 'all', rows: [rent, food, car].map(plain) }] })} />);
+    const [spent, expected] = screen.getAllByRole('button', { name: /^Erklärung zu / });
+    expect(spent).toHaveAttribute('tabindex', '0');
+    expect(expected).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    await user.tab();
+    expect(spent).toHaveFocus();
+    expect(spent).toHaveAccessibleName('Erklärung zu Ausgegeben');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Ausgegeben: die gebuchten Ausgaben.');
+    expect(spent).toHaveAccessibleDescription('Ausgegeben: die gebuchten Ausgaben.');
+    await user.tab();
+    expect(expected).toHaveFocus();
+    expect(expected).toHaveAccessibleName('Erklärung zu Erwartet bis Jahresende');
+  });
+
+  it('has no link "Begriffe" or "Begriffe anzeigen" (Q11 of spec #450)', () => {
+    renderWithEui(<MonthGrid config={config()} controls={<button type="button">Ansicht wählen</button>} />);
     expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Begriffe/ })).not.toBeInTheDocument();
   });
 
   it('shows the empty state in place of the table without rows (ST-1)', () => {
@@ -332,7 +355,7 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     vi.useRealTimers();
   });
 
-  it('shows the toolbar: the controls at the left, the search field, the filters, "Spalten auswählen" and "Begriffe anzeigen"', () => {
+  it('shows the toolbar: the controls at the left, the search field, the filters and "Spalten auswählen", without a link "Begriffe anzeigen"', () => {
     renderWithEui(<SearchGrid />);
     expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
     expect(searchBox()).toBeInTheDocument();
@@ -340,10 +363,8 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     expect(screen.getByRole('button', { name: /^Status/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
-    // "Begriffe anzeigen" is the last element of the toolbar (H-25).
-    const buttons = screen.getAllByRole('button');
-    const terms = screen.getByRole('button', { name: 'Begriffe anzeigen' });
-    expect(buttons.indexOf(terms)).toBeGreaterThan(buttons.indexOf(screen.getByRole('button', { name: 'Spalten auswählen' })));
+    // Q11 of spec #450: the definitions are tooltips at the column titles.
+    expect(screen.queryByRole('button', { name: /^Begriffe/ })).not.toBeInTheDocument();
     expect(subj('monthGridCount')[0]).toHaveTextContent(/^3 Kategorien$/);
   });
 
