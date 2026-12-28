@@ -200,13 +200,13 @@ Filled in step 5 (grilling) and step 6 (selected variant).
 | Q12 | Which columns get a filter button? | A column with a fixed set of values: a status, a type, a group, a category. Limit: 12 distinct values. A column with more values is only in the suggestions. | FL-9 |
 | Q13 | Which tables? | Each table of a page or a tab, also the tree of "Kontenplan", the tables of "Budget" and the tables of the plan proposal. Sub-tables stay the exception. On a page with a period control, the page period stays and the date control limits only the table. | TB-13; accepted conflict with FL-8 |
 | Q14 | Which layout? | Layout A: one row with the search field, the date button and one button for each filter. "Spalten auswählen" is small in its own row above this row, at the right end. Decision of the developer of 2026-12-28, against the recommendation (layout B). | TB-13, R6, R7 |
+| Q19 | Which look has the panel of the suggestions? | The EUI default of `EuiInputPopover`: `offset` 2 and 4 round corners. The developer confirmed "the logic and styling of suggest is good". A test with `offset={0}` on 2026-12-28 removed the gap of 2 px and kept the round corners (panel 12 px, field 8 px). No custom CSS. | CR-16, IM-2 |
 
 Results of layout A with the small row (2026-12-28, 1440 px): the search field has 724 px on
 "Journal" with a range, 500 px on "Daueraufträge", 550 px on "Kommende Zahlungen", 538 px on the
 year grid and 278 px on the entries of "Kontenplan". Each page has one row of controls. The small
 row is 24 px high and 4 px above the search field. The prototype puts the link "Begriffe" of the
 year grid into the small row too: this is an assumption, not a decision.
-
 Suggestions and syntax reference (2026-12-28). The developer wrote: "#458 was for a suggest
 dropdown - what about that? imho we can replace that with suchsyntax anzeigen." Reading of this
 run, not confirmed yet (Q18): the list of suggestions replaces the button "Suchsyntax anzeigen"

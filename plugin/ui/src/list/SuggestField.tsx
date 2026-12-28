@@ -154,8 +154,6 @@ export function SuggestField<T>({ value, onChange, fields, items, placeholder, i
       <EuiInputPopover
         fullWidth
         disableFocusTrap
-        // PROTOTYPE of spec #451: `?abstand=0` before the hash removes the gap of 2 px under the field.
-        offset={new URLSearchParams(window.location.search).get("abstand") === "0" ? 0 : 2}
         isOpen={isOpen}
         closePopover={() => setIsClosed(true)}
         panelPaddingSize="none"
