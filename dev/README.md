@@ -141,7 +141,23 @@ These steps give the commands of this repository for each step of the skill.
    6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
       holds the printed section of step 3.2, or the output of
       `uv run --project plugin python tools/release.py --notes <version>`.
-4. After the approval of the developer in the session, the agent publishes the release:
+4. The agent waits for the macOS jobs of the release PR. Only a release PR has them
+   ([Tests](#tests)). They are not required status checks of `main`, so GitHub does not block the merge
+   without them. Do not merge the release PR before both jobs pass.
+   1. Read the two jobs of the newest run of the release PR, until both have a `conclusion`:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0].id'`,
+      then
+      `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | select(.name | endswith("(macos-latest)")) | [.name, .status, .conclusion] | @tsv'`.
+   2. If the `conclusion` of `python (macos-latest)` or `ui (macos-latest)` is `cancelled`, run
+      the job again (recipe "Re-run the failed jobs of a run" of
+      [`recipes.md`](../.claude/skills/develop/recipes.md)):
+      `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`.
+      Then do step 4.1 again. GitHub cancels a macOS job when no hosted runner takes it.
+   3. If the `conclusion` of one of the two jobs is not `success` and not `cancelled`, for
+      example `failure` or `timed_out`, stop. Tell the developer the job and the URL of the run,
+      and ask the developer.
+   4. Tell the developer that both jobs pass.
+5. After the approval of the developer in the session, the agent publishes the release:
    1. Merge with a merge commit:
       `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
       answer holds the SHA of the merge commit.
@@ -153,7 +169,7 @@ These steps give the commands of this repository for each step of the skill.
       Tell the developer the cause and the URL of the run. Stop the release here.
    4. Tell the developer the URL of the release:
       `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`.
-5. The end user selects "Check for updates"
+6. The end user selects "Check for updates"
    ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
 
 ## Architecture
@@ -387,11 +403,26 @@ When both parts run at the same time, this install runs before the parts start, 
 `tools/check.sh --help` lists the steps and all flags.
 
 GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
-in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). Both jobs run on
-Ubuntu, and also on macOS for a push to `main` and a pull request to `main`. A new run on the same
-branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md),
-[ADR 0359](adr/0359-vitest-5-and-ui-on-macos.md)).
+in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). A new run on the
+same branch or pull request cancels the older run, except on `main`
+([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)). A run
+that the developer or an agent starts by hand has its own group. It does not cancel the run of a
+push, and a push does not cancel it.
+
+Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
+([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):
+
+- A pull request whose head branch starts with `release/`.
+- A run that the developer or an agent starts by hand.
+
+Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status checks of `main`.
+`tests/test_ci_matrix.py` checks the expression of the matrix in both jobs.
+
+To verify a repair of a macOS failure on a branch, start a run by hand. It has the macOS jobs:
+
+```bash
+gh api -X POST repos/stackread/beancount-plugin/actions/workflows/tests.yml/dispatches -f ref=<branch>
+```
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
