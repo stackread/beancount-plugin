@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pageCuts } from './scripts/pageCuts.mjs';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
 import { testWorkerArgs } from './scripts/testWorkerArgs.mjs';
 
@@ -14,9 +15,12 @@ const PAGE_DIR = '../mcp/beancount_mcp/webui';
 // - one chunk for the icons of EUI. EUI loads each icon with a dynamic import: without this
 //   rule, each of the more than 500 icons is its own file.
 // The build also writes LICENSES.txt: the licence notices of the packages in the bundle.
+// The plugin `pageCuts` leaves two parts out of the page that no page uses (scripts/pageCuts.mjs,
+// spec #455). The parts are the languages of the syntax highlighter `refractor` and the data of
+// the time zones of `moment-timezone` except UTC.
 const pageBuild = {
-  // The chunk of the app has 3.6 MB. The page is a local page, so the size is accepted.
-  chunkSizeWarningLimit: 4000,
+  // The chunk of the app has 2.7 MB. The page is a local page, so the size is accepted.
+  chunkSizeWarningLimit: 3000,
   outDir: PAGE_DIR,
   emptyOutDir: true,
   rollupOptions: {
@@ -40,7 +44,7 @@ const workerArgs = testWorkerArgs();
 const DOM_LOGIC_TESTS = ['src/api/client.test.ts', 'src/list/hashQuery.test.ts'];
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'page' ? [pageLicenses()] : [])],
+  plugins: [react(), ...(mode === 'page' ? [pageCuts(), pageLicenses()] : [])],
   build: {
     // EUI and its icons make one large chunk. Both pages are local pages, so the size is accepted.
     chunkSizeWarningLimit: 2000,
