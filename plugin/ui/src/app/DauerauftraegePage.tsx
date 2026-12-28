@@ -56,7 +56,9 @@ export function DauerauftraegePage() {
       isLoading={schedules.status === 'loading'}
       callout={
         found ? (
-          <EuiCallOut size="s" title={FOUND_TITLE} iconType="iInCircle">
+          // EUI 124 has no icon `iInCircle`: its name is `info`. EuiIcon requests an unknown name as
+          // a file of the server, and the answer is 404 (finding #444).
+          <EuiCallOut size="s" title={FOUND_TITLE} iconType="info">
             <p>{FOUND_BODY}</p>
           </EuiCallOut>
         ) : undefined

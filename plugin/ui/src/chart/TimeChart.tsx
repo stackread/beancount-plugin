@@ -568,7 +568,9 @@ export function TimeChart({
           <EuiFlexItem grow={false}>
             <EuiText size="s">
               <EuiLink href={link.href}>
-                {link.label} <EuiIcon type="arrowRight" size="s" aria-hidden />
+                {/* EUI 124 has no icon `arrowRight`: the arrow is `sortRight`. EuiIcon requests an
+                    unknown name as a file of the server, and the answer is 404 (finding #444). */}
+                {link.label} <EuiIcon type="sortRight" size="s" aria-hidden />
               </EuiLink>
             </EuiText>
           </EuiFlexItem>
