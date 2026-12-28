@@ -10,7 +10,7 @@ you can undo each change.
 
 ## For users
 
-- [Documentation](https://b0r1sp.github.io/beancount-plugin/): Learn, the guides, the reference
+- [Documentation](https://stackread.github.io/beancount-plugin/): Learn, the guides, the reference
   and the changelog.
 - [Quick start: Claude desktop app](docs/quick-start/claude-desktop.md): install the plugin and
   create your first book.

@@ -5,7 +5,7 @@
   "author": {
     "name": "b0r1sp"
   },
-  "repository": "https://github.com/b0r1sp/beancount-plugin",
+  "repository": "https://github.com/stackread/beancount-plugin",
   "license": "MIT",
   "keywords": [
     "accounting",

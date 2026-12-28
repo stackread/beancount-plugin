@@ -1,12 +1,12 @@
 # Contributing
 
 This file tells an outside developer how to propose a change and what happens then. The docs for
-end users are on the [docs site](https://b0r1sp.github.io/beancount-plugin/).
+end users are on the [docs site](https://stackread.github.io/beancount-plugin/).
 
 ## Propose a change
 
-1. Open an issue first. Use the form [Bug report](https://github.com/b0r1sp/beancount-plugin/issues/new?template=bug.yml)
-   or [Feature request](https://github.com/b0r1sp/beancount-plugin/issues/new?template=feature.yml).
+1. Open an issue first. Use the form [Bug report](https://github.com/stackread/beancount-plugin/issues/new?template=bug.yml)
+   or [Feature request](https://github.com/stackread/beancount-plugin/issues/new?template=feature.yml).
 2. Wait for the triage. The maintainer reads the issue and decides if the change comes into the
    plugin.
 3. Open a pull request only for an issue that the maintainer accepted. Name the issue in the pull

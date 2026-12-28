@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 GROUPS = ("Added", "Changed", "Removed", "Fixed")
 VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 # The docs site publishes docs/ (mkdocs.yml, site_url). A page x/y.md is at x/y/.
-DOCS_SITE = "https://b0r1sp.github.io/beancount-plugin/"
+DOCS_SITE = "https://stackread.github.io/beancount-plugin/"
 RELATIVE_LINK = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#|/)([^)#\s]+)\.md(#[^)\s]*)?\)")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 INIT_VERSION = re.compile(r'^__version__ = "([^"]*)"$', re.MULTILINE)

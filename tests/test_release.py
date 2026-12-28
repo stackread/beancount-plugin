@@ -170,11 +170,11 @@ def test_fragments_alone_are_enough(root: Path) -> None:
 
 
 @pytest.mark.parametrize(("link", "address"), [
-    ("[Learn](learn.md)", "[Learn](https://b0r1sp.github.io/beancount-plugin/learn/)"),
-    ("[Guides](README.md#guides)", "[Guides](https://b0r1sp.github.io/beancount-plugin/#guides)"),
+    ("[Learn](learn.md)", "[Learn](https://stackread.github.io/beancount-plugin/learn/)"),
+    ("[Guides](README.md#guides)", "[Guides](https://stackread.github.io/beancount-plugin/#guides)"),
     ("[`list_debts`](reference/mcp-tools.md#list_debts)",
-     "[`list_debts`](https://b0r1sp.github.io/beancount-plugin/reference/mcp-tools/#list_debts)"),
-    ("[Ref](reference/README.md)", "[Ref](https://b0r1sp.github.io/beancount-plugin/reference/)"),
+     "[`list_debts`](https://stackread.github.io/beancount-plugin/reference/mcp-tools/#list_debts)"),
+    ("[Ref](reference/README.md)", "[Ref](https://stackread.github.io/beancount-plugin/reference/)"),
     ("[Site](https://example.org/a.md)", "[Site](https://example.org/a.md)"),
     ("[Anchor](#make-a-release)", "[Anchor](#make-a-release)"),
 ])
@@ -187,7 +187,7 @@ def test_the_changelog_keeps_relative_links(root: Path, capsys) -> None:
                                                  encoding="utf-8")
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
     assert "- See [Learn](learn.md#the-book).\n" in _changelog(root)
-    assert "(https://b0r1sp.github.io/beancount-plugin/learn/#the-book)" in capsys.readouterr().out
+    assert "(https://stackread.github.io/beancount-plugin/learn/#the-book)" in capsys.readouterr().out
 
 
 def test_the_release_leaves_no_temporary_file(root: Path) -> None:
@@ -287,7 +287,7 @@ def test_notes_print_the_section_without_its_heading(root: Path, capsys) -> None
     assert _run(root, "--notes", "0.4.0") == 0
     assert capsys.readouterr().out == (
         "### Added\n\n"
-        "- See [Learn](https://b0r1sp.github.io/beancount-plugin/learn/#the-book).\n\n"
+        "- See [Learn](https://stackread.github.io/beancount-plugin/learn/#the-book).\n\n"
         "### Fixed\n\n"
         "- A fix.\n")
 

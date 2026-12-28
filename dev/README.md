@@ -113,7 +113,7 @@ These steps give the commands of this repository for each step of the skill.
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
    4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
       line "Release impact":
-      `gh api repos/b0r1sp/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
+      `gh api repos/stackread/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
       A spec without the line counts as "minor" when its changelog entries have "Added", else as
       "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
       end user can see counts as "patch", another change as "none".
@@ -161,7 +161,7 @@ These steps give the commands of this repository for each step of the skill.
 The end user has two equal entry points: Claude in the chat and the browser page of
 [`ui`](../ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
 on the computer of the end user. Beancount checks each write. The decisions are in
-[spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+[spec #71](https://github.com/stackread/beancount-plugin/issues/71).
 [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
 I4 and the layers of the code.
 
@@ -230,8 +230,8 @@ a paste of many lines as one slash command, and the install fails.
    directory that is not the directory of your real book, for example `/tmp/testbook`.
 
 To install the published version instead of the clone, use the full HTTPS URL in step 2:
-`/plugin marketplace add https://github.com/b0r1sp/beancount-plugin.git`. Do not use the short
-form `b0r1sp/beancount-plugin`. The short form can use SSH, and SSH needs a key.
+`/plugin marketplace add https://github.com/stackread/beancount-plugin.git`. Do not use the short
+form `stackread/beancount-plugin`. The short form can use SSH, and SSH needs a key.
 
 If the server does not start:
 
@@ -541,6 +541,10 @@ Community files:
 anchors. It does not check the copied skills: the package checks them, and the step "Workflow
 copy" of `tools/check.sh` checks the copy.
 
+`tests/test_repository_name.py` checks each file that git tracks for the three old names of the
+repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
+lists the four places that keep one.
+
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
 fixed seed. Two runs give the same bytes. `--check` writes nothing. It exits 1 when a committed
@@ -598,7 +602,7 @@ Do not raise a limit in a ticket, a finding fix or a release to make the check p
 ## Docs site
 
 The end-user docs in `docs/` are a website on GitHub Pages:
-<https://b0r1sp.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
+<https://stackread.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
 The dependency group `docs` in `plugin/pyproject.toml` installs MkDocs Material. Users do not get
 this group.
 
