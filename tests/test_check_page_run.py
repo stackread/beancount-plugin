@@ -54,6 +54,13 @@ show();
 MISSING_FILE = "const s = document.createElement('script'); s.src = '/assets/missing.js'; document.head.append(s);"
 CONSOLE_ERROR = "console.error('Moment Timezone has no data for UTC');"
 NOT_FOUND = "main.innerHTML = '<h2>Seite nicht gefunden</h2>';"
+# A page with states: a button that shows an icon after a click, and a button without a problem.
+# The built page writes this message for an icon outside its list (plugin/ui/scripts/pageCuts.mjs).
+NO_ICON = 'The page does not hold the icon "rocket". Add it to the list plugin/ui/src/app/bundledIcons.ts.'
+BUTTONS = ("main.innerHTML = '<h1>Zweite Seite</h1><button aria-label=\"Details öffnen\">+</button>"
+           "<button>Spalten auswählen</button><button>Spalten auswählen</button>';"
+           "main.querySelector('button').addEventListener('click', () => console.error('" + NO_ICON + "'));"
+           "main.querySelectorAll('button')[1].addEventListener('click', () => { window.location.hash = '#a'; });")
 ERROR_STATE = ("main.innerHTML = '<h1>Zweite Seite</h1><div class=\"euiPanel euiPanel--danger euiEmptyPrompt\">"
                "<h2>Die Seite kann das Buch nicht lesen</h2></div>';")
 
@@ -82,8 +89,8 @@ def test_the_check_passes_and_names_each_page_that_it_opened(tmp_path):
     before, shipped_before = snapshot(build), snapshot(SHIPPED)
     result = page_run(str(build))
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "ok    Erste Seite (#a)" in result.stdout
-    assert "ok    Zweite Seite (#b)" in result.stdout
+    assert "ok    Erste Seite (#a), 0 states" in result.stdout
+    assert "ok    Zweite Seite (#b), 0 states" in result.stdout
     assert "Each of the 3 pages opens without an error." in result.stdout
     # The check writes nothing into the folder of the page and nothing into the shipped page.
     assert snapshot(build) == before
@@ -123,6 +130,20 @@ def test_the_check_fails_on_a_page_that_shows_no_content(tmp_path, on_b, message
     assert result.returncode == 1, result.stdout + result.stderr
     _, _, problems = result.stderr.partition("Zweite Seite (#b)")
     assert message in problems
+
+
+@needs_browser
+def test_the_check_opens_the_states_of_a_page_and_fails_on_an_icon_that_the_page_does_not_hold(tmp_path):
+    result = page_run(str(page_build(tmp_path / "build", BUTTONS)))
+    assert result.returncode == 1, result.stdout + result.stderr
+    # A page without a button has no state. Two buttons with the same name are one state.
+    assert "ok    Erste Seite (#a), 0 states" in result.stdout
+    assert "FAIL  Zweite Seite (#b), 2 states" in result.stdout
+    # The message names the page, the state and the icon.
+    _, _, problems = result.stderr.partition("Zweite Seite (#b)")
+    assert f'click "Details öffnen": console error: {NO_ICON}' in problems
+    # A click that opens a different address is no problem: the check opens the page again.
+    assert "Spalten auswählen" not in problems
 
 
 def test_the_check_refuses_a_folder_without_a_page_and_tells_its_usage(tmp_path):

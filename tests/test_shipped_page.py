@@ -85,9 +85,10 @@ def test_open_ui_serves_the_shipped_page_without_a_build_in_the_clone(
     asyncio.run(main())
 
 
-def test_the_shipped_page_has_one_chunk_for_the_icons():
+def test_the_file_names_of_the_shipped_page_have_no_hash():
     names = {Path(name).name for name in shipped_files()}
-    assert "icons.js" in names and "index.js" in names, names
+    # A build since ticket #492 has no icons.js: index.js holds the icons of the page.
+    assert "index.js" in names, names
     # No hash in a file name: a new build changes the same files.
     assert not [n for n in names if re.search(r"[-.][A-Za-z0-9_-]{8}\.(js|css)$", n)], names
 

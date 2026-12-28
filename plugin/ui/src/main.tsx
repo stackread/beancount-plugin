@@ -1,6 +1,8 @@
 // Entry point of the app "Haushaltsbuch" (index.html). See src/mount.tsx for the EUI pages.
 // The built page reads the book of the MCP server over HTTP (ADR 0011). `npm run dev` has no MCP
 // server: it shows the demo data.
+// First: the list registers the icons of the page before a component renders (spec #455, Q11).
+import './app/bundledIcons';
 import { App } from './app/App';
 import type { DataSource } from './data/DataSource';
 import { httpSource } from './data/httpSource';
