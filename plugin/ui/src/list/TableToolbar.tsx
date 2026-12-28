@@ -36,13 +36,15 @@ import {
   EuiFlexItem,
   EuiFormRow,
   EuiPopover,
+  EuiPopoverTitle,
   EuiSelectable,
+  EuiSpacer,
   EuiText,
   type EuiSelectableOption,
 } from '@elastic/eui';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 import { formatCount } from '../format';
-import { DateRangeControl, ProtoVariantBar } from './DateRangeProto';
+import { CountLineWithReset, DateControl, ProtoVariantBar, dataFilters, dateColumn, toolbarLayout } from './ToolbarProto';
 import {
   executeQuery,
   fieldMatches,
@@ -220,7 +222,7 @@ export interface TableToolbarProps<T> {
  * search text is not empty, and "Spalten auswählen" when `columns` is given.
  */
 export function TableToolbar<T>({ search: state, controls, extra, columns, openItemId, onCloseItem }: TableToolbarProps<T>) {
-  const { schema, items, fields, search, queryError, hasFilter, changeSearch, resetFilters } = state;
+  const { schema, items, fields, search, queryError, changeSearch } = state;
   const [openFilter, setOpenFilter] = useState<string | null>(null);
   const [isColumnsOpen, setIsColumnsOpen] = useState(false);
   // The syntax reference of the table (H-21). Its first example is the placeholder (H-20b).
@@ -253,162 +255,237 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
     }
   };
 
-  const filters = schema.filters ?? [];
-  // PROTOTYPE of spec #451: a column of days with the title "Datum".
-  const dateField = fields.find(
-    (field) => field.kind === 'date' && field.name === 'datum' && schema.columns.some((column) => column.field === field.field && column.type === 'date'),
-  );
+  // PROTOTYPE of spec #451: the filters of the configuration and the filters from the data (Q12),
+  // the first date column of the table (Q9) and the layout of the address.
+  const filters = useMemo(() => dataFilters(schema, fields, items), [schema, fields, items]);
+  const date = useMemo(() => dateColumn(schema, fields), [schema, fields]);
+  const layout = toolbarLayout();
+  const [isFilterMenuOpen, setIsFilterMenuOpen] = useState(false);
+
+  /** The options of one filter, its field and its marked options (FL-9). */
+  const filterState = (filter: ListFilter<T>) => {
+    const values = filterValues(schema, filter, items);
+    // A typed clause marks the button; a click writes the clause (FL-9).
+    const field = fields.find((candidate) => candidate.field === filter.field);
+    const active = field ? values.filter(({ label }) => fieldMatches(search, fields, field, label)) : [];
+    const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
+      key: value,
+      label,
+      checked: active.some((option) => option.value === value) ? 'on' : undefined,
+    }));
+    const onChange = (next: EuiSelectableOption[]) => {
+      if (!field) return;
+      const checked = next.filter((option) => option.checked === 'on').map((option) => option.label);
+      const labels = values.map((option) => option.label);
+      changeSearch(setFieldValues(search, fields, field, checked, labels));
+    };
+    return { values, active, options, onChange };
+  };
+  const activeFilterCount = filters.reduce((sum, filter) => sum + filterState(filter).active.length, 0);
+
   // Each element beside the search field sits in an EuiFormRow with display="center": the row is
   // as high as the search field, so the element stays in line with it when the error line opens
   // under the field (components/forms/layouts/row/).
+  const searchItem = (
+    <EuiFlexItem grow style={{ minWidth: '16em' }} /* ui-standard-ignore: IM-2 c: the search field with its example query needs 16em */>
+      {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
+          connects it with aria-describedby. */}
+      <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
+        {/* PROTOTYPE of spec #458: the field with the list of suggestions. */}
+        <SuggestField
+          value={search}
+          onChange={changeSearch}
+          fields={fields}
+          items={state.listed}
+          // An example of the syntax (H-20b). The accessible name tells what the field searches.
+          placeholder={examples[0]?.query ?? schema.texts.searchPlaceholder}
+          aria-label={schema.texts.searchPlaceholder}
+          isInvalid={queryError !== null}
+        />
+      </EuiFormRow>
+      {/* The button to the syntax reference is under the field, with a documentation icon in
+          the primary color (H-21, V31). A click opens and closes the reference. */}
+      <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
+    </EuiFlexItem>
+  );
+  const dateItem = date && (
+    <EuiFlexItem grow={false}>
+      <EuiFormRow display="center">
+        <DateControl search={search} fields={fields} column={date} items={items} changeSearch={changeSearch} />
+      </EuiFormRow>
+    </EuiFlexItem>
+  );
+  // Layouts A and B: one filter button for each filter.
+  const filterButtons = filters.length > 0 && (
+    <EuiFlexItem grow={false}>
+      <EuiFilterGroup>
+        {filters.map((filter) => {
+          const { values, active, options, onChange } = filterState(filter);
+          return (
+            <EuiPopover
+              key={filter.field}
+              isOpen={openFilter === filter.field}
+              closePopover={() => setOpenFilter(null)}
+              panelPaddingSize="none"
+              button={
+                <EuiFilterButton
+                  iconType={ICON_MENU}
+                  iconSide="right"
+                  onClick={() => setOpenFilter(openFilter === filter.field ? null : filter.field)}
+                  isSelected={openFilter === filter.field}
+                  numFilters={values.length}
+                  hasActiveFilters={active.length > 0}
+                  numActiveFilters={active.length}
+                >
+                  {filter.label}
+                </EuiFilterButton>
+              }
+            >
+              <EuiSelectable
+                aria-label={filter.label}
+                listProps={{ isVirtualized: false }}
+                searchable
+                searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
+                options={options}
+                onChange={onChange}
+              >
+                {(list, searchBox) => (
+                  <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 a: the EuiSelectable page sets a width on the element around the list in a popover */>
+                    {searchBox}
+                    {list}
+                  </div>
+                )}
+              </EuiSelectable>
+            </EuiPopover>
+          );
+        })}
+      </EuiFilterGroup>
+    </EuiFlexItem>
+  );
+  // Layout C: one button "Filter" with each filter of the table in its popover.
+  const filterMenu = filters.length > 0 && (
+    <EuiFlexItem grow={false}>
+      <EuiFilterGroup>
+        <EuiPopover
+          isOpen={isFilterMenuOpen}
+          closePopover={() => setIsFilterMenuOpen(false)}
+          panelPaddingSize="s"
+          button={
+            <EuiFilterButton
+              iconType={ICON_MENU}
+              iconSide="right"
+              onClick={() => setIsFilterMenuOpen((open) => !open)}
+              isSelected={isFilterMenuOpen}
+              numFilters={filters.length}
+              hasActiveFilters={activeFilterCount > 0}
+              numActiveFilters={activeFilterCount}
+            >
+              Filter
+            </EuiFilterButton>
+          }
+        >
+          <EuiPopoverTitle>Filter auswählen</EuiPopoverTitle>
+          <div style={{ width: '18em' }} /* ui-standard-ignore: IM-2 c: the lists of the filters need 18em */>
+            {filters.map((filter) => {
+              const { options, onChange } = filterState(filter);
+              return (
+                <EuiFormRow key={filter.field} label={filter.label} fullWidth>
+                  <EuiSelectable aria-label={filter.label} listProps={{ isVirtualized: false, bordered: true }} options={options} onChange={onChange}>
+                    {(list) => list}
+                  </EuiSelectable>
+                </EuiFormRow>
+              );
+            })}
+          </div>
+        </EuiPopover>
+      </EuiFilterGroup>
+    </EuiFlexItem>
+  );
+  const columnsItem = columns && (
+    <EuiFlexItem grow={false}>
+      <EuiFormRow display="center">
+        <EuiPopover
+          isOpen={isColumnsOpen}
+          closePopover={() => setIsColumnsOpen(false)}
+          panelPaddingSize="none"
+          anchorPosition="downRight"
+          button={
+            <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
+              {CHOOSE_COLUMNS_LABEL}
+            </EuiButtonEmpty>
+          }
+        >
+          <EuiSelectable
+            aria-label={CHOOSE_COLUMNS_LABEL}
+            listProps={{ isVirtualized: false }}
+            options={columns.options.map((column) => ({
+              key: column.key,
+              label: column.label,
+              checked: column.visible ? 'on' : undefined,
+            }))}
+            onChange={(next) => {
+              columns.onChange(new Set(next.filter((option) => option.checked !== 'on').map((option) => String(option.key))));
+            }}
+          >
+            {(list) => (
+              <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 a: the EuiSelectable page sets a width on the element around the list in a popover */>
+                {list}
+              </div>
+            )}
+          </EuiSelectable>
+        </EuiPopover>
+      </EuiFormRow>
+    </EuiFlexItem>
+  );
+  const controlsItem = controls && (
+    <EuiFlexItem grow={false}>
+      <EuiFormRow display="center">{controls}</EuiFormRow>
+    </EuiFlexItem>
+  );
+  const extraItem = extra && (
+    <EuiFlexItem grow={false}>
+      <EuiFormRow display="center">{extra}</EuiFormRow>
+    </EuiFlexItem>
+  );
+  // "Filter zurücksetzen" is not in the toolbar: it is at the right end of the count line (Q11).
   return (
     <>
-      <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
-        {controls && (
-          <EuiFlexItem grow={false}>
-            <EuiFormRow display="center">{controls}</EuiFormRow>
-          </EuiFlexItem>
-        )}
-        <EuiFlexItem grow style={{ minWidth: '16em' }} /* ui-standard-ignore: IM-2 c: the search field with its example query needs 16em */>
-          {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
-              connects it with aria-describedby. */}
-          <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
-            {/* PROTOTYPE of spec #458: the field with the list of suggestions. */}
-            <SuggestField
-              value={search}
-              onChange={changeSearch}
-              fields={fields}
-              items={state.listed}
-              // An example of the syntax (H-20b). The accessible name tells what the field searches.
-              placeholder={examples[0]?.query ?? schema.texts.searchPlaceholder}
-              aria-label={schema.texts.searchPlaceholder}
-              isInvalid={queryError !== null}
-            />
-          </EuiFormRow>
-          {/* The button to the syntax reference is under the field, with a documentation icon in
-              the primary color (H-21, V31). A click opens and closes the reference. */}
-          <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
-        </EuiFlexItem>
-        {/* PROTOTYPE of spec #451: the date control beside the search field, for a table with the
-            date field "datum". */}
-        {dateField && (
-          <EuiFlexItem grow={false}>
-            <EuiFormRow display="center">
-              <DateRangeControl search={search} fields={fields} field={dateField} items={items} changeSearch={changeSearch} />
-            </EuiFormRow>
-            <ProtoVariantBar />
-          </EuiFlexItem>
-        )}
-        {filters.length > 0 && (
-          <EuiFlexItem grow={false}>
-            <EuiFilterGroup>
-              {filters.map((filter) => {
-                const values = filterValues(schema, filter, items);
-                // A typed clause marks the button; a click writes the clause (FL-9).
-                const field = fields.find((candidate) => candidate.field === filter.field);
-                const active = field ? values.filter(({ label }) => fieldMatches(search, fields, field, label)) : [];
-                const options: EuiSelectableOption[] = values.map(({ value, label }) => ({
-                  key: value,
-                  label,
-                  checked: active.some((option) => option.value === value) ? 'on' : undefined,
-                }));
-                return (
-                  <EuiPopover
-                    key={filter.field}
-                    isOpen={openFilter === filter.field}
-                    closePopover={() => setOpenFilter(null)}
-                    panelPaddingSize="none"
-                    button={
-                      <EuiFilterButton
-                        iconType={ICON_MENU}
-                        iconSide="right"
-                        onClick={() => setOpenFilter(openFilter === filter.field ? null : filter.field)}
-                        isSelected={openFilter === filter.field}
-                        numFilters={values.length}
-                        hasActiveFilters={active.length > 0}
-                        numActiveFilters={active.length}
-                      >
-                        {filter.label}
-                      </EuiFilterButton>
-                    }
-                  >
-                    <EuiSelectable
-                      aria-label={filter.label}
-                      listProps={{ isVirtualized: false }}
-                      searchable
-                      searchProps={{ placeholder: `${filter.label} durchsuchen`, compressed: true }}
-                      options={options}
-                      onChange={(next) => {
-                        if (!field) return;
-                        const checked = next.filter((option) => option.checked === 'on').map((option) => option.label);
-                        const labels = values.map((option) => option.label);
-                        changeSearch(setFieldValues(search, fields, field, checked, labels));
-                      }}
-                    >
-                      {(list, searchBox) => (
-                        <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 a: the EuiSelectable page sets a width on the element around the list in a popover */>
-                          {searchBox}
-                          {list}
-                        </div>
-                      )}
-                    </EuiSelectable>
-                  </EuiPopover>
-                );
-              })}
-            </EuiFilterGroup>
-          </EuiFlexItem>
-        )}
-        {hasFilter && (
-          <EuiFlexItem grow={false}>
-            <EuiFormRow display="center">
-              <EuiButtonEmpty size="s" onClick={resetFilters}>
-                {RESET_FILTERS_LABEL}
-              </EuiButtonEmpty>
-            </EuiFormRow>
-          </EuiFlexItem>
-        )}
-        {columns && (
-          <EuiFlexItem grow={false}>
-            <EuiFormRow display="center">
-              <EuiPopover
-                isOpen={isColumnsOpen}
-                closePopover={() => setIsColumnsOpen(false)}
-                panelPaddingSize="none"
-                anchorPosition="downRight"
-                button={
-                  <EuiButtonEmpty size="s" iconType={ICON_COLUMNS} onClick={() => setIsColumnsOpen((open) => !open)}>
-                    {CHOOSE_COLUMNS_LABEL}
-                  </EuiButtonEmpty>
-                }
-              >
-                <EuiSelectable
-                  aria-label={CHOOSE_COLUMNS_LABEL}
-                  listProps={{ isVirtualized: false }}
-                  options={columns.options.map((column) => ({
-                    key: column.key,
-                    label: column.label,
-                    checked: column.visible ? 'on' : undefined,
-                  }))}
-                  onChange={(next) => {
-                    columns.onChange(new Set(next.filter((option) => option.checked !== 'on').map((option) => String(option.key))));
-                  }}
-                >
-                  {(list) => (
-                    <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 a: the EuiSelectable page sets a width on the element around the list in a popover */>
-                      {list}
-                    </div>
-                  )}
-                </EuiSelectable>
-              </EuiPopover>
-            </EuiFormRow>
-          </EuiFlexItem>
-        )}
-        {extra && (
-          <EuiFlexItem grow={false}>
-            <EuiFormRow display="center">{extra}</EuiFormRow>
-          </EuiFlexItem>
-        )}
-      </EuiFlexGroup>
+      {layout === 'B' ? (
+        <>
+          {/* Layout B: the search field has the first row. The date control and the filters are
+              in the second row, "Spalten auswählen" at its right end. */}
+          <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
+            {controlsItem}
+            {searchItem}
+          </EuiFlexGroup>
+          <EuiSpacer size="s" />
+          <EuiFlexGroup gutterSize="s" alignItems="center" justifyContent="spaceBetween" wrap>
+            <EuiFlexItem grow={false}>
+              <EuiFlexGroup gutterSize="s" alignItems="center" wrap>
+                {dateItem}
+                {filterButtons}
+              </EuiFlexGroup>
+            </EuiFlexItem>
+            <EuiFlexItem grow={false}>
+              <EuiFlexGroup gutterSize="s" alignItems="center" responsive={false}>
+                {columnsItem}
+                {extraItem}
+              </EuiFlexGroup>
+            </EuiFlexItem>
+          </EuiFlexGroup>
+        </>
+      ) : (
+        // Layout A: one row with a button for each filter. Layout C: one row with one button "Filter".
+        <EuiFlexGroup gutterSize="s" alignItems="flexStart" wrap>
+          {controlsItem}
+          {searchItem}
+          {dateItem}
+          {layout === 'C' ? filterMenu : filterButtons}
+          {columnsItem}
+          {extraItem}
+        </EuiFlexGroup>
+      )}
+      <ProtoVariantBar />
       {isHelpOpen && (
         <SyntaxHelp config={schema} fields={fields} examples={examples} onClose={() => setIsHelpOpen(false)} triggerRef={helpButtonRef} />
       )}
@@ -439,9 +516,16 @@ export function TableCount<T>({ search, shown }: TableCountProps<T>) {
   const total = search.listed.length;
   const count = shown ?? search.matches.length;
   const text = `${formatCount(count)} von ${formatCount(total)} ${countNoun(search.schema.texts, total)}`;
+  // PROTOTYPE of spec #451: "Filter zurücksetzen" at the right end of the count line (Q11).
   return (
-    <EuiText size="s" color="subdued">
-      <p>{search.queryError ? `${text}, ${LAST_VALID_NOTE}` : text}</p>
-    </EuiText>
+    <CountLineWithReset
+      hasFilter={search.hasFilter}
+      onReset={search.resetFilters}
+      count={
+        <EuiText size="s" color="subdued">
+          <p>{search.queryError ? `${text}, ${LAST_VALID_NOTE}` : text}</p>
+        </EuiText>
+      }
+    />
   );
 }

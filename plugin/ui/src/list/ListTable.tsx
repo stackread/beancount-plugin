@@ -55,6 +55,7 @@ import { formatCount, formatCountRange } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
 import { TableToolbar, countNoun, useTableSearch } from './TableToolbar';
+import { CountLineWithReset } from './ToolbarProto';
 import type { ActionResult, Confirmation, ListConfig } from './types';
 import { LAST_VALID_NOTE } from './useQuerySearch';
 import { useResultToast } from './useResultToast';
@@ -396,9 +397,16 @@ export function ListTable<T extends object>({
 
   const countLine =
     selectedCount === 0 ? (
-      <EuiText size="s" color="subdued">
-        <p>{queryError ? `${countText}, ${LAST_VALID_NOTE}` : countText}</p>
-      </EuiText>
+      // PROTOTYPE of spec #451: "Filter zurücksetzen" at the right end of the count line (Q11).
+      <CountLineWithReset
+        hasFilter={tableSearch.hasFilter}
+        onReset={tableSearch.resetFilters}
+        count={
+          <EuiText size="s" color="subdued">
+            <p>{queryError ? `${countText}, ${LAST_VALID_NOTE}` : countText}</p>
+          </EuiText>
+        }
+      />
     ) : (
       <EuiFlexGroup gutterSize="m" alignItems="center" responsive={false} wrap>
         <EuiFlexItem grow={false}>

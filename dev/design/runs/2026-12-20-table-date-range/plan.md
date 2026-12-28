@@ -138,13 +138,75 @@ Results of the check on 2026-12-20 (Chromium, 1440 px, 600 px, 400 px):
 - Open: one request of variant A gives HTTP 404 in the dev server. The cause is not found. An
   icon request is probable (see finding #444).
 
+### Prototype of the standard toolbar (2026-12-21)
+
+After round 2 the prototype shows the whole toolbar, not the date control alone. The three
+variants of the date control are gone: Q9 selected the button with a popover.
+
+- The branch holds the merge of `origin/proto/2026-12-20-search-suggestions` (spec #458): the
+  search field with suggestions, `SuggestField.tsx` and `suggestions.ts`.
+- Files: `plugin/ui/src/list/ToolbarProto.tsx` (date control for days and months, filters from
+  the data, "Filter zurücksetzen" at the count line, switch bar), `plugin/ui/src/list/dateRange.ts`
+  (logic), `TableToolbar.tsx` and `ListTable.tsx` (the three layouts and the count line).
+- URLs: `http://localhost:5173/?leiste=A#konten/journal`, `?leiste=B`, `?leiste=C`. The parameter
+  `variant=A` or `variant=B` selects the list or the tree of the suggestions.
+- The requirements of each table and the reason of each layout are in `requirements.md`.
+- Not in the prototype: the tables without the shared toolbar today (tree of "Kontenplan",
+  "Budget", plan proposal), toggles with a count (R8), one count form (R12).
+
+Results of the check (Chromium, 1440 px, 7 pages × 3 layouts, then 600 px and 400 px):
+
+| Page | A: width of the search field, rows of controls | B | C |
+| --- | --- | --- | --- |
+| Journal | 616 px, 1 row and the help row | 1143 px, 2 rows and the help row | 730 px, 1 row and the help row |
+| Kontenplan, entries | 278 px, 3 rows and the help row | 755 px, 2 rows and the help row | 342 px, 1 row and the help row |
+| Unterschiede | 821 px | 1111 px | 821 px |
+| Kommende Zahlungen | 372 px | 1111 px | 698 px |
+| Daueraufträge | 322 px | 1143 px | 662 px |
+| Regeln | 728 px | 1143 px | 842 px |
+| Ausgaben (year grid) | 274 px | 801 px | 414 px |
+
+- B is 48 px higher than A and C on each wide table (164 px against 116 px from the search
+  field to the table).
+- At 600 px and 400 px the three layouts give the same stack. No layout gives a horizontal
+  overflow of the page.
+- The date control writes `datum>=01.11.2026 datum<=30.11.2026` for days and `monat>=04.2026`
+  for months. The button shows "01.11.–30.11.2026" or "ab April 2026".
+- "Kommende Zahlungen" and "Daueraufträge" get the ranges "Nächste 3 Monate", "Nächste 6 Monate"
+  and "Nächste 12 Monate" (R2). "Daueraufträge" uses the column "Nächster Termin".
+- "Filter zurücksetzen" shows at the right end of the count line with a search text, and it
+  empties the search text.
+- The filters from the data add "Konto (11)" on "Kontenplan", "Kategorie (12)" and "Wiederholung
+  (4)" on "Daueraufträge", "Kategorie (12)" and "Empfänger (11)" on "Kommende Zahlungen".
+- Defect: "Empfänger" is free text and gets a filter button (R15).
+- Defect: "Unterschiede" offers "Letztes Jahr" and "Letzte 12 Monate" for a table of one year (R3).
+- Defect: the count line of the year grid has no "Filter zurücksetzen" without a search, and its
+  form differs (R12).
+- Defect: one request gives HTTP 404 on "Journal" in layout A. The cause is not found.
+- `tsc` passes. The UI checker has 0 findings in the 4 changed files.
+
 ## 9. Decisions
 
 Filled in step 5 (grilling) and step 6 (selected variant).
 
 | # | Question | Answer | Rules |
 | --- | --- | --- | --- |
-| Q1 | open | | |
+| Q1 to Q6 | Round 1, for the first scope (a date control for some tables). | Replaced by round 2. The developer widened the scope on 2026-12-21: one standard for the search toolbar of each table. | — |
+| Q7 | Which spec owns the toolbar standard? | Spec #451 is the contract owner. Spec #458 (search from suggestions) moves into #451 as tickets. | rule "contract owner" of `spec.md` |
+| Q8 | What do #450 and #459 do? | They keep their scope and do not change the toolbar. #451 applies the help pattern that #450 decides for "Suchsyntax anzeigen". #459 builds "IST" with the toolbar as it is after #451. | H-21 |
+| Q9 | Which date control? | One filter button with a popover: the predefined ranges, then two day fields for a column of days, or "Erster Monat" and "Letzter Monat" for a column of months. A table without a date column shows no date control. | FL-8, V-11, REF-E12 |
+| Q10 | Where is the state of the range? | A condition of the search text: `datum>=01.07.2026 datum<=31.12.2026`, `monat>=07.2026`. No new hash parameter. | H-34, FL-9, PG-3 |
+| Q11 | Where is "Filter zurücksetzen"? | At the right end of the count line, directly above the table header. It shows only when the search text is not empty. | TB-2, FL-9 |
+| Q12 | Which columns get a filter button? | A column with a fixed set of values: a status, a type, a group, a category. Limit: 12 distinct values. A column with more values is only in the suggestions. | FL-9 |
+| Q13 | Which tables? | Each table of a page or a tab, also the tree of "Kontenplan", the tables of "Budget" and the tables of the plan proposal. Sub-tables stay the exception. On a page with a period control, the page period stays and the date control limits only the table. | TB-13; accepted conflict with FL-8 |
+
+Open after the prototype of 2026-12-21 (round 3):
+
+- The layout of the toolbar: A, B or C (section 8, `requirements.md`).
+- The suggestions: the list or the tree (prototype of spec #458).
+- Q12 again: the limit of 12 values gives a button for "Empfänger" (11 values in the demo). The
+  limit does not tell a fixed set from free text (R15).
+- R3: the ranges of a table of one year.
 
 ## 10. EUI pages
 

@@ -2,7 +2,7 @@
 // The logic part (PT-0): the range of days of one date field as clauses of the search text
 // (H-34, FL-9). `readDateRange` finds the range that the text holds; `writeDateRange` changes only
 // the clauses of the date field. The other text stays as the end user typed it.
-import { formatDate } from '../format';
+import { formatDate, formatMonth, formatMonthRange } from '../format';
 import { dateValue, scanQuery, type QueryField } from './querySyntax';
 
 /** A range of days. Each end is an ISO day "2026-07-01", or null for an open end. */
@@ -69,15 +69,70 @@ export function readDateRange<T>(text: string, fields: Array<QueryField<T>>, fie
  * each clause that the control owns and adds the new clauses at the end. An empty range removes
  * the clauses only.
  */
-export function writeDateRange<T>(text: string, fields: Array<QueryField<T>>, field: QueryField<T>, range: DayRange): string {
+export function writeDateRange<T>(
+  text: string,
+  fields: Array<QueryField<T>>,
+  field: QueryField<T>,
+  range: DayRange,
+  unit: DateUnit = 'day',
+): string {
   let rest = text;
   for (const clause of rangeClauses(text, fields, field).reverse()) {
     rest = rest.slice(0, clause.start) + rest.slice(clause.end);
   }
+  // A column of months takes a month as the view shows it in the search: "11.2026" (H-30).
+  const value = (day: string) => (unit === 'month' ? `${day.slice(5, 7)}.${day.slice(0, 4)}` : formatDate(day));
   const parts = [rest.replace(/\s{2,}/g, ' ').trim()];
-  if (range.from !== null) parts.push(`${field.name}>=${formatDate(range.from)}`);
-  if (range.to !== null) parts.push(`${field.name}<=${formatDate(range.to)}`);
+  if (range.from !== null) parts.push(`${field.name}>=${value(range.from)}`);
+  if (range.to !== null) parts.push(`${field.name}<=${value(range.to)}`);
   return parts.filter((part) => part !== '').join(' ');
+}
+
+/** The unit of a date column: days ("2026-11-18") or whole months ("2026-11"). */
+export type DateUnit = 'day' | 'month';
+
+/** The range of a column of months as text (F-10): "Juli–Dezember 2026", "ab Juli 2026". */
+export function formatMonthRangeText(range: DayRange): string | null {
+  const { from, to } = range;
+  if (from !== null && to !== null) return from.slice(0, 7) === to.slice(0, 7) ? formatMonth(from) : formatMonthRange(from, to);
+  if (from !== null) return `ab ${formatMonth(from)}`;
+  if (to !== null) return `bis ${formatMonth(to)}`;
+  return null;
+}
+
+/** The first day of "2026-11" and the last day of "2026-11". */
+export const firstDayOf = (month: string) => `${month.slice(0, 7)}-01`;
+export const lastDayOf = (month: string) => lastDayOfMonth(Number(month.slice(0, 4)), Number(month.slice(5, 7)));
+
+/** Each month from `first` to `last`, as "2026-11". */
+export function monthsBetween(first: string, last: string): string[] {
+  const months: string[] = [];
+  let [year, month] = [Number(first.slice(0, 4)), Number(first.slice(5, 7))];
+  const end = last.slice(0, 7);
+  for (let i = 0; i < 600; i += 1) {
+    const current = `${year}-${pad(month)}`;
+    if (current > end) break;
+    months.push(current);
+    [year, month] = shiftMonth(year, month, 1);
+  }
+  return months;
+}
+
+/**
+ * The ranges of FL-8 for a table of coming dates, for example planned payments: "Nächste 3
+ * Monate", "Nächste 6 Monate", "Nächste 12 Monate". Each range starts at the running month.
+ */
+export function comingRanges(today: string): NamedDayRange[] {
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  return [3, 6, 12].map((count) => {
+    const [endY, endM] = shiftMonth(year, month, count - 1);
+    return {
+      id: `naechste-${count}`,
+      label: `Nächste ${count}\u00a0Monate`,
+      range: { from: `${year}-${pad(month)}-01`, to: lastDayOfMonth(endY, endM) },
+    };
+  });
 }
 
 /** The range as text (F-8, F-10): "01.07.–31.12.2026", "15.12.2025–14.01.2026", "ab 01.07.2026", "bis 31.12.2026". */
