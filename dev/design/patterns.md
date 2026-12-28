@@ -574,7 +574,8 @@ one page: pagination cuts the groups apart (PG-13).
      "Saldo", has a question-mark icon with the definition in a tooltip (H-4, H-4b).
   3. An optional text line that tells which amount a row shows (F-11, H-35).
   4. Empty state in place of the table (ST-1).
-- **Keyboard and roles:** the roles of a tree grid, one tab stop and the arrow keys (N-5).
+- **Keyboard and roles:** the roles of a tree grid, one tab stop for the rows and the arrow keys
+  (N-5). The help icon of a column title is a tab stop of its own, in the header (H-4).
 - **Arrow button:** an icon button with a tooltip (A-11). Its accessible name tells the action and
   the row: "Bank zuklappen", "Bank aufklappen". The row has `aria-expanded`, not the button. The
   button is not a tab stop: the arrow keys open and close a row (N-5).
