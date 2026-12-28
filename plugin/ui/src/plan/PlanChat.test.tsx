@@ -105,6 +105,22 @@ describe('"Neuer Plan": the field for a goal (spec #134, Q30)', () => {
     expect(main().queryByRole('table')).toBeNull();
   });
 
+  it('has a hint text of 2 sentences at maximum that tells the 3 statements of V-18 (spec #450)', async () => {
+    renderApp('#plan/neu', new FakeSource());
+    await title('Neuer Plan');
+    const sentences = PLAN_LIMIT.split(/(?<=[.!?])\s+/).filter(Boolean);
+    expect(sentences.length).toBeLessThanOrEqual(2);
+    const hint = screen.getByRole('main').querySelector('.euiFormHelpText');
+    expect(hint).toHaveTextContent(PLAN_LIMIT);
+    expect(screen.getByRole('main').querySelectorAll('.euiFormHelpText')).toHaveLength(1);
+    // V-18: the data that the plan uses, what the plan is not, what the user must check.
+    // The 3 statements are in the hint text of the field, so they are on the page (V-18, H-16).
+    const text = hint?.textContent ?? '';
+    expect(text).toContain('rechnet mit den Zahlen deines Haushaltsbuchs');
+    expect(text).toContain('ist keine Finanzberatung.');
+    expect(text).toContain('Prüf die Beträge vor der Freigabe.');
+  });
+
   it('does not offer "Plan erstellen" without a goal', async () => {
     renderApp('#plan/neu', new FakeSource());
     await title('Neuer Plan');

@@ -132,6 +132,41 @@ export const TERMS = {
     term: 'Tiefster Kontostand',
     definition: 'Der niedrigste erwartete Stand des Girokontos in den nächsten 6 Monaten.',
   },
+  /** The tab "Übersicht" of a plan (`usual_month` of the tool: the sum of the months / their number). */
+  averageOfCategory: {
+    term: 'Durchschnitt',
+    definition: 'Die Summe der Kategorie in den letzten vollen Monaten, geteilt durch die Zahl dieser Monate.',
+  },
+  /** The tab "Übersicht" of a draft (`overview()` of src/plan/proposal.ts). */
+  changeOfProposal: {
+    term: 'Änderung',
+    definition: 'Der Vorschlag minus der Durchschnitt. Ein Betrag mit „+“ bedeutet: Der Vorschlag ist höher.',
+  },
+  /** The tab "Übersicht" of the page "Aktiver Plan" (`overview()` of src/plan/proposal.ts). */
+  changeOfPlan: {
+    term: 'Änderung',
+    definition: 'Der Plan minus der Durchschnitt. Ein Betrag mit „+“ bedeutet: Der Plan ist höher.',
+  },
+  /** The table "Konten" of a plan (`accountRows()` of src/plan/proposal.ts). */
+  balanceOfPlanAccount: {
+    term: 'Saldo',
+    definition: 'Der Betrag auf dem Konto am Tag des Standes. Eine Schuld ist ein Betrag mit „−“.',
+  },
+  /** The tables "Konten" and "Schulden im Plan" of a plan (`interest_rate` of the tool `list_debts`). */
+  interestRate: {
+    term: 'Zinssatz',
+    definition: 'Die Zinsen einer Schuld für ein Jahr, in Prozent der Schuld.',
+  },
+  /** The table "Konten" of a plan (`minimum_payment` of the tool `list_debts`). */
+  minimumPayment: {
+    term: 'Mindestrate',
+    definition: 'Der Betrag, den du für eine Schuld in jedem Monat mindestens zahlen musst.',
+  },
+  /** The table "Schulden im Plan" (`interest_total` of a debt of the tool `plan_debt_payoff`). */
+  interestInPlan: {
+    term: 'Zinsen im Plan',
+    definition: 'Die Summe der Zinsen der Schuld vom ersten Monat des Plans bis zur letzten Zahlung.',
+  },
 } as const satisfies Record<string, Term>;
 
 /** The articles that start a definition. In a tooltip, they are lowercase after the colon. */
