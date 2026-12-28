@@ -86,7 +86,7 @@ export interface MetricCard {
    * shows as it is.
    */
   value: number | string;
-  /** The format function of `plugin/ui/src/format.ts`. Default: `formatMetricAmount`. */
+  /** The format function of `ui/src/format.ts`. Default: `formatMetricAmount`. */
   format?: (value: number) => string;
   /** A second fact above the value, for example "Sparquote 23 %". `icon` is the arrow (C-26). */
   extra?: {

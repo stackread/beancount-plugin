@@ -1,4 +1,4 @@
-// Shared format functions for all components of plugin/ui (CR-6, F-13).
+// Shared format functions for all components of ui (CR-6, F-13).
 // No EUI page: this module has no EUI component (dev/design-standard/components.md, section 21; IM-1).
 //
 // Rules: F-1 (amount "1.234,56 €"), F-2 (minus sign U+2212), F-4 (sign of a change),

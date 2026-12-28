@@ -1,11 +1,11 @@
 // Check that the shipped page is the build of its sources (ticket #432, spec #425).
 //
-// plugin/ui/scripts/page-hash.mjs --check compares only the hash of the sources with
+// ui/scripts/page-hash.mjs --check compares only the hash of the sources with
 // plugin/mcp/beancount_mcp/webui/sources.sha256. This script also builds the page from the
 // sources into a temporary folder and compares each file with webui/. So a changed file in
 // webui/ with an unchanged hash fails.
 //
-// The page holds each script as a gzip file: assets/<name>.js.gz (plugin/ui/scripts/pageGzip.mjs,
+// The page holds each script as a gzip file: assets/<name>.js.gz (ui/scripts/pageGzip.mjs,
 // ticket #494). The comparison uses the bytes of the gzip files, not the unpacked bytes: the
 // same sources give the same gzip file. When only the gzip bytes differ, the line of the file
 // says so.
@@ -16,7 +16,7 @@
 //   node tools/check_page_build.mjs --compare <shipped folder> <built folder>
 //       compare two folders only, without a build (for the tests)
 //
-// The build uses plugin/ui/node_modules: tools/check.sh runs npm ci before it when node_modules
+// The build uses ui/node_modules: tools/check.sh runs npm ci before it when node_modules
 // does not match package-lock.json. The script writes nothing into webui/. It leaves out
 // sources.sha256: page-hash.mjs writes it, not the build, and page-hash.mjs --check checks it.
 //
@@ -30,11 +30,11 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const UI = join(ROOT, 'plugin', 'ui');
+const UI = join(ROOT, 'ui');
 const PAGE = join(ROOT, 'plugin', 'mcp', 'beancount_mcp', 'webui');
 const VITE = join(UI, 'node_modules', 'vite', 'bin', 'vite.js');
 const NOT_BUILT = new Set(['sources.sha256']);
-const BUILD_COMMAND = 'npm --prefix plugin/ui ci, then npm --prefix plugin/ui run build:page';
+const BUILD_COMMAND = 'npm --prefix ui ci, then npm --prefix ui run build:page';
 
 /** The files under a folder, as paths with "/", sorted. */
 function files(folder) {
@@ -89,13 +89,13 @@ function compare(shipped, built) {
 
 function buildAndCompare() {
   if (!existsSync(VITE)) {
-    console.error(`Vite is not installed in plugin/ui/node_modules. Run: npm --prefix plugin/ui ci`);
+    console.error(`Vite is not installed in ui/node_modules. Run: npm --prefix ui ci`);
     return 1;
   }
   const out = mkdtempSync(join(tmpdir(), 'page-build-'));
   try {
     console.log(`Build of the page into ${out}`);
-    // The working directory is plugin/ui: vite.config.ts names its inputs relative to it.
+    // The working directory is ui: vite.config.ts names its inputs relative to it.
     const build = spawnSync(
       process.execPath,
       [VITE, 'build', '--mode', 'page', '--outDir', out, '--emptyOutDir', '--logLevel', 'warn'],

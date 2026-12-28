@@ -4,11 +4,11 @@
 // The other checks do not open the built page in a browser. So a change of the build can break a
 // page and each other check passes. This script opens the page as the end user does: the HTTP
 // server of the MCP server (plugin/mcp/beancount_mcp/webui.py) serves it with a new Testbuch, and
-// Chromium opens each link of the side menu (plugin/ui/src/app/menu.ts).
+// Chromium opens each link of the side menu (ui/src/app/menu.ts).
 //
 // On each page, the script then opens the states that only a click shows (ticket #492).
 // Examples: a popover, a flyout, a sorted column, an open row, a search with an error. A state
-// can show an icon that the page does not hold (plugin/ui/src/app/bundledIcons.ts). For that, the
+// can show an icon that the page does not hold (ui/src/app/bundledIcons.ts). For that, the
 // script does this on each page:
 //   - it clicks each button of the page one time, and the buttons of the header on the first page.
 //     Buttons with the same name count as one button. After each click it presses Escape,
@@ -31,15 +31,15 @@
 //   - shows "Seite nicht gefunden", the empty state "Noch kein Buch" or an error state,
 //   - still shows its skeleton, shows no heading or has open requests after 30 seconds,
 //   - shows an icon that the page does not hold, also in one of its states: the page then writes
-//     "The page does not hold the icon …" to the console (plugin/ui/scripts/pageCuts.mjs).
+//     "The page does not hold the icon …" to the console (ui/scripts/pageCuts.mjs).
 // It also fails in these cases:
 //   - the start page has a status of 400 or more,
-//   - the side menu has no link, or fewer links than plugin/ui/src/app/menu.ts (only with a build),
+//   - the side menu has no link, or fewer links than ui/src/app/menu.ts (only with a build),
 //   - a click on a link of the side menu does not open the address of the link.
 // The message names the page, and the request or the text.
 //
 // The script needs:
-//   - plugin/ui/node_modules with Playwright and its Chromium (dev/README.md, section "Tests").
+//   - ui/node_modules with Playwright and its Chromium (dev/README.md, section "Tests").
 //     tools/check.sh runs npm ci before it.
 //   - uv: tools/page_run_server.py starts the server of the page with the Testbuch.
 // It writes nothing into plugin/mcp/beancount_mcp/webui/ and reads no book of the developer.
@@ -55,11 +55,11 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const UI = join(ROOT, 'plugin', 'ui');
+const UI = join(ROOT, 'ui');
 const VITE = join(UI, 'node_modules', 'vite', 'bin', 'vite.js');
 const MENU = join(UI, 'src', 'app', 'menu.ts');
 const SERVER = join(ROOT, 'tools', 'page_run_server.py');
-const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in plugin/ui '
+const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui '
   + '(dev/README.md, section "Tests").';
 
 const SERVER_START_MS = 180_000; // the first `uv run` can install the packages of the plugin
@@ -90,11 +90,11 @@ function fail(message) {
 /** Build the page of this repository into `out`. True when the build passed. */
 function build(out) {
   if (!existsSync(VITE)) {
-    console.error('Vite is not installed in plugin/ui/node_modules. Run: npm --prefix plugin/ui ci');
+    console.error('Vite is not installed in ui/node_modules. Run: npm --prefix ui ci');
     return false;
   }
   console.log(`Build of the page into ${out}`);
-  // The working directory is plugin/ui: vite.config.ts names its inputs relative to it.
+  // The working directory is ui: vite.config.ts names its inputs relative to it.
   const result = spawnSync(
     process.execPath,
     [VITE, 'build', '--mode', 'page', '--outDir', out, '--emptyOutDir', '--logLevel', 'warn'],
@@ -103,7 +103,7 @@ function build(out) {
   return result.status === 0;
 }
 
-/** The number of links in plugin/ui/src/app/menu.ts: each link has one key `hash`. */
+/** The number of links in ui/src/app/menu.ts: each link has one key `hash`. */
 function menuLinkCount() {
   return (readFileSync(MENU, 'utf8').match(/\bhash:/g) ?? []).length;
 }
@@ -306,7 +306,7 @@ async function openPages(browser, url, expectedLinks, log) {
     })));
     if (links.length === 0) problems.push('the side menu has no link (nav with the name "Navigation")');
     if (links.length < expectedLinks) {
-      problems.push(`the side menu shows ${links.length} links, plugin/ui/src/app/menu.ts has ${expectedLinks}`);
+      problems.push(`the side menu shows ${links.length} links, ui/src/app/menu.ts has ${expectedLinks}`);
     }
     finish('start page (/)');
 
@@ -335,7 +335,7 @@ async function run(folder, expectedLinks) {
   try {
     ({ chromium } = createRequire(join(UI, 'package.json'))('playwright'));
   } catch {
-    return fail(`Playwright is not installed in plugin/ui/node_modules. ${SETUP}`);
+    return fail(`Playwright is not installed in ui/node_modules. ${SETUP}`);
   }
   let browser;
   try {

@@ -1,4 +1,4 @@
-// Catalog page of plugin/ui: each component with demo data, inside AppFrame (PT-11). The book
+// Catalog page of ui: each component with demo data, inside AppFrame (PT-11). The book
 // button of the frame shows "Katalog".
 // EUI pages (CR-15, IM-1): components/templates/page-template/.
 // The page follows location.hash, so a reload shows the same page. The part of the hash after "?"

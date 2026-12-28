@@ -130,9 +130,10 @@ These steps give the commands of this repository for each step of the skill.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
       with absolute links to the docs site.
-   3. Build the shipped page: `npm --prefix plugin/ui ci`, then
-      `npm --prefix plugin/ui run build:page`.
-   4. Run `tools/check.sh --page`. It must pass.
+   3. Build the shipped page: `npm --prefix ui ci`, then
+      `npm --prefix ui run build:page`.
+   4. Run `tools/check.sh --page --page-run`. It must pass. The CI of a release PR runs the part
+      `ui` with the same two flags. `--page-run` needs Chromium ([Tests](#tests)).
    5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
       be in the commit, also a new file `assets/<name>.js.gz` and the removal of a script that
       the build does not write any more. Commit all changes with the message
@@ -158,7 +159,7 @@ These steps give the commands of this repository for each step of the skill.
 ## Architecture
 
 The end user has two equal entry points: Claude in the chat and the browser page of
-[`plugin/ui`](../plugin/ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
+[`ui`](../ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
 on the computer of the end user. Beancount checks each write. The decisions are in
 [spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
 [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
@@ -257,24 +258,24 @@ BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
 
 ### Open the page "Haushaltsbuch" from a clone
 
-The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the same process
+The tool `open_ui` serves the built page of `ui` to the browser, from the same process
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)). The code is in
 `plugin/mcp/beancount_mcp/webui.py`.
 
 1. To see the page of `main`, build nothing: git holds the built page in
-   `plugin/mcp/beancount_mcp/webui/`. To see a change of `plugin/ui/src/`, run `npm ci` and
-   `npm run build:page` in `plugin/ui`. Commit the result only in a release
-   ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+   `plugin/mcp/beancount_mcp/webui/`. To see a change of `ui/src/`, run `npm ci` and
+   `npm run build:page` in `ui`. Commit the result only in a release
+   ([The shipped page](../ui/README.md#the-shipped-page)).
 2. Start an MCP client on the clone, for example Claude Code with `--plugin-dir`
    ([Install for development](#install-for-development)).
 3. Ask the client to call `open_ui`. The browser opens the page.
 
 `open_ui` uses the first directory that has an `index.html`: `plugin/mcp/beancount_mcp/webui/`
-(the package data), then `plugin/ui/dist/` (the result of `npm run build`). After a new build,
+(the package data), then `ui/dist/` (the result of `npm run build`). After a new build,
 load the page again. The process does not need a restart.
 
 The shipped page holds each script as a gzip file
-([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+([The shipped page](../ui/README.md#the-shipped-page)).
 
 To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
@@ -291,7 +292,7 @@ returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/t
 3. A request that is not GET, HEAD or OPTIONS has the XSRF value in the header `X-XSRF-Token`.
    So each tool call needs it: a tool call is a POST. The URL with a token sets the value as the
    cookie `beancount_ui_xsrf_<port>`. This cookie is not `HttpOnly`: `callTool()` of
-   `plugin/ui/src/api/client.ts` reads it and sends the header. The endpoint compares the header
+   `ui/src/api/client.ts` reads it and sends the header. The endpoint compares the header
    with its own value, not with the cookie.
 4. The MCP SDK checks `Host` and `Origin` of each request to `/mcp`.
 
@@ -331,7 +332,7 @@ Most tools of the list read only. To add a tool that writes:
 4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
 5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
-   ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
+   ([Data of the book](../ui/README.md#data-of-the-book)).
 
 The page can need less than the tool of the chat. Then give the page a narrower function with
 the same name. Example: `_page_revert` of `server.py` has the name `revert`. It reverts only the
@@ -357,7 +358,7 @@ of the group `test`):
 uv run --project plugin --group test pytest tests -n auto
 ```
 
-To run all checks (tests, UI standards checker, build and tests of `plugin/ui`, build of the
+To run all checks (tests, UI standards checker, build and tests of `ui`, build of the
 docs site), use:
 
 ```bash
@@ -365,7 +366,7 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, and the steps of the flags `--page` and `--page-run`). In the part `ui`,
+and tests of `ui`, and the steps of the flags `--page` and `--page-run`). In the part `ui`,
 the build and the tests also run at the same time. The logs come after both parts end. The summary
 gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
 new slow test. Flags:
@@ -375,9 +376,9 @@ new slow test. Flags:
   debugging.
 - `--page-run` also opens each page of a fresh build of the page in the part `ui` (see below).
 
-The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or does not match
+The part `ui` runs `npm ci` in `ui` when `node_modules` is missing or does not match
 `package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
-`package-lock.json` into `plugin/ui/node_modules/.check-lock-sha256`. It compares this hash, not
+`package-lock.json` into `ui/node_modules/.check-lock-sha256`. It compares this hash, not
 the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 When both parts run at the same time, this install runs before the parts start, with direct output.
 
@@ -397,10 +398,10 @@ or deletes the directory at that time fails at random. git 2.56 on macOS wrote
 `.git/objects/maintenance.lock` during a copy (`tests/test_git_history.py`, helper `run_git`).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
-The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
+The script needs Playwright and its Chromium. Playwright is a dev dependency of `ui`, with
 an exact version. To run the look step:
 
-1. Install Playwright and Chromium in `plugin/ui`. Do this once on each computer, and again after
+1. Install Playwright and Chromium in `ui`. Do this once on each computer, and again after
    a change of the version of Playwright:
 
    ```bash
@@ -408,7 +409,7 @@ an exact version. To run the look step:
    npx playwright install chromium
    ```
 
-2. Start the page with `npm run dev` in `plugin/ui`.
+2. Start the page with `npm run dev` in `ui`.
 3. Run the check with the URL of the page, for example:
 
    ```bash
@@ -420,17 +421,17 @@ an exact version. To run the look step:
 GitHub Actions does not run the look step,
 because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
 
-`tests/test_ui_look.py` uses the same Chromium. When the Playwright of `plugin/ui` cannot start
+`tests/test_ui_look.py` uses the same Chromium. When the Playwright of `ui` cannot start
 its Chromium, pytest skips these tests and gives the error of the start. A cloud session of Claude
 Code sets `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`. When this folder has no Chromium build of
-the Playwright of `plugin/ui`, the tests skip. Step 1 installs that build and its headless shell
+the Playwright of `ui`, the tests skip. Step 1 installs that build and its headless shell
 into `/opt/pw-browsers`.
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
-the build of its sources in `plugin/ui/`: the hash of the sources, then a comparison with a fresh
+the build of its sources in `ui/`: the hash of the sources, then a comparison with a fresh
 build. Only the release builds and commits the page. So
 GitHub Actions uses `--page` only for a pull request from `release/*`. The rules and the
-repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
+repair are in [`ui/README.md`](../ui/README.md#the-shipped-page).
 `tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
 `open_ui` serves them.
 
@@ -438,8 +439,8 @@ repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 (`tools/check_page_run.mjs`, ticket #490). On each page it also opens the states that only a click
 shows, for example a popover and a flyout (ticket #492). No other check opens the built page in a
 browser. Use the flag after each change of the build of the page. Examples: a change of
-`vite.config.ts`, a change of a dependency of `plugin/ui`, a new EUI component or a new icon
-([The icons of the page](../plugin/ui/README.md#the-icons-of-the-page)).
+`vite.config.ts`, a change of a dependency of `ui`, a new EUI component or a new icon
+([The icons of the page](../ui/README.md#the-icons-of-the-page)).
 
 ```bash
 tools/check.sh --part ui --page-run
@@ -454,23 +455,23 @@ tools/check.sh --part ui --page-run
   `--page`. Only in this case, the job `ui` installs uv and Chromium.
 
 `tests/test_check_page_run.py` runs the script on made-up page builds. Without uv or the Chromium
-of the Playwright of `plugin/ui`, pytest skips the tests that open a page.
+of the Playwright of `ui`, pytest skips the tests that open a page.
 
 Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
 
-- `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
+- `tools/gen_ui_types.py --check` fails when `ui/src/api/types.gen.ts` is older than the
   schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
   `tools/check.sh`. After a change of such a tool, write the file again:
   `uv run --project plugin python tools/gen_ui_types.py`.
-- `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
+- `ui/src/layers.test.ts` fails when a file of `ui/src/` outside `src/api/` calls
   `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
-  `plugin/ui` runs it. The layers are in
-  [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book). The test also fails when a
+  `ui` runs it. The layers are in
+  [`ui/README.md`](../ui/README.md#data-of-the-book). The test also fails when a
   module of the page build imports the demo data
-  ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+  ([The shipped page](../ui/README.md#the-shipped-page)).
 
-`npm test` in `plugin/ui` must print no warning "not wrapped in act(...)". The warning shows that
+`npm test` in `ui` must print no warning "not wrapped in act(...)". The warning shows that
 a state changed outside `act`, for example after the last step of the test. EUI changes its state
 in timers and in `MutationObserver` callbacks, and `BookDataProvider` changes its state after each
 answer of the source. Wait for this work in the test:
@@ -769,18 +770,20 @@ plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
 plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
-plugin/mcp/beancount_mcp/webui/   the shipped page: the build of plugin/ui in git (plugin/ui/README.md, "The shipped page")
+plugin/mcp/beancount_mcp/webui/   the shipped page: the build of ui in git (ui/README.md, "The shipped page")
 plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_book and tools/export_report_ui.py
 plugin/mcp/beancount_mcp/demo/    the Testbuch (package data)
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the skills beancount-accounting, beancount-voice and debt-plan
-plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
+ui/                               the source of the page: the app "Haushaltsbuch", reusable EUI components and their
+                                  catalog page (ui/README.md). It is outside plugin/, so an installation does not
+                                  hold it (dev/adr/0455-ui-source-outside-the-plugin.md)
 tests/                            tests and synthetic test data (tests/fixtures/)
 tools/                            anonymizer for books, Testbuch generator, acceptance test for real exports,
-                                  gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
+                                  gen_ui_types.py (the TypeScript types of ui from the MCP tools),
                                   export_report_ui.py (a command that writes the result of reportbook.py as a
-                                  local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
+                                  local book for `npm run dev` of ui, see ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), check_page_build.mjs (compares the shipped page with a fresh build,

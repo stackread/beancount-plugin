@@ -1,12 +1,12 @@
-"""Export a local Beancount book for the page "Bericht" of plugin/ui.
+"""Export a local Beancount book for the page "Bericht" of ui.
 
 Run it on your own computer. The tool only reads the book. It writes one JSON file:
 
     uv run --project plugin python tools/export_report_ui.py \\
         ~/path/to/main.beancount --account Assets:Bank:Giro
 
-The default output is plugin/ui/src/data/local.json. Git ignores that file. The app
-"Haushaltsbuch" (plugin/ui) shows it in `npm run dev` in place of the demo household. Never commit
+The default output is ui/src/data/local.json. Git ignores that file. The app
+"Haushaltsbuch" (ui) shows it in `npm run dev` in place of the demo household. Never commit
 the file: it holds real payees and amounts. The tool refuses an output file in a git repository
 that git does not ignore.
 
@@ -14,7 +14,7 @@ The tool is a thin command. The function `build()` of plugin/mcp/beancount_mcp/r
 reads the book; the MCP tool `report_book` calls the same function. The docstring of that module
 is the home of the details: the `custom` entries, the metadata, the defaults and the notes.
 
-The file has the shape of the type `Book` in plugin/ui/src/report/types.ts: the result of the
+The file has the shape of the type `Book` in ui/src/report/types.ts: the result of the
 tool `report_book` without the key `account`. A schedule of each year has no key `year`.
 
 Options: `--account` (default: the Assets account with the most transactions of the year),
@@ -36,7 +36,7 @@ sys.path.insert(0, str(_ROOT / "plugin" / "mcp"))
 from beancount_mcp import reportbook  # noqa: E402
 from beancount_mcp.reportbook import Export, ReportBookError as ExportError  # noqa: E402
 
-DEFAULT_OUT = _ROOT / "plugin" / "ui" / "src" / "data" / "local.json"
+DEFAULT_OUT = _ROOT / "ui" / "src" / "data" / "local.json"
 
 
 def git_ignores(out: Path) -> bool:

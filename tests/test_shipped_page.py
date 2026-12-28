@@ -1,7 +1,7 @@
 """The shipped page "Haushaltsbuch": plugin/mcp/beancount_mcp/webui/ (spec #71, Q10 and Q30).
 
 The end user has no Node.js. Git holds the built page as package data of `beancount_mcp`.
-`npm run build:page` in plugin/ui writes it, with the hash of its sources in `sources.sha256`.
+`npm run build:page` in ui writes it, with the hash of its sources in `sources.sha256`.
 A build since ticket #494 holds each script only as a gzip file (`assets/<name>.js.gz`). The page
 of release 0.4.0 holds plain scripts. The tests pass for both layouts.
 
@@ -28,7 +28,7 @@ from beancount_mcp import webui
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "plugin" / "mcp" / "beancount_mcp"
 SHIPPED = PACKAGE / "webui"
-HASH_SCRIPT = ROOT / "plugin" / "ui" / "scripts" / "page-hash.mjs"
+HASH_SCRIPT = ROOT / "ui" / "scripts" / "page-hash.mjs"
 ASSET = re.compile(r'(?:src|href)="(/[^"]+)"')
 
 
@@ -38,7 +38,7 @@ def shipped_files() -> list[str]:
 
 def test_the_shipped_page_has_few_files():
     files = shipped_files()
-    assert "webui/index.html" in files, "Build the page: npm run build:page in plugin/ui."
+    assert "webui/index.html" in files, "Build the page: npm run build:page in ui."
     assert "webui/sources.sha256" in files
     assert len(files) < 20, f"A build with one file for each icon? {len(files)} files."
 
@@ -65,7 +65,7 @@ def test_git_does_not_ignore_a_shipped_file():
 
 def test_open_ui_serves_the_shipped_page_without_a_build_in_the_clone(
         server, isolated_home, tmp_path, monkeypatch):
-    """A clone without node_modules and without plugin/ui/dist/: the state of the end user."""
+    """A clone without node_modules and without ui/dist/: the state of the end user."""
     monkeypatch.setattr(webui, "CLONE_PAGE", tmp_path / "no-dist")
     monkeypatch.setenv("BEANCOUNT_UI_NO_BROWSER", "1")
     server._create_demo_book(str(isolated_home / "testbuch"))
@@ -115,7 +115,7 @@ def test_the_shipped_page_has_each_script_one_time():
 
 
 # ------------------------------------------------------- the gzip files of the page build ---
-GZIP_SCRIPT = ROOT / "plugin" / "ui" / "scripts" / "pageGzip.mjs"
+GZIP_SCRIPT = ROOT / "ui" / "scripts" / "pageGzip.mjs"
 RUN_GZIP = """\
 import { pathToFileURL } from 'node:url';
 const [script, folder] = process.argv.slice(2);
@@ -178,10 +178,10 @@ def test_two_page_builds_of_the_same_scripts_give_the_same_gzip_files(tmp_path):
 # ------------------------------------------------------------------- the hash script ---
 @pytest.fixture
 def ui_copy(tmp_path) -> Path:
-    """A small plugin/ui with the hash script, a built page and a git repository."""
+    """A small ui with the hash script, a built page and a git repository."""
     if not shutil.which("node") or not shutil.which("git"):
         pytest.skip("needs Node.js and git")
-    ui = tmp_path / "plugin" / "ui"
+    ui = tmp_path / "ui"
     (ui / "scripts").mkdir(parents=True)
     (ui / "src").mkdir()
     shutil.copy(HASH_SCRIPT, ui / "scripts")
@@ -281,7 +281,7 @@ def test_the_build_check_fails_on_one_changed_byte_and_names_the_file(two_pages)
     result = compare_pages(shipped, built)
     assert result.returncode == 1
     assert "assets/index.js (other bytes)" in result.stderr
-    assert "npm --prefix plugin/ui run build:page" in result.stderr  # the message tells the repair
+    assert "npm --prefix ui run build:page" in result.stderr  # the message tells the repair
     # The comparison writes nothing into the shipped page.
     assert {p: p.read_bytes() for p in shipped.rglob("*") if p.is_file()} == before
 
@@ -318,7 +318,7 @@ def test_the_build_check_fails_on_one_changed_byte_in_a_gzip_file_and_names_the_
     result = compare_pages(shipped, built)
     assert result.returncode == 1
     assert "assets/index.js.gz (other bytes)" in result.stderr
-    assert "npm --prefix plugin/ui run build:page" in result.stderr
+    assert "npm --prefix ui run build:page" in result.stderr
 
 
 def test_the_build_check_fails_on_a_gzip_file_of_another_computer(two_gzip_pages):

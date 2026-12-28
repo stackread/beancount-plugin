@@ -1,4 +1,4 @@
-// Shared start of the two pages of plugin/ui: the app "Haushaltsbuch" (index.html, src/main.tsx)
+// Shared start of the two pages of ui: the app "Haushaltsbuch" (index.html, src/main.tsx)
 // and the catalog (katalog.html, src/katalog.tsx).
 // EUI pages (CR-15, IM-1): utilities/provider/, utilities/i18n/, dataviz/theming/.
 import { StrictMode, type ReactNode } from 'react';

@@ -2,6 +2,8 @@
 
 Status: accepted, 2026-12-10
 
+Since [ADR 0455](0455-ui-source-outside-the-plugin.md) the UI source is in `ui/`.
+
 This ADR first had the number 0005. Spec #336 gave it the number of spec #41, 0041, because a
 second ADR had the number 0005. PR #58 closed ticket #42 of spec #41.
 

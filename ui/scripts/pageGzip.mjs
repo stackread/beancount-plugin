@@ -11,7 +11,7 @@
 // compares the gzip files of the shipped page with a fresh build. So the gzip header has no time
 // stamp, no file name and no operating system, and the level is fixed.
 //
-// The file is JavaScript: plugin/ui has no types of Node.js. pageGzip.d.mts gives the type.
+// The file is JavaScript: ui has no types of Node.js. pageGzip.d.mts gives the type.
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';

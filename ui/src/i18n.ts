@@ -1,4 +1,4 @@
-// German (Austria) texts for the EUI tokens that the components of plugin/ui render (CR-1, L-1).
+// German (Austria) texts for the EUI tokens that the components of ui render (CR-1, L-1).
 // EUI page (CR-15, IM-1): utilities/i18n/ (EuiContext with i18n.mapping).
 // EUI gives English defaults; without this mapping, accessible names and messages are English.
 // Add the token of each new EUI component to this mapping. The tokens are in

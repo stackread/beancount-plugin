@@ -114,7 +114,7 @@ describe('iconMapWithoutLoaders', () => {
     expect(result.match(/return notBundledIcon\(/g)).toHaveLength(iconMap.match(/import\('\.\/assets\//g)?.length ?? 0);
     // The loader of an icon outside the list gives the empty icon and names the list.
     expect(result).toContain("import { icon as iconNotBundled } from './assets/empty';");
-    expect(result).toContain('Add it to the list plugin/ui/src/app/bundledIcons.ts.');
+    expect(result).toContain('Add it to the list ui/src/app/bundledIcons.ts.');
     expect(result).toContain('export var typeToPathMap = {');
   });
 

@@ -92,7 +92,7 @@ the legend of definitions and the text line.
   - A push flyout of EUI (H-11) does not close on Escape. The component of the flyout must add
     the Escape key. Escape closes the flyout when the focus is in the flyout, on the control that
     opened it, or on no element. Escape in a different part of the page stays with that part.
-    Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `plugin/ui/src/list/`.
+    Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `ui/src/list/`.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
   have subheadings, short paragraphs and code examples.
@@ -148,7 +148,7 @@ All mechanisms in this section are optional.
   acronym as it shows in the element, then its full form: "Largest contentful paint (LCP)".
 - **H-27** Write one definition for each term and each meaning. A term with two meanings has two
   definitions, one for each place that shows the term. Each tooltip and each legend reads its
-  definition from one module, `plugin/ui/src/help/terms.ts`, so that a term has the same
+  definition from one module, `ui/src/help/terms.ts`, so that a term has the same
   definition on each page (V-11).
 
 ### Text line under a chart, a table, a grid or a tree
