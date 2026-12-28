@@ -11,11 +11,10 @@
 //    `moment-timezone` gets `src/page/momentTimezoneUtc.ts`: the code without data, with the zone
 //    UTC only.
 // 3. The icons of EUI outside the list of the page. The icon map of EUI (`icon_map.js`) has 571
-//    names for 534 icon files and one `import()` for each name, so the build holds each file:
-//    795 kB. The page
-//    shows only the icons of the list `src/app/bundledIcons.ts`, which imports their files and
-//    registers them. So the plugin replaces each `import()` of the icon map. An icon outside the
-//    list then writes a message with `console.error` and shows the empty icon.
+//    names for 534 icon files. It has one `import()` for each name, so the build holds each file:
+//    795 kB. The page shows only the icons of the list `src/app/bundledIcons.ts`. The list imports
+//    their files and registers them. So the plugin replaces each `import()` of the icon map. An
+//    icon outside the list then writes a message with `console.error` and shows the empty icon.
 //
 // The plugin stops the build when the bundle still has a module of one of the three parts, when
 // the core of `refractor` does not have the expected lines, or when the icon map has no `import()`
