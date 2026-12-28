@@ -62,7 +62,8 @@ export const GOAL_EXAMPLES = [
 /**
  * The limit of a plan that Claude writes, as the hint text of the field "Ziel" (V-18): the data
  * that the plan uses, what the plan is not, and what the user must check. 2 sentences at maximum
- * (spec #450), 2 lines at maximum (H-17, BU-10).
+ * (spec #450), 2 lines at maximum (H-17, BU-10). A chat answer of the skill debt-plan tells the
+ * same limit in 3 sentences: a chat answer is not hint text.
  */
 export const PLAN_LIMIT =
   'Der Plan rechnet mit den Zahlen deines Haushaltsbuchs und ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.';

@@ -105,7 +105,7 @@ const CHANGE_TERM: Record<PlanNoun, Term> = { Vorschlag: TERMS.changeOfProposal,
 const COLUMNS = {
   category: 'Kategorie',
   average: TERMS.averageOfCategory.term,
-  budget: 'Budget',
+  budget: TERMS.budgetOfCategory.term,
   change: TERMS.changeOfProposal.term,
 } as const;
 
@@ -227,11 +227,12 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
         <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH} tooltipProps={termHelp(TERMS.averageOfCategory)}>
           {COLUMNS.average}
         </EuiTableHeaderCell>
-        {[COLUMNS.budget, noun].map((name) => (
-          <EuiTableHeaderCell key={name} scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH}>
-            {name}
-          </EuiTableHeaderCell>
-        ))}
+        <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH} tooltipProps={termHelp(TERMS.budgetOfCategory)}>
+          {COLUMNS.budget}
+        </EuiTableHeaderCell>
+        <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH}>
+          {noun}
+        </EuiTableHeaderCell>
         <EuiTableHeaderCell scope="col" align="right" minWidth={AMOUNT_MIN_WIDTH} tooltipProps={termHelp(CHANGE_TERM[noun])}>
           {COLUMNS.change}
         </EuiTableHeaderCell>

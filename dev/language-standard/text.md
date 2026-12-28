@@ -77,8 +77,9 @@ The voice is the character of the UI text. It is the same in all products.
     result of Claude tells that it is a proposal.
   - Tell the limit of the content as hint text of the field where the user gives the task
     (H-16). The limit names the data that the content uses, what the content is not, and what
-    the user must check. Example: "Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine
-    Finanzberatung. Prüf die Beträge vor der Freigabe."
+    the user must check. The hint text has 2 sentences at maximum. Example: "Der Plan rechnet mit
+    den Zahlen deines Haushaltsbuchs und ist keine Finanzberatung. Prüf die Beträge vor der
+    Freigabe."
   - Amounts come from a tool of the plugin that calculates and checks them. Do not let Claude
     write an amount in free text.
   - Keep the messages of the user and of Claude as the history of the content.

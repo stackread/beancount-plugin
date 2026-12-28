@@ -391,14 +391,15 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
   }
 
-  it('shows a help icon with the definition at "Durchschnitt" and "Änderung" of each table of "Übersicht" (H-4 to H-6, spec #450)', async () => {
+  it('shows a help icon with the definition at "Durchschnitt", "Budget" and "Änderung" of each table of "Übersicht" (H-4 to H-6, spec #450)', async () => {
     renderApp(proposalHash());
     await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 2 }, LOAD);
     for (const item of [table(/^Einnahmen pro Monat/), table(/^Ausgaben pro Monat/)]) {
       await expectHelp(item, TERMS.averageOfCategory);
+      await expectHelp(item, TERMS.budgetOfCategory);
       await expectHelp(item, TERMS.changeOfProposal);
-      // Only the columns with a special term of the ticket have an icon.
-      expect(within(item).getAllByRole('button', { name: /^Erklärung zu / })).toHaveLength(2);
+      // Each column with a special term has an icon (H-4b): not "Kategorie", not "Vorschlag".
+      expect(within(item).getAllByRole('button', { name: /^Erklärung zu / })).toHaveLength(3);
     }
   });
 
