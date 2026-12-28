@@ -6,7 +6,7 @@ of the page at `/` and the MCP tools of an allowlist at `/mcp` (Streamable HTTP:
 each call, one JSON answer).
 
 The shipped page holds each script as a gzip file. `_PageFiles` sends it with
-`Content-Encoding: gzip` (spec #455, Q7). Each other answer is not compressed.
+`Content-Encoding: gzip` (spec #455, Q7). The server compresses no other answer.
 
 Protection:
 

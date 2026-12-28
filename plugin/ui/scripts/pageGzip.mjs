@@ -16,7 +16,7 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-/** The best compression of zlib. The build runs one time for each release. */
+/** The best compression of zlib. It adds less than one second to the page build. */
 const LEVEL = 9;
 /** Byte 9 of a gzip file: the operating system that wrote it (RFC 1952). 255 is "unknown". */
 const OS_BYTE = 9;

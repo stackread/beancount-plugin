@@ -330,7 +330,7 @@ The file names have no hash, so a new build changes the same files. The server s
 `Cache-Control: no-cache` with each file, so the browser does not use a file of an old build.
 
 The page holds each script of `assets/` only as a gzip file (spec #455, Q7). The script has
-3.0 MB, its gzip file has 0.8 MB.
+3.0 MB. Its gzip file has 0.8 MB.
 
 - The plugin `pageGzip` (`scripts/pageGzip.mjs`) runs after the build wrote its files. It writes
   `assets/<name>.js.gz` for each `assets/<name>.js` and removes the plain file. The other files

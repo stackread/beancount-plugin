@@ -134,8 +134,9 @@ These steps give the commands of this repository for each step of the skill.
       `npm --prefix plugin/ui run build:page`.
    4. Run `tools/check.sh --page`. It must pass.
    5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
-      be in the commit. Commit all changes with the message "Release <version>", with the
-      commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
+      be in the commit, also a new file `assets/<name>.js.gz` and the removal of a script that
+      the build does not write any more. Commit all changes with the message
+      "Release <version>", with the commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
    6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
       holds the printed section of step 3.2, or the output of
       `uv run --project plugin python tools/release.py --notes <version>`.
@@ -272,8 +273,8 @@ The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the
 (the package data), then `plugin/ui/dist/` (the result of `npm run build`). After a new build,
 load the page again. The process does not need a restart.
 
-The shipped page holds each script as a gzip file. The server sends it with
-`Content-Encoding: gzip` ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+The shipped page holds each script as a gzip file
+([The shipped page](../plugin/ui/README.md#the-shipped-page)).
 
 To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
