@@ -22,9 +22,10 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
-# Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow, size of the plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests of ui,
-# type check and tests of .sandcastle). The two jobs run at the same time.
+# Each job runs one part of it (ADR 0021), and the two jobs run at the same time. The job python runs
+# pytest, the docs site, the copy check of the package agent-dev-workflow, the size of the plugin and
+# the two checks of a branch. The job ui runs the build, the size of the page, the tests of ui and the
+# checks of .sandcastle.
 jobs:
   python:
     strategy:

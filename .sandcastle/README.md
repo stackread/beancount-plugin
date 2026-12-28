@@ -30,7 +30,8 @@ The command refuses to start in these cases:
 - The checkout is not on `main`, or it is not clean.
 - The number is not the number of an open issue with the label `spec`.
 - The section "Tickets" of the spec has no line `Build: Sandcastle`.
-- The git config of the repository has a key that can start a program (`src/git.mts`).
+- The git config of the repository has a key that can start a program or change a server
+  (`src/git.mts`).
 
 | Exit code | Meaning |
 | --- | --- |
@@ -49,7 +50,7 @@ The command refuses to start in these cases:
 | `src/github.mts` | The adapter for GitHub, with `gh api`. Each later call of GitHub goes through it. |
 | `src/issue-text.mts` | Reads the sections of an issue: the line `Build: Sandcastle` and the blockers. |
 | `src/program.mts` | Runs a program with an argument list, without a shell. |
-| `src/safe-text.mts` | The function `safeText`. Each text that goes to GitHub goes through it. |
+| `src/safe-text.mts` | The function `safeText`. Each later text for GitHub goes through it. |
 | `tests/*.test.mts` | The tests, one file for each file of `src/` with logic. `package.test.mts` checks the package, the ignored files, the step of `tools/check.sh` and Sandcastle with a fake agent. |
 | `tests/fakes/` | `FakeGit` and `FakeGitHub` have the interfaces of the adapters. `claude` is a fake agent. |
 | `tests/temporary-repository.mts` | A git repository in a temporary folder, for the tests. |
@@ -64,6 +65,7 @@ git ignores these local files:
 | --- | --- |
 | `.env` | The token of the agents. |
 | `logs/`, `locks/`, `worktrees/` | The folders that Sandcastle writes. |
+| `node_modules/` | The installed packages. |
 | `state-<spec-n>.json` | The state file of a spec. |
 | `report-<n>.json` | The report file of a ticket. |
 | `result-<spec-n>.json` | The result file of a spec. |

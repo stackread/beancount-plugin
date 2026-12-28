@@ -600,8 +600,7 @@ of the group `test`):
 uv run --project plugin --group test pytest tests -n auto
 ```
 
-To run all checks (tests, UI standards checker, build and tests of `ui`, tests of `.sandcastle`,
-build of the docs site, checks of a branch), use:
+To run all checks, use:
 
 ```bash
 tools/check.sh
@@ -609,13 +608,14 @@ tools/check.sh
 
 `tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
 pytest, the docs site, the copy check of the workflow, the size of the plugin and the two
-[checks of a branch](#checks-of-a-branch). The part `ui`
-has the build, the size of the page and the tests of `ui`, the steps of the flags `--page`
-and `--page-run`, and the type check and the tests of
-[`.sandcastle`](../.sandcastle/README.md#checks). In the part `ui`, the tests run at the same time as the build and the size of
-the page. The logs come after both parts end. The summary
-gives the seconds of each step, then the two sizes of the [size limits](#size-limits). Each test
-suite prints its 10 slowest tests, so that you can see a new slow test. Flags:
+[checks of a branch](#checks-of-a-branch). The part `ui` has the build, the size of the page and
+the tests of `ui`. It also has the steps of the flags `--page` and `--page-run`. Its last step runs
+the type check and the tests of [`.sandcastle`](../.sandcastle/README.md#checks).
+
+In the part `ui`, the tests of `ui` run at the same time as the build and the size of the page. The
+logs come after both parts end. The summary gives the seconds of each step, then the two sizes of
+the [size limits](#size-limits). pytest and Vitest each print their 10 slowest tests, so that you
+can see a new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for

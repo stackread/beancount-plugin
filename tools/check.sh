@@ -95,9 +95,9 @@
 #      error, for example a console error, a request with the status 404 or an icon that the page
 #      does not hold. The comment block of tools/check_page_run.mjs lists each case and tells
 #      what the step needs.
-#  13. Tests of .sandcastle: npm ci as in step 7, but in .sandcastle, then the type check
-#      (npm run typecheck) and the tests (npm test, the test runner of Node.js). The tests make no
-#      network call and need no sandbox. The folder builds a spec (.sandcastle/README.md).
+#  13. Tests of .sandcastle, the package that builds a spec (.sandcastle/README.md). The install
+#      works as in step 7. Then the step runs the type check (npm run typecheck) and the tests
+#      (npm test, the test runner of Node.js). The tests make no network call.
 # After the parts:
 #  14. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
