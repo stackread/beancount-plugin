@@ -38,8 +38,8 @@
 //     "The page does not hold the icon …" to the console (ui/scripts/pageCuts.mjs).
 // It also fails in these cases:
 //   - the start page has a status of 400 or more,
-//   - the side menu has no link, or fewer links than ui/src/app/menu.ts (not with a folder
-//     without --built),
+//   - the side menu has no link, or fewer links than ui/src/app/menu.ts (the count of the
+//     links: only with a build of the script or with --built),
 //   - a click on a link of the side menu does not open the address of the link.
 // The message names the page, and the request or the text.
 //

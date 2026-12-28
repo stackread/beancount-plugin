@@ -132,5 +132,5 @@ Measured facts after the spec (fresh page build of the spec branch after the mov
 ## Sources
 
 - Spec #455 with its decisions Q1 to Q15 and its section "Measured facts".
-- Tickets #490 to #495 of the spec. The home of the rules of the shipped page is
+- Tickets #490 to #496 of the spec. The home of the rules of the shipped page is
   [`ui/README.md`](../../ui/README.md#the-shipped-page).

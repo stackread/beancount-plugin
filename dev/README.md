@@ -365,10 +365,11 @@ docs site), use:
 tools/check.sh
 ```
 
-`tools/check.sh` runs two parts at the same time: `python` (pytest, docs site, copy check of the
-workflow, size of the plugin) and `ui` (build, size of the page and tests of `ui`, and the steps
-of the flags `--page` and `--page-run`). In the part `ui`, the tests run at the same time as the
-build and the size of the page. The logs come after both parts end. The summary
+`tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
+pytest, the docs site, the copy check of the workflow and the size of the plugin. The part `ui`
+has the build, the size of the page and the tests of `ui`, and the steps of the flags `--page`
+and `--page-run`. In the part `ui`, the tests run at the same time as the build and the size of
+the page. The logs come after both parts end. The summary
 gives the seconds of each step, then the two sizes of the [size limits](#size-limits). Each test
 suite prints its 10 slowest tests, so that you can see a new slow test. Flags:
 
@@ -833,7 +834,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   page of a fresh build with a Testbuch, for check.sh --page-run),
                                   check_size.mjs (the size limits of the built page and of plugin/, see "Size
                                   limits"), page_build.mjs (the build of the page into a temporary folder, for
-                                  the three scripts before), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,

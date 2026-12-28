@@ -363,7 +363,7 @@ Rules:
 - After a pass of the hash check and of the install of `ui`, `tools/check.sh --page` compares
   each file of a fresh build of the page with `webui/`, without `sources.sha256`
   (`tools/check_page_build.mjs`). The build is in a temporary folder: the step "page size" of
-  `tools/check.sh` writes it. It fails with the list of the files that differ. So a file
+  `tools/check.sh` writes it. The comparison fails with the list of the files that differ. So a file
   in `webui/` that is not the build of the sources fails, also with a correct `sources.sha256`.
   The comparison writes nothing into `webui/`.
 - The repair of both checks is `npm --prefix ui ci`, then
