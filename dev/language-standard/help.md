@@ -192,3 +192,18 @@ These rules apply to a search field that reads conditions in the form `feld:wert
   `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the button
   "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).
+
+### Checks of the UI checker
+
+`tools/check_ui_standard.py` finds 4 deviations from the rules of this module. Its header is the
+home of the exact patterns and of the marker `ui-standard-ignore`.
+
+| Rule | Finding |
+| --- | --- |
+| H-5 | A tooltip text or a definition that is too long. |
+| H-4a | A `title` attribute as a tooltip. |
+| H-4 | A help icon of a column title that does not come from the shared helper. A question-mark icon that is not in the primary color. |
+| H-17 | A hint text that is too long. |
+
+The checker cannot judge the words of a definition (H-6) or find a special term without a
+definition (H-4b). The review does that.

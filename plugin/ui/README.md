@@ -32,7 +32,8 @@ Run these commands in `plugin/ui/`:
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
 `tools/check.sh` runs `npm run build` and `npm test` in its part `ui`
-([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text and the custom CSS (IM-2)
+([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text, the custom CSS (IM-2)
+and 4 help rules ([Checks of the UI checker](../../dev/language-standard/help.md#checks-of-the-ui-checker))
 of `src/**/*.ts` and `src/**/*.tsx`.
 
 ## Contents
@@ -926,7 +927,10 @@ for each month. Example: `src/budget/overview.ts` writes the two configurations 
    column. Compute the sums yourself from the rounded rows (F-5): the table does not add them.
    Sort the rows yourself (PG-9).
 4. Give each row a `name` and its `values`. Optional: `nameTooltip` shows the account of a
-   category as a tooltip of the name (F-12).
+   category as a tooltip of the name (F-12). The UI checker reads each `nameTooltip` as the help
+   of a column title (H-4). Put the marker `ui-standard-ignore: H-4 <reason>` in a comment on the
+   line of `nameTooltip`
+   ([Checks of the UI checker](../../dev/language-standard/help.md#checks-of-the-ui-checker)).
 5. Optional: set `statusColumn` to `show` and give `status` with the column title and one
    `StatusValue` for each value. Give each row its `status`. A warning status has an `icon` and a
    `tooltip` that tells the next step (CR-4, HS-3).
