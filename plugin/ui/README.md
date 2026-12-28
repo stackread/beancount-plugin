@@ -117,6 +117,10 @@ Rules:
 - To show a definition at a column title of `ListTable`, give the column `help`:
   `{ field: 'budget', name: TERMS.budgetOfCategory.term, type: 'wholeAmount', help: tooltipText(TERMS.budgetOfCategory) }`.
   The title gets a question-mark icon in the primary color with the tooltip.
+- To show a definition at the title of the amount column of `TreeTable`, give
+  `texts.amountColumnHelp` ([Use TreeTable](#use-treetable)).
+- The tooltip of a status is not a definition, and its text is not in `terms.ts`. It starts with
+  the status, then a period: "Notiz fehlt. Schreib die Notiz im Chat." (H-6, HS-3).
 - The keyboard reaches the tooltip of each column with `help` (PG-12):
   - A column that does not sort: the icon takes the focus. Its accessible name is "Erklärung zu
     (column title)".
@@ -858,16 +862,24 @@ accounts of `src/demo/kontenbaum.tsx`.
 5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the count
    line (TB-2), the names of the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the
    empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11).
+   Optional: `amountColumnHelp` is the definition of the title of the amount column, when the
+   title is a special term (H-4, H-4b). The title gets a question-mark icon in the primary color
+   with the tooltip. The icon takes the keyboard focus, and its accessible name is "Erklärung zu
+   (column title)". Take the text from `tooltipText()` ([The help folder](#the-help-folder)).
 6. Give `selectedId` and `rowHref`. The name of a row is a link to its address, and a click on
    the row or the Enter key opens that address. Keep the selected row in the hash (PG-3).
    Optional: `onSelect` runs for each selection.
 
-The tree has one tab stop. The arrow keys, Home and End move the focus between the rows, and the
-right and the left arrow open and close a parent (N-5). The tree shows all rows on one page
+The rows of the tree have one tab stop. The arrow keys, Home and End move the focus between the
+rows, and the right and the left arrow open and close a parent (N-5). The help icon of
+`amountColumnHelp` is a second tab stop, in the header, before the rows. The tree shows all rows on one page
 (PG-13). All parents are open at first, and the tree opens the rows above the selected row.
 
 The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
-Sparbuch Geschlossen". The arrow button is not in that name: the row has `aria-expanded`. When the
+Sparbuch Geschlossen". `AccountToken` gives its type only as the accessible name. It has no
+`title` and no tooltip: a `title` is a tooltip that the keyboard does not reach (H-4a), and an
+anchor of `EuiToolTip` in a row would be a second tab stop of the rows (N-5).
+The arrow button is not in that name: the row has `aria-expanded`. When the
 user closes a row above the selected row, the closed row gets the line of the selection, but not
 `aria-current` (CR-4). In the
 dark mode, `AccountToken` uses the `dark` fill of `EuiToken`: the `light` fill gives the icon less

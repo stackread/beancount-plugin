@@ -112,12 +112,13 @@ export const TERMS = {
   /** The column "Art" of the list "Regeln": the kinds `iban`, `payee` and `text` of `rules.py`. */
   ruleKind: {
     term: 'Art',
-    definition: 'Die Stelle der Buchung, an der das Haushaltsbuch das Muster sucht: die IBAN, der Empfänger oder die Notiz.',
+    definition: 'Die Stelle der Buchung, an der das Haushaltsbuch das Muster sucht. Das ist die IBAN, der Empfänger oder die Notiz.',
   },
   /** The column "Wiederholung" of the list "Daueraufträge" (`repetitionText()` of src/app/dauerauftraege.ts). */
   repetition: {
     term: 'Wiederholung',
-    definition: 'Wie oft die Zahlung im Jahr kommt: jeden Monat, in mehreren Monaten, einmal im Jahr oder nur ein einziges Mal.',
+    definition:
+      'Der Abstand, in dem die Zahlung wiederkommt, zum Beispiel jeden Monat oder einmal im Jahr. „Einmalig“ ist eine Zahlung, die nur ein Mal kommt.',
   },
 } as const satisfies Record<string, Term>;
 
