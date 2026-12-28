@@ -38,12 +38,13 @@ the legend of definitions and the text line. Ticket #467 of spec #450 creates th
 - **H-5** The tooltip text has fewer than 40 words (approximately two short sentences). If you
   need more words, use a popover (H-7).
 - **H-6** Start the tooltip with the full term, then a colon, then the definition: "(Begriff):
-  (Definition)". After the colon, an article starts in lowercase: "Budget: der Betrag, den du für
-  eine Kategorie in einem Monat geplant hast." Each definition ends with a period, in a tooltip
-  and in a legend (H-26). A definition is a sentence for L-12, also without a verb. Use sentence
-  case. Write for beginners. Do not put links or other controls in a tooltip. A tooltip has no
-  title, no footer and no action. Do not format the tooltip text: no bold text, no lists, no
-  code.
+  (Definition)". Use sentence case. Write for beginners.
+  - After the colon, an article starts in lowercase: "Budget: der Betrag, den du für eine
+    Kategorie in einem Monat geplant hast."
+  - Each definition ends with a period, in a tooltip and in a legend (H-26). A definition is a
+    full sentence for L-11 and L-12, also without a verb.
+  - Do not put links or other controls in a tooltip. A tooltip has no title, no footer and no
+    action. Do not format the tooltip text: no bold text, no lists, no code.
 - **H-6a** Do not put a definition into a title or a panel header. Incorrect: a title "Hosted
   deployments – search, monitoring, security" with a paragraph of definition under it. Correct: the
   title "Hosted deployments" and a question-mark icon with the definition in a tooltip. The rule
@@ -85,14 +86,14 @@ the legend of definitions and the text line. Ticket #467 of spec #450 creates th
   format keywords, code and examples. You can add images. Use sentence case and full punctuation.
   Write for all levels of users.
 - **H-15** The flyout footer has a "Close" button. If necessary, add a second button that opens
-  the full documentation. Exception: a help flyout without other actions can have no footer. Then
-  its close button is only at the upper right. Reason: the developer accepted this conflict with
-  EUI for the syntax reference (V31 of
-  [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). A push flyout of
-  EUI (H-11) does not close on Escape. The component of the flyout must add the Escape key.
-  Escape closes the flyout when the focus is in one of 3 places: in the flyout, on the control
-  that opened it, or on no element. Escape in a different part of the page stays with that part.
-  Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `plugin/ui/src/list/`.
+  the full documentation.
+  - Exception: a help flyout without other actions can have no footer. Then its close button is
+    only at the upper right. Reason: the developer accepted this conflict with EUI for the syntax
+    reference (V31 of [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+  - A push flyout of EUI (H-11) does not close on Escape. The component of the flyout must add
+    the Escape key. Escape closes the flyout when the focus is in the flyout, on the control that
+    opened it, or on no element. Escape in a different part of the page stays with that part.
+    Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `plugin/ui/src/list/`.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
   have subheadings, short paragraphs and code examples.

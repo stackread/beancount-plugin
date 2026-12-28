@@ -49,8 +49,12 @@ PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahl
 the running month and the row "Ausblick" are built.
 Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19
 ([ADR 0450](../adr/0450-tooltip-at-each-term.md)). The entries describe the target. The code
-follows with the tickets of the spec: #468 and #469 remove the links "Begriffe" and "Begriffe
-anzeigen", #470 builds the legend of PT-19, #472 removes the `title` of the token of PT-17.
+follows with the tickets of the spec:
+
+- #468 and #469 remove the links "Begriffe" and "Begriffe anzeigen".
+- #470 builds the legend of PT-19.
+- #472 removes the `title` of the token of PT-17.
+
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -578,8 +582,8 @@ one page: pagination cuts the groups apart (PG-13).
   `aria-current="true"` and a second signal that is not a color and not bold text, for example a
   thick line at the start of the row (CR-4, A-10). The address keeps the selection.
 - **Token for the type:** an `EuiToken` of size `s`. The icon and the shape tell the type, not
-  only the color (CR-4, A-10). The token has the type as its accessible name (A-2), not as a
-  tooltip in the HTML `title` attribute (H-4a). The colors of the tokens of
+  only the color (CR-4, A-10). A screen reader gets the type of the token (A-2). The token
+  does not use the HTML `title` attribute as a tooltip (H-4a). The colors of the tokens of
   the account types are a recorded exception to HS-7. A test computes the contrast of each token
   in each display mode (PG-12, PG-14).
 - **Base:** `TreeTable` in `plugin/ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
