@@ -542,8 +542,8 @@ anchors. It does not check the copied skills: the package checks them, and the s
 copy" of `tools/check.sh` checks the copy.
 
 `tests/test_repository_name.py` checks each file that git tracks for the three old names of the
-repository and of the docs site. Its docstring lists the old names and the four places that keep
-one.
+repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
+lists the four places that keep one.
 
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
