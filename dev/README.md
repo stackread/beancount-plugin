@@ -27,6 +27,17 @@ version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, AD
 | `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
 | `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
 
+`.claude/settings.json` has a second `SessionStart` hook, which is not a part of the package. At
+each start of a session, it runs [`tools/set_commit_author.sh`](../tools/set_commit_author.sh)
+(spec #512, decision A7):
+
+- In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
+  writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
+  and the address are the key "Commit author" of `.claude/workflow/config.md`.
+- On the computer of the developer, the script changes nothing.
+- The commits of a cloud session are not signed. GitHub shows them as "Unverified".
+- The rules for the agent are in [`AGENTS.md`](../AGENTS.md#way-of-working).
+
 The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
 A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule
 is in [`AGENTS.md`](../AGENTS.md#skills).
@@ -886,6 +897,8 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
+                                  set_commit_author.sh (sets the commit author in a cloud session, see
+                                  "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
@@ -904,5 +917,5 @@ dev/architecture-interfaces.html  source of the diagram of the components and in
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
 .claude/skills/                   the 8 skills of the package agent-dev-workflow (read-only copy, see "Development workflow")
 .claude/workflow/                 config.md (the facts of this repository), the scripts, VERSION and checksums of the package
-.claude/settings.json             permissions and the SessionStart hook of the workflow
+.claude/settings.json             permissions and two SessionStart hooks: the facts of the session, and the commit author in a cloud session
 ```
