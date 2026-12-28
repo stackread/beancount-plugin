@@ -21,7 +21,7 @@ C".
 
 - Cores read: `dev/design-standard.md` yes, `dev/language-standard.md` yes
 - Modules loaded: design `pages` (PG-1), `flows` (ST-1, ST-2), `status` (HS-3, HS-10),
-  `implementation`, `components`; language `text`, `numbers`, `messages`, `help`
+  `implementation`, `components`; language `text`, `numbers`, `messages`, `help`, `glossary`
 - Candidate patterns: PT-16 (grouped table for a period: the two pages are this pattern, and its
   structure names the callout of old data). No pattern for an information icon with a popover: the
   rules H-7 to H-10 and the row "Popover (H-7)" of `components.md` describe it.

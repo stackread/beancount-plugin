@@ -21,7 +21,9 @@
 | Help content (pattern) | `patterns/help-content/` | "Information icon with the primary color directly following the setting to explain. On click, a popover appears." Header required, sentence case, no punctuation. Body: 2 to 3 short paragraphs, full punctuation, beginners. Footer optional. |
 | `EuiPopover`, `EuiPopoverTitle` | `components/containers/popover/` | `button`, `isOpen`, `closePopover`, `anchorPosition="downLeft"`, `aria-labelledby` with the id of the title. "Popover triggers must be anchored to elements that accept keyboard focus." "Popovers must not be activated by hover or focus events." |
 | `EuiButtonIcon` | `components/navigation/buttons/button/` | `iconType`, `color="primary"`, `aria-label` (required), `onClick`. "Do: Use icon buttons for universal actions that are easy to understand." The page asks for an `EuiToolTip` around each `EuiButtonIcon`. Rule A-11 of the language standard makes an exception for a button that opens a popover: the tooltip moves the anchor. The rule of the standard applies (IM-1). |
-| `EuiPageTemplate.Header` | `components/layout/page-header/` | Not read again in this run. The build reads it before it changes the header (CR-15). |
+| `EuiPageTemplate.Header` | `components/layout/page-header/` | Read 2026-12-28. "Any combination of pageTitle, description, tabs, or any children will adjust the layout as needed." Props: `pageTitle`, `pageTitleProps`, `description`, `rightSideItems`, `children`. No "Do" and "Don't" items. |
+| `EuiFlexGroup`, `EuiFlexItem` | `components/layout/flex/` | Read 2026-12-28. A group for a single row and quick alignment. `component="span"` for items in a paragraph. |
+| `EuiText` | `components/display/text/` | Read 2026-12-28. Only raw HTML elements as direct children. No React components inside. |
 
 ## New references
 
