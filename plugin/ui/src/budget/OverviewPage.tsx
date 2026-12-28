@@ -107,7 +107,7 @@ import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
-import { formatDate } from '../format';
+import { formatCount, formatDate, formatLongDate, NBSP } from '../format';
 import { TermsPopover, type MonthGridTerm } from '../grid/MonthGrid';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
@@ -461,7 +461,7 @@ function BudgetLayout<I extends FilterItem>({
           >
             <EuiPopoverTitle id="overviewAgeTitle">Stand der Buchungen</EuiPopoverTitle>
             <EuiText size="s">
-              <p>{`Die letzte Buchung ist vom ${formatDate(bookedUntil as string)}. Das ist ${staleDays === 1 ? '1 Tag' : `${staleDays} Tage`} her.`}</p>
+              <p>{`Die letzte Buchung ist vom ${formatLongDate(bookedUntil as string)}. Das ist ${staleDays === 1 ? `1${NBSP}Tag` : `${formatCount(staleDays)}${NBSP}Tage`} her.`}</p>
               <p>{STALE_DATA_TEXT}</p>
             </EuiText>
           </EuiPopover>
