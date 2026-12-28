@@ -1392,7 +1392,7 @@ def working_state_version() -> tasks.WorkingStateVersion:
 
 # ---------------------------------------------- the page in the browser -----
 #
-# The page "Haushaltsbuch" (plugin/ui) runs in the browser of this computer. It
+# The page "Haushaltsbuch" (ui) runs in the browser of this computer. It
 # calls the tools of HTTP_TOOLS over the HTTP entry point of this process
 # (webui.py, ADR 0011). A tool for the page returns a Pydantic model: the model
 # is the contract with the page.
@@ -1585,7 +1585,7 @@ async def open_ui() -> webui.OpenUi:
         raise LedgerError(
             f"The page is not built: no index.html in {webui.PACKAGE_PAGE} or in "
             f"{webui.CLONE_PAGE}. In a clone, run `npm ci` and `npm run build` in "
-            f"plugin/ui. In an installed plugin, update the plugin."
+            f"ui. In an installed plugin, update the plugin."
         )
     ui = await webui.start(HTTP_TOOLS, directory)
     if not os.environ.get(NO_BROWSER_ENV, "").strip():

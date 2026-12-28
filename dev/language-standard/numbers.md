@@ -5,7 +5,7 @@ This file is a module of the language standard. Read the core rules in
 same way. The section numbers and rule identifiers are the same as in the original single file.
 
 Sources: the decision in [ADR 0001](../adr/0001-design-workflow.md), the format functions of the
-report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.md` (branch
+report UI (`ui/src/format.ts`) and `docs/research/plan-forecast-variance.md` (branch
 `feature/plan-forecast`).
 
 ## 17. Numbers, amounts and dates

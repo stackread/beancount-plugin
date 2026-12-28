@@ -311,7 +311,7 @@ def test_agents_md_has_the_rules_of_this_repository() -> None:
         (".claude/workflow/config.md", "the facts of this repository for the workflow"),
         ("b0r1sp <b0r1sp@users.noreply.github.com>", "the commit author"),
         ("plugin/mcp/beancount_mcp/webui/", "the rule that only the release commits the page"),
-        ("plugin/ui/src/data/local.json", "the rule that real book data stays local"),
+        ("ui/src/data/local.json", "the rule that real book data stays local"),
         ("tests/test_webui.py", "the sandbox rule for the tests that open a port"),
     ):
         assert needle in text, (

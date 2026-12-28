@@ -32,7 +32,7 @@ The full rules for all text of this repository, with the language for each audie
 - Prototypes: check briefly. Start `npm run dev`, open the changed page, read the console, click the changed feature once.
 - Prototypes: no fresh clone, no full test suite, no clicking through every page.
 - Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds, copy
-  check of the workflow) and the path of the end user once. The CI runs the same command.
+  check of the workflow, size limits) and the path of the end user once. The CI runs the same command.
 - Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
 
 ## Shell commands
@@ -109,7 +109,7 @@ check and the update steps are in `dev/README.md`, section "Update the workflow"
   repository:
   - the MCP tools: `plugin/mcp/beancount_mcp/server.py`,
   - the commands: `plugin/commands/`,
-  - the report UI: `plugin/ui/` ([`plugin/ui/README.md`](plugin/ui/README.md)).
+  - the report UI: `ui/` ([`ui/README.md`](ui/README.md)).
 
   Other Beancount tools for the research: Fava, beanahead, beanhub-import, fava-dashboards.
 - Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>` (key "Commit author" of
@@ -122,7 +122,7 @@ check and the update steps are in `dev/README.md`, section "Update the workflow"
 - `docs/` holds only documentation for end users. Put documentation for developers into `dev/`:
   design and language standards, design catalogs, ADRs, research, architecture.
 - Update the docs in the same PR as the code (step 8 of `develop`).
-- Real book data stays local. Example: `plugin/ui/src/data/local.json` is in `.gitignore`.
+- Real book data stays local. Example: `ui/src/data/local.json` is in `.gitignore`.
 - Only the release builds and commits `plugin/mcp/beancount_mcp/webui/` (the shipped page). A
   ticket PR and a spec PR do not commit it.
 

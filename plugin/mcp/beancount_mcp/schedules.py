@@ -1,13 +1,13 @@
 """The schedules of the book as data: the result of the tool `list_schedules`.
 
-The browser page "Daueraufträge" (plugin/ui) reads this result (spec #136, Q9; ADR 0011,
+The browser page "Daueraufträge" (ui) reads this result (spec #136, Q9; ADR 0011,
 layer L2). The Pydantic model is the contract with the page: tools/gen_ui_types.py writes the
 TypeScript types from it. Add a field for a new need. Do not change a field.
 
 The tool reads the schedules as the tool `report_book` reads them (`reportbook.build()`): the
 `custom "schedule"` entries of the book, or, when the book has none, the monthly payments that
 `find_schedules()` finds. The page computes the status of the next payment with the logic of the
-forecast (`upcomingPayments` in plugin/ui/src/report/forecast.ts). For that, the result has the
+forecast (`upcomingPayments` in ui/src/report/forecast.ts). For that, the result has the
 last booked day and the transactions of the accounts of the schedules, not a computed status.
 """
 from __future__ import annotations

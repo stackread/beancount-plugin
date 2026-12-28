@@ -6,7 +6,7 @@ button, a verb alone on a button, "Januar", Latin abbreviations, exclamation mar
 currency format, a hyphen as minus sign, fixed colors and more. Each finding names the rule and
 the repair:
 
-    plugin/ui/src/app/App.tsx:41: W-34 Button label "OK". → Name the action, for
+    ui/src/app/App.tsx:41: W-34 Button label "OK". → Name the action, for
     example "Regel löschen".
 
 It reads only the UI text of a file: string literals and JSX text in .ts/.tsx/.js/.jsx, string
@@ -44,16 +44,16 @@ It also finds 4 deviations from the help rules of dev/language-standard/help.md,
 
 1. A tooltip of 40 words or more (H-5, BU-9). The check reads the keys `help`, `tooltip` and
    `definition`, and the prop `content` of `EuiToolTip` and `EuiIconTip`. An entry of
-   plugin/ui/src/help/terms.ts has the key `definition`, also for a legend.
+   ui/src/help/terms.ts has the key `definition`, also for a legend.
 2. The HTML `title` attribute as a tooltip (H-4a), in .tsx/.jsx. The check reads the prop `title`
    on a lowercase HTML element and on `EuiToken`, `EuiIcon`, `EuiBadge`. The `title` of an
    `iframe` is its accessible name and is free. The `title` of each other component is a
    heading, for example of `EuiCallOut`.
 3. A help icon outside the shared helper (H-4). The value of each prop or key `tooltipProps` or
-   `nameTooltip` must contain a call of `helpTooltip()` of plugin/ui/src/list/columns.tsx, for
+   `nameTooltip` must contain a call of `helpTooltip()` of ui/src/list/columns.tsx, for
    example in a spread or a conditional expression. A function of the file that returns the
    result of the call, and `undefined` alone, are also correct. The file columns.tsx, the files
-   of plugin/ui/src/help/ and the test files are free. The check does not read the shorthand of
+   of ui/src/help/ and the test files are free. The check does not read the shorthand of
    a key (`{ nameTooltip }`). In .tsx/.jsx the check also finds an `EuiIconTip` with the
    question-mark icon without `color="primary"`. The question mark is the icon of
    `type="question"` and of an `EuiIconTip` without `type`.
@@ -97,12 +97,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
-# Files that --all checks: the component package plugin/ui, the Excel report and the examples of
+# Files that --all checks: the component package ui, the Excel report and the examples of
 # chat answers in the skills of the plugin.
 DEFAULT_GLOBS = (
     "plugin/skills/*/SKILL.md",
-    "plugin/ui/src/**/*.ts",
-    "plugin/ui/src/**/*.tsx",
+    "ui/src/**/*.ts",
+    "ui/src/**/*.tsx",
     "plugin/mcp/beancount_mcp/reporting.py",
     "plugin/mcp/beancount_mcp/charts.py",
 )
@@ -867,7 +867,7 @@ def _help_hits(code: str, rel: str) -> list[tuple[int, int, str, str, str]]:
                 continue
             hits.append((m.start(), end, "H-4", f"{m.group(1)} without helpTooltip().",
                          "Give the help of a column title with helpTooltip() of "
-                         "plugin/ui/src/list/columns.tsx (H-4)."))
+                         "ui/src/list/columns.tsx (H-4)."))
     if jsx_file:
         for m in ICON_TIP_TAG.finditer(masked):
             end, _ = _scan(code, m.end(), True)
@@ -887,7 +887,7 @@ def _help_hits(code: str, rel: str) -> list[tuple[int, int, str, str, str]]:
                 hits.append((m.start(), end, "H-4",
                              'EuiIconTip with the question-mark icon without color="primary".',
                              'Set color="primary". For a column title, use helpTooltip() of '
-                             "plugin/ui/src/list/columns.tsx (H-4)."))
+                             "ui/src/list/columns.tsx (H-4)."))
     return hits
 
 

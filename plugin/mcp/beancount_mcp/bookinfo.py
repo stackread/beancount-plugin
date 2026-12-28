@@ -1,6 +1,6 @@
 """The facts of the book as data: the result of the tool `book_info`.
 
-The browser page "Allgemein" (plugin/ui) and the header of the page read this result
+The browser page "Allgemein" (ui) and the header of the page read this result
 (spec #136, Q11; ADR 0011, layer L2). The Pydantic model is the contract with the page:
 tools/gen_ui_types.py writes the TypeScript types from it. Add a field for a new need.
 Do not change a field.

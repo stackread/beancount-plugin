@@ -25,14 +25,14 @@
 // The script does not replace the look: open the PNG and name at least one defect
 // (.claude/skills/feature-design/prototype.md, check step 2).
 //
-// Playwright is a dev dependency of plugin/ui. Set-up: dev/README.md, section "Tests".
+// Playwright is a dev dependency of ui. Set-up: dev/README.md, section "Tests".
 
 import { createRequire } from 'node:module';
 
-const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in plugin/ui (dev/README.md, section "Tests"). '
+const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui (dev/README.md, section "Tests"). '
   + 'If you cannot install it, write "automatisch geprüft, nicht visuell geprüft" into the review.';
 
-const require = createRequire(new URL('../plugin/ui/package.json', import.meta.url));
+const require = createRequire(new URL('../ui/package.json', import.meta.url));
 let chromium;
 try {
   ({ chromium } = require('playwright'));
