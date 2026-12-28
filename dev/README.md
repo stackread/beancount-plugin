@@ -361,7 +361,8 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, with `--page` also the check of the shipped page). In the part `ui`,
+and tests of `plugin/ui`, with `--page` also the check of the shipped page, with `--page-run` also
+the run of the built page). In the part `ui`,
 the build and the tests also run at the same time. The logs come after both parts end. The summary
 gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
 new slow test. Flags:
@@ -428,6 +429,30 @@ GitHub Actions uses `--page` only for a pull request from `release/*`. The rules
 repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 `tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
 `open_ui` serves them.
+
+`tools/check.sh --page-run` also opens each page of a fresh build of the page in Chromium
+(`tools/check_page_run.mjs`, ticket #490). No other check opens the built page in a browser. Use
+the flag after each change of the build of the page, for example a change of `vite.config.ts` or
+of a dependency of `plugin/ui`:
+
+```bash
+tools/check.sh --part ui --page-run
+```
+
+- `tools/page_run_server.py` serves the build with a new Testbuch in a temporary home directory,
+  as `open_ui` does. The step reads no book of your computer and writes nothing into `webui/`.
+- The step prints each page that it opened: the start page and each link of the side menu.
+- The step fails when a page writes a console error, when a request fails or gets a status of 400
+  or more, or when a page shows "Seite nicht gefunden" or an error state. The message names the
+  page, and the request or the text.
+- The step needs uv, and Playwright with its Chromium: the install of the look step above.
+- To open the pages of a build that exists, give its folder:
+  `node tools/check_page_run.mjs <folder>`.
+- GitHub Actions uses `--page-run` only for a pull request from `release/*`, together with
+  `--page`. Only in this case, the job `ui` installs uv and Chromium.
+
+`tests/test_check_page_run.py` runs the script on made-up page builds. Without uv or the Chromium
+of the Playwright of `plugin/ui`, pytest skips these tests.
 
 Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
@@ -755,14 +780,15 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), check_page_build.mjs (compares the shipped page with a fresh build,
-                                  for check.sh --page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  for check.sh --page), check_page_run.mjs and page_run_server.py (open each
+                                  page of a fresh build with a Testbuch, for check.sh --page-run), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
+.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
