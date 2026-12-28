@@ -82,7 +82,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hooks `useBookData()`, `useWorkingData()` and `useBookWrite()`. See [Data of the book](#data-of-the-book). |
 | `src/account.ts` | `accountLabels()`: the label of each account of one list (F-12). The label is the last part of the account, or more parts when two accounts of the list have the same last part. |
-| `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. |
+| `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. It also checks that no module of the page build imports the demo data ([The shipped page](#the-shipped-page)). |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
 | `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entries of the opening balances (the current account, a depot in units, a credit card, a loan), the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `demoAccounts()` gives the accounts with their balances: the sum of the postings up to `today`, the units at a fixed price. `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". `plan.ts` has the 2 demo drafts of a plan: `demoDrafts()`. |
@@ -320,7 +320,7 @@ decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plug
 
 | File | Content |
 | --- | --- |
-| `index.html` | The app. The build has no catalog page. |
+| `index.html` | The app. The page build holds no catalog page and no demo data. |
 | `assets/index.js`, `assets/index.css` | The code and the styles of the app. |
 | `assets/icons.js` | All icons of EUI in one chunk. Without this rule, each icon is one file. |
 | `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
@@ -353,6 +353,15 @@ Rules:
 - `EuiIcon` requests a name that EUI does not have as a file of the server, and the answer is 404.
   The type check does not find such a name. `--page-run` finds it on a page that shows the icon
   with the Testbuch.
+- The page build holds no demo data: no module of `src/demo/` and not `src/data/demoSource.ts`
+  (spec #455, Q5). The built page reads only the book of the MCP server.
+  - `src/main.tsx` loads `demoSource` with `import()` in a line with `import.meta.env.DEV`. The
+    build replaces `import.meta.env.DEV` with `false` and drops the import.
+  - The prop `source` of `App` has no default. A default pulls its module into the page build.
+  - `src/layers.test.ts` fails when a file of `src/` imports `src/demo/`, `src/catalog/`,
+    `src/test/` or `demoSource` without an `import()` in a line with `import.meta.env.DEV`. A
+    type import passes. The check leaves out `src/demo/`, `src/catalog/`, `src/test/`,
+    `src/katalog.tsx`, `src/data/demoSource.ts` and the test files.
 - Two builds of the same sources give the same bytes. A change of the build must keep this, or
   the comparison fails.
 - Do not change a file in `webui/` by hand. Build it again.
@@ -371,7 +380,7 @@ A page of the app reads the book through three layers
 | Client | `src/api/types.gen.ts` | The result type and the argument type of each tool of `HTTP_TOOLS`. `tools/gen_ui_types.py` writes the file from the Pydantic models of the tools. Do not edit it. |
 | Data layer | `src/data/DataSource.ts` | The interface `DataSource`: one method for each kind of data (`bookInfo()`, `rules()`, `schedules()`, `transactions()`, `reportBook()`, `planDrafts()`, `claudeTasks()`, `usualMonth()`, `debts()`, `accountBalances()`), `bookVersion()` and `workingStateVersion()`, `activePlan()`, and the methods that write: `sendMessage(text, draftId)`, `approvePlan(draftId)`, `revert(commit)` and `deleteDraft(draftId)`. |
 | Data layer | `src/data/httpSource.ts` | `httpSource`: each method calls one tool. The built page uses it (`src/main.tsx`). |
-| Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. `createDemoSource()` gives a source with its own working state: `sendMessage()` changes the demo drafts in the memory of the page, and no Claude answers. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
+| Data layer | `src/data/demoSource.ts` | `demoSource`: demo data without a server. `npm run dev` and the unit tests use it. The page build does not hold it ([The shipped page](#the-shipped-page)). `createDemoSource()` gives a source with its own working state: `sendMessage()` changes the demo drafts in the memory of the page, and no Claude answers. `demoReportBook()` gives the report the local book of `src/data/local.json` when the file exists, else the demo household. For a file that it cannot read, it gives the demo household and `loadError`. The unit tests do not read the file. The catalog page does not read the book. |
 | Data layer | `src/data/BookData.tsx` | `BookDataProvider` and the hooks `useBookData(key, load, options)`, `useWorkingData(key, load, options)` and `useBookWrite()`. `options.inFrame` marks a hook of the frame: its data does not count for the error banner. The comment at the top of the file tells how they work. |
 | Page | `src/app/`, `src/report/`, `src/konten/`, `src/list/`, `src/plan/` | A page calls only `useBookData()`, `useWorkingData()` or `useBookWrite()`. It has no `fetch` and no tool name. It makes its rows from the data. |
 

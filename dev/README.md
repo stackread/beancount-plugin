@@ -460,7 +460,9 @@ Two checks keep the layers of the browser page apart
 - `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
   `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
   `plugin/ui` runs it. The layers are in
-  [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book).
+  [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book). The test also fails when a
+  module of the page build imports the demo data
+  ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
 
 `npm test` in `plugin/ui` must print no warning "not wrapped in act(...)". The warning shows that
 a state changed outside `act`, for example after the last step of the test. EUI changes its state

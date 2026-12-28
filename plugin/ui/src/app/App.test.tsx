@@ -6,6 +6,7 @@ import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { App, resolveHash, splitHash } from './App';
 import { appMenu } from './menu';
+import { demoSource } from '../data/demoSource';
 import { menuWithDrafts } from '../plan/PlanPages';
 import { PlannedPage } from './PlannedPage';
 import { plannedPages, sentenceText, type PlannedPageConfig } from './planned';
@@ -14,7 +15,7 @@ stubChartSize();
 
 function renderApp(hash: string) {
   window.location.hash = hash;
-  return renderWithEui(<App />);
+  return renderWithEui(<App source={demoSource} />);
 }
 
 /** The end user opens a different hash. Async: EUI updates the side menu in a MutationObserver. */
