@@ -83,8 +83,7 @@ export const TERMS = {
   /** The tab "Übersicht" of a plan (`usual_month` of the tool: the sum of the months / their number). */
   averageOfCategory: {
     term: 'Durchschnitt',
-    definition:
-      'Die Summe der Kategorie in den letzten vollen Monaten, geteilt durch die Zahl dieser Monate. Die Zeile unter dem Titel nennt die Monate.',
+    definition: 'Die Summe der Kategorie in den letzten vollen Monaten, geteilt durch die Zahl dieser Monate.',
   },
   /** The tab "Übersicht" of a draft (`overview()` of src/plan/proposal.ts). */
   changeOfProposal: {

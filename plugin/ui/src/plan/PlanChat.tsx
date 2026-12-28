@@ -17,8 +17,8 @@
 // Rules: P-2 and spec #134, Q23 (the start shows only the chat), Q30 and H-18 (examples in a
 // combo box above the text area; a selected example goes into the text area), P-3 and H-20b
 // (each field has a visible label, "(optional)" and no asterisk, no placeholder), V-18 and H-16
-// (the limit of the plan is the hint text of the field for the goal), H-17 and BU-10 (the hint
-// text has 2 sentences at maximum), CR-2, V-10, W-3 and S-9
+// (the limit of the plan is the hint text of the field for the goal: 2 sentences at maximum,
+// spec #450; 2 lines at maximum, H-17 and BU-10), CR-2, V-10, W-3 and S-9
 // (each action has a verb and a noun; one primary button for each group, at the right end; the
 // send button has no fill while the page has the primary action of a proposal), CR-8 and BU-4,
 // V-17 (the buttons of the answers), E-12 to E-14 and E-16 (a write that fails: an error banner
@@ -60,14 +60,14 @@ export const GOAL_EXAMPLES = [
 ] as const;
 
 /**
- * The limit of a plan that Claude writes, as the hint text of the field "Ziel" (V-18): what the
- * plan is not, and what the user must check. 2 sentences at maximum (H-17, BU-10, spec #450).
- * The third statement of V-18, the data that the plan uses, is in `INTRO` in the same panel.
+ * The limit of a plan that Claude writes, as the hint text of the field "Ziel" (V-18): the data
+ * that the plan uses, what the plan is not, and what the user must check. 2 sentences at maximum
+ * (spec #450), 2 lines at maximum (H-17, BU-10).
  */
-export const PLAN_LIMIT = 'Der Plan ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.';
+export const PLAN_LIMIT =
+  'Der Plan rechnet mit den Zahlen deines Haushaltsbuchs und ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.';
 
-/** What to do, what Claude does, and the data that the plan uses (V-18). */
-export const INTRO =
+const INTRO =
   'Beschreib dein Ziel in eigenen Worten: Claude stellt dir Fragen und rechnet dann einen Plan aus den Zahlen deines Haushaltsbuchs.';
 
 /** The texts of the input area while a message waits for Claude (spec #134, "UI text"). */
