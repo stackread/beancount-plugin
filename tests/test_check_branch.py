@@ -278,26 +278,17 @@ def test_in_the_ci_the_branch_comes_from_the_environment(repo: Path, capsys) -> 
     capsys.readouterr()
 
 
-@pytest.mark.parametrize("head, base, result", [
-    ("release/0.3.1", "main", 0),
-    ("release-work/0.3.1", "release/0.3.1", 0),
-    ("release/0.3.1", "spec/9-example", 1),
-    ("release-work/0.3.1", "main", 1),
-])
-def test_in_a_pull_request_only_the_two_pull_requests_of_a_release_have_no_fragment_check(
-        repo: Path, capsys, head, base, result) -> None:
-    _write(repo, "ui/src/app.ts", "export const a = 2\n")
-    _commit(repo)
-    env = {**CI_PR, "GITHUB_HEAD_REF": head, "GITHUB_BASE_REF": base}
-    assert _fragment(repo, env) == result
-    capsys.readouterr()
+def _set_origin_main(root: Path) -> None:
+    _git(root, "update-ref", "refs/remotes/origin/main", "main")
 
 
-def test_a_pull_request_from_a_branch_main_of_a_fork_is_checked(repo: Path, capsys) -> None:
-    _write(repo, "ui/src/app.ts", "export const a = 2\n")
+@pytest.mark.parametrize("path, result", [("README.md", 0), ("ui/src/app.ts", 1)])
+def test_the_default_base_is_origin_main(repo: Path, capsys, path, result) -> None:
+    _set_origin_main(repo)
+    _write(repo, path, "changed\n")
     _commit(repo)
-    assert _fragment(repo, {**CI_PR, "GITHUB_HEAD_REF": "main"}) == 1
-    capsys.readouterr()
+    assert check_branch.main(["fragment", "--root", str(repo)], LOCAL) == result
+    assert "Not checked" not in capsys.readouterr().out
 
 
 def test_without_the_base_the_check_fails_in_the_ci(repo: Path, capsys) -> None:
@@ -452,6 +443,31 @@ def test_a_changed_fragment_fails(repo: Path, capsys) -> None:
     _commit(repo, "Release 0.3.1")
     assert _release_pr(repo) == 1
     assert "changelog.d/2.md: the file is new or changed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("path", [PLUGIN_JSON, INIT, "docs/changelog.md"])
+def test_a_change_of_the_line_endings_fails(release_pr: Path, capsys, path) -> None:
+    target = release_pr / path
+    target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))
+    _commit(release_pr)
+    assert _release_pr(release_pr) == 1
+    assert f"FAIL: {path}: " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("path", [PLUGIN_JSON, INIT, "docs/changelog.md"])
+def test_a_change_of_the_file_mode_fails(release_pr: Path, capsys, path) -> None:
+    _git(release_pr, "update-index", "--chmod=+x", path)
+    _git(release_pr, "commit", "--quiet", "--message", "File mode")
+    assert _release_pr(release_pr) == 1
+    assert f"{path}: the file mode changed from 100644 to 100755" in capsys.readouterr().out
+
+
+def test_a_changelog_without_its_last_newline_fails(release_pr: Path, capsys) -> None:
+    target = release_pr / "docs" / "changelog.md"
+    target.write_bytes(target.read_bytes().rstrip(b"\n"))
+    _commit(release_pr)
+    assert _release_pr(release_pr) == 1
+    assert "a line of the base is gone or changed" in capsys.readouterr().out
 
 
 def _edit_changelog(root: Path, old: str, new: str) -> None:

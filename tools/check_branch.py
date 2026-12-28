@@ -7,10 +7,9 @@ Usage:
 tools/check.sh runs both modes in the part python (spec #513, decisions C2, C16 and C18). Each
 mode calls git with an argument list, without a shell, and git only reads. No mode changes a file.
 
-The base: --base names the ref of the base branch, by default origin/main. The CI passes the base
-branch of the pull request, or origin/main for each other run (.github/workflows/tests.yml). Each
-mode compares with the shared commit of the base ref and HEAD (git merge-base). So a change that
-only the base branch has does not count.
+The base: --base names the ref of the base branch, by default origin/main. dev/README.md, section
+"Checks of a branch", tells the base of each run. Each mode compares with the shared commit of
+the base ref and HEAD (git merge-base). So a change that only the base branch has does not count.
 
 The branch: in the CI for a pull request, the head branch of the pull request (GITHUB_HEAD_REF).
 In each other run of the CI, the branch of the run (GITHUB_REF_NAME). Outside the CI, the branch
@@ -18,12 +17,7 @@ that is checked out.
 
 Mode fragment: check that the branch has a changelog fragment exactly when it changes what the
 plugin ships. The mode does not run on main, on release/* and on release-work/*. A branch
-release-work/<version> is the work branch of a release (spec #513, decision C8). A pull request
-is stricter, because the name of its head branch is free:
-
-- A pull request from a branch main comes from a fork. The mode runs.
-- A pull request from release/* has no fragment check only when its base is main.
-- A pull request from release-work/* has no fragment check only when its base is release/*.
+release-work/<version> is the work branch of a release (spec #513, decision C8).
 
 The mode compares the working tree with the shared commit. So it also sees a change that is not
 committed, and a new file that git does not ignore. The mode asks only whether changelog.d/
@@ -45,13 +39,14 @@ only in the CI, for a pull request from release/* to main. It compares the commi
 shared commit. It fails in each of these cases:
 
 - plugin/.claude-plugin/plugin.json or plugin/mcp/beancount_mcp/__init__.py differs from the
-  base in more than the value of the version.
+  base in more than the value of the version. A line ending and the file mode count too.
 - The two version files have different versions.
 - The version is not higher than the version of the base.
 - A file of changelog.d/ is new or changed, or changelog.d/README.md changed. A release only
   deletes fragments.
-- docs/changelog.md lost or changed a line, a new line is outside the section of the new
-  version, or that section is not directly under "## Unreleased".
+- docs/changelog.md lost or changed a line, or its file mode changed. A line ending counts too.
+- A new line of docs/changelog.md is outside the section of the new version, or that section
+  is not directly under "## Unreleased".
 - Another changed file is outside plugin/mcp/beancount_mcp/webui/.
 
 When a mode cannot find the base: in the CI (GITHUB_ACTIONS is set), the mode fails. Outside the
@@ -184,19 +179,13 @@ def _fail(problems: list[str]) -> int:
 
 def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
     """The mode fragment. Return the exit code."""
-    branch, pull_request = current_branch(root, env)
-    if branch == "main" and not pull_request:
+    branch, _ = current_branch(root, env)
+    if branch == "main":
         print("Not checked: the branch is main.")
         return 0
     if branch.startswith(NO_FRAGMENT_CHECK):
-        # In a pull request, the name alone is not enough: only the two pull requests of a
-        # release have no fragment check.
-        target = env.get("GITHUB_BASE_REF", "")
-        of_a_release = (target == "main" if branch.startswith("release/")
-                        else target.startswith("release/"))
-        if not pull_request or of_a_release:
-            print(f"Not checked: the branch {branch} is a release branch.")
-            return 0
+        print(f"Not checked: the branch {branch} is a release branch.")
+        return 0
     try:
         changes = changes_of_working_tree(root, merge_base(root, base))
     except BaseNotFound as error:
@@ -242,9 +231,21 @@ def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
 
 
 def _show(root: Path, commit: str, path: str) -> str | None:
-    """Return the text of the file in the commit, or None when the commit does not have it."""
-    shown = _git(root, "show", f"{commit}:{path}")
-    return shown.stdout if shown.returncode == 0 else None
+    """Return the text of the file in the commit, or None when the commit does not have it. The
+    text keeps each line ending and each byte, so that a comparison sees each change."""
+    shown = subprocess.run(["git", "-C", str(root), "show", f"{commit}:{path}"],
+                           capture_output=True, check=False)
+    return shown.stdout.decode("utf-8", "surrogateescape") if shown.returncode == 0 else None
+
+
+def _mode_problem(root: Path, base_commit: str, path: str) -> str | None:
+    """Return a problem when the file mode differs from the base, for example 755 and 644."""
+    modes = [_git(root, "ls-tree", commit, "--", path).stdout.split(" ")[0]
+             for commit in (base_commit, "HEAD")]
+    if modes[0] == modes[1]:
+        return None
+    return (f"{path}: the file mode changed from {modes[0]} to {modes[1]}. A release does not "
+            f"change it.")
 
 
 def _version_file(root: Path, base_commit: str, path: str,
@@ -358,12 +359,17 @@ def check_release_pr(root: Path, base: str, env: dict[str, str]) -> int:
                             f"version files, {CHANGELOG} and the fragments, a release changes "
                             f"only files in {SHIPPED_PAGE}.")
 
+    for path in (PLUGIN_JSON, INIT_PY, CHANGELOG):
+        problem = _mode_problem(root, base_commit, path) if changes.get(path) in ("M", "T") else None
+        if problem:
+            problems.append(problem)
+
     if version is not None:
         old, new = _show(root, base_commit, CHANGELOG), _show(root, "HEAD", CHANGELOG)
         if old is None or new is None:
             problems.append(f"{CHANGELOG}: the file is missing in the base or in the release PR.")
         else:
-            problem = changelog_problem(old.splitlines(), new.splitlines(), version)
+            problem = changelog_problem(old.split("\n"), new.split("\n"), version)
             if problem:
                 problems.append(problem)
     if problems:
