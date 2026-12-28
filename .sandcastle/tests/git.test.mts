@@ -57,3 +57,30 @@ test('the adapter passes an argument list with the safe options', async () => {
     assert.ok(call.includes('core.hooksPath=/dev/null') && call.includes('core.fsmonitor=false'));
   }
 });
+
+test('a work branch is deleted with its worktree, also with changed files', async (t) => {
+  const root = temporaryRepository(t);
+  const adapter = new GitCli(root);
+  const [first, second] = ['sandcastle/ticket-1-x-r1', 'sandcastle/ticket-1-x-r2'];
+  const worktree = join(root, '.sandcastle', 'worktrees', 'one');
+  git(root, 'worktree', 'add', '-q', '--lock', '-b', first, worktree);
+  writeFileSync(join(worktree, 'new.txt'), '');
+  git(root, 'branch', second);
+  git(root, 'branch', 'sandcastle/ticket-10-x-r1');
+  assert.deepEqual(await adapter.workBranches('sandcastle/ticket-1-'), [first, second]);
+  await adapter.deleteWorkBranch(first);
+  assert.deepEqual(await adapter.workBranches('sandcastle/ticket-1-'), [second]);
+  assert.equal(existsSync(worktree), false);
+  await adapter.deleteWorkBranch(second);
+  assert.deepEqual(await adapter.workBranches('sandcastle/ticket-1-'), []);
+});
+
+test('no other branch and no worktree of another folder is deleted', async (t) => {
+  const root = temporaryRepository(t);
+  const adapter = new GitCli(root);
+  const other = join(temporaryFolder(t), 'work');
+  git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', other);
+  await assert.rejects(adapter.deleteWorkBranch('sandcastle/ticket-1-x-r1'), /is not in .*Remove it yourself/);
+  assert.equal(existsSync(other), true);
+  await assert.rejects(adapter.deleteWorkBranch('main'), /"main" is not a work branch/);
+});

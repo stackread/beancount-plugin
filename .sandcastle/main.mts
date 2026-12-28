@@ -1,9 +1,9 @@
-// The main file: npm --prefix .sandcastle run build-spec -- <spec-n> --dry-run
+// The main file: npm --prefix .sandcastle run build-spec -- <spec-n> [--dry-run]
 // It connects the real adapters to the build. The logic is in src/build-spec.mts.
 
 import { resolve } from 'node:path';
 import { buildSpec } from './src/build-spec.mts';
-import { readRepository } from './src/config.mts';
+import { readDeveloper, readRepository } from './src/config.mts';
 import { GitCli } from './src/git.mts';
 import { GitHubCli } from './src/github.mts';
 
@@ -12,6 +12,8 @@ const root = resolve(import.meta.dirname, '..');
 process.exitCode = await buildSpec(process.argv.slice(2), {
   git: new GitCli(root),
   github: new GitHubCli(readRepository(root)),
+  folder: import.meta.dirname,
+  developer: readDeveloper(root),
   print: (line) => console.log(line),
   printError: (line) => console.error(line),
 });

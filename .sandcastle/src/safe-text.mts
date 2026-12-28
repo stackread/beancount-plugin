@@ -9,7 +9,10 @@ const REFERENCE = [
   String.raw`#\d`,
   String.raw`GH-\d`,
   String.raw`[\w.-]{1,100}/[\w.-]{1,100}#\d`,
-  String.raw`https?://\S{1,300}/(?:issues|pull)/\d`,
+  String.raw`(?:https?://|www\.)\S{1,300}/(?:issues|pull)/\d`,
+  // The "[" of a Markdown link to an issue: "[the bug](https://github.com/o/r/issues/5)". The match
+  // has only the "[", so that the text of the link gets its own check.
+  String.raw`\[(?=(?:[^[\]]|\[[^[\]]{0,100}\]){0,300}\]\(\s{0,10}\S{0,300}(?:issues|pull)/\d)`,
 ].join('|');
 // The parts of a text that matter for a closing word: a reference, an entity for a mark, a word, the
 // end of a sentence. Each repetition has a limit, so that a planted text does not cost much time.
@@ -18,7 +21,8 @@ const TOKEN = new RegExp(`(?<reference>${REFERENCE})|(?<mark>&(?:amp|lt);)|(?<wo
 /**
  * Returns the text with at most `limit` characters and without these parts:
  * - a mention: "@name" becomes "name", also in code and in an address;
- * - a closing word before a reference: "Fixes #12" becomes "#12";
+ * - a closing word before a reference: "Fixes #12" becomes "#12". An address of an issue and a
+ *   Markdown link to an issue are references too;
  * - the word "Claude": it becomes "agent", also in a path (decision Q14 of spec #514);
  * - characters that a reader does not see: they can hide one of the parts above;
  * - HTML tags and comments: they stay as visible text, "<b>" becomes "&lt;b>", also in code.
@@ -31,7 +35,8 @@ export function safeText(text: string, limit: number): string {
   let current = text.slice(0, limit + 1);
   const isLong = text.length > limit;
   // The removal of one part can put the letters of another part together. So repeat until
-  // nothing changes. Each pass after the first removes characters, so the loop ends.
+  // nothing changes. Each pass removes characters or escapes a mark. An escaped mark does not
+  // change again, so the loop ends.
   for (let before = ''; before !== current; ) {
     before = current;
     current = replaceParts(current);

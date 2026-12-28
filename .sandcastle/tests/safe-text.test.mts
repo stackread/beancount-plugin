@@ -11,6 +11,11 @@ for (const [name, input, output] of [
   ['a mention with a hidden character', '@\u200byou', 'you'],
   ['a closing word', 'Closes #1, FIXES: #2 and resolved GH-3', '#1, #2 and GH-3'],
   ['a closing word before an address', 'fix owner/repo#4 close https://github.com/o/r/issues/5', 'owner/repo#4 https://github.com/o/r/issues/5'],
+  ['a closing word before an address without https', 'resolves www.github.com/o/r/issues/5', 'www.github.com/o/r/issues/5'],
+  ['a closing word before a Markdown link', 'Fixes [the bug](https://github.com/o/r/issues/5)', '[the bug](https://github.com/o/r/issues/5)'],
+  ['a closing word before a Markdown link with marks', 'closes: **[a [b]\nc]( <www.github.com/o/r/pull/5>)**', '**[a [b]\nc]( &lt;www.github.com/o/r/pull/5>)**'],
+  ['a closing word in the text of a Markdown link', '[fixes #6](../issues/5)', '[#6](../issues/5)'],
+  ['a Markdown link to another page', 'Fix [the page](https://example.com/a)', undefined],
   ['a closing word with marks', '_fixes_ **#6** Closed\n#7', '__ **#6** \n#7'],
   ['a tag', 'Fixes <b>#7</b>', 'Fixes &lt;b>#7&lt;/b>'],
   ['a tag with a hyphen or with ">" in it', 'Fixes <my-tag>#7 fix <b title="x>y">#8', 'Fixes &lt;my-tag>#7 fix &lt;b title="x>y">#8'],
@@ -49,7 +54,7 @@ test('a long text is cut to the limit, with a note', () => {
 
 test('a planted text does not need much time', () => {
   const start = performance.now();
-  for (const part of ['fix ', 'fix #', '<', '<>', '&#64;', '@', 'fix <', 'fix a/', 'fix https://x/', 'https://x/', 'a/', 'fix #1 ']) {
+  for (const part of ['fix ', 'fix #', '<', '<>', '&#64;', '@', 'fix <', 'fix a/', 'fix https://x/', 'https://x/', 'a/', 'fix #1 ', '[', '[a', '[]', '[a](', 'fix [a](x', '[a](www.']) {
     safeText(part.repeat(LIMIT), LIMIT);
   }
   assert.ok(performance.now() - start < 3_000);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildSpec } from '../src/build-spec.mts';
+import { createWorld } from './build-world.mts';
 import { FakeGit } from './fakes/fake-git.mts';
 import { FakeGitHub } from './fakes/fake-github.mts';
 
@@ -12,18 +13,27 @@ function world() {
   const github = new FakeGitHub();
   github.add({ number: 10, title: 'A spec', body: SPEC_BODY, labels: ['spec'] });
   github.add({ number: 11, title: 'First', state: 'closed' }, 10);
-  github.add({ number: 12, title: 'Second', labels: ['ticket', 'ready-for-agent'], body: '## Blocked by\n\n- #11: its code.\n- #7\n- #8\n' }, 10);
+  github.add({ number: 12, title: 'Second', labels: ['ticket', 'ready-for-agent'], body: '## Blocked by\n\n- #11: its code.\n- #7\n' }, 10);
+  github.blockers.set(12, [11, 7]);
   github.add({ number: 13, title: 'Third', body: '## Blocked by\n\n- none\n' }, 10);
   github.add({ number: 7, state: 'open' });
   return { git, github };
 }
 
-async function run(args: string[], { git, github } = world()) {
+interface World {
+  git: FakeGit;
+  github: FakeGitHub;
+  folder?: string;
+}
+
+async function run(args: string[], { git, github, folder = '/no-folder' }: World = world()) {
   const out: string[] = [];
   const err: string[] = [];
   const code = await buildSpec(args, {
     git,
     github,
+    folder,
+    developer: 'dev',
     print: (line) => out.push(line),
     printError: (line) => err.push(line),
   });
@@ -36,16 +46,37 @@ test('the dry run prints the spec, its open tickets and their blockers', async (
     err: '',
     out: [
       'Spec #10: A spec',
-      'Open tickets: 2 of 3',
+      'Open tickets: 2',
       '- #12 Second',
-      '    labels: ticket, ready-for-agent',
-      '    blocked by: #11 (closed), #7 (open), #8 (not found)',
+      '    status: Backlog, labels: ticket, ready-for-agent',
+      '    blocked by: #11 (closed), #7 (Backlog)',
+      '    build: no, it waits for #7',
       '- #13 Third',
-      '    labels: none',
+      '    status: Backlog, labels: none',
       '    blocked by: none',
+      '    build: no, it has no label "ready-for-agent"',
+      'Next ticket: none',
       'Dry run: nothing was written.',
     ].join('\n'),
   });
+});
+
+test('the command makes the start, names the next ticket and stops before the build', async (t) => {
+  const w = createWorld(t);
+  const dry = await run(['10', '--dry-run'], w);
+  assert.equal(dry.code, 0);
+  assert.match(dry.out, /\nNext ticket: #11\nDry run: nothing was written\.$/);
+  assert.deepEqual(w.github.writes, []);
+
+  const { code, out, err } = await run(['10'], w);
+  assert.equal(code, 1);
+  assert.match(out, /^Spec branch: spec\/10-a-new-page\. Round: 1\.\n[^]*\nNext ticket: #11$/);
+  assert.match(err, /The start is complete\. The build of a ticket does not exist yet/);
+  assert.equal(w.show(11), 'ready-for-agent, Todo');
+
+  // The dry run reads the order of class 3 from the state file.
+  w.saved().change({ owners: { 11: 12 } });
+  assert.match((await run(['10', '--dry-run'], w)).out, /Next ticket: #12/);
 });
 
 for (const [args, message] of [
@@ -54,7 +85,6 @@ for (const [args, message] of [
   [['0', '--dry-run'], /"0" is not the number/],
   [['10', '11', '--dry-run'], /Too many arguments: 10 11/],
   [['10', '--force', '--dry-run'], /Too many arguments: 10 --force/],
-  [['10'], /build does not exist yet. Add --dry-run/],
 ] as const) {
   test(`wrong arguments give a message and the usage: ${args.join(' ')}`, async () => {
     const { code, out, err } = await run([...args]);

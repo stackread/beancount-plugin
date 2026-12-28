@@ -1,12 +1,14 @@
-// The build of one spec. Today it reads the spec and prints what it would do (ticket #543).
+// The build of one spec. Today it makes the start of a build and names the next ticket (ticket #544).
 
 import { GitError, type Git } from './git.mts';
 import { GitHubError, type GitHub, type Issue } from './github.mts';
-import { blockersOf, selectsSandcastle } from './issue-text.mts';
+import { selectsSandcastle } from './issue-text.mts';
+import { Refusal } from './refusal.mts';
+import { planTickets, type TicketPlan } from './select-ticket.mts';
+import { startBuild, type StartDependencies } from './start.mts';
+import { StateFile } from './state-file.mts';
 
-export interface Dependencies {
-  readonly git: Git;
-  readonly github: GitHub;
+export interface Dependencies extends StartDependencies {
   readonly print: (line: string) => void;
   readonly printError: (line: string) => void;
 }
@@ -14,49 +16,48 @@ export interface Dependencies {
 /** The exit codes of the command. */
 export const EXIT = { done: 0, refused: 1, usage: 2 } as const;
 
-const USAGE = 'Usage: npm --prefix .sandcastle run build-spec -- <spec-n> --dry-run';
+const USAGE = 'Usage: npm --prefix .sandcastle run build-spec -- <spec-n> [--dry-run]';
 const SPEC_LABEL = 'spec';
 
-/** A reason that the developer can repair. The command prints it without a stack. */
-class Refusal extends Error {
-  readonly exitCode: number;
-
-  constructor(message: string, exitCode: number = EXIT.refused) {
-    super(message);
-    this.exitCode = exitCode;
-  }
-}
+class UsageError extends Error {}
 
 /** Runs the command with its arguments and returns the exit code. */
 export async function buildSpec(args: readonly string[], dependencies: Dependencies): Promise<number> {
+  const { git, github, folder, print, printError } = dependencies;
   try {
-    const specNumber = readArguments(args);
-    await checkCheckout(dependencies.git);
-    const spec = await readSpec(specNumber, dependencies.github);
-    for (const line of await describe(spec, dependencies.github)) dependencies.print(line);
-    return EXIT.done;
-  } catch (error) {
-    if (error instanceof Refusal) {
-      dependencies.printError(error.message);
-      return error.exitCode;
+    const { specNumber, dryRun } = readArguments(args);
+    await checkCheckout(git);
+    const spec = await readSpec(specNumber, github);
+    if (dryRun) {
+      const owners = StateFile.open(folder, specNumber)?.state.owners ?? {};
+      for (const line of describe(spec, await planTickets(specNumber, github, owners))) print(line);
+      print('Dry run: nothing was written.');
+      return EXIT.done;
     }
-    if (error instanceof GitError || error instanceof GitHubError) {
-      dependencies.printError(error.message);
+    const { state, specBranch } = await startBuild(spec, dependencies);
+    print(`Spec branch: ${specBranch}. Round: ${state.state.round}.`);
+    for (const line of describe(spec, await planTickets(specNumber, github, state.state.owners))) print(line);
+    throw new Refusal('The start is complete. The build of a ticket does not exist yet (ticket #545).');
+  } catch (error) {
+    if (error instanceof UsageError) {
+      printError(`${error.message}\n${USAGE}`);
+      return EXIT.usage;
+    }
+    if (error instanceof Refusal || error instanceof GitError || error instanceof GitHubError) {
+      printError(error.message);
       return EXIT.refused;
     }
     throw error;
   }
 }
 
-function readArguments(args: readonly string[]): number {
-  const usage = (problem: string) => new Refusal(`${problem}\n${USAGE}`, EXIT.usage);
+function readArguments(args: readonly string[]): { specNumber: number; dryRun: boolean } {
   const numbers = args.filter((arg) => arg !== '--dry-run');
   const [text] = numbers;
-  if (text === undefined) throw usage('The number of the spec is missing.');
-  if (numbers.length > 1) throw usage(`Too many arguments: ${numbers.join(' ')}`);
-  if (!/^[1-9]\d{0,8}$/.test(text)) throw usage(`"${text}" is not the number of a spec.`);
-  if (!args.includes('--dry-run')) throw usage('The build does not exist yet. Add --dry-run.');
-  return Number(text);
+  if (text === undefined) throw new UsageError('The number of the spec is missing.');
+  if (numbers.length > 1) throw new UsageError(`Too many arguments: ${numbers.join(' ')}`);
+  if (!/^[1-9]\d{0,8}$/.test(text)) throw new UsageError(`"${text}" is not the number of a spec.`);
+  return { specNumber: Number(text), dryRun: args.includes('--dry-run') };
 }
 
 /** The build starts only from a clean checkout of main (decision E5 of spec #514). */
@@ -86,26 +87,18 @@ async function readSpec(number: number, github: GitHub): Promise<Issue> {
   return spec;
 }
 
-/** The lines of the dry run: the spec, its open tickets and their blockers. */
-async function describe(spec: Issue, github: GitHub): Promise<string[]> {
-  const tickets = await github.readSubIssues(spec.number);
-  const known = new Map(tickets.map((ticket) => [ticket.number, ticket.state as string]));
-  const open = tickets.filter((ticket) => ticket.state === 'open');
-  const lines = [`Spec #${spec.number}: ${spec.title}`, `Open tickets: ${open.length} of ${tickets.length}`];
-  for (const ticket of open) {
-    const blockers: string[] = [];
-    for (const blocker of blockersOf(ticket.body)) {
-      // A blocker can be an issue outside the spec.
-      const state = known.get(blocker) ?? (await github.readIssue(blocker))?.state ?? 'not found';
-      known.set(blocker, state);
-      blockers.push(`#${blocker} (${state})`);
-    }
+/** The spec, its open tickets with their blockers, and the next ticket. */
+function describe(spec: Issue, plans: readonly TicketPlan[]): string[] {
+  const lines = [`Spec #${spec.number}: ${spec.title}`, `Open tickets: ${plans.length}`];
+  for (const { ticket, blockers, waits } of plans) {
     lines.push(
       `- #${ticket.number} ${ticket.title}`,
-      `    labels: ${ticket.labels.join(', ') || 'none'}`,
+      `    status: ${ticket.status ?? 'none'}, labels: ${ticket.labels.join(', ') || 'none'}`,
       `    blocked by: ${blockers.join(', ') || 'none'}`,
+      `    build: ${waits === null ? 'yes' : `no, ${waits}`}`,
     );
   }
-  lines.push('Dry run: nothing was written.');
+  const next = plans.find(({ waits }) => waits === null)?.ticket;
+  lines.push(`Next ticket: ${next ? `#${next.number}` : 'none'}`);
   return lines;
 }
