@@ -10,6 +10,8 @@ const REFERENCE = [
   String.raw`GH-\d`,
   String.raw`[\w.-]{1,100}/[\w.-]{1,100}#\d`,
   String.raw`(?:https?://|www\.)\S{1,300}/(?:issues|pull)/\d`,
+  // An address can have codes such as "%69". So each address of GitHub counts.
+  String.raw`(?:https?://)?(?:www\.)?github\.com/\S`,
 ].join('|');
 // The parts of a text that matter for a closing word: a reference, an entity for a mark, a word, the
 // end of a sentence. Each repetition has a limit, so that a planted text does not cost much time.
@@ -18,7 +20,7 @@ const tokenOf = (reference: string) =>
 const TOKEN = tokenOf(REFERENCE);
 // A Markdown link has many forms: "[bug](address)", "[bug][1]", an image. So in a text with the
 // address of an issue, each "[" counts as a reference.
-const ISSUE_ADDRESS = /(?:issues|pull)\/\d/i;
+const ISSUE_ADDRESS = /(?:issues|pull)\/\d|github\.com\//i;
 const TOKEN_WITH_LINKS = tokenOf(`${REFERENCE}|\\[`);
 
 /**

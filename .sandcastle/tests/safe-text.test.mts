@@ -12,6 +12,7 @@ for (const [name, input, output] of [
   ['a closing word', 'Closes #1, FIXES: #2 and resolved GH-3', '#1, #2 and GH-3'],
   ['a closing word before an address', 'fix owner/repo#4 close https://github.com/o/r/issues/5', 'owner/repo#4 https://github.com/o/r/issues/5'],
   ['a closing word before an address without https', 'resolves www.github.com/o/r/issues/5', 'www.github.com/o/r/issues/5'],
+  ['a closing word before other forms of an address', 'Fixes github.com/o/r/issues/5 fix https://github.com/o/r/%69ssues/5', 'github.com/o/r/issues/5 https://github.com/o/r/%69ssues/5'],
   ['a closing word before a Markdown link', 'Fixes [the bug](https://github.com/o/r/issues/5)', '[the bug](https://github.com/o/r/issues/5)'],
   ['a closing word before a Markdown link with marks', 'closes: **[a [b]\nc]( <www.github.com/o/r/pull/5>)**', '**[a [b]\nc]( &lt;www.github.com/o/r/pull/5>)**'],
   ['a closing word before a Markdown link with a definition', 'Fixes [the bug][1], fix [it]\n\n[1]: https://github.com/o/r/issues/5', '[the bug][1], [it]\n\n[1]: https://github.com/o/r/issues/5'],
