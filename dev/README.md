@@ -631,7 +631,7 @@ When both parts run at the same time, this install runs before the parts start, 
 
 `tools/check.sh --help` lists the steps and all flags.
 
-Only what goes to `main` starts the workflow `tests` of GitHub Actions
+Only these events start the workflow `tests` of GitHub Actions
 ([ADR 0514](adr/0514-build-with-sandcastle.md)):
 
 - A pull request with the target `main`.
@@ -863,7 +863,7 @@ The repair of each failure of the step "Fragment of the branch":
 | --- | --- |
 | "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the coordinator adds it to the spec branch: tell the coordinator. |
 | "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. Only a pull request of the CI fails. Each other run prints a note, because a spec branch has its fragment before its first change of such a file. |
-| "The branch changes the shipped page", in a pull request from `release-work/*` to `main` | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
+| "The branch changes what the plugin ships" or "The branch changes the shipped page", in a pull request from `release-work/*` to `main` | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
 | "The branch changes the shipped page", in each other run | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
 | "`tools/release.py --next-version` stops" | Repair what the message of the tool names, for example the line `Impact:` of a fragment. |
 | "the check cannot find the base", in the CI | Read the log of the step "Fetch the base of the branch" of the job `python`. When the fetch failed for a temporary cause, run the job again. |

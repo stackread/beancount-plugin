@@ -1,8 +1,9 @@
 # ADR 0514: Build a spec with Sandcastle, and start the CI only for what goes to main
 
 Status: accepted, 2026-12-28. Replaces Q3 of [ADR 0016](0016-ci-macos-only-for-main.md): a push to
-`spec/**` starts no run. Changes Q11 of [ADR 0021](0021-faster-tests.md) and detail 2 of
-[ADR 0512](0512-ci-macos-only-for-a-release.md): see
+`spec/**` starts no run. Changes Q11 of [ADR 0021](0021-faster-tests.md), detail 2 of
+[ADR 0512](0512-ci-macos-only-for-a-release.md) and one consequence of
+[ADR 0006](0006-spec-branch-and-coordinator.md): see
 [Text of other ADRs that this ADR changes](#text-of-other-adrs-that-this-adr-changes).
 Spec [#514](https://github.com/stackread/beancount-plugin/issues/514), part C of roadmap #497.
 Tickets #542 to #549.
@@ -13,8 +14,8 @@ Until they are merged, this ADR describes their plan.
 ## Context
 
 The workflow `develop` builds each ticket of a spec in its own session, with a coordinator session.
-The developer wants to build the tickets with Sandcastle (`@ai-hero/sandcastle`) on the own
-machine. No question goes to the developer between the release of the tickets and the review.
+The developer wants to build the tickets with Sandcastle (`@ai-hero/sandcastle`) on the
+machine of the developer. No question goes to the developer between the release of the tickets and the review.
 
 The requirement of the developer: GitHub shows each commit on `main` as verified.
 
@@ -47,8 +48,8 @@ the states at a start, the labels and the rehearsal.
 
 | # | Decision |
 | --- | --- |
-| Q16, F17 | A program on the machine of the developer, the main file `.sandcastle/main.mts`, controls the build. A local coordinator session starts it and waits for its result file. |
-| Q18, Q11 | The agents have no GitHub token. The main file reads and writes the issues, pushes and merges, with the `gh` login of the developer. |
+| Q16, F17 | A program on the machine of the developer, the main file `.sandcastle/main.mts`, controls the build. A local coordinator session starts it and waits for its result file. The session starts it with its own sandbox off, because Seatbelt cannot nest. `AGENTS.md` gets this exception. |
+| Q18, Q11 | The agents have no GitHub token. The main file reads and writes the issues, pushes and merges, with the `gh` login of the developer. The prompt gets the ticket, the spec and only the comments of `b0r1sp`. |
 | Q6 | The agents run in the sandbox without permission checks and with an open network. A deny list blocks `WebFetch`, `WebSearch`, `git push` and `gh`. |
 | Q14 | No author, committer, branch name, commit message or PR text names "Claude". |
 | Q22, Q37 | The checkout is outside Dropbox. The files are in `.sandcastle/`, with an own `package.json`, a lock file and exact versions. |
@@ -63,7 +64,7 @@ the states at a start, the labels and the rehearsal.
 | Q25 | GitHub makes the commits that reach `main`. An agent commits on a work branch. Its PR is squash-merged into the spec branch. The spec PR gets a merge commit. |
 | Q29, F1 | The branches are `spec/<spec-n>-<slug>`, `sandcastle/ticket-<n>-<slug>-r<round>` and `sandcastle/fragment-<spec-n>`. |
 | Q13 | Each commit of the spec branch is verified before the PR to `main`. Otherwise the main file stops. |
-| Q34 | The main file creates the spec branch and its fragment. The call "update branch" of GitHub brings `main` into it. The developer resolves a conflict in the editor of GitHub. When the editor refuses it, a local session resolves it, and the key of the developer signs the merge commit. |
+| Q34 | The main file creates the spec branch. When the spec has a release impact, it also adds the changelog fragment. The call "update branch" of GitHub brings `main` into it. The developer resolves a conflict in the editor of GitHub. When the editor refuses it, a local session resolves it, and the key of the developer signs the merge commit. |
 | Q21, F5 | After the approval of the developer, a cloud session merges the spec PR and makes the release. |
 
 ### Loop
@@ -122,11 +123,14 @@ the states at a start, the labels and the rehearsal.
 
 ### Text of other ADRs that this ADR changes
 
-The ADRs 0016, 0021 and 0512 have one status line each that points to this ADR.
+The ADRs 0016, 0021 and 0512 have one status line each that points to this ADR. ADR 0006 keeps its
+text.
 
 | ADR | Text | Now |
 | --- | --- | --- |
+| [0006](0006-spec-branch-and-coordinator.md) | Consequences: the CI runs on each PR, also on a PR to a spec branch. | A PR to a spec branch has no run. |
 | [0016](0016-ci-macos-only-for-main.md) | Q3: a push starts a run only on `main` and on `spec/**`. Other branches run through their pull request. | A push starts a run only on `main`. A pull request starts a run only with the target `main`. |
+| 0016, 0021 and 0512 | Consequences: a ticket PR and a push to a spec branch run on Ubuntu, and a ticket PR shows the jobs `python (ubuntu-latest)` and `ui`. | A ticket PR and a push to a spec branch have no run. |
 | [0021](0021-faster-tests.md) | Q11: a `concurrency` group cancels a superseded run on each ref except `main`. A second push to a spec branch cancels the older run. | The rule stays for a pull request and for a run by hand. A push to a spec branch starts no run. |
 | [0512](0512-ci-macos-only-for-a-release.md) | Detail 2: the group of a run by hand has the part `manual-`, so that it and the run of a push to the same branch do not cancel each other. | The part is gone. A push starts a run only on `main`, and each run on `main` has its own group. |
 
