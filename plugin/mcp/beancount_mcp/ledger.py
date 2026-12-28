@@ -55,6 +55,19 @@ from dulwich.repo import Repo
 
 _T = TypeVar("_T")
 
+
+# The file modes (filemodes.py). Imported in the call: the query child loads
+# this file without its package (see ``_query_argv``), so a relative import at
+# the top would fail there.
+def private_umask() -> None:
+    from .filemodes import private_umask as restrict
+    restrict()
+
+
+def repair_modes(path: Path) -> None:
+    from .filemodes import repair
+    repair(path)
+
 try:  # POSIX only; absent on Windows, where the thread lock still applies.
     import fcntl
 except ImportError:  # pragma: no cover - platform-dependent
@@ -1010,6 +1023,7 @@ class Ledger:
                 f"{', '.join(taken)}, which a new book would overwrite. Choose an "
                 f"empty directory, or move those files away."
             )
+        private_umask()
         self.root.mkdir(parents=True, exist_ok=True)
         # Tolerance options travel with every book, whatever its operating
         # currency: a USD book with one JPY card needs them as much as a VND
@@ -1038,7 +1052,7 @@ class Ledger:
         if not (self.root / ".git").exists():
             self._git_init()
         self.validate()
-        return self._commit(
+        result = self._commit(
             f"Initialise book: {name}",
             [
                 ".gitignore",
@@ -1049,6 +1063,9 @@ class Ledger:
                 RULES_FILE,
             ],
         )
+        # The directory may have existed before, with the default modes.
+        repair_modes(self.root)
+        return result
 
     def create_from_files(self, files: dict[str, str], message: str) -> CommitResult:
         """Write a complete book from ``files`` (name -> text), check it and
@@ -1058,13 +1075,16 @@ class Ledger:
             raise LedgerError(f"A book already exists at {self.root}")
         if "main.beancount" not in files:
             raise LedgerError("A book needs a main.beancount.")
+        private_umask()
         self.root.mkdir(parents=True, exist_ok=True)
         for name, text in files.items():
             (self.root / name).write_text(text, encoding="utf-8")
         if not (self.root / ".git").exists():
             self._git_init()
         self.validate()
-        return self._commit(message, sorted(files))
+        result = self._commit(message, sorted(files))
+        repair_modes(self.root)
+        return result
 
     # ---- validation ------------------------------------------------------
     def validate(self) -> None:
@@ -1099,6 +1119,9 @@ class Ledger:
         parameter named ``timeout`` that only covers one of two waits is the kind
         of half-true guarantee this module exists to stop making.
         """
+        # Each file of a write (the book, its git history, the working state)
+        # is for the user only: folders 0700, files 0600 (filemodes.py).
+        private_umask()
         deadline = time.monotonic() + timeout
         thread_lock = _thread_lock_for(self.root)
         if not thread_lock.acquire(timeout=timeout):
