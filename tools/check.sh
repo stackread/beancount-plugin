@@ -22,6 +22,9 @@
 #   tools/check.sh --look URL [--look URL]
 #                                 after the parts, also render each page and look for defects
 #                                 (tools/ui_look.mjs)
+#   tools/check.sh --base REF     compare the branch with this ref in steps 5 and 6 (part python).
+#                                 The default is origin/main. The CI passes the base branch of
+#                                 the pull request, or origin/main.
 #   The flags combine, for example tools/check.sh --part ui --page.
 #
 # Part python:
@@ -40,33 +43,47 @@
 #   4. Size of the plugin: node tools/check_size.mjs --plugin. It fails when the files of plugin/
 #      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
 #      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
+#   5. Fragment of the branch: tools/check_branch.py fragment (spec #513, C2 and C16). It
+#      compares the working tree with the shared commit of the base (--base) and the branch. It
+#      fails when the branch changes a file in plugin/ or ui/ and changelog.d/ holds no
+#      fragment, when the branch adds a fragment and changes no such file, when the branch
+#      changes a file in plugin/mcp/beancount_mcp/webui/, and when changelog.d/ holds a fragment
+#      and tools/release.py --next-version fails. It does not run on main, release/* and
+#      release-work/*: the step passes and prints the reason.
+#   6. Content of a release PR: tools/check_branch.py release-pr (spec #513, C18). It runs only
+#      in the CI, for a pull request from release/* to main. In each other run, the step passes
+#      and prints the reason. It fails when the pull request changes more than a release may
+#      change: the value of the version in the two version files, deleted fragments, the section
+#      of the new version in docs/changelog.md, and files in plugin/mcp/beancount_mcp/webui/.
+#   Steps 5 and 6 fail in the CI when they cannot find the base. Outside the CI, they pass then
+#   and print the reason. The docstring of tools/check_branch.py lists each case.
 # Part ui:
-#   5. Install of ui: npm ci, but only when node_modules is missing or does not match
+#   7. Install of ui: npm ci, but only when node_modules is missing or does not match
 #      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
 #      ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
-#      runs npm ci and prints why. When the install fails, steps 6 to 8 are skipped.
+#      runs npm ci and prints why. When the install fails, steps 8 to 10 are skipped.
 #      When both parts run at the same time, this step runs before the parts start. Its output
 #      comes before the logs of the parts. The reason: npm ci deletes node_modules, and
 #      tests/test_ui_look.py of the part python reads it.
-#   6. Build of ui: type check and build (npm run build).
-#   7. Size of the page: node tools/check_size.mjs --build-page. It builds the page from the
+#   8. Build of ui: type check and build (npm run build).
+#   9. Size of the page: node tools/check_size.mjs --build-page. It builds the page from the
 #      sources into a temporary folder (vite build --mode page, with the gzip files of the
 #      scripts). It fails when the files of the build have more bytes together than limit 1
 #      of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files and the
 #      5 largest packages of the bundle. The step measures the fresh build, not
-#      plugin/mcp/beancount_mcp/webui/, and writes nothing into webui/. Steps 9b and 10 use the
+#      plugin/mcp/beancount_mcp/webui/, and writes nothing into webui/. Steps 11b and 12 use the
 #      same build: one run builds the page one time.
-#   8. Tests of ui: npm test (Vitest). It prints the 10 slowest tests
+#  10. Tests of ui: npm test (Vitest). It prints the 10 slowest tests
 #      (tools/vitest_slowest.mjs).
-#   Steps 6 and 7 run one after the other, at the same time as step 8. Each side has its own
+#   Steps 8 and 9 run one after the other, at the same time as step 10. Each side has its own
 #   log. The logs come in a fixed order (build, size of the page, tests) after both sides end.
 #   With --serial, the steps run one after the other.
-#   9. Shipped page, only with --page:
+#  11. Shipped page, only with --page:
 #      a. node ui/scripts/page-hash.mjs --check. It fails when
 #         plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in ui/.
-#      b. node tools/check_page_build.mjs, only after a pass of a and of step 5. It compares
-#         each file of the build of step 7 with webui/, without sources.sha256. Without the build
-#         of step 7, it builds the page itself into a temporary folder.
+#      b. node tools/check_page_build.mjs, only after a pass of a and of step 7. It compares
+#         each file of the build of step 9 with webui/, without sources.sha256. Without the build
+#         of step 9, it builds the page itself into a temporary folder.
 #         It fails with the list of the files that differ. It writes nothing into webui/.
 #         The page holds each script as a gzip file (assets/<name>.js.gz). The step compares
 #         the bytes of the gzip files.
@@ -74,8 +91,8 @@
 #      `npm --prefix ui run build:page`. Only the release builds
 #      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
 #      the CI uses --page only for a pull request from release/*.
-#  10. Run of the built page, only with --page-run: node tools/check_page_run.mjs, only after a
-#      pass of step 5. It uses the build of step 7. Without that build, it builds the page
+#  12. Run of the built page, only with --page-run: node tools/check_page_run.mjs, only after a
+#      pass of step 7. It uses the build of step 9. Without that build, it builds the page
 #      itself into a temporary folder. tools/page_run_server.py serves the folder with a new
 #      Testbuch, as open_ui does, also the gzip files of the scripts. Chromium opens each link of
 #      the side menu, and on each page the states that only a click shows, for example a
@@ -84,11 +101,11 @@
 #      does not hold. The comment block of tools/check_page_run.mjs lists each case and tells
 #      what the step needs.
 # After the parts:
-#  11. Render and look for each --look URL. The page must already run (npm run dev). Playwright
+#  13. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
 #
 # The summary at the end gives the seconds of each step. No time fails a run. After the seconds,
-# the summary gives the two sizes of steps 4 and 7 with their limits. The limits are in
+# the summary gives the two sizes of steps 4 and 9 with their limits. The limits are in
 # tools/check_size.mjs. Only a spec raises a limit (dev/README.md, section "Size limits").
 #
 # Exit code 0: all steps passed or were skipped with a reason. 1: a step failed. 2: usage error.
@@ -101,6 +118,7 @@ usage() {
 }
 
 looks=()
+base="origin/main"
 page=0
 page_run=0
 part=""
@@ -110,6 +128,9 @@ while [ $# -gt 0 ]; do
     --look)
       [ $# -ge 2 ] || { echo "--look needs a URL." >&2; exit 2; }
       looks+=("$2"); shift 2 ;;
+    --base)
+      [ $# -ge 2 ] || { echo "--base needs a ref, for example origin/main." >&2; exit 2; }
+      base="$2"; shift 2 ;;
     --page)
       page=1; shift ;;
     --page-run)
@@ -167,16 +188,27 @@ docs_site() {
 }
 # Step 4: limit 2 of tools/check_size.mjs. The summary prints the line of the file.
 plugin_size() { node tools/check_size.mjs --plugin --summary "$tmp/size-plugin"; }
+# Steps 5 and 6: tools/check_branch.py. "--base=" keeps a ref that starts with "-" a value.
+branch_fragment() {
+  uv run --project plugin python tools/check_branch.py fragment "--base=$base"
+}
+release_pr() {
+  uv run --project plugin python tools/check_branch.py release-pr "--base=$base"
+}
 part_python() {
   results=python
-  step "python 1/4 Tests"
+  step "python 1/6 Tests"
   run "pytest" run_pytest
-  step "python 2/4 Docs site"
+  step "python 2/6 Docs site"
   run "docs site" docs_site
-  step "python 3/4 Workflow copy"
+  step "python 3/6 Workflow copy"
   run "workflow copy" node .claude/workflow/scripts/check.mjs
-  step "python 4/4 Size of the plugin"
+  step "python 4/6 Size of the plugin"
   run "plugin size" plugin_size
+  step "python 5/6 Fragment of the branch"
+  run "branch fragment" branch_fragment
+  step "python 6/6 Content of a release PR"
+  run "release PR" release_pr
   : > "$tmp/done-python"
 }
 
@@ -215,8 +247,8 @@ ui_build() {
   step "ui 2/6 Build of ui"
   run "ui build" build_components
 }
-# Step 7: a fresh build of the page into this folder, then limit 1 of tools/check_size.mjs. The
-# folder is not in the repository. Steps 9b and 10 use the build. The summary prints the line of
+# Step 9: a fresh build of the page into this folder, then limit 1 of tools/check_size.mjs. The
+# folder is not in the repository. Steps 11b and 12 use the build. The summary prints the line of
 # the file size-page.
 page_build="$tmp/page"
 page_size() { node tools/check_size.mjs --build-page "$page_build" --summary "$tmp/size-page"; }
@@ -251,12 +283,12 @@ ui_install() {
     fi
   fi
 }
-# Step 9: the hash of the sources, then the comparison with a fresh build of the page. The
-# build is the build of step 7. When step 7 wrote no build, the script builds the page itself.
+# Step 11: the hash of the sources, then the comparison with a fresh build of the page. The
+# build is the build of step 9. When step 9 wrote no build, the script builds the page itself.
 shipped_page() {
   node ui/scripts/page-hash.mjs --check || return 1
   if [ "$ui_ready" -ne 1 ]; then
-    echo "The fresh build of the page needs the install of ui (step 5). It did not pass."
+    echo "The fresh build of the page needs the install of ui (step 7). It did not pass."
     return 1
   fi
   if [ -f "$page_build/index.html" ]; then
@@ -265,10 +297,10 @@ shipped_page() {
     node tools/check_page_build.mjs
   fi
 }
-# Step 10: open each page of a fresh build of the page in Chromium, with the build of step 7.
+# Step 12: open each page of a fresh build of the page in Chromium, with the build of step 9.
 page_run_step() {
   if [ "$ui_ready" -ne 1 ]; then
-    echo "The run of the built page needs the install of ui (step 5). It did not pass."
+    echo "The run of the built page needs the install of ui (step 7). It did not pass."
     return 1
   fi
   if [ -f "$page_build/index.html" ]; then
