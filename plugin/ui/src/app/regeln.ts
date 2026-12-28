@@ -43,14 +43,14 @@ export const KIND_LABELS: Record<string, string> = { iban: 'IBAN', payee: 'Empf√
 
 const REPAIR = '√Ñndere die Regel im Chat.';
 
-/** The tooltip of the status "Fehler" for each reason code: the cause and where to repair (HS-3). */
+/** The tooltip of the status "Fehler" for each reason code: the status first (H-6), then the cause and where to repair (HS-3). */
 export const REASON_TOOLTIPS: Record<SkippedRule['reason'], string> = {
-  account_not_open: `Die Kategorie gibt es im Buch nicht. ${REPAIR}`,
-  bad_account: `Das Buch kann die Kategorie der Regel nicht lesen. ${REPAIR}`,
-  bad_pattern: `Das Buch kann das Muster der Regel nicht lesen. ${REPAIR}`,
-  bad_iban: `Die IBAN der Regel hat einen Fehler. ${REPAIR}`,
-  unknown_kind: `Das Buch kennt die Art der Regel nicht. ${REPAIR}`,
-  other: `Das Buch kann die Regel nicht lesen. ${REPAIR}`,
+  account_not_open: `Fehler. Die Kategorie gibt es im Buch nicht. ${REPAIR}`,
+  bad_account: `Fehler. Das Buch kann die Kategorie der Regel nicht lesen. ${REPAIR}`,
+  bad_pattern: `Fehler. Das Buch kann das Muster der Regel nicht lesen. ${REPAIR}`,
+  bad_iban: `Fehler. Die IBAN der Regel hat einen Fehler. ${REPAIR}`,
+  unknown_kind: `Fehler. Das Buch kennt die Art der Regel nicht. ${REPAIR}`,
+  other: `Fehler. Das Buch kann die Regel nicht lesen. ${REPAIR}`,
 };
 
 /**

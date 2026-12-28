@@ -65,8 +65,9 @@ export function accountTokenProps({ type, inUnits = false, closed = false }: Acc
 export function AccountToken(props: AccountTokenProps) {
   const { colorMode } = useEuiTheme();
   const { label, ...token } = accountTokenProps(props);
-  // The type is the accessible name of the token (PT-17, A-2). The token has no tooltip: a `title`
-  // is a tooltip that the keyboard and a touch screen do not reach (H-4a), and a tooltip of
-  // `EuiToolTip` needs an anchor with the keyboard focus (H-4), but the tree has one tab stop (N-5).
+  // The type is the accessible name of the token (PT-17, A-2). The token has no tooltip.
+  // The keyboard and a touch screen do not reach a `title` (H-4a).
+  // `EuiToolTip` needs an anchor with the keyboard focus (H-4), and the rows of the tree have one
+  // tab stop (N-5).
   return <EuiToken {...token} size="s" fill={accountTokenFill(colorMode)} aria-label={label} />;
 }

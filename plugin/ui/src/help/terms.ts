@@ -88,7 +88,7 @@ export const TERMS = {
   balanceOfAccount: {
     term: 'Saldo',
     definition:
-      'Der Stand eines Kontos am letzten gebuchten Tag. Eine Kategorie zeigt die Summe ihrer Buchungen im gewählten Zeitraum.',
+      'Der Stand eines Kontos am letzten gebuchten Tag. Eine Kategorie zeigt die Summe ihrer Buchungen im Zeitraum der Seite.',
   },
   /**
    * The column "Reihenfolge" of the list "Regeln". It tells what `rules.py` does: the most
@@ -118,7 +118,7 @@ export const TERMS = {
   repetition: {
     term: 'Wiederholung',
     definition:
-      'Der Abstand, in dem die Zahlung wiederkommt, zum Beispiel jeden Monat oder einmal im Jahr. „Einmalig“ ist eine Zahlung, die nur ein Mal kommt.',
+      'Der Abstand, in dem die Zahlung wiederkommt, zum Beispiel „Monatlich“ oder „Jährlich“. „Einmalig“ ist eine Zahlung ohne Wiederholung.',
   },
 } as const satisfies Record<string, Term>;
 

@@ -18,7 +18,7 @@
 //     arrow before each parent, a blank slot before a row without children).
 // Not EuiTreeView: a node has one label, so the amounts do not align, and a click always toggles
 // the node (ADR 0019).
-// Rules: N-5 (roles of a tree grid, one tab stop, arrow keys, only a row gets the focus), PG-4 to
+// Rules: N-5 (roles of a tree grid, one tab stop of the rows, arrow keys, only a row gets the focus), PG-4 to
 // PG-7 (amounts right, not cut, tabular numerals), PG-12 (the focus is visible on the row), PG-13
 // and TB-2 (all rows, a count line), PG-23 (an empty amount cell), A-11 (the arrow button has a
 // tooltip with its accessible name), CR-4 and A-10 (the selected row has a line at its start and
@@ -160,7 +160,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
     selectedId === undefined || has(selectedId)
       ? selectedId
       : [...ancestorIds(rows, selectedId)].reverse().find((id) => has(id));
-  // N-5: one tab stop: the row that had the focus last, or the selected row, or the first row.
+  // N-5: one tab stop of the rows: the row that had the focus last, or the selected row, or the first row.
   const tabStopId = has(focusedId) ? focusedId : has(selectedId) ? selectedId : visible[0]?.row.id;
 
   if (rows.length === 0) {
@@ -350,7 +350,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                             color="text"
                             iconType={open ? 'chevronSingleDown' : 'chevronSingleRight'}
                             aria-label={toggleLabel}
-                            // N-5: the tree has one tab stop. The arrow keys open and close a row.
+                            // N-5: the rows of the tree have one tab stop. The arrow keys open and close a row.
                             tabIndex={-1}
                             onClick={() => {
                               setOpen(row.id, !open);

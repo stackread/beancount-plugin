@@ -99,6 +99,8 @@ describe('regelnConfig (spec #71 Q7, Q8)', () => {
     expect(new Set(tooltips).size).toBe(6);
     for (const tooltip of tooltips) {
       expect(tooltip).toMatch(/ Ändere die Regel im Chat\.$/);
+      // H-6: the tooltip of a status starts with the status.
+      expect(tooltip.startsWith('Fehler. ')).toBe(true);
       expect(tooltip.split(' ').length).toBeLessThan(40);
     }
   });

@@ -877,8 +877,8 @@ rows, and the right and the left arrow open and close a parent (N-5). The help i
 
 The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
 Sparbuch Geschlossen". `AccountToken` gives its type only as the accessible name. It has no
-`title` and no tooltip: a `title` is a tooltip that the keyboard does not reach (H-4a), and an
-anchor of `EuiToolTip` in a row would be a second tab stop of the rows (N-5).
+`title` and no tooltip. The keyboard does not reach a `title` (H-4a). An anchor of `EuiToolTip`
+in a row would be a second tab stop of the rows (N-5).
 The arrow button is not in that name: the row has `aria-expanded`. When the
 user closes a row above the selected row, the closed row gets the line of the selection, but not
 `aria-current` (CR-4). In the

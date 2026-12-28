@@ -89,8 +89,10 @@ Use the same six levels and colors for both, everywhere in the product.
   - Each row has `aria-level`, from 1. A parent row has `aria-expanded`. A row without children
     does not have it.
   - The cell with the name is the row header.
-  - The tree has one tab stop: the row that had the focus last, or the selected row, or the first
-    row (roving tab index). The focus is visible on the row (PG-12).
+  - The rows of the tree have one tab stop: the row that had the focus last, or the selected row,
+    or the first row (roving tab index). The focus is visible on the row (PG-12).
+  - Exception: the help icon of a column title (H-4) is a tab stop of its own, in the header,
+    before the rows. The keyboard must reach the anchor of a tooltip.
   - Down arrow and Up arrow move the focus to the next and the previous visible row. Home and
     End move it to the first and the last visible row.
   - Right arrow opens a closed parent row. On an open parent row, it moves the focus to the
