@@ -459,47 +459,6 @@ tools/check.sh --part ui --page-run
 `tests/test_check_page_run.py` runs the script on made-up page builds. Without uv or the Chromium
 of the Playwright of `ui`, pytest skips the tests that open a page.
 
-### Size limits
-
-The marketplace copies the folder `plugin/` to the computer of the end user. Two limits keep it
-small (spec #455, Q12 and Q13,
-[ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). `tools/check.sh` checks both in each run,
-without a flag. 1 MB is 1,000,000 bytes.
-
-| Limit | What the step measures | Part and step of `tools/check.sh` |
-| --- | --- | --- |
-| 1.0 MB | All files of a fresh build of the page (`vite build --mode page` into a temporary folder), and 65 bytes for `sources.sha256`. The step does not measure `plugin/mcp/beancount_mcp/webui/`: only the release commits it. | `ui`, "page size" |
-| 1.5 MB | The files of `plugin/` that git tracks (`git ls-files plugin`), without `plugin/mcp/beancount_mcp/webui/`, with their size in the working tree. | `python`, "plugin size" |
-
-- The script is `tools/check_size.mjs`. Its constant `LIMITS` is the home of the two numbers. Its
-  comment block has the usage.
-- On a pass, the summary of `tools/check.sh` has one line for each limit: the size, the limit and
-  the percentage. Read the lines after a change that adds a dependency or a file to `plugin/`.
-- On a failure, the message tells the size, the limit and the 5 largest files. For the page, it
-  also tells the 5 largest packages of the bundle, with the bytes of their code before the
-  minifier and gzip (`ui/scripts/pagePackages.mjs`).
-- The steps write nothing into `webui/`. The steps of `--page` and `--page-run` use the build of
-  the step "page size", so one run builds the page one time (`tools/page_build.mjs`).
-- `tests/test_check_size.py` runs the script on made-up page builds and made-up repositories.
-
-When a step fails, make the page or the plugin smaller:
-
-1. Read the largest files and the largest packages in the message.
-2. Remove the cause. Examples: a new dependency of `ui`, a part of a package that no page uses
-   ([Parts that the page build leaves out](../ui/README.md#parts-that-the-page-build-leaves-out)),
-   a data file in `plugin/` that belongs into `tests/` or `dev/`.
-3. Run `tools/check.sh` again.
-
-Only a spec raises a limit:
-
-1. The spec writes the new number and the reason into its section "Decisions".
-2. A ticket of the spec changes the number in these three places, and in no other place:
-   `LIMITS` of `tools/check_size.mjs`, the table of this section, and the numbers of the tests in
-   `tests/test_check_size.py`.
-3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
-
-Do not raise a limit in a ticket, a finding fix or a release to make the check pass.
-
 Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
 
@@ -593,6 +552,48 @@ uv run --project plugin --group test python tools/generate_bank_austria_fixture.
 ```
 
 The tests use only made-up and synthetic data. Never put real bank data in the repository.
+
+### Size limits
+
+The marketplace copies the folder `plugin/` to the computer of the end user. Two limits keep it
+small (spec #455, Q12 and Q13,
+[ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). `tools/check.sh` checks both in each run,
+without a flag. 1 MB is 1,000,000 bytes.
+
+| Limit | What the step measures | Part and step of `tools/check.sh` |
+| --- | --- | --- |
+| 1.0 MB | All files of a fresh build of the page (`vite build --mode page` into a temporary folder), and 65 bytes for `sources.sha256`. The step does not measure `plugin/mcp/beancount_mcp/webui/`: only the release commits it. | `ui`, "page size" |
+| 1.5 MB | The files of `plugin/` that git tracks (`git ls-files plugin`), without `plugin/mcp/beancount_mcp/webui/`, with their size in the working tree. | `python`, "plugin size" |
+
+- The script is `tools/check_size.mjs`. Its constant `LIMITS` is the home of the two numbers. Its
+  comment block has the usage.
+- On a pass, the summary of `tools/check.sh` has one line for each limit: the size, the limit and
+  the percentage. Read the lines after a change that adds a dependency or a file to `plugin/`.
+- On a failure, the message tells the size, the limit and the 5 largest files. For the page, it
+  also tells the 5 largest packages of the bundle, with the bytes of their code before the
+  minifier and gzip (`ui/scripts/pagePackages.mjs`).
+- The steps write nothing into `webui/`. The steps of `--page` and `--page-run` use the build of
+  the step "page size", so one run builds the page one time (`tools/page_build.mjs`).
+- `tests/test_check_size.py` runs the script on made-up page builds and made-up repositories.
+
+When a step fails, make the page or the plugin smaller:
+
+1. Read the largest files and the largest packages in the message.
+2. Remove the cause. Examples: a new dependency of `ui`, a part of a package that no page uses
+   ([Parts that the page build leaves out](../ui/README.md#parts-that-the-page-build-leaves-out)),
+   a data file in `plugin/` that belongs into `tests/` or `dev/`.
+3. Run `tools/check.sh` again.
+
+Only a spec raises a limit:
+
+1. The spec writes the new number and the reason into its section "Decisions".
+2. A ticket of the spec changes the number in these three places, and in no other place:
+   - `LIMITS` of `tools/check_size.mjs`,
+   - the table of this section,
+   - the numbers of the tests in `tests/test_check_size.py`.
+3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
+
+Do not raise a limit in a ticket, a finding fix or a release to make the check pass.
 
 ## Docs site
 
