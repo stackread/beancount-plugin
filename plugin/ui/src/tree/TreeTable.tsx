@@ -46,7 +46,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatAmount } from '../format';
-import { helpIconLabel } from '../list/columns';
+import { helpTooltip } from '../list/columns';
 
 /** One row of the tree. */
 export interface TreeTableRow {
@@ -265,11 +265,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
             align="right"
             // H-4: the icon is directly after the title, takes the keyboard focus and has the
             // name "Erklärung zu Saldo". EUI renders `EuiIconTip` for a title that does not sort.
-            tooltipProps={
-              texts.amountColumnHelp
-                ? { content: texts.amountColumnHelp, iconProps: { color: 'primary', 'aria-label': helpIconLabel(texts.amountColumn) } }
-                : undefined
-            }
+            tooltipProps={texts.amountColumnHelp ? helpTooltip(texts.amountColumn, texts.amountColumnHelp, false) : undefined}
           >
             <span className="eui-textNoWrap">{texts.amountColumn}</span>
           </EuiTableHeaderCell>

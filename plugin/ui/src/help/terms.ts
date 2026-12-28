@@ -1,8 +1,6 @@
 // The definitions of the special terms of the app: one entry for each term and each meaning
 // (spec #450, Q5 and Q12c). A tooltip of a column title and a legend of definitions read this
 // module. No other file holds the text of a definition of `TERMS` (terms.test.ts checks it).
-// The legend of src/budget/overview.ts still holds its own texts: ticket #469 moves them into
-// this module.
 // No EUI component. All text is German (Austria) (CR-1).
 // Rules: H-5 (fewer than 40 words), H-6 (the tooltip starts with the full term; sentence case and
 // full punctuation; plain text), V-11 (one word for one thing: the words of the page), V-15 (no
@@ -92,6 +90,50 @@ export const TERMS = {
     term: 'Unterschied zum Budget',
     definition: 'Erwartet bis Jahresende minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
   },
+  /** The tables of "Budget › Übersicht": the budget of a period (`periodRows()` of src/budget/model.ts). */
+  budgetOfPeriod: {
+    term: 'Budget',
+    definition:
+      'Der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.',
+  },
+  /** The table of the expenses of "Budget › Übersicht". */
+  spentInPeriod: {
+    term: 'Ausgegeben',
+    definition: 'Die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.',
+  },
+  /** The table of the expenses of "Budget › Übersicht" (`restOf()` of src/budget/model.ts). */
+  remaining: {
+    term: 'Übrig',
+    definition:
+      'Budget minus Ausgegeben. Ein Betrag mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.',
+  },
+  /** The table of the income of "Budget › Übersicht". */
+  receivedInPeriod: {
+    term: 'Eingenommen',
+    definition: 'Die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.',
+  },
+  /** The table of the income of "Budget › Übersicht" (`restOf()` of src/budget/model.ts). */
+  differenceToBudgetOfIncome: {
+    term: 'Unterschied zum Budget',
+    definition: 'Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
+  },
+  /** The tables of "Budget › Forecast": the budget of the plan (`forecastRows()` of src/budget/forecast.ts). */
+  budgetOfPlan: {
+    term: 'Budget',
+    definition:
+      'Der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen. Der laufende Monat zählt mit seinem ganzen Budget.',
+  },
+  /** The tables of "Budget › Forecast". */
+  bookedInPeriod: {
+    term: 'Gebucht',
+    definition: 'Die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.',
+  },
+  /** The tables of "Budget › Forecast" (`forecastRows()` of src/budget/forecast.ts). */
+  forecastOfPeriod: {
+    term: 'Forecast',
+    definition:
+      'Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums. Der laufende Monat zählt mit seinem Budget oder mit dem gebuchten Betrag, wenn dieser höher ist.',
+  },
   /**
    * The card "Überschuss" of the page "Kennzahlen" (`periodKeyFigures()` of
    * src/kennzahlen/keyFigures.ts). Only for a card whose subtitle does not define the term.
@@ -171,6 +213,41 @@ export const TERMS = {
     term: 'Wiederholung',
     definition:
       'Der Abstand, in dem die Zahlung wiederkommt, zum Beispiel „Monatlich“ oder „Jährlich“. „Einmalig“ ist eine Zahlung ohne Wiederholung.',
+  },
+  /** The tab "Übersicht" of a plan (`usual_month` of the tool: the sum of the months / their number). */
+  averageOfCategory: {
+    term: 'Durchschnitt',
+    definition: 'Die Summe der Kategorie in den letzten vollen Monaten, geteilt durch die Zahl dieser Monate.',
+  },
+  /** The tab "Übersicht" of a draft (`overview()` of src/plan/proposal.ts). */
+  changeOfProposal: {
+    term: 'Änderung',
+    definition: 'Der Vorschlag minus der Durchschnitt. Ein Betrag mit „+“ bedeutet: Der Vorschlag ist höher.',
+  },
+  /** The tab "Übersicht" of the page "Aktiver Plan" (`overview()` of src/plan/proposal.ts). */
+  changeOfPlan: {
+    term: 'Änderung',
+    definition: 'Der Plan minus der Durchschnitt. Ein Betrag mit „+“ bedeutet: Der Plan ist höher.',
+  },
+  /** The table "Konten" of a plan (`accountRows()` of src/plan/proposal.ts). */
+  balanceOfPlanAccount: {
+    term: 'Saldo',
+    definition: 'Der Betrag auf dem Konto am Tag des Standes. Eine Schuld ist ein Betrag mit „−“.',
+  },
+  /** The tables "Konten" and "Schulden im Plan" of a plan (`interest_rate` of the tool `list_debts`). */
+  interestRate: {
+    term: 'Zinssatz',
+    definition: 'Die Zinsen einer Schuld für ein Jahr, in Prozent der Schuld.',
+  },
+  /** The table "Konten" of a plan (`minimum_payment` of the tool `list_debts`). */
+  minimumPayment: {
+    term: 'Mindestrate',
+    definition: 'Der Betrag, den du für eine Schuld in jedem Monat mindestens zahlen musst.',
+  },
+  /** The table "Schulden im Plan" (`interest_total` of a debt of the tool `plan_debt_payoff`). */
+  interestInPlan: {
+    term: 'Zinsen im Plan',
+    definition: 'Die Summe der Zinsen der Schuld vom ersten Monat des Plans bis zur letzten Zahlung.',
   },
 } as const satisfies Record<string, Term>;
 

@@ -51,7 +51,6 @@ Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19
 ([ADR 0450](../adr/0450-tooltip-at-each-term.md)). The entries describe the target. The code
 follows with the tickets of the spec:
 
-- #468 and #469 remove the links "Begriffe" and "Begriffe anzeigen".
 - #470 builds the legend of PT-19.
 - #472 removes the `title` of the token of PT-17.
 
