@@ -109,27 +109,36 @@ These steps give the commands of this repository for each step of the skill.
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main` first.
    2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
-   3. List the merge commits since the tag:
+   3. Check the tag. Read the current version:
+      `git show origin/main:plugin/.claude-plugin/plugin.json | grep '"version"'`. Compare it with
+      the result of `git describe --tags --abbrev=0 origin/main` (step 2.2). If the tag is not
+      `v<current version>`, stop and tell the developer the tag and the version. The remedy: the
+      developer creates the missing tag by hand, on the commit that set the version. An agent
+      cannot create a tag (HTTP 403), and `release.yml` tags only the commit that changes the
+      version. `tools/release.py` makes the same check in the local clone (step 3.2).
+   4. List the merge commits since the tag:
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
-   4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
+   5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
       line "Release impact":
       `gh api repos/stackread/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
       A spec without the line counts as "minor" when its changelog entries have "Added", else as
       "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
       end user can see counts as "patch", another change as "none".
-   5. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
+   6. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
       `git log --no-merges --first-parent --oneline v<last version>..origin/main`. Read the PR
       of each one in the same way as a `fix/…` merge.
-   6. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
+   7. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
       `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
-   7. Show the list of specs and finding PRs with their impact and the proposed version. The
+   8. Show the list of specs and finding PRs with their impact and the proposed version. The
       developer confirms the version.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site.
+      with absolute links to the docs site. Before it writes a file, the script checks the tag
+      `v<current version>` of the local clone. On a missing or wrong tag it stops with exit
+      code 1 and changes no file. Then do step 2.1 again, and step 2.3.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.
    4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs
