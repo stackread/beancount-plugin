@@ -14,6 +14,8 @@ for (const [name, input, output] of [
   ['a closing word before an address without https', 'resolves www.github.com/o/r/issues/5', 'www.github.com/o/r/issues/5'],
   ['a closing word before a Markdown link', 'Fixes [the bug](https://github.com/o/r/issues/5)', '[the bug](https://github.com/o/r/issues/5)'],
   ['a closing word before a Markdown link with marks', 'closes: **[a [b]\nc]( <www.github.com/o/r/pull/5>)**', '**[a [b]\nc]( &lt;www.github.com/o/r/pull/5>)**'],
+  ['a closing word before a Markdown link with a definition', 'Fixes [the bug][1], fix [it]\n\n[1]: https://github.com/o/r/issues/5', '[the bug][1], [it]\n\n[1]: https://github.com/o/r/issues/5'],
+  ['a text in brackets without a definition', 'Fix [the list][1]', undefined],
   ['a closing word in the text of a Markdown link', '[fixes #6](../issues/5)', '[#6](../issues/5)'],
   ['a Markdown link to another page', 'Fix [the page](https://example.com/a)', undefined],
   ['a closing word with marks', '_fixes_ **#6** Closed\n#7', '__ **#6** \n#7'],
@@ -54,7 +56,7 @@ test('a long text is cut to the limit, with a note', () => {
 
 test('a planted text does not need much time', () => {
   const start = performance.now();
-  for (const part of ['fix ', 'fix #', '<', '<>', '&#64;', '@', 'fix <', 'fix a/', 'fix https://x/', 'https://x/', 'a/', 'fix #1 ', '[', '[a', '[]', '[a](', 'fix [a](x', '[a](www.']) {
+  for (const part of ['fix ', 'fix #', '<', '<>', '&#64;', '@', 'fix <', 'fix a/', 'fix https://x/', 'https://x/', 'a/', 'fix #1 ', '[', '[a', '[]', '[a](', 'fix [a](x', '[a](www.', ']: x', '[a]: ']) {
     safeText(part.repeat(LIMIT), LIMIT);
   }
   assert.ok(performance.now() - start < 3_000);

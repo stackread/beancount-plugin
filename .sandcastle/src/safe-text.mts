@@ -5,18 +5,28 @@ const CUT_NOTE = '\n\n(The text was too long. The rest is missing.)';
 
 // GitHub closes an issue for one of these words before a reference to the issue.
 const CLOSING_WORD = /^(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)$/i;
-const REFERENCE = [
+const LINK_TEXT = String.raw`\[(?=(?:[^[\]]|\[[^[\]]{0,100}\]){0,300}\]`;
+const REFERENCES = [
   String.raw`#\d`,
   String.raw`GH-\d`,
   String.raw`[\w.-]{1,100}/[\w.-]{1,100}#\d`,
   String.raw`(?:https?://|www\.)\S{1,300}/(?:issues|pull)/\d`,
   // The "[" of a Markdown link to an issue: "[the bug](https://github.com/o/r/issues/5)". The match
   // has only the "[", so that the text of the link gets its own check.
-  String.raw`\[(?=(?:[^[\]]|\[[^[\]]{0,100}\]){0,300}\]\(\s{0,10}\S{0,300}(?:issues|pull)/\d)`,
-].join('|');
+  String.raw`${LINK_TEXT}\(\s{0,10}\S{0,300}(?:issues|pull)/\d)`,
+];
 // The parts of a text that matter for a closing word: a reference, an entity for a mark, a word, the
 // end of a sentence. Each repetition has a limit, so that a planted text does not cost much time.
-const TOKEN = new RegExp(`(?<reference>${REFERENCE})|(?<mark>&(?:amp|lt);)|(?<word>[\\p{L}\\p{N}]+)|[.!?;]`, 'giu');
+const tokenOf = (references: string[]) =>
+  new RegExp(
+    `(?<reference>${references.join('|')})|(?<mark>&(?:amp|lt);)|(?<word>[\\p{L}\\p{N}]+)|[.!?;]`,
+    'giu',
+  );
+const TOKEN = tokenOf(REFERENCES);
+// A line such as "[1]: https://github.com/o/r/issues/5" gives "[the bug][1]" its address. With such a
+// line, each text in brackets counts as a link to an issue.
+const LINK_DEFINITION = /\]:\s{0,10}\S{0,300}(?:issues|pull)\/\d/i;
+const TOKEN_WITH_DEFINITION = tokenOf([...REFERENCES, `${LINK_TEXT})`]);
 
 /**
  * Returns the text with at most `limit` characters and without these parts:
@@ -67,7 +77,8 @@ function removeClosingWords(text: string): string {
   let result = '';
   let copied = 0;
   let waiting: { start: number; end: number }[] = [];
-  for (const match of text.matchAll(TOKEN)) {
+  const token = LINK_DEFINITION.test(text) ? TOKEN_WITH_DEFINITION : TOKEN;
+  for (const match of text.matchAll(token)) {
     const { reference, mark, word } = match.groups!;
     if (reference !== undefined) {
       for (const { start, end } of waiting) {

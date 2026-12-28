@@ -21,6 +21,8 @@ test('the name of a work branch gives the ticket and the round', () => {
 });
 
 test('only a branch of the main file is a work branch', () => {
-  for (const name of ['main', 'spec/10-a', 'ticket/12-a', 'sandcastle/other']) assert.equal(isWorkBranch(name), false);
+  const others = ['main', 'spec/10-a', 'sandcastle/other', 'sandcastle/ticket-1/../../main', 'sandcastle/fragment-1x'];
+  for (const name of others) assert.equal(isWorkBranch(name), false);
   assert.equal(isWorkBranch('sandcastle/fragment-10'), true);
+  assert.equal(isWorkBranch('sandcastle/ticket-12-a-r1'), true);
 });

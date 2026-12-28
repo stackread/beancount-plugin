@@ -1,5 +1,7 @@
 // The build of one spec. Today it makes the start of a build and names the next ticket (ticket #544).
 
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { GitError, type Git } from './git.mts';
 import { GitHubError, type GitHub, type Issue } from './github.mts';
 import { selectsSandcastle } from './issue-text.mts';
@@ -26,11 +28,15 @@ export async function buildSpec(args: readonly string[], dependencies: Dependenc
   const { git, github, folder, print, printError } = dependencies;
   try {
     const { specNumber, dryRun } = readArguments(args);
+    // First of all: after a refusal too, the coordinator must not read an old result.
+    if (!dryRun) rmSync(join(folder, `result-${specNumber}.json`), { force: true });
     await checkCheckout(git);
     const spec = await readSpec(specNumber, github);
+    const owners = StateFile.open(folder, specNumber)?.state.owners ?? {};
+    // Also before a start: different blockers must stop it before it writes to GitHub.
+    const plans = await planTickets(specNumber, github, owners);
     if (dryRun) {
-      const owners = StateFile.open(folder, specNumber)?.state.owners ?? {};
-      for (const line of describe(spec, await planTickets(specNumber, github, owners))) print(line);
+      for (const line of describe(spec, plans)) print(line);
       print('Dry run: nothing was written.');
       return EXIT.done;
     }

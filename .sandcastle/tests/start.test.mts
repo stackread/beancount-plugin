@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { finishTicket, sendTicketBack, startTicket, stopTicket } from '../src/ticket-steps.mts';
@@ -34,8 +34,6 @@ test('a start creates the spec branch from main and the fragment through a pull 
   const world = createWorld(t);
   const { github, folder } = world;
   const main = github.tip('main');
-  writeFileSync(join(folder, 'result-10.json'), 'old');
-  writeFileSync(join(folder, 'result-11.json'), 'of another spec');
   const { state, specBranch } = await world.start();
 
   assert.equal(specBranch, SPEC_BRANCH);
@@ -49,7 +47,7 @@ test('a start creates the spec branch from main and the fragment through a pull 
     'merge sandcastle/fragment-10: Add the changelog fragment of spec #10 | Impact: minor.',
   ]);
   assert.equal(state.state.round, 1);
-  assert.deepEqual(readdirSync(folder).sort(), ['result-11.json', 'state-10.json']);
+  assert.deepEqual(readdirSync(folder).sort(), ['state-10.json']);
 
   // A second start finds everything and changes nothing.
   github.writes.length = 0;
@@ -171,7 +169,7 @@ test('without a state file, the round comes from the newest machine comment', as
   world.loseState();
   world.github.pullRequests.push({ number: 99, state: 'open', head: SPEC_BRANCH, headSha: '', base: 'main', title: '', body: '' });
   await world.start();
-  assert.equal(world.saved().state.round, 3);
+  assert.equal(world.saved().state.round, 2);
 });
 
 test('without a state file, a pull request of a later round shows the round', async (t) => {
@@ -180,6 +178,21 @@ test('without a state file, a pull request of a later round shows the round', as
   world.github.pullRequests.push({ number: 99, state: 'merged', head: 'sandcastle/ticket-11-first-r4', headSha: '', base: SPEC_BRANCH, title: '', body: '' });
   world.github.change(11, { labels: [], status: 'In review' });
   assert.equal((await world.start()).state.state.round, 4);
+});
+
+test('without a state file, a branch of a later round shows the round', async (t) => {
+  for (const place of ['local', 'GitHub']) {
+    const world = createWorld(t);
+    await buildAll(world);
+    // A person sent the ticket back, and the main file started its second build.
+    world.github.change(11, { labels: ['ready-for-agent'], status: 'In progress' });
+    if (place === 'local') world.git.branches.push('sandcastle/ticket-11-first-r2');
+    else world.github.commit('sandcastle/ticket-11-first-r2');
+    world.loseState();
+    await world.start();
+    assert.equal(world.saved().state.round, 2, place);
+    assert.equal(world.show(11), 'ready-for-agent, In progress');
+  }
 });
 
 test('a ticket with "blocked-for-agent" stays as it is, with its work', async (t) => {
@@ -233,6 +246,47 @@ test('a ticket that a person sent back after its merge starts a new round, one t
     await buildAll(world);
     assert.equal(world.github.files.get(world.github.tip(SPEC_BRANCH))!['11.txt'], 'round 2');
   }
+});
+
+test('an answer or a send-back counts, also when the state file misses the end of the last step', async (t) => {
+  for (const startBetween of [true, false]) {
+    const world = createWorld(t);
+    const { state } = await world.start();
+    const open = await openTicket(world, state, world.github.issue(11));
+    state.change({ failures: { 'a test': 3 } });
+    const stop = () => stopTicket(world.github, state, 11, 'a test');
+    assert.equal(await killAt(world, (call) => call === 'label 11 +blocked-for-agent', stop), true);
+    if (startBetween) await world.start();
+    world.github.change(11, { labels: ['ready-for-agent'] });
+    await world.start();
+    assert.equal(world.show(11), 'ready-for-agent, Todo');
+    assert.deepEqual(world.saved().state.failures, {});
+    // The commit from before the answer is not merged.
+    assert.equal(world.github.pullRequests.find(({ number }) => number === open.number)!.state, 'closed');
+  }
+
+  const world = createWorld(t);
+  const { state } = await world.start();
+  const open = await openTicket(world, state, world.github.issue(11));
+  const finish = () => finishTicket(world.github, state, world.github.issue(11), open);
+  assert.equal(await killAt(world, (call) => call === 'label 11 -ready-for-agent', finish), true);
+  world.github.change(11, { labels: ['ready-for-agent'], status: 'Todo' });
+  await world.start();
+  assert.equal(world.show(11), 'ready-for-agent, Todo');
+  assert.equal(world.saved().state.round, 2);
+});
+
+test('the work of an earlier round goes away too', async (t) => {
+  const world = createWorld(t);
+  const { state } = await world.start();
+  const open = await openTicket(world, state, world.github.issue(11));
+  await stopTicket(world.github, state, 11, null);
+  state.change({ round: 2 });
+  world.github.change(11, { labels: ['ready-for-agent'] });
+  await world.start();
+  assert.equal(world.github.branches.has(open.head), false);
+  assert.deepEqual(world.git.branches, []);
+  assert.equal(world.github.pullRequests.at(-1)!.state, 'closed');
 });
 
 test('the answer to a finding of class 1 resets only its counter', async (t) => {

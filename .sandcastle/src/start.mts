@@ -1,8 +1,6 @@
 // The start of a build. The main file can stop at each point, so a start first compares GitHub with
 // the state file: the table "State at the start" of spec #514.
 
-import { rmSync } from 'node:fs';
-import { join } from 'node:path';
 import type { Git } from './git.mts';
 import type { GitHub, Issue, PullRequest } from './github.mts';
 import { machineRoundOf, releaseImpactOf } from './issue-text.mts';
@@ -36,7 +34,6 @@ export async function startBuild(spec: Issue, dependencies: StartDependencies): 
       `Spec #${spec.number} needs one line "Release impact: none", "patch", "minor" or "major" in its section "Classification".`,
     );
   }
-  rmSync(join(folder, `result-${spec.number}.json`), { force: true });
   const state =
     StateFile.open(folder, spec.number) ?? StateFile.create(folder, spec.number, await findRound(spec, dependencies));
   const specBranch = await state.runStartStep('spec-branch', () => ensureSpecBranch(github, spec));
@@ -48,16 +45,22 @@ export async function startBuild(spec: Issue, dependencies: StartDependencies): 
 }
 
 /**
- * The round without a state file. A machine comment is the finding of a round that ended, so the
- * build goes on with the round after it. A pull request of a ticket can show a higher round.
+ * The round without a state file: the round of the newest machine comment, or a higher one that a
+ * branch or a pull request of a ticket shows.
  */
-async function findRound(spec: Issue, { github, developer }: StartDependencies): Promise<number> {
+async function findRound(spec: Issue, { git, github, developer }: StartDependencies): Promise<number> {
   const branch = await findSpecBranch(github, spec.number);
   if (branch === null) return 1;
-  const rounds = (await github.readPullRequests(branch.name)).map(({ head }) => readTicketBranch(head)?.round ?? 1);
+  const tickets = await github.readSubIssues(spec.number);
+  const names = (await github.readPullRequests(branch.name)).map(({ head }) => head);
+  for (const { number } of tickets) {
+    const prefix = ticketBranchPrefix(number);
+    names.push(...(await github.findBranches(prefix)).map(({ name }) => name), ...(await git.workBranches(prefix)));
+  }
+  const rounds = names.map((name) => readTicketBranch(name)?.round ?? 1);
   if (await github.hasOpenPullRequest(branch.name, 'main')) {
     const comments = [];
-    for (const { number } of [spec, ...(await github.readSubIssues(spec.number))]) {
+    for (const { number } of [spec, ...tickets]) {
       comments.push(...(await github.readComments(number)));
     }
     const newest = comments
@@ -66,7 +69,7 @@ async function findRound(spec: Issue, { github, developer }: StartDependencies):
       .filter(({ round }) => round !== null)
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
       .at(-1);
-    if (newest) rounds.push(newest.round! + 1);
+    if (newest) rounds.push(newest.round!);
   }
   return Math.max(1, ...rounds);
 }
@@ -81,10 +84,17 @@ async function compareTickets(
   const rebuild: Issue[] = [];
   let sentBackAfterMerge = false;
   for (const ticket of await github.readSubIssues(spec)) {
-    if (ticket.state !== 'open' || ticket.labels.includes(BLOCKED)) continue;
+    if (ticket.state !== 'open') continue;
     const { number } = ticket;
     const last = state.ticket(number);
-    if (last.step === 'stop' && !last.done) {
+    if (ticket.labels.includes(BLOCKED)) {
+      // The label is the last change of a stop. So the stop is complete, also after a kill.
+      if (last.step === 'stop' && !last.done) state.changeTicket(number, { done: true });
+      continue;
+    }
+    // "Todo" with the label `ready-for-agent`: the developer answered before this start.
+    const answered = isReady(ticket) && ticket.status === 'Todo';
+    if (last.step === 'stop' && !last.done && !answered) {
       await stopTicket(github, state, number, last.stoppedBy);
       continue;
     }
@@ -93,7 +103,7 @@ async function compareTickets(
     const ready = sendBackAgain || isReady(ticket);
     if (ready && last.step === 'stop') resetAfterAnswer(state, number);
 
-    const ofRound = pullRequests.filter(({ head }) => isWorkOf(head, number, state.state.round));
+    const ofRound = pullRequests.filter(({ head }) => isWorkOf(head, number) && readTicketBranch(head)?.round === state.state.round);
     if (ofRound.some(({ state: found }) => found === 'merged')) {
       if (!sendBackAgain && isInterruptedMerge(ticket, state)) await finishTicket(github, state, ticket);
       else if (ready) {
@@ -107,21 +117,12 @@ async function compareTickets(
     if (passed) await finishTicket(github, state, ticket, passed);
     else rebuild.push(ticket);
   }
-  const removeRest = async () => {
-    for (const { number } of rebuild) await removeTicketWork(number, state.state.round, pullRequests, git, github);
-  };
-  await removeRest();
-  if (sentBackAfterMerge) {
-    // The branch of this round has a merged pull request. A new build needs a new name.
-    state.change({ round: state.state.round + 1 });
-    await removeRest();
-  }
+  // The branch of this round has a merged pull request. A new build needs a new name.
+  if (sentBackAfterMerge) state.change({ round: state.state.round + 1 });
+  for (const { number } of rebuild) await removeTicketWork(number, state.state.round, pullRequests, git, github);
 }
 
-const isWorkOf = (branch: string, ticket: number, round: number) => {
-  const found = readTicketBranch(branch);
-  return found?.ticket === ticket && found.round === round;
-};
+const isWorkOf = (branch: string, ticket: number) => readTicketBranch(branch)?.ticket === ticket;
 
 /**
  * The pull request is merged. True: the main file stopped before it set the label and the status.
@@ -129,16 +130,19 @@ const isWorkOf = (branch: string, ticket: number, round: number) => {
  */
 function isInterruptedMerge(ticket: Issue, state: StateFile): boolean {
   const last = state.ticket(ticket.number);
-  if (last.round === state.state.round && last.step === 'merge') return !last.done;
+  if (last.round === state.state.round && last.step === 'merge' && last.done) return false;
   return ticket.status === 'In progress' || (ticket.status === 'In review' && ticket.labels.includes(READY));
 }
 
-/** The developer answered a finding of class 1. Only this resets its counter and the tries. */
+/**
+ * The developer answered a finding of class 1. Only this resets its counter and the tries. A commit
+ * from before the answer does not count: the ticket is built again.
+ */
 function resetAfterAnswer(state: StateFile, ticket: number): void {
   const { stoppedBy } = state.ticket(ticket);
   const failures = Object.fromEntries(Object.entries(state.state.failures).filter(([key]) => key !== stoppedBy));
   const tickets = { ...state.state.tickets };
-  tickets[ticket] = { ...state.ticket(ticket), step: null, tries: 0, stoppedBy: null };
+  tickets[ticket] = { ...state.ticket(ticket), step: null, done: true, tries: 0, passedSha: null, stoppedBy: null };
   state.change({ failures, tickets });
 }
 
@@ -147,7 +151,7 @@ function hasPassed(pullRequest: PullRequest, state: StateFile, ticket: number): 
   return pullRequest.state === 'open' && round === state.state.round && passedSha === pullRequest.headSha;
 }
 
-/** Deletes the unfinished work of a round, on GitHub and in the checkout. The ticket is built again. */
+/** Deletes the work of a ticket up to this round, on GitHub and in the checkout. It is built again. */
 async function removeTicketWork(
   ticket: number,
   round: number,
@@ -156,10 +160,11 @@ async function removeTicketWork(
   github: GitHub,
 ): Promise<void> {
   const prefix = ticketBranchPrefix(ticket);
+  const isOld = (name: string) => isWorkOf(name, ticket) && readTicketBranch(name)!.round <= round;
   for (const { name } of await github.findBranches(prefix)) {
-    if (isWorkOf(name, ticket, round)) await removeWork(github, name, pullRequests);
+    if (isOld(name)) await removeWork(github, name, pullRequests);
   }
   for (const name of await git.workBranches(prefix)) {
-    if (isWorkOf(name, ticket, round)) await git.deleteWorkBranch(name);
+    if (isOld(name)) await git.deleteWorkBranch(name);
   }
 }

@@ -34,4 +34,5 @@ export function readTicketBranch(name: string): { ticket: number; round: number 
 }
 
 /** True for a branch that only the main file makes. The adapters delete no other branch. */
-export const isWorkBranch = (name: string) => /^sandcastle\/(ticket|fragment)-\d/.test(name);
+export const isWorkBranch = (name: string) =>
+  readTicketBranch(name) !== null || /^sandcastle\/fragment-[1-9]\d{0,8}$/.test(name);

@@ -57,7 +57,7 @@ export class StateFile {
     try {
       value = JSON.parse(readFileSync(path, 'utf8'));
     } catch {
-      throw new Refusal(`The state file ${path} is not JSON. Repair it, or delete it to lose its counters.`);
+      throw new Refusal(`The state file ${path} is not JSON. Repair it, or delete it. Then only the round comes back.`);
     }
     const result = stateSchema.safeParse(value);
     if (!result.success || result.data.spec !== spec) {

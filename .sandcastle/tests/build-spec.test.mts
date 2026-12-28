@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildSpec } from '../src/build-spec.mts';
 import { createWorld } from './build-world.mts';
@@ -77,6 +79,25 @@ test('the command makes the start, names the next ticket and stops before the bu
   // The dry run reads the order of class 3 from the state file.
   w.saved().change({ owners: { 11: 12 } });
   assert.match((await run(['10', '--dry-run'], w)).out, /Next ticket: #12/);
+});
+
+test('different blockers stop the command before it writes to GitHub', async (t) => {
+  const w = createWorld(t);
+  w.github.blockers.set(12, []);
+  const { code, err } = await run(['10'], w);
+  assert.equal(code, 1);
+  assert.match(err, /The blockers of ticket #12 differ/);
+  assert.deepEqual(w.github.writes, []);
+});
+
+test('a start deletes only the old result file of its spec, also when it is refused', async (t) => {
+  const w = createWorld(t);
+  for (const name of ['result-10.json', 'result-11.json']) writeFileSync(join(w.folder, name), 'old');
+  w.git.branch = 'other';
+  await run(['10', '--dry-run'], w);
+  assert.deepEqual(readdirSync(w.folder), ['result-10.json', 'result-11.json']);
+  await run(['10'], w);
+  assert.deepEqual(readdirSync(w.folder), ['result-11.json']);
 });
 
 for (const [args, message] of [

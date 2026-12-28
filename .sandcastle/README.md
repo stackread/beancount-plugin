@@ -37,6 +37,7 @@ The command refuses to start in these cases:
 - The number is not the number of an open issue with the label `spec`.
 - The section "Tickets" of the spec has no line `Build: Sandcastle`.
 - A released ticket has other blockers in its section "Blocked by" than in the dependencies of GitHub.
+- The command cannot read the state file of the spec.
 - The git config of the repository has a key that can start a program or change a server
   (`src/git.mts`).
 
@@ -44,7 +45,6 @@ Without `--dry-run`, it also refuses in these cases:
 
 - The section "Classification" of the spec has no clear line `Release impact:`.
 - The spec has more than one spec branch, or its spec branch has a commit that GitHub did not verify.
-- The program cannot read the state file.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -54,7 +54,7 @@ Without `--dry-run`, it also refuses in these cases:
 
 ## Steps of a start
 
-1. Delete the old result file of the spec.
+1. Delete the old result file of the spec, also when a later step refuses.
 2. Read the state file, or create it.
 3. Create the spec branch from `main` on GitHub, or check the existing one.
 4. When the spec has a release impact, add the changelog fragment `changelog.d/<spec-n>.md` with a
@@ -72,7 +72,8 @@ in `src/start.mts` builds it. The table "Labels and status of a ticket" of the s
 
 `state-<spec-n>.json` holds what GitHub does not show. `src/state-file.mts` describes each field. The
 main file writes it before and after each step. Do not change it during a build. Without it, a start
-finds the round on GitHub, but the tries and the counters are lost.
+finds the round on GitHub. The tries, the counters, the commits that passed the gates and the order of
+class 3 are lost.
 
 ## Files
 
