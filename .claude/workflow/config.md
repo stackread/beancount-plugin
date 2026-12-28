@@ -75,6 +75,10 @@ The skill `feature-design` reads these keys for a prototype (step 6).
 - Tag workflow: `.github/workflows/release.yml`. On the merge of `release/<version>` into the
   default branch, it creates the tag `v<version>` and the GitHub release.
 - Release branch: `release/<version>`
+- Work branch of a release: `release-work/<version>`. The agent commits the release there. Its PR is
+  squash-merged into the release branch.
+- Merge method of the release PR into the default branch: merge commit
+- Release steps: `dev/README.md`, section "Make a release"
 
 ## Docs
 
