@@ -3,6 +3,7 @@
 Status: accepted, 2026-12-18. Amends [ADR 0016](0016-ci-macos-only-for-main.md): Vitest no longer
 runs on macOS. The rule "macOS only for `main`" of ADR 0016 stays for the job `python`.
 Spec [#330](https://github.com/b0r1sp/beancount-plugin/issues/330).
+Q11 is changed by [ADR 0514](0514-build-with-sandcastle.md): only what goes to `main` starts a run.
 
 ## Context
 

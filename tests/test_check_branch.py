@@ -54,6 +54,7 @@ PAGE = "plugin/mcp/beancount_mcp/webui/index.html"
 LOCAL: dict[str, str] = {}
 CI_PUSH = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push",
            "GITHUB_REF_NAME": "ticket/1-example"}
+CI_BY_HAND = {**CI_PUSH, "GITHUB_EVENT_NAME": "workflow_dispatch"}
 CI_PR = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request",
          "GITHUB_HEAD_REF": "ticket/1-example", "GITHUB_BASE_REF": "main",
          "GITHUB_REF_NAME": "7/merge"}
@@ -154,18 +155,37 @@ def test_the_message_names_at_most_5_changed_files(repo: Path, capsys) -> None:
     assert "and 2 more" in out
 
 
-@pytest.mark.parametrize("env", [LOCAL, CI_PUSH, CI_PR])
-def test_a_fragment_without_a_change_of_a_shipped_file_fails(repo: Path, capsys, env) -> None:
+def test_a_fragment_without_a_change_of_a_shipped_file_fails_in_a_pull_request(
+        repo: Path, capsys) -> None:
     _write(repo, "README.md", "# Example, changed\n")
     _write(repo, "changelog.d/1.md", FRAGMENT)
     _commit(repo)
-    assert _fragment(repo, env) == 1
+    assert _fragment(repo, CI_PR) == 1
     out = capsys.readouterr().out
     assert "FAIL: The branch adds a fragment (changelog.d/1.md)" in out
     assert "no file in plugin/ and no file in ui/" in out and "Delete the fragment" in out
 
 
-def test_a_ticket_branch_without_a_shipped_change_passes_only_against_its_spec_branch(
+@pytest.mark.parametrize("env", [LOCAL, CI_PUSH, CI_BY_HAND])
+def test_a_fragment_without_a_change_of_a_shipped_file_gives_a_note_in_each_other_run(
+        repo: Path, capsys, env) -> None:
+    _write(repo, "changelog.d/1.md", FRAGMENT)
+    _commit(repo)
+    assert _fragment(repo, env) == 0
+    out = capsys.readouterr().out
+    assert "Note: The branch adds a fragment (changelog.d/1.md)" in out
+    assert "FAIL" not in out and "Passed" in out
+
+
+def test_a_fragment_that_stops_the_release_fails_also_with_the_note(repo: Path, capsys) -> None:
+    _write(repo, "changelog.d/1.md", "### Fixed\n\n- A repair.\n")
+    _commit(repo)
+    assert _fragment(repo) == 1
+    out = capsys.readouterr().out
+    assert "Note: " in out and "tools/release.py --next-version stops" in out
+
+
+def test_a_ticket_branch_without_a_shipped_change_gets_the_note_only_against_main(
         repo: Path, capsys) -> None:
     # The coordinator adds the fragment when it creates the spec branch (changelog.d/README.md).
     _git(repo, "checkout", "--quiet", "-b", "spec/9-example", "main")
@@ -175,8 +195,9 @@ def test_a_ticket_branch_without_a_shipped_change_passes_only_against_its_spec_b
     _write(repo, "README.md", "# Example, changed\n")
     _commit(repo)
     assert _fragment(repo, LOCAL, base="spec/9-example") == 0
-    assert _fragment(repo, LOCAL, base="main") == 1
-    assert "name the base: tools/check.sh --base <ref>" in capsys.readouterr().out
+    assert "Note: " not in capsys.readouterr().out
+    assert _fragment(repo, LOCAL, base="main") == 0
+    assert "Note: " in capsys.readouterr().out
 
 
 def test_a_change_of_the_shipped_page_fails_also_with_a_fragment(repo: Path, capsys) -> None:
@@ -276,6 +297,26 @@ def test_in_the_ci_the_branch_comes_from_the_environment(repo: Path, capsys) -> 
     assert _fragment(repo, CI_PUSH) == 1
     assert _fragment(repo, CI_PR) == 1
     capsys.readouterr()
+
+
+@pytest.mark.parametrize("branch, mode", [
+    ("release/0.3.1", "release-pr"),
+    ("release-work/0.3.1", "fragment"),
+    ("ticket/1-example", "fragment"),
+    ("finding/1-example", "fragment"),
+    ("spec/9-example", "fragment"),
+    ("main", "fragment"),  # a pull request from the branch main of a fork
+])
+def test_each_pull_request_to_main_gets_exactly_one_of_the_two_checks(
+        repo: Path, capsys, branch, mode) -> None:
+    # The change breaks the rule of both modes, so each mode that runs fails.
+    _write(repo, "ui/src/app.ts", "export const a = 2\n")
+    _commit(repo)
+    env = {**CI_PR, "GITHUB_HEAD_REF": branch}
+    assert _fragment(repo, env) == (1 if mode == "fragment" else 0)
+    assert ("Not checked" in capsys.readouterr().out) == (mode != "fragment")
+    assert _release_pr(repo, env) == (1 if mode == "release-pr" else 0)
+    assert ("Not checked" in capsys.readouterr().out) == (mode != "release-pr")
 
 
 def _set_origin_main(root: Path) -> None:
