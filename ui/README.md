@@ -360,9 +360,10 @@ Rules:
 - A spec PR and a ticket PR do not commit `webui/`. Each build adds about 0.9 MB to the
   repository, and two builds on two branches give a merge conflict.
 - `tools/check.sh --page` fails when `sources.sha256` does not match the sources.
-- After a pass of the hash check and of the install of `ui`, `tools/check.sh --page` builds
-  the page into a temporary folder (`tools/check_page_build.mjs`). It compares each file with
-  `webui/`, without `sources.sha256`. It fails with the list of the files that differ. So a file
+- `tools/check.sh --page` runs a comparison after a pass of the hash check and of the install
+  of `ui`. It compares each file of a fresh build of the page with `webui/`, without
+  `sources.sha256` (`tools/check_page_build.mjs`). The build is in a temporary folder: the step "page size" of
+  `tools/check.sh` writes it. The comparison fails with the list of the files that differ. So a file
   in `webui/` that is not the build of the sources fails, also with a correct `sources.sha256`.
   The comparison writes nothing into `webui/`.
 - The repair of both checks is `npm --prefix ui ci`, then
@@ -371,6 +372,11 @@ Rules:
   ([Tests](../dev/README.md#tests)).
 - `tools/check.sh --page-run` opens each page of a fresh build in Chromium
   ([Tests](../dev/README.md#tests)).
+- The built page has a size limit. `tools/check.sh` checks it in each run
+  ([Size limits](../dev/README.md#size-limits)).
+- The plugin `pagePackages` (`scripts/pagePackages.mjs`) gives the size check the packages of
+  the bundle. It writes their bytes into the file of the environment variable
+  `PAGE_PACKAGES_FILE`. Without the variable, it does nothing.
 - `EuiIcon` requests a name that EUI does not have as a file of the server, and the answer is 404.
   The type check does not find such a name. `--page-run` finds it on a page or in a state that
   shows the icon with the Testbuch. `src/app/bundledIcons.test.ts` finds it in the app code.

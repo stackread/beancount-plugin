@@ -17,7 +17,8 @@ concurrency:
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
 # Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow) and ui (build and tests of ui). The two jobs run at the same time.
+# agent-dev-workflow, size of the plugin) and ui (build, size of the page and tests of ui). The
+# two jobs run at the same time.
 jobs:
   python:
     strategy:
