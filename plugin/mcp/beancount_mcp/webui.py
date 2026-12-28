@@ -130,9 +130,10 @@ class OpenUi(BaseModel):
     """The result of the tool `open_ui`."""
 
     opened: bool = Field(description="True when the browser of this computer opened the page.")
-    url: str = Field(
-        description="A URL of the page with its own token. It works one time, for 10 minutes, "
-                    "on this computer.")
+    url: str | None = Field(
+        default=None,
+        description="Only when `opened` is false: a URL of the page with its own token. It works "
+                    "one time, for 10 minutes, on this computer.")
 
 
 class Reverted(BaseModel):

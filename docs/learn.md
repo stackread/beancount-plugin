@@ -294,6 +294,11 @@ You want to know which files the plugin writes, and where, for example for a bac
 | The saved folder of the book and your name | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
 
+Only your user account can read these folders and files. On macOS and Linux, the plugin creates
+each folder with the mode `0700` and each file with the mode `0600`. Other users of the computer
+cannot read your money data. When the plugin starts, it also sets these modes for the folder
+`~/.beancount` and for the folder of the book, with all files in them.
+
 `~` is your home folder, for example `/Users/<you>` on macOS. A folder with a name that starts
 with a dot, such as `.beancount` or `.git`, is **hidden**. Finder and Explorer do not show it.
 To show hidden folders:

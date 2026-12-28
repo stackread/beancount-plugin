@@ -1271,7 +1271,7 @@ Returns two values:
 | Value | Meaning |
 | --- | --- |
 | `opened` | `true` when the browser opened the page. `false` when no browser opened, or when [`BEANCOUNT_UI_NO_BROWSER`](environment.md#beancount_ui_no_browser) is set. |
-| `url` | An address of the page, for the case that the browser did not open. It works one time, for 10 minutes, on your computer only. |
+| `url` | Only when `opened` is `false`: an address of the page. It works one time, for 10 minutes, on your computer only. When the browser opened the page, the result has no address. |
 
 An address that you used before shows the message "Diese Adresse gilt nicht mehr". Then ask
 Claude to open the page again.

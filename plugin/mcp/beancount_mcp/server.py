@@ -30,7 +30,7 @@ from .ledger import Ledger, LedgerError
 from . import approval, assessment, bookinfo, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
 from . import account_balances as account_balances_book
 from . import debt_plan, debt_plan_book, debts, folder_scan, folder_sort, schedules, tasks
-from . import transactions
+from . import filemodes, transactions
 from . import webui
 
 BOOK_ENV = "BEANCOUNT_BOOK"
@@ -94,6 +94,7 @@ def _read_config() -> dict:
 
 def _write_config(data: dict) -> None:
     target = config_path()
+    filemodes.private_umask()
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -1099,6 +1100,7 @@ def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "
             "For the report in the browser, call the tool open_ui."
         )
     out_dir = ledger.root / "reports"
+    filemodes.private_umask()
     out_dir.mkdir(exist_ok=True)
     stamp = (as_of or "latest").replace(":", "-")
     path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
@@ -1524,7 +1526,13 @@ HTTP_TOOLS = [
 HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, _page_revert, delete_plan_draft]
 
 
-_OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
+# The helper reads the URL from stdin, then gives the browser command an empty
+# stdin (os.devnull), as before.
+_OPEN_BROWSER = (
+    "import os, sys, webbrowser; url = sys.stdin.readline().strip(); "
+    "null = os.open(os.devnull, os.O_RDONLY); os.dup2(null, 0); os.close(null); "
+    "sys.exit(0 if url and webbrowser.open(url) else 1)"
+)
 BROWSER_SECONDS = 10
 
 
@@ -1535,13 +1543,22 @@ def _open_in_browser(url: str) -> bool:
     process: a browser command inherits stdout, and stdout is the stdio
     transport. A browser command that does not return (a browser in the
     terminal, or BROWSER without "&") keeps the helper alive: it counts as started.
+
+    The URL goes to the helper on stdin, not in its arguments: each user of the
+    computer can read the arguments of a process (for example in
+    /proc/<pid>/cmdline), and the URL has a token for the page.
     """
     try:
         helper = subprocess.Popen(
-            [sys.executable, "-c", _OPEN_BROWSER, url], stdin=subprocess.DEVNULL,
+            [sys.executable, "-c", _OPEN_BROWSER], stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         return False
+    try:
+        helper.stdin.write(url.encode("utf-8") + b"\n")
+        helper.stdin.close()
+    except OSError:  # the helper ended before it read the URL
+        pass
     try:
         return helper.wait(BROWSER_SECONDS) == 0
     except subprocess.TimeoutExpired:
@@ -1557,7 +1574,7 @@ async def open_ui() -> webui.OpenUi:
     section "Plan", the user can also approve a draft, undo the approval and
     delete a draft. The page asks the user before each of these changes.
 
-    `opened` true: the page is open. Tell the user that. Do not give the URL.
+    `opened` true: the page is open. Tell the user that. The result has no URL.
     `opened` false: the browser did not open. Give the user `url` to open.
     `url` works one time, for 10 minutes, on this computer only. For a new URL,
     call this tool again.
@@ -1571,14 +1588,15 @@ async def open_ui() -> webui.OpenUi:
             f"plugin/ui. In an installed plugin, update the plugin."
         )
     ui = await webui.start(HTTP_TOOLS, directory)
-    opened = False
     if not os.environ.get(NO_BROWSER_ENV, "").strip():
         # The browser gets its own URL: a token works one time.
         browser_url = ui.new_url()
-        opened = await asyncio.to_thread(_open_in_browser, browser_url)
-        if not opened:
-            ui.discard_url(browser_url)
-    return webui.OpenUi(opened=opened, url=ui.new_url())
+        if await asyncio.to_thread(_open_in_browser, browser_url):
+            # The page is open. A second URL that works would only be one more
+            # token in the chat, so the result has none.
+            return webui.OpenUi(opened=True, url=None)
+        ui.discard_url(browser_url)
+    return webui.OpenUi(opened=False, url=ui.new_url())
 
 
 # ------------------------------------------------- how to keep the books ----
@@ -1626,8 +1644,26 @@ async def _serve() -> None:
         await webui.stop()
 
 
+def _make_files_private() -> None:
+    """Folders 0700 and files 0600 for this process, and for the files of earlier versions.
+
+    The repair covers ``~/.beancount`` (settings, receipts, the default book and
+    the Testbuch) and the book at its chosen place. It changes a chosen
+    directory only when it holds a book (``main.beancount``).
+    """
+    filemodes.private_umask()
+    filemodes.repair(config_path().parent)
+    try:
+        root = default_book_path()
+    except LedgerError:  # an unreadable config.json; the tools name the cause
+        return
+    if (root / "main.beancount").is_file():
+        filemodes.repair(root)
+
+
 def main() -> None:
     _put_scripts_on_path()
+    _make_files_private()
     asyncio.run(_serve())
 
 
