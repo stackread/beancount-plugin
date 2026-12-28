@@ -524,7 +524,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - `overview.ts`: the UI texts and the two table configurations of the page.
   - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
     modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the two
-    tables and the empty states. Ticket #469 removes its link "Begriffe anzeigen". It reads its period from the hash
+    tables and the empty states. It reads its period from the hash
     (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
   - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
@@ -633,12 +633,12 @@ of the book. A click on a card opens the page that explains the number
   row, from top to bottom:
   1. The heading of the row, as `EuiTitle` with `size="m"`, an `EuiSpacer` of size `xxl` above
      and `m` below. The heading names the period of the row: "Jänner–Dezember 2026". Follow the
-     heading sizes of spec #236 when it is merged. A row with a term to define (H-4b) has the
+     heading sizes of spec #236 when it is merged. A row with a special term (H-4b) has the
      legend of definitions: the link "Begriffe anzeigen" with a list icon at the right end of the
      line of the heading. It opens a popover with the title "Begriffe" and one definition for
      each term, in the order of the cards (H-25 to H-27). A card title takes no icon: the chart
-     library draws it ([ADR 0450](../adr/0450-tooltip-at-each-term.md)). A row without a term to
-     define has no link.
+     library draws it ([ADR 0450](../adr/0450-tooltip-at-each-term.md)). A row without a special
+     term has no link.
   2. The cards of the row in one `EuiFlexGrid` with `gutterSize="m"`: 4 columns from the
      breakpoint `xl`, 2 below, 1 below `m` (C-28, C-29, BU-5: 4 cards in a row at maximum). No
      panel around a row: each card is its own panel (B-6). No raw CSS grid (IM-2).

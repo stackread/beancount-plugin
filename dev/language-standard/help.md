@@ -31,9 +31,9 @@ the legend of definitions and the text line.
     the focus on the sort button shows the definition.
 - **H-4a** Do not use the HTML `title` attribute as a tooltip. Use `EuiToolTip`. The keyboard and
   a touch screen do not reach a `title` attribute.
-- **H-4b** Give a definition to each term of a column title, a card title or a chart legend that
-  is not a word of everyday language. A term that the subtitle of its card defines gets no second
-  definition.
+- **H-4b** A special term is a term that is not a word of everyday language. Give a definition to
+  each special term of a column title, a card title or a chart legend. A term that the subtitle
+  of its card defines gets no second definition.
 - **H-5** The tooltip text has fewer than 40 words (approximately two short sentences). If you
   need more words, use a popover (H-7).
 - **H-6** Start the tooltip with the full term, then a colon, then the definition: "(Begriff):
@@ -88,10 +88,10 @@ the legend of definitions and the text line.
   its close button is only at the upper right. Reason: the developer accepted this conflict with
   EUI for the syntax reference (V31 of
   [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). A push flyout of
-  EUI (H-11) does not close on Escape. The component of the flyout must add this: Escape closes
-  the flyout when the focus is in the flyout, on the control that opened it, or on no element.
-  Escape in a different part of the page stays with that part. Example and test: `SyntaxHelp.tsx`
-  and `SyntaxHelp.test.tsx` in `plugin/ui/src/list/`.
+  EUI (H-11) does not close on Escape. The component of the flyout must add the Escape key.
+  Escape closes the flyout when the focus is in one of 3 places: in the flyout, on the control
+  that opened it, or on no element. Escape in a different part of the page stays with that part.
+  Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `plugin/ui/src/list/`.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
   have subheadings, short paragraphs and code examples.
@@ -134,11 +134,11 @@ All mechanisms in this section are optional.
 ### Legend of definitions for an element whose titles take no icon
 
 - **H-25** The tooltip at the term (H-4) is the default, also for each column title of a table.
-  Use a legend of definitions only for an element whose titles take no icon, for example a row of
-  metric cards ([PT-19](../design/patterns.md#pt-19-metric-grid)): the chart library draws the
+  Use a legend of definitions only for an element whose titles take no icon. Example: a row of
+  metric cards ([PT-19](../design/patterns.md#pt-19-metric-grid)). The chart library draws the
   title of a card. The legend is a text link with a list icon in the primary color, near the
   upper-right corner of the element. The link opens a popover on a click. An element without a
-  term to define (H-4b) has no link.
+  special term (H-4b) has no link.
 - **H-26** The link text has a verb and a noun: "Begriffe anzeigen" (CR-2). The popover title is
   the noun of the link: "Begriffe". The body is a definition list with one term per row: the term
   in bold text and the definition under it. The definition there has no term and no colon, and

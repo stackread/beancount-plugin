@@ -219,6 +219,22 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
     expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('closes on Escape when the focus is on the button that opened it (H-15)', async () => {
+    openHelp();
+    act(() => helpButton().focus());
+    fireEvent.keyDown(helpButton(), { key: 'Escape' });
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
+    expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('closes on Escape when no element has the focus (H-15)', async () => {
+    openHelp();
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
+  });
+
   it('closes with the close button "Suchsyntax schließen" and gives the focus back to the button', async () => {
     const help = openHelp();
     fireEvent.click(help.getByRole('button', { name: 'Suchsyntax schließen' }));

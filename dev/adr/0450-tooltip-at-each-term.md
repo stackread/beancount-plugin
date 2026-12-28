@@ -1,6 +1,8 @@
 # ADR 0450: A tooltip at each term, one source for each definition
 
-Status: accepted, 2026-12-21
+Status: accepted, 2026-12-21. Changes
+[ADR 0014](0014-budget-pages-grouped-period-table-and-forecast.md): the pages "Übersicht" and
+"Forecast" lose the link "Begriffe anzeigen".
 
 ## Context
 
