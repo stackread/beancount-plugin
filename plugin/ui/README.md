@@ -45,7 +45,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/ListTable.tsx` | `ListTable` (PT-10): toolbar, count line, table, pagination, empty states, row and bulk actions, expandable rows. A tab uses it without a page header. |
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional callout, optional metric row, `ListTable`. A list without items shows only the empty state, without the page header (ST-3). It keeps the search text in the URL hash ([Search text in the URL](#search-text-in-the-url)). Optional: `headerBadge` shows a badge in the page header, for example "Testbuch", and `banner` shows content above the list or above the empty state, for example `LoadErrorBanner`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ListFilter`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
-| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details. |
+| `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details, the question-mark icon of a column with `help` ([The help folder](#the-help-folder)). |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` ([ADR 0009](../../dev/adr/0009-list-query-syntax.md)): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
 | `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (search field, "Suchsyntax anzeigen", filters, "Filter zurücksetzen", optional "Spalten auswählen") and `TableCount` ("5 von 14 Kategorien"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
@@ -61,7 +61,8 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/event/ThresholdChart.tsx` | `ThresholdChart` (PT-9): actual and plan over time, a band above the threshold and a marker. A configuration of `TimeChart`. |
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line. One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a time axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
-| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional popover with terms and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. `TermsPopover` is the link with the popover of the terms (H-25 to H-27); the page "Übersicht" uses it too. |
+| `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional legend of terms (`TermsLegend` of `src/help/`) and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. |
+| `src/help/` | The help of the special terms (spec #450). See [The help folder](#the-help-folder). |
 | `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
@@ -92,6 +93,35 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
 | `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. `planDraft()` gives one draft of a plan. `sendMessage()` stores the message in the fake drafts and records the call in `sent`. `sendError` makes it fail. `activeAnswer` sets the active plan. `approvePlan()`, `revert()` and `deleteDraft()` record each call in `writes`; `writeError` makes them fail. |
 | `src/test/textMeasure.ts` | `stubTextMeasure()`: lets `EuiComboBox` measure its text in jsdom. A test file with a combo box calls it, after `stubChartSize()`. |
+
+## The help folder
+
+`src/help/` holds the definitions of the special terms of the app and the legend component (spec
+#450). The rules are H-4 to H-6 and H-25 to H-27 of
+[`help.md`](../../dev/language-standard/help.md).
+
+| Path | Content |
+| --- | --- |
+| `terms.ts` | `TERMS`: one entry (`Term`) for each term and each meaning, with the term and its German definition in the legend form. A term with two meanings has two entries, for example `budgetOfCategory` and `budgetOfVariableExpenses`. `tooltipText(entry)` gives the tooltip form: "Budget: der Betrag, …", with an article in lowercase after the colon. |
+| `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. `MonthGrid` (`texts.terms`) and the pages "Übersicht" and "Forecast" use it. |
+
+Rules:
+
+- `terms.ts` is the only home of the text of each definition of `TERMS`. `terms.test.ts` fails
+  when a different file of `src/` repeats such a definition. It also fails when a tooltip text
+  has 40 words or more, or a definition has no period at the end or has a line break.
+- The legends of `src/report/monthGrid.ts` and `src/budget/overview.ts` still hold their own
+  texts. Tickets #468 and #469 of spec #450 move them into `terms.ts`.
+- Before you write a definition, read the code that computes the value. The comment at the top of
+  `terms.ts` has the steps.
+- To show a definition at a column title of `ListTable`, give the column `help`:
+  `{ field: 'budget', name: TERMS.budgetOfCategory.term, type: 'wholeAmount', help: tooltipText(TERMS.budgetOfCategory) }`.
+  The title gets a question-mark icon in the primary color with the tooltip.
+- The keyboard reaches the tooltip of each column with `help` (PG-12):
+  - A column that does not sort: the icon takes the focus. Its accessible name is "Erklärung zu
+    (column title)".
+  - A column that sorts: the tooltip is on the sort button of the title, and it is the accessible
+    description of the button. The icon has no name of its own.
 
 ## The budget folder
 
@@ -478,8 +508,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       4 lines (PG-5, PG-6). Give `maxWidthEm` for a different limit. Give `ariaLabel` and
       `ariaDescription` to a `sparkline` column (D-31, D-33). Set `visible: false` for a
       column that "Spalten auswählen" shows on request. An `amount` or `number` cell with the value
-      `null` is empty. Give `help` to a column that needs an explanation: the title gets a question-mark
-      icon with a tooltip (PG-5, H-4 to H-6). Give `tooltip` to a `text` column whose cell shows a
+      `null` is empty. Give `help` to a column whose title is a special term: the title gets a question-mark
+      icon with a tooltip (PG-5, H-4 to H-6, [The help folder](#the-help-folder)). Give `tooltip` to a `text` column whose cell shows a
       short text: the tooltip of each cell shows the full text (F-12). The search syntax takes its field names
       from the columns: the title "Empfänger" gives the field `empfänger` (H-28). A `text`,
       `status`, `tags`, `number`, `amount`, `wholeAmount`, `signedAmount`, `date` or `month`
@@ -788,8 +818,8 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
 6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
    screen reader and `texts.explanation` for the text line under the grid (CR-4).
 7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
-   Optional: `texts.terms` adds one link at the upper right that opens a popover with a definition
-   list (H-25 to H-27).
+   Optional: `texts.terms.items` adds the link "Begriffe anzeigen" at the upper right. It opens a
+   popover with a definition list (`TermsLegend`, [The help folder](#the-help-folder)).
 8. Optional: give `controls`, for example a button group that selects the values. Keep the
    selected view in the hash (PG-3).
 9. Give `search` for the search toolbar of each table of a page or a tab (TB-13). Give
