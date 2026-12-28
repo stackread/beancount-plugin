@@ -247,15 +247,15 @@ def test_the_script_tells_its_usage(arguments):
 
 
 def test_the_two_limits_are_constants_in_one_place():
-    """Q12 of spec #455: 1 MB is 1,000,000 bytes. Only tools/check_size.mjs holds the numbers."""
+    """Q12 of spec #455: 1 MB is 1,000,000 bytes. Of the scripts, only tools/check_size.mjs holds
+    the numbers."""
     script = SCRIPT.read_text(encoding="utf-8")
     assert re.search(r"page: 1_000_000,", script) and re.search(r"plugin: 1_500_000,", script)
     block = script.split("const LIMITS = {", 1)[0].rsplit("/**", 1)[1]
     assert "spec #455, Q12" in block and "Only a spec raises a limit" in block
-    # No other check script and no test of the page holds a limit of its own.
+    # No other check script holds a limit of its own, also not in a comment.
     for other in ("check.sh", "check_page_build.mjs", "check_page_run.mjs", "page_build.mjs"):
-        code = "\n".join(line for line in (ROOT / "tools" / other).read_text(encoding="utf-8").splitlines()
-                         if not line.lstrip().startswith(("#", "//")))
+        code = (ROOT / "tools" / other).read_text(encoding="utf-8")
         assert not re.search(r"1[_,.]?[05]00[_,.]?000", code), other
 
 

@@ -492,9 +492,10 @@ When a step fails, make the page or the plugin smaller:
 Only a spec raises a limit:
 
 1. The spec writes the new number and the reason into its section "Decisions".
-2. A ticket of the spec changes the number in `LIMITS` of `tools/check_size.mjs` and the two
-   numbers in this section.
-3. The ADR of the spec records the decision.
+2. A ticket of the spec changes the number in these three places, and in no other place:
+   `LIMITS` of `tools/check_size.mjs`, the table of this section, and the numbers of the tests in
+   `tests/test_check_size.py`.
+3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
 
 Do not raise a limit in a ticket, a finding fix or a release to make the check pass.
 

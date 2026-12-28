@@ -5,7 +5,8 @@
 //   1. The built page "Haushaltsbuch" (plugin/mcp/beancount_mcp/webui/): all its files together.
 //      The check measures a fresh build of the page, not webui/: only the release commits webui/.
 //   2. The files of plugin/ that git tracks, without webui/.
-// The limits are the constants LIMITS below. No other file holds them.
+// The limits are the constants LIMITS below. No other script holds them. The documents that
+// name the numbers are in dev/README.md, section "Size limits".
 //
 // Usage, from any directory:
 //   node tools/check_size.mjs --build-page <folder>
@@ -59,7 +60,7 @@ const HASH_FILE = 'sources.sha256';
 const HASH_FILE_BYTES = 65;
 const LARGEST = 5;
 const RAISE = 'Only a spec raises a limit, with the reason in its decisions '
-  + '(LIMITS in tools/check_size.mjs, dev/README.md, section "Tests").';
+  + '(LIMITS in tools/check_size.mjs, dev/README.md, section "Size limits").';
 
 const number = (bytes) => bytes.toLocaleString('en-US');
 const percent = (bytes, limit) => `${Math.floor((bytes / limit) * 100)} %`;

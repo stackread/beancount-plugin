@@ -38,8 +38,8 @@
 #      differs from .claude/workflow/checksums. The repair is
 #      bash .claude/workflow/scripts/update.sh v<version of .claude/workflow/VERSION>.
 #   4. Size of the plugin: node tools/check_size.mjs --plugin. It fails when the files of plugin/
-#      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more than 1,500,000 bytes
-#      together (limit 2 of spec #455, Q12). The message names the 5 largest files.
+#      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
+#      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
 # Part ui:
 #   5. Install of ui: npm ci, but only when node_modules is missing or does not match
 #      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
@@ -51,9 +51,9 @@
 #   6. Build of ui: type check and build (npm run build).
 #   7. Size of the page: node tools/check_size.mjs --build-page. It builds the page from the
 #      sources into a temporary folder (vite build --mode page, with the gzip files of the
-#      scripts). It fails when the files of the build have more than 1,000,000 bytes together
-#      (limit 1 of spec #455, Q12). The message names the 5 largest files and the 5 largest
-#      packages of the bundle. The step measures the fresh build, not
+#      scripts). It fails when the files of the build have more bytes together than limit 1
+#      of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files and the
+#      5 largest packages of the bundle. The step measures the fresh build, not
 #      plugin/mcp/beancount_mcp/webui/, and writes nothing into webui/. Steps 9b and 10 use the
 #      same build: one run builds the page one time.
 #   8. Tests of ui: npm test (Vitest). It prints the 10 slowest tests
@@ -89,7 +89,7 @@
 #
 # The summary at the end gives the seconds of each step. No time fails a run. After the seconds,
 # the summary gives the two sizes of steps 4 and 7 with their limits. The limits are in
-# tools/check_size.mjs. Only a spec raises a limit (dev/README.md, section "Tests").
+# tools/check_size.mjs. Only a spec raises a limit (dev/README.md, section "Size limits").
 #
 # Exit code 0: all steps passed or were skipped with a reason. 1: a step failed. 2: usage error.
 

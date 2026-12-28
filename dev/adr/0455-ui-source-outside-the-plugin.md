@@ -72,8 +72,8 @@ Measured facts before the spec (commit a04a6a2, 2026-12-20, release 0.4.0):
    Reason for the numbers: the page has 0.90 MB and the rest of `plugin/` has 0.95 MB after the
    cuts. The limit of the page leaves about 0.1 MB, so a new dependency fails the check. The
    limit of the plugin leaves about 0.55 MB for new tools, commands and skills. Reason for the
-   place: a new dependency or a new folder in `plugin/` can add megabytes, and without a check on
-   each pull request nobody sees it before the release.
+   place: a new dependency or a new folder in `plugin/` can add megabytes. Without a check on
+   each pull request, nobody sees it before the release.
 
 Measured facts after the spec (fresh page build of the spec branch after the move to `ui/`,
 2026-12-28):
@@ -104,7 +104,7 @@ Measured facts after the spec (fresh page build of the spec branch after the mov
 - **Plain scripts and a server that compresses each answer:** not selected (Q7). The disk of the
   end user then still holds the plain scripts, and the size on the disk is the goal (Q1).
 - **All icons of EUI in the page:** not selected (Q11). 534 icon files made 795 kB.
-- **Measure the committed `webui/` for limit 1:** not selected (Q13). Only the release commits
+- **Measure the committed `webui/` for the limit of the page:** not selected (Q13). Only the release commits
   `webui/`. A pull request that adds a dependency then passes, and the release fails.
 - **Check the limits only at the release:** not selected (Q13). The developer then sees a growth
   weeks after its cause.
@@ -124,7 +124,7 @@ Measured facts after the spec (fresh page build of the spec branch after the mov
 - An icon outside the list shows as an empty area in the shipped page, with a message on the
   console. Three checks find it ([The icons of the page](../../ui/README.md#the-icons-of-the-page)).
 - The size of the git history does not change (Q1). The spec does not rewrite the history.
-- Each run of `tools/check.sh` builds the page one more time, for limit 1. The build runs at the
+- Each run of `tools/check.sh` builds the page one more time, for the limit of the page. The build runs at the
   same time as the tests of `ui`, so the part `ui` does not take longer. The home of the rules
   of the limits is [`dev/README.md`](../README.md#size-limits).
 - A change that needs more than a limit needs a spec that raises the limit.
