@@ -4,6 +4,14 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.5.2 - 2026-12-28
+
+### Fixed
+
+- The links to the documentation and to the repository work again. They go to
+  <https://stackread.github.io/beancount-plugin/> and to
+  <https://github.com/stackread/beancount-plugin>.
+
 ## 0.5.1 - 2026-12-28
 
 ### Changed
