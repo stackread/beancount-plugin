@@ -361,7 +361,7 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, with `--page` also the check of the shipped page). In the part `ui`,
+and tests of `plugin/ui`, and the steps of the flags `--page` and `--page-run`). In the part `ui`,
 the build and the tests also run at the same time. The logs come after both parts end. The summary
 gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
 new slow test. Flags:
@@ -439,13 +439,9 @@ change of a dependency of `plugin/ui`.
 tools/check.sh --part ui --page-run
 ```
 
-- `tools/page_run_server.py` serves the build with a new Testbuch in a temporary home directory,
-  as `open_ui` does. The step reads no book of your computer and writes nothing into `webui/`.
-- The step prints each page that it opened: the start page and each link of the side menu.
-- The step fails when a page has an error, for example a console error or a request with the
-  status 404. The comment block at the top of `tools/check_page_run.mjs` lists each case. The
-  message names the page, and the request or the text.
-- The step needs uv, and Playwright with its Chromium: the install of the look step above.
+- The comment block at the top of `tools/check_page_run.mjs` is the home of the details: each
+  case that fails, and what the step needs.
+- Install Playwright and its Chromium first: step 1 of the look step above.
 - To open the pages of a build that exists, give its folder:
   `node tools/check_page_run.mjs <folder>`.
 - GitHub Actions uses `--page-run` only for a pull request from `release/*`, together with

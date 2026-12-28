@@ -16,7 +16,11 @@
 //   - writes an error to the console, or throws an error,
 //   - starts a request that fails or gets a status of 400 or more,
 //   - shows "Seite nicht gefunden", the empty state "Noch kein Buch" or an error state,
-//   - still shows its skeleton after 30 seconds.
+//   - still shows its skeleton, shows no heading or has open requests after 30 seconds.
+// It also fails in these cases:
+//   - the start page has a status of 400 or more,
+//   - the side menu has no link, or fewer links than plugin/ui/src/app/menu.ts (only with a build),
+//   - a click on a link of the side menu does not open the address of the link.
 // The message names the page, and the request or the text.
 //
 // The script needs:

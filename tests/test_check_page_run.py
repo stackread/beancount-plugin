@@ -5,7 +5,7 @@ Each test gives the script a small made-up page build. The script serves it with
 of the page and a new Testbuch (tools/page_run_server.py) and opens it in Chromium.
 
 The tests need Node, uv, and Playwright with its Chromium in plugin/ui (dev/README.md, section
-"Tests"). Without them they are skipped, as the tests of tools/ui_look.mjs.
+"Tests"). Without them, pytest skips the tests that open a page, as the tests of tools/ui_look.mjs.
 """
 from __future__ import annotations
 
@@ -154,7 +154,7 @@ def test_the_ci_runs_the_page_run_only_for_a_pull_request_from_a_release_branch(
     runs = [line.strip() for line in workflow.splitlines() if "tools/check.sh --part ui" in line]
     assert len(runs) == 1, runs
     assert "startsWith(github.head_ref, 'release/') && '--page --page-run' || ''" in runs[0]
-    # Chromium and uv are installed only in this case.
+    # The job installs Chromium and uv only in this case.
     release_only = "if: startsWith(github.head_ref, 'release/')"
     assert workflow.count(release_only) == 2
     assert "playwright install" in workflow and "astral-sh/setup-uv@" in workflow.split("  ui:", 1)[1]

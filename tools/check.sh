@@ -66,9 +66,8 @@
 #      --mode page). tools/page_run_server.py serves the folder with a new Testbuch, as open_ui
 #      does. Chromium opens each link of the side menu. The step prints each page that it opened.
 #      It fails when a page has an error, for example a console error or a request with the
-#      status 404. The comment block of tools/check_page_run.mjs lists each case. The message
-#      names the page, and the request or the text. The step needs uv, and Playwright with its Chromium
-#      (dev/README.md, section "Tests"). It writes nothing into webui/.
+#      status 404. The comment block of tools/check_page_run.mjs lists each case and tells what
+#      the step needs.
 # After the parts:
 #   9. Render and look for each --look URL. The page must already run (npm run dev). Playwright
 #      and its Chromium must be installed (dev/README.md, section "Tests").
