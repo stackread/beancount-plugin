@@ -9,7 +9,7 @@ import { stubChartSize } from '../test/chartSize';
 import { FakeSource, planDraft } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubTextMeasure } from '../test/textMeasure';
-import { DraftChat, GOAL_EXAMPLES, PLAN_LIMIT, WAITING, WRITE_ERROR_TITLE } from './PlanChat';
+import { DraftChat, GOAL_EXAMPLES, INTRO, PLAN_LIMIT, WAITING, WRITE_ERROR_TITLE } from './PlanChat';
 
 // The page hands the link to the browser. jsdom cannot open an app.
 vi.mock('../chat/claudeLink', async (original) => ({
@@ -103,6 +103,24 @@ describe('"Neuer Plan": the field for a goal (spec #134, Q30)', () => {
     // The limit of the plan is the hint text of the field (V-18).
     expect(field('Ziel')).toHaveAccessibleDescription(PLAN_LIMIT);
     expect(main().queryByRole('table')).toBeNull();
+  });
+
+  it('has a hint text of 2 sentences at maximum, and the page still tells the 3 statements of V-18 (H-17, BU-10, spec #450)', async () => {
+    renderApp('#plan/neu', new FakeSource());
+    await title('Neuer Plan');
+    const sentences = PLAN_LIMIT.split(/(?<=[.!?])\s+/).filter(Boolean);
+    expect(sentences.length).toBeLessThanOrEqual(2);
+    const hint = screen.getByRole('main').querySelector('.euiFormHelpText');
+    expect(hint).toHaveTextContent(PLAN_LIMIT);
+    expect(screen.getByRole('main').querySelectorAll('.euiFormHelpText')).toHaveLength(1);
+    // V-18: the data that the plan uses, what the plan is not, what the user must check.
+    const page = screen.getByRole('main').textContent ?? '';
+    expect(page).toContain('aus den Zahlen deines Haushaltsbuchs');
+    expect(page).toContain('Der Plan ist keine Finanzberatung.');
+    expect(page).toContain('Prüf die Beträge vor der Freigabe.');
+    // What the plan is not and what to check stay the hint text of the field (V-18, H-16).
+    expect(hint?.textContent).toMatch(/keine Finanzberatung\. Prüf die Beträge vor der Freigabe\.$/);
+    expect(INTRO).toContain('aus den Zahlen deines Haushaltsbuchs');
   });
 
   it('does not offer "Plan erstellen" without a goal', async () => {

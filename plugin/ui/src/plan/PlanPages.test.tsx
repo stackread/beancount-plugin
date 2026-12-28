@@ -11,6 +11,7 @@ import { stubTextMeasure } from '../test/textMeasure';
 import type { DataSource, PlanDraft } from '../data/DataSource';
 import { draftHash, draftViewHash, isPlanPath, menuWithDrafts, parseDraftView } from './PlanPages';
 import { appMenu } from '../app/menu';
+import { TERMS, tooltipText, type Term } from '../help/terms';
 
 stubChartSize();
 stubTextMeasure();
@@ -370,6 +371,83 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
     expect(within(debts).getByText('Summe')).toBeInTheDocument();
     expect(within(debts).getByText('10.000 €')).toBeInTheDocument();
     expect(within(debts).getByText('Dezember 2028')).toBeInTheDocument();
+  });
+
+  /** The help icon of the column `term` in `scope`: it shows its tooltip and takes the keyboard focus. */
+  async function expectHelp(scope: HTMLElement, entry: Term) {
+    const icon = within(scope).getByRole('button', { name: `Erklärung zu ${entry.term}` });
+    // H-4: the icon is in the cell of the column title, after the title.
+    expect(icon.closest('th')).toHaveTextContent(entry.term);
+    expect(icon).toHaveAttribute('tabindex', '0');
+    // The icon has the primary color of the theme (H-4).
+    expect(icon.getAttribute('class')).toMatch(/euiIcon-\w+-primary/);
+    act(() => icon.focus());
+    expect(icon).toHaveFocus();
+    const tooltip = await screen.findByRole('tooltip');
+    // H-6: the tooltip starts with the term. The text is the definition of src/help/terms.ts.
+    expect(tooltip.textContent).toBe(tooltipText(entry));
+    expect(tooltip.textContent?.startsWith(`${entry.term}: `)).toBe(true);
+    act(() => icon.blur());
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+  }
+
+  it('shows a help icon with the definition at "Durchschnitt" and "Änderung" of each table of "Übersicht" (H-4 to H-6, spec #450)', async () => {
+    renderApp(proposalHash());
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 2 }, LOAD);
+    for (const item of [table(/^Einnahmen pro Monat/), table(/^Ausgaben pro Monat/)]) {
+      await expectHelp(item, TERMS.averageOfCategory);
+      await expectHelp(item, TERMS.changeOfProposal);
+      // Only the columns with a special term of the ticket have an icon.
+      expect(within(item).getAllByRole('button', { name: /^Erklärung zu / })).toHaveLength(2);
+    }
+  });
+
+  it('shows a help icon with the definition at "Saldo", "Zinssatz", "Mindestrate" and "Zinsen im Plan" (H-4 to H-6, spec #450)', async () => {
+    renderApp(proposalHash('?ansicht=konten'));
+    const accounts = await screen.findByRole('table', { name: /^Konten mit Saldo/ }, LOAD);
+    await expectHelp(accounts, TERMS.balanceOfPlanAccount);
+    await expectHelp(accounts, TERMS.interestRate);
+    await expectHelp(accounts, TERMS.minimumPayment);
+    const debts = table(/^Schulden im Plan/);
+    await expectHelp(debts, TERMS.interestRate);
+    await expectHelp(debts, TERMS.interestInPlan);
+    expect(main().getAllByRole('button', { name: /^Erklärung zu / })).toHaveLength(5);
+  });
+
+  it('shows the full account of a row in a tooltip whose anchor takes the keyboard focus, in each table (F-12, PG-12, spec #450, Q3)', async () => {
+    const first = renderApp(proposalHash());
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 2 }, LOAD);
+    const expectAccount = async (scope: HTMLElement, name: string, account: string) => {
+      const anchor = within(scope).getByText(name, { selector: 'span[tabindex="0"]' });
+      act(() => anchor.focus());
+      expect(anchor).toHaveFocus();
+      expect((await screen.findByRole('tooltip')).textContent).toBe(account);
+      await waitFor(() => expect(anchor).toHaveAccessibleDescription(account));
+      act(() => anchor.blur());
+      await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
+    };
+    await expectAccount(table(/^Ausgaben pro Monat/), 'Miete', 'Expenses:Wohnen:Miete');
+    // No element of the results uses the HTML `title` attribute as a tooltip.
+    expect(main().queryAllByTitle(/:/)).toEqual([]);
+    first.unmount();
+
+    renderApp(proposalHash('?ansicht=konten'));
+    const accounts = await screen.findByRole('table', { name: /^Konten mit Saldo/ }, LOAD);
+    await expectAccount(accounts, 'Kreditkarte', 'Liabilities:Kreditkarte');
+    await expectAccount(table(/^Schulden im Plan/), 'Kreditkarte', 'Liabilities:Kreditkarte');
+    expect(main().queryAllByTitle(/:/)).toEqual([]);
+  });
+
+  it('defines "Änderung" with the word "Plan" on the page "Aktiver Plan" (V-11, spec #450, Q12c)', async () => {
+    const source = sourceWith(demoDrafts());
+    const [draft] = demoDrafts().filter((item) => item.id === DEMO_PROPOSAL_ID);
+    source.activeAnswer = {
+      plan: { ...draft.proposal!, name: draft.name, approved: '2026-12-13', currency: 'EUR', commit: 'c1' },
+      message: `Aktiver Plan: „${draft.name}“.`,
+    };
+    renderApp('#plan/aktiv', source);
+    await screen.findByRole('heading', { name: 'Einnahmen und Ausgaben pro Monat', level: 2 }, LOAD);
+    await expectHelp(table(/^Einnahmen pro Monat/), TERMS.changeOfPlan);
   });
 
   it('asks the usual month with the saving accounts of the proposal', async () => {
