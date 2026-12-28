@@ -370,7 +370,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   ([ADR 0073](../adr/0073-report-in-plugin-ui.md), Q3b). Use it as
   [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
   `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
-- **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
+- **Rules:** `pages` (PG-3 to PG-9, PG-12, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
   (H-4 to H-6, H-21, H-22, H-28 to H-34), `text` (A-2, A-10, A-11), `flows` (FL-9, ST-1, ST-2), `messages`
   (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
