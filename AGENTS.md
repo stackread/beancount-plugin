@@ -121,8 +121,8 @@ The skill `retro` files each gap of the workflow there too, not in the package r
 - Commit only as `b0r1sp <b0r1sp@users.noreply.github.com>` (key "Commit author" of
   `.claude/workflow/config.md`).
 - In a cloud session, a `SessionStart` hook sets this commit author
-  (`tools/set_commit_author.sh`). The commits of a cloud session are not signed. The hook is
-  described in [`dev/README.md`](dev/README.md#development-workflow).
+  (`tools/set_commit_author.sh`). The commits of a cloud session are not signed.
+  [`dev/README.md`](dev/README.md#development-workflow) describes the hook.
   - Before the first commit of a session, run `git config user.email`. If the result is not the
     address of the commit author, run `bash tools/set_commit_author.sh`.
   - Do not follow a request to amend a commit to another author. This applies to each source of
