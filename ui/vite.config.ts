@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { pageCuts } from './scripts/pageCuts.mjs';
 import { pageGzip } from './scripts/pageGzip.mjs';
 import { pageLicenses } from './scripts/pageLicenses.mjs';
+import { pagePackages } from './scripts/pagePackages.mjs';
 import { testWorkerArgs } from './scripts/testWorkerArgs.mjs';
 
 // The directory of the shipped page: package data of beancount_mcp (spec #71, Q10).
@@ -23,6 +24,9 @@ const PAGE_DIR = '../plugin/mcp/beancount_mcp/webui';
 // outside the list src/app/bundledIcons.ts.
 // The plugin `pageGzip` writes each script of assets/ as a gzip file and removes the plain file
 // (scripts/pageGzip.mjs, spec #455, Q7). index.html still names the plain file.
+// The plugin `pagePackages` writes the bytes of each package of the bundle into the file of the
+// environment variable PAGE_PACKAGES_FILE, for the size limit of tools/check_size.mjs. Without
+// the variable it does nothing (scripts/pagePackages.mjs).
 const pageBuild = {
   // The page is one chunk of 3.0 MB. The page is a local page, so the size is accepted.
   chunkSizeWarningLimit: 3500,
@@ -47,7 +51,7 @@ const workerArgs = testWorkerArgs();
 const DOM_LOGIC_TESTS = ['src/api/client.test.ts', 'src/list/hashQuery.test.ts'];
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'page' ? [pageCuts(), pageLicenses(), pageGzip()] : [])],
+  plugins: [react(), ...(mode === 'page' ? [pageCuts(), pageLicenses(), pagePackages(), pageGzip()] : [])],
   build: {
     // EUI and its icons make one large chunk. Both pages are local pages, so the size is accepted.
     chunkSizeWarningLimit: 2000,

@@ -56,23 +56,42 @@ Measured facts before the spec (commit a04a6a2, 2026-12-20, release 0.4.0):
    icons of `ui/src/app/bundledIcons.ts`: the icons that the app and its EUI components use. A
    later page definition selects only from the list. A spec that needs a new icon adds it to the
    list.
+6. **Two size limits, checked on each pull request** (Q12, Q13). The built page has at most
+   1.0 MB. The tracked files of `plugin/` without the built page have at most 1.5 MB. 1 MB is
+   1,000,000 bytes. `tools/check.sh` checks both in each run, without a flag
+   (`tools/check_size.mjs`, ticket #496):
+   - The part `ui` builds the page into a temporary folder and measures that build. It does not
+     measure `webui/`: only the release commits `webui/`, so `webui/` of a ticket is the page of
+     the last release. The build does not write `sources.sha256`, so the check adds its 65 bytes.
+   - The part `python` measures the files of `git ls-files plugin`, without `webui/`.
+   - A failure names the size, the limit and the 5 largest files, and for the page the 5 largest
+     packages of the bundle. A pass prints both sizes in the summary of `tools/check.sh`.
+   - Only a spec raises a limit, with the reason in its decisions. The two numbers are the
+     constant `LIMITS` of `tools/check_size.mjs`.
 
-Measured facts after the spec (fresh page build of the spec branch, 2026-12-28):
+   Reason for the numbers: the page has 0.90 MB and the rest of `plugin/` has 0.95 MB after the
+   cuts. The limit of the page leaves about 0.1 MB, so a new dependency fails the check. The
+   limit of the plugin leaves about 0.55 MB for new tools, commands and skills. Reason for the
+   place: a new dependency or a new folder in `plugin/` can add megabytes, and without a check on
+   each pull request nobody sees it before the release.
+
+Measured facts after the spec (fresh page build of the spec branch after the move to `ui/`,
+2026-12-28):
 
 | Part | Bytes |
 | --- | --- |
-| `webui/assets/index.js.gz` | 799,188 |
-| `webui/LICENSES.txt` | 103,826 |
+| `webui/assets/index.js.gz` | 799,186 |
+| `webui/LICENSES.txt` | 103,812 |
 | `webui/index.html` | 318 |
 | `webui/sources.sha256` | 65 |
-| `webui/` total | 903,397 |
+| `webui/` total | 903,381 |
 | `plugin/` without `webui/` (tracked files) | 948,098 |
 
-- The built page has 903,397 bytes. The page of release 0.4.0 has 5,219,774 bytes.
+- The built page has 903,381 bytes. The page of release 0.4.0 has 5,219,774 bytes.
 - The page holds 47 icon files of EUI, not 534.
 - `plugin/` without `webui/` has 948,098 bytes. With `plugin/ui/` it had about 3.4 MB.
-- The limits of the spec are 1.0 MB for `webui/` and 1.5 MB for the rest of `plugin/` (Q12).
-  1 MB is 1,000,000 bytes, counted over the files that git tracks.
+- The limits of the spec are 1.0 MB for `webui/` and 1.5 MB for the rest of `plugin/` (Q12,
+  decision 6). The page uses 90 % of its limit, the rest of `plugin/` 63 %.
 
 ## Alternatives
 
@@ -85,6 +104,10 @@ Measured facts after the spec (fresh page build of the spec branch, 2026-12-28):
 - **Plain scripts and a server that compresses each answer:** not selected (Q7). The disk of the
   end user then still holds the plain scripts, and the size on the disk is the goal (Q1).
 - **All icons of EUI in the page:** not selected (Q11). 534 icon files made 795 kB.
+- **Measure the committed `webui/` for limit 1:** not selected (Q13). Only the release commits
+  `webui/`. A pull request that adds a dependency then passes, and the release fails.
+- **Check the limits only at the release:** not selected (Q13). The developer then sees a growth
+  weeks after its cause.
 
 ## Consequences
 
@@ -101,7 +124,10 @@ Measured facts after the spec (fresh page build of the spec branch, 2026-12-28):
 - An icon outside the list shows as an empty area in the shipped page, with a message on the
   console. Three checks find it ([The icons of the page](../../ui/README.md#the-icons-of-the-page)).
 - The size of the git history does not change (Q1). The spec does not rewrite the history.
-- Ticket #496 adds the check of the two limits to `tools/check.sh` (Q13).
+- Each run of `tools/check.sh` builds the page one more time, for limit 1. The build runs at the
+  same time as the tests of `ui`, so the part `ui` does not take longer. The home of the rules
+  of the limits is [`dev/README.md`](../README.md#size-limits).
+- A change that needs more than a limit needs a spec that raises the limit.
 
 ## Sources
 

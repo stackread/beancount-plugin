@@ -13,26 +13,27 @@
 // Usage, from any directory:
 //   node tools/check_page_build.mjs
 //       build the page into a temporary folder (vite build --mode page) and compare it with webui/
+//   node tools/check_page_build.mjs --built <built folder>
+//       compare a build that exists with webui/, without a build. tools/check.sh gives the
+//       build of its step "page size", so that one run builds the page one time.
 //   node tools/check_page_build.mjs --compare <shipped folder> <built folder>
 //       compare two folders only, without a build (for the tests)
 //
-// The build uses ui/node_modules: tools/check.sh runs npm ci before it when node_modules
-// does not match package-lock.json. The script writes nothing into webui/. It leaves out
-// sources.sha256: page-hash.mjs writes it, not the build, and page-hash.mjs --check checks it.
+// The build is tools/page_build.mjs. It uses ui/node_modules: tools/check.sh runs npm ci before
+// it when node_modules does not match package-lock.json. The script writes nothing into webui/.
+// It leaves out sources.sha256: page-hash.mjs writes it, not the build, and page-hash.mjs --check
+// checks it.
 //
 // Exit code 0: the folders have the same files with the same bytes. 1: a difference or a failed
 // build. 2: usage error.
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative, resolve, sep } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const UI = join(ROOT, 'ui');
+import { buildPage, ROOT } from './page_build.mjs';
+
 const PAGE = join(ROOT, 'plugin', 'mcp', 'beancount_mcp', 'webui');
-const VITE = join(UI, 'node_modules', 'vite', 'bin', 'vite.js');
 const NOT_BUILT = new Set(['sources.sha256']);
 const BUILD_COMMAND = 'npm --prefix ui ci, then npm --prefix ui run build:page';
 
@@ -88,22 +89,9 @@ function compare(shipped, built) {
 }
 
 function buildAndCompare() {
-  if (!existsSync(VITE)) {
-    console.error(`Vite is not installed in ui/node_modules. Run: npm --prefix ui ci`);
-    return 1;
-  }
   const out = mkdtempSync(join(tmpdir(), 'page-build-'));
   try {
-    console.log(`Build of the page into ${out}`);
-    // The working directory is ui: vite.config.ts names its inputs relative to it.
-    const build = spawnSync(
-      process.execPath,
-      [VITE, 'build', '--mode', 'page', '--outDir', out, '--emptyOutDir', '--logLevel', 'warn'],
-      { cwd: UI, stdio: 'inherit' });
-    if (build.status !== 0) {
-      console.error('The build of the page failed. The output of Vite is above.');
-      return 1;
-    }
+    if (!buildPage(out)) return 1;
     return compare(PAGE, out);
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -113,9 +101,13 @@ function buildAndCompare() {
 const args = process.argv.slice(2);
 if (args.length === 0) {
   process.exit(buildAndCompare());
+} else if (args[0] === '--built' && args.length === 2) {
+  console.log(`Comparison with the build in ${resolve(args[1])}`);
+  process.exit(compare(PAGE, resolve(args[1])));
 } else if (args[0] === '--compare' && args.length === 3) {
   process.exit(compare(resolve(args[1]), resolve(args[2])));
 } else {
-  console.error('Usage: node tools/check_page_build.mjs [--compare <shipped folder> <built folder>]');
+  console.error('Usage: node tools/check_page_build.mjs [--built <built folder>]');
+  console.error('       node tools/check_page_build.mjs --compare <shipped folder> <built folder>');
   process.exit(2);
 }

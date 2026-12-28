@@ -371,6 +371,12 @@ Rules:
   ([Tests](../dev/README.md#tests)).
 - `tools/check.sh --page-run` opens each page of a fresh build in Chromium
   ([Tests](../dev/README.md#tests)).
+- All files of the page together have at most 1.0 MB (spec #455, Q12). `tools/check.sh` builds
+  the page into a temporary folder in each run and fails above the limit. The message names the
+  largest files and the largest packages of the bundle. The plugin `pagePackages`
+  (`scripts/pagePackages.mjs`) gives the packages: it writes their bytes into the file of the
+  environment variable `PAGE_PACKAGES_FILE`, and does nothing without the variable. The home of
+  the limit and of its rules is [Size limits](../dev/README.md#size-limits).
 - `EuiIcon` requests a name that EUI does not have as a file of the server, and the answer is 404.
   The type check does not find such a name. `--page-run` finds it on a page or in a state that
   shows the icon with the Testbuch. `src/app/bundledIcons.test.ts` finds it in the app code.

@@ -22,8 +22,12 @@
 // Usage, from any directory:
 //   node tools/check_page_run.mjs
 //       build the page into a temporary folder (vite build --mode page) and open its pages
+//   node tools/check_page_run.mjs --built <folder>
+//       open the pages of a build of this repository that exists, without a build.
+//       tools/check.sh gives the build of its step "page size", so that one run builds the page
+//       one time.
 //   node tools/check_page_run.mjs <folder of a built page>
-//       open the pages of this folder, without a build
+//       open the pages of this folder, without a build and without the count of the links
 //
 // The script fails when a page:
 //   - writes an error to the console, or throws an error,
@@ -34,7 +38,8 @@
 //     "The page does not hold the icon …" to the console (ui/scripts/pageCuts.mjs).
 // It also fails in these cases:
 //   - the start page has a status of 400 or more,
-//   - the side menu has no link, or fewer links than ui/src/app/menu.ts (only with a build),
+//   - the side menu has no link, or fewer links than ui/src/app/menu.ts (not with a folder
+//     without --built),
 //   - a click on a link of the side menu does not open the address of the link.
 // The message names the page, and the request or the text.
 //
@@ -46,17 +51,15 @@
 //
 // Exit code 0: each page opens without an error. 1: a page has an error, or the build, the server
 // or Chromium did not start. 2: usage error.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const UI = join(ROOT, 'ui');
-const VITE = join(UI, 'node_modules', 'vite', 'bin', 'vite.js');
+import { buildPage, ROOT, UI } from './page_build.mjs';
+
 const MENU = join(UI, 'src', 'app', 'menu.ts');
 const SERVER = join(ROOT, 'tools', 'page_run_server.py');
 const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui '
@@ -85,22 +88,6 @@ const NO_BOOK = 'Noch kein Buch';
 function fail(message) {
   console.error(message);
   return 1;
-}
-
-/** Build the page of this repository into `out`. True when the build passed. */
-function build(out) {
-  if (!existsSync(VITE)) {
-    console.error('Vite is not installed in ui/node_modules. Run: npm --prefix ui ci');
-    return false;
-  }
-  console.log(`Build of the page into ${out}`);
-  // The working directory is ui: vite.config.ts names its inputs relative to it.
-  const result = spawnSync(
-    process.execPath,
-    [VITE, 'build', '--mode', 'page', '--outDir', out, '--emptyOutDir', '--logLevel', 'warn'],
-    { cwd: UI, stdio: 'inherit' });
-  if (result.status !== 0) console.error('The build of the page failed. The output of Vite is above.');
-  return result.status === 0;
 }
 
 /** The number of links in ui/src/app/menu.ts: each link has one key `hash`. */
@@ -375,7 +362,7 @@ async function run(folder, expectedLinks) {
 async function buildAndRun() {
   const out = mkdtempSync(join(tmpdir(), 'page-run-'));
   try {
-    if (!build(out)) return 1;
+    if (!buildPage(out)) return 1;
     return await run(out, menuLinkCount());
   } finally {
     rmSync(out, { recursive: true, force: true });
@@ -385,9 +372,11 @@ async function buildAndRun() {
 const args = process.argv.slice(2);
 if (args.length === 0) {
   process.exit(await buildAndRun());
+} else if (args.length === 2 && args[0] === '--built' && !args[1].startsWith('-')) {
+  process.exit(await run(resolve(args[1]), menuLinkCount()));
 } else if (args.length === 1 && !args[0].startsWith('-')) {
   process.exit(await run(resolve(args[0]), 0));
 } else {
-  console.error('Usage: node tools/check_page_run.mjs [<folder of a built page>]');
+  console.error('Usage: node tools/check_page_run.mjs [[--built] <folder of a built page>]');
   process.exit(2);
 }

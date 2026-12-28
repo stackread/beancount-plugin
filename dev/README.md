@@ -365,11 +365,12 @@ docs site), use:
 tools/check.sh
 ```
 
-`tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `ui`, and the steps of the flags `--page` and `--page-run`). In the part `ui`,
-the build and the tests also run at the same time. The logs come after both parts end. The summary
-gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
-new slow test. Flags:
+`tools/check.sh` runs two parts at the same time: `python` (pytest, docs site, copy check of the
+workflow, size of the plugin) and `ui` (build, size of the page and tests of `ui`, and the steps
+of the flags `--page` and `--page-run`). In the part `ui`, the tests run at the same time as the
+build and the size of the page. The logs come after both parts end. The summary
+gives the seconds of each step, then the two sizes of the [size limits](#size-limits). Each test
+suite prints its 10 slowest tests, so that you can see a new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for
@@ -456,6 +457,46 @@ tools/check.sh --part ui --page-run
 
 `tests/test_check_page_run.py` runs the script on made-up page builds. Without uv or the Chromium
 of the Playwright of `ui`, pytest skips the tests that open a page.
+
+### Size limits
+
+The marketplace copies the folder `plugin/` to the computer of the end user. Two limits keep it
+small (spec #455, Q12 and Q13,
+[ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). `tools/check.sh` checks both in each run,
+without a flag. 1 MB is 1,000,000 bytes.
+
+| Limit | What the step measures | Part and step of `tools/check.sh` |
+| --- | --- | --- |
+| 1.0 MB | All files of a fresh build of the page (`vite build --mode page` into a temporary folder), and 65 bytes for `sources.sha256`. The step does not measure `plugin/mcp/beancount_mcp/webui/`: only the release commits it. | `ui`, "page size" |
+| 1.5 MB | The files of `plugin/` that git tracks (`git ls-files plugin`), without `plugin/mcp/beancount_mcp/webui/`, with their size in the working tree. | `python`, "plugin size" |
+
+- The script is `tools/check_size.mjs`. Its constant `LIMITS` is the home of the two numbers. Its
+  comment block has the usage.
+- On a pass, the summary of `tools/check.sh` has one line for each limit: the size, the limit and
+  the percentage. Read the lines after a change that adds a dependency or a file to `plugin/`.
+- On a failure, the message tells the size, the limit and the 5 largest files. For the page, it
+  also tells the 5 largest packages of the bundle, with the bytes of their code before the
+  minifier and gzip (`ui/scripts/pagePackages.mjs`).
+- The steps write nothing into `webui/`. The steps of `--page` and `--page-run` use the build of
+  the step "page size", so one run builds the page one time (`tools/page_build.mjs`).
+- `tests/test_check_size.py` runs the script on made-up page builds and made-up repositories.
+
+When a step fails, make the page or the plugin smaller:
+
+1. Read the largest files and the largest packages in the message.
+2. Remove the cause. Examples: a new dependency of `ui`, a part of a package that no page uses
+   ([Parts that the page build leaves out](../ui/README.md#parts-that-the-page-build-leaves-out)),
+   a data file in `plugin/` that belongs into `tests/` or `dev/`.
+3. Run `tools/check.sh` again.
+
+Only a spec raises a limit:
+
+1. The spec writes the new number and the reason into its section "Decisions".
+2. A ticket of the spec changes the number in `LIMITS` of `tools/check_size.mjs` and the two
+   numbers in this section.
+3. The ADR of the spec records the decision.
+
+Do not raise a limit in a ticket, a finding fix or a release to make the check pass.
 
 Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
@@ -788,7 +829,10 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
                                   page), check_page_build.mjs (compares the shipped page with a fresh build,
                                   for check.sh --page), check_page_run.mjs and page_run_server.py (open each
-                                  page of a fresh build with a Testbuch, for check.sh --page-run), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  page of a fresh build with a Testbuch, for check.sh --page-run),
+                                  check_size.mjs (the size limits of the built page and of plugin/, see "Size
+                                  limits"), page_build.mjs (the build of the page into a temporary folder, for
+                                  the three scripts before), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
