@@ -148,19 +148,20 @@ These rules win over the text of the skills `release`, `develop` and `write-docs
 
 - For a release, follow only [`dev/README.md`](dev/README.md#make-a-release), section "Make a
   release", also when the developer typed `/release`. Do not follow the steps of the skill `release`.
-- After step 14 and after step F4 of `develop`, make the release when the merged branch has a
-  changelog fragment. The approval of a merge covers its release only for the version that the
+- For the merge in step 14 and in step F4 of `develop`, follow that section from step 1. When the
+  branch has a changelog fragment, make the release directly after the merge, before the other items
+  of step 14. The approval of a merge covers its release only for the version that the
   question named. When the version changes, ask again.
 - Give each change in `plugin/` or `ui/` a fragment, also when the end user sees nothing. The rule of
   [`changelog.d/README.md`](changelog.d/README.md#which-change-has-a-fragment) wins over "an entry
   only for a change that the end user can see" of the skill `write-docs`.
 - While `changelog.d/` on `main` holds a fragment, merge only the release PR or a repair PR of the
   open release into `main`.
-- Merge each pull request into `main` with a merge commit. This rule wins over "squash-merge" in
+- Merge each PR into `main` with a merge commit. This rule wins over "squash-merge" in
   step F4 of `develop` and in the fast-lane steps of `spec.md`.
   - Do not commit on a branch `ticket/*`, `finding/*` or `release/*` that merges into `main`. Commit
-    on its work branch, and squash-merge a pull request from the work branch into it.
-  - To bring `main` into such a branch, use the call "update branch" of GitHub for its pull request.
+    on its work branch, and squash-merge a PR from the work branch into it.
+  - To bring `main` into such a branch, use the call "update branch" of GitHub for its PR.
   - A spec branch and its ticket branches have no work branch: their merges do not change.
 
 The names of the work branches:

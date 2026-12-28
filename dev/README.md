@@ -12,8 +12,8 @@ agents build all tickets of a spec alone in between, on one spec branch. The dev
 spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
 one ticket, one session, one PR to `main` ([Merge a small change](#merge-a-small-change)).
 
-Each PR to `main` gets a merge commit. A squash merge is only for a PR into another branch: a ticket
-PR into its spec branch, or a work branch into its branch. When the merged branch has a changelog
+Each PR to `main` gets a merge commit
+([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
 fragment, the same session makes the release directly after the merge
 ([Make a release](#make-a-release)).
 
@@ -48,11 +48,10 @@ is in [`AGENTS.md`](../AGENTS.md#skills).
 
 ### Merge a small change
 
-A small change is a fast-lane ticket or a finding fix. Its PR to `main` gets a merge commit, as each
-PR to `main`. The agent does not commit on `ticket/<n>-<slug>`: it commits on the work branch
-`ticket-work/<n>-<slug>`. For a finding fix, the names are `finding/<n>-<slug>` and
-`finding-work/<n>-<slug>`. So GitHub makes each commit that the change puts on `main` (ADR
-[0513](adr/0513-release-with-each-merge.md), C20). These steps replace the steps "Branch", "PR" and
+A small change is a fast-lane ticket or a finding fix. The agent commits on a work branch. The rule
+and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
+reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of a
+fast-lane ticket. For a finding fix, use `finding` and `finding-work`. These steps replace the steps "Branch", "PR" and
 "Merge" of the fast lane in [`spec.md`](../.claude/skills/develop/spec.md#fast-lane-and-finding-fix).
 
 1. Create the branch from `main` without a commit: `git fetch origin main`, then
@@ -162,8 +161,9 @@ This section is the only source of the release steps. The skill
   this session.
 - **`/release` of the developer** starts the same steps. A session with a PR that is not merged
   starts at step 1. Each other session starts at [A release that is open](#a-release-that-is-open).
-- **`/release <version>`** is for version 1.0.0 only. The approval then names this version. Step 7
-  runs `uv run --project plugin python tools/release.py <version>`.
+- **`/release <version>`** is for version 1.0.0 only. The approval then names this version. In steps
+  4.1, 6.3 and 7.2, `--next-version` must pass, but do not compare its version. Step 7.6 runs
+  `uv run --project plugin python tools/release.py <version>`.
 
 [`tools/release.py`](../tools/release.py) calculates the version and writes the changelog and the
 version in the working tree. Its docstring tells what it does and when it stops. The workflow
@@ -259,8 +259,8 @@ broadcast, come after step 14 of this list.
    1. Build the shipped page: `npm --prefix ui ci`, then `npm --prefix ui run build:page`.
    2. Run `tools/check.sh --page --page-run`. It must pass.
    3. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must be
-      in the commit, also a new file `assets/<name>.js.gz` and the removal of a script that the
-      build does not write any more.
+      in the commit. This includes a new file `assets/<name>.js.gz` and the removal of a script that
+      the build does not write any more.
    4. Commit all changes with the message "Release <version>" and the commit rules of
       [`AGENTS.md`](../AGENTS.md). Push: `git push -u origin release-work/<version>`.
    5. Write the text of the release into a file outside the repository. The text is the output of
@@ -278,15 +278,16 @@ broadcast, come after step 14 of this list.
    1. Read the run:
       `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0] | [.id, .head_sha, .status, .conclusion] | @tsv'`.
       Its `head_sha` must be the newest commit of `release/<version>`. Wait until `status` is
-      `completed` and `conclusion` is `success`.
-   2. Read the two macOS jobs with the command of step 3.3. For `cancelled`, follow
-      [A cancelled macOS job](#a-cancelled-macos-job). For another failure, follow
-      [A release that fails](#a-release-that-fails).
+      `completed`.
+   2. Read each job:
+      `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | [.name, .status, .conclusion] | @tsv'`.
+      The list must hold the two macOS jobs, and each `conclusion` must be `success`. For a macOS
+      job with `cancelled`, follow [A cancelled macOS job](#a-cancelled-macos-job). For another
+      failure, follow [A release that fails](#a-release-that-fails).
    3. If `main` moved, do step 1.2 again. When `main` holds a fragment that `release/<version>` did
       not take, start again with steps 5 to 8 of [A security advisory](#a-security-advisory).
-      Otherwise bring `main` into the release branch with the call "update branch" of GitHub:
-      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. So GitHub makes
-      this merge commit too. Then do step 9 again. If the call fails because of a conflict, close the
+      Otherwise bring `main` into the release branch with the call "update branch" of GitHub for the
+      release PR ([Bring `main` into the branch](#bring-main-into-the-branch)). Then do step 9 again. If the call fails because of a conflict, close the
       release PR and delete its branch ([A release that is open](#a-release-that-is-open), step 3).
       Then start again at step 7.
 10. **Agent: list each security finding since step 4.** With such a finding, stop and ask the
@@ -299,8 +300,8 @@ broadcast, come after step 14 of this list.
        `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | [.id, .status, .conclusion, .html_url] | @tsv'`.
     2. If `conclusion` is not `success`, read the failed job:
        `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | [.name, .conclusion, .html_url] | @tsv'`.
-    3. For a temporary cause, for example a network error, run the job again:
-       `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`.
+    3. For a temporary cause, for example a network error, run the job again with the
+       command of [A cancelled macOS job](#a-cancelled-macos-job).
     4. If it fails again, or the cause is in the merge commit, stop. Tell the developer the cause
        and the URL of the run. **Developer:** create the missing tag by hand.
 13. **Agent: check the tag and the GitHub release.**
@@ -367,7 +368,8 @@ A session finds the state with three facts:
    until that release has its tag. Otherwise, approve the release in this session, with the version.
 3. **Agent:** if a release PR is open, close it:
    `gh api -X PATCH repos/stackread/beancount-plugin/pulls/<pr> -f state=closed`. Delete its branch:
-   `git push origin --delete release/<version>`.
+   `git push origin --delete release/<version>`. Do the same for an open PR from
+   `release-work/<version>` and for that branch.
 4. **Agent:** finish the release from step 7. Then continue with your own PR at step 1.
 
 ### A security advisory
@@ -644,11 +646,8 @@ Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
 Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status checks of `main`.
 `tests/test_ci_matrix.py` checks the expression of the matrix in both jobs.
 
-To verify a repair of a macOS failure on a branch, start a run by hand. It has the macOS jobs:
-
-```bash
-gh api -X POST repos/stackread/beancount-plugin/actions/workflows/tests.yml/dispatches -f ref=<branch>
-```
+To verify a repair of a macOS failure on a branch, start a run by hand. It has the
+macOS jobs. The commands are in [Make a release](#before-the-merge), steps 3.1 to 3.3.
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
