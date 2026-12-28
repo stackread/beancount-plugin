@@ -207,6 +207,28 @@ year grid and 278 px on the entries of "Kontenplan". Each page has one row of co
 row is 24 px high and 4 px above the search field. The prototype puts the link "Begriffe" of the
 year grid into the small row too: this is an assumption, not a decision.
 
+Suggestions and syntax reference (2026-12-28). The developer wrote: "#458 was for a suggest
+dropdown - what about that? imho we can replace that with suchsyntax anzeigen." Reading of this
+run, not confirmed yet (Q18): the list of suggestions replaces the button "Suchsyntax anzeigen"
+under the field. The prototype now has no button under the field. The footer of the list has the
+link "Suchsyntax anzeigen" (H-21: the reference stays reachable). Results of the check on
+"Journal", 1440 px:
+
+- A click into the field opens the list "Felder" with 6 fields and a token for each type.
+- `sta` and Enter write `status:`. The list then shows the values "Gebucht" and "Offen". Enter
+  writes `status:gebucht ` and the cursor is after it.
+- `datum>=` shows one row with the format: "07.12.2026", "Datum, Monat 11.2026 oder Jahr 2026".
+- The link in the footer opens the push flyout "Suchsyntax der Einträge".
+- The distance from the search field to the table falls from 116 px to 84 px.
+- Defect: the list covers the count line and the first rows of the table while the field has
+  the focus. It also covers the error line of the field (H-32).
+- Not checked: the keyboard path to the link in the footer (PG-12). The focus stays in the field
+  while the list is open.
+- Conflict: TB-13 and H-21 name the button "Suchsyntax anzeigen" under the field. Spec #450
+  does not change the syntax reference (its section "Out of scope"). This spec changes both rules.
+- Fact of spec #450 (Q11 there): the links "Begriffe" and "Begriffe anzeigen" go away. The small
+  row above the toolbar then holds only "Spalten auswählen".
+
 Open after the prototype of 2026-12-21 (round 3):
 
 - The suggestions: the list or the tree (prototype of spec #458).

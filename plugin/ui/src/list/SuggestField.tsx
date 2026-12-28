@@ -23,6 +23,8 @@ import {
   EuiFlexItem,
   EuiInputPopover,
   EuiPanel,
+  EuiButtonEmpty,
+  EuiPopoverFooter,
   EuiPopoverTitle,
   EuiSelectableListItem,
   EuiText,
@@ -54,9 +56,20 @@ export interface SuggestFieldProps<T> {
   placeholder: string;
   'aria-label': string;
   isInvalid: boolean;
+  /** PROTOTYPE of spec #451: opens the syntax reference from the footer of the suggestions. */
+  onShowSyntax?: () => void;
 }
 
-export function SuggestField<T>({ value, onChange, fields, items, placeholder, isInvalid, ...rest }: SuggestFieldProps<T>) {
+export function SuggestField<T>({ value, onChange, fields, items, placeholder, isInvalid, onShowSyntax, ...rest }: SuggestFieldProps<T>) {
+  // The footer of the suggestions: the link to the full syntax reference (H-21). It replaces the
+  // button "Suchsyntax anzeigen" under the field.
+  const footer = onShowSyntax && (
+    <EuiPopoverFooter paddingSize="s">
+      <EuiButtonEmpty size="xs" iconType="documentation" flush="left" onMouseDown={(event: { preventDefault: () => void }) => event.preventDefault()} onClick={onShowSyntax}>
+        Suchsyntax anzeigen
+      </EuiButtonEmpty>
+    </EuiPopoverFooter>
+  );
   const listId = useId();
   const isTree = variant() === 'B';
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -221,6 +234,7 @@ export function SuggestField<T>({ value, onChange, fields, items, placeholder, i
                 }}
               />
             </EuiPanel>
+            {footer}
           </>
         ) : (
           <>
@@ -251,6 +265,7 @@ export function SuggestField<T>({ value, onChange, fields, items, placeholder, i
                 </EuiSelectableListItem>
               ))}
             </ul>
+            {footer}
           </>
         )}
       </EuiInputPopover>

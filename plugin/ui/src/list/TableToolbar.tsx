@@ -55,7 +55,7 @@ import {
   type QueryToken,
 } from './querySyntax';
 import { SuggestField } from './SuggestField';
-import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from './SyntaxHelp';
+import { SyntaxHelp, syntaxExamples } from './SyntaxHelp';
 import type { ListFilter, SearchSchema, SearchTexts } from './types';
 import { LAST_VALID_NOTE, useQuerySearch } from './useQuerySearch';
 
@@ -301,11 +301,11 @@ export function TableToolbar<T>({ search: state, controls, extra, columns, openI
           placeholder={examples[0]?.query ?? schema.texts.searchPlaceholder}
           aria-label={schema.texts.searchPlaceholder}
           isInvalid={queryError !== null}
+          // PROTOTYPE of spec #451: the link to the syntax reference is in the footer of the
+          // suggestions. The button under the field is gone.
+          onShowSyntax={toggleHelp}
         />
       </EuiFormRow>
-      {/* The button to the syntax reference is under the field, with a documentation icon in
-          the primary color (H-21, V31). A click opens and closes the reference. */}
-      <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
     </EuiFlexItem>
   );
   const dateItem = date && (
