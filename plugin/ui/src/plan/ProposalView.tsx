@@ -27,9 +27,9 @@
 // where the sum has a meaning: not for the balances of asset accounts next to debts), F-3 (2
 // tables, "Einnahmen" and "Ausgaben"; "Einnahmen minus Ausgaben" with a sign), F-4, F-5 (whole
 // euros on each component of the page), F-11 (the period of each column in the subtitle), F-13
-// (each value through src/format.ts), H-4 to H-6 (a question-mark icon with the definition of
-// src/help/terms.ts at each column title with a special term), F-12 and PG-12 (the full account in
-// a tooltip that the keyboard reaches, no HTML `title` attribute), ST-4 (a skeleton
+// (each value through src/format.ts), H-4, H-4b, H-5, H-6 and H-27 (a question-mark icon with the
+// definition of src/help/terms.ts at each column title with a special term), F-12, PG-12 and H-4a
+// (the full account in a tooltip that the keyboard reaches, no HTML `title` attribute), ST-4 (a skeleton
 // while the numbers of today load), E-2 and E-16 (the numbers of today do not load: an error
 // banner in the tab, and the chart and the facts stay), HS-10 (the numbers load again after a
 // change of the book), AP-15 (only tokens of the theme), IM-2 (EUI utility classes
