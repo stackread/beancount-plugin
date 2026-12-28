@@ -512,7 +512,7 @@ Claude.
 | `content_encoding` | `auto`, `text` or `base64`: the encoding of `content`. | `auto` |
 | `filename` | The name of the file, for the record. | The name in `file_path` |
 | `file_format` | `auto`, `csv`, `ofx` or `qfx`. With `auto`, the plugin also finds a bank export by its content. | `auto` |
-| `currency` | The currency of the statement. | The currency column of the file, else the currency of the `open` entry of the account |
+| `currency` | The currency of the statement, a currency code such as `EUR`. | The currency column of the file, else the currency of the `open` entry of the account |
 | `amount_shape` | `signed`, `debit_credit` or `balance`. | `auto` |
 | `columns` | JSON that maps the columns, for example `{"date": "Posted Date", "amount": "Amount"}`. | Found in the file |
 | `date_format` | The date format, in `strptime` syntax. | Found in the file |
@@ -568,9 +568,21 @@ Add your IBAN to the account like this:
 
 If the plugin cannot find your IBAN, it stops the import. The book does not change.
 
+The plugin reads only the first sheet of the file. It stops the import for an amount that is
+not a number, is infinite, or is 1,000,000,000,000,000 or more.
+
+**Text and currencies.** The text of a row stays text in the book. The plugin changes a
+quotation mark (`"`) to `'` and writes a backslash (`\`) as `\\`, so Beancount reads one
+backslash. Each currency must be a currency code: 2 to 24 capital letters, digits or the signs
+`'`, `.`, `_` and `-`, for example `EUR`. This applies to the currency column, to the column
+that `columns` names as `currency`, to the currency of an OFX file, to the column "Währung" of
+a Bank Austria export and to the parameter `currency`. For another value, the tool stops and
+names the row. The book does not change.
+
 Errors: no account; not exactly one source; a path that is not a regular file, for example a
 directory or a named pipe; a file larger than 8 MB; a file that the plugin cannot read; the
-currency is not clear.
+currency is not clear; a currency that is not a currency code; in a Bank Austria export, an
+amount that a book cannot hold.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
 
@@ -1271,7 +1283,7 @@ Returns two values:
 | Value | Meaning |
 | --- | --- |
 | `opened` | `true` when the browser opened the page. `false` when no browser opened, or when [`BEANCOUNT_UI_NO_BROWSER`](environment.md#beancount_ui_no_browser) is set. |
-| `url` | An address of the page, for the case that the browser did not open. It works one time, for 10 minutes, on your computer only. |
+| `url` | Only when `opened` is `false`: an address of the page. It works one time, for 10 minutes, on your computer only. When the browser opened the page, the result has no address. |
 
 An address that you used before shows the message "Diese Adresse gilt nicht mehr". Then ask
 Claude to open the page again.

@@ -837,7 +837,8 @@ def test_open_ui_without_a_built_page_tells_the_cause(server, testbuch, tmp_path
         open_ui(server)
 
 
-def test_open_ui_opens_the_browser_with_its_own_url(server, testbuch, page, monkeypatch):
+def test_open_ui_opens_the_browser_and_gives_no_url(server, testbuch, page, monkeypatch):
+    """The browser gets the only URL that works. The result has no URL."""
     monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
     opened: list[str] = []
     monkeypatch.setattr(server, "_open_in_browser", lambda url: opened.append(url) or True)
@@ -845,14 +846,34 @@ def test_open_ui_opens_the_browser_with_its_own_url(server, testbuch, page, monk
     async def scenario(result):
         async with httpx.AsyncClient(timeout=10) as client:
             again = await server.open_ui()  # a second call uses the running endpoint
-            assert urlsplit(again.url).port == urlsplit(result.url).port
+            assert again.opened is True and again.url is None
+            assert urlsplit(opened[1]).port == urlsplit(opened[0]).port
             return [(await client.get(url)).status_code
-                    for url in (opened[0], result.url, result.url, again.url)]
+                    for url in (opened[0], opened[0], opened[1])]
     result, codes = open_ui(server, scenario)
-    assert result.opened is True
-    assert result.url.startswith("http://127.0.0.1:") and "/?token=" in result.url
-    assert len(set(opened + [result.url])) == 3  # each URL has its own token
-    assert codes == [303, 303, 403, 303]
+    assert result.opened is True and result.url is None
+    assert opened[0].startswith("http://127.0.0.1:") and "/?token=" in opened[0]
+    assert opened[0] != opened[1]  # each URL has its own token
+    assert codes == [303, 403, 303]
+
+
+def test_the_helper_gets_the_url_on_stdin_not_in_its_arguments(server, tmp_path, monkeypatch):
+    """Each user of the computer can read the arguments of a process. The token is not in them."""
+    script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
+    script.write_text(FAKE_BROWSER, encoding="utf-8")
+    monkeypatch.setenv("BROWSER", f"{sys.executable} {script} {opened} %s")
+    started: list[list[str]] = []
+    real_popen = subprocess.Popen
+
+    def popen(args, *more, **options):
+        started.append([str(arg) for arg in args])
+        return real_popen(args, *more, **options)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    url = "http://127.0.0.1:9/?token=the-token-of-the-test"
+    assert server._open_in_browser(url) is True
+    assert opened.read_text(encoding="utf-8") == url
+    assert len(started) == 1
+    assert not [arg for arg in started[0] if "the-token-of-the-test" in arg]
 
 
 def test_open_ui_does_not_open_the_browser_when_the_variable_is_set(
@@ -1044,9 +1065,8 @@ def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
     try:
         make_testbuch(stdio, isolated_home)
         result = stdio.tool("open_ui")["structuredContent"]
-        assert result["opened"] is True
+        assert result["opened"] is True and result.get("url") is None
         browser_url = opened.read_text(encoding="utf-8")
-        assert browser_url != result["url"]
         assert httpx.get(browser_url, timeout=10).status_code == 303
         stdio.tool("book_version")
         code, rest, stderr = stdio.close()
@@ -1059,25 +1079,20 @@ def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
     assert "browser" not in stderr
 
 
-def test_the_tokens_are_not_on_stdout_or_stderr(page, isolated_home, tmp_path):
-    """stdout has only the URL of the result of open_ui.
-
-    The URL that the browser opens is not on stdout or stderr.
-    """
+def test_the_token_of_the_browser_is_not_on_stdout_or_stderr(page, isolated_home, tmp_path):
+    """The browser opened: the URL that it opens is not on stdout or stderr."""
     script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
     script.write_text(FAKE_BROWSER, encoding="utf-8")
     stdio = Stdio(page, {"BROWSER": f"{sys.executable} {script} {opened} %s"})
     try:
         make_testbuch(stdio, isolated_home)
         result = stdio.tool("open_ui")
-        url = result["structuredContent"]["url"]
+        assert result["structuredContent"].get("url") is None
         browser_url = opened.read_text(encoding="utf-8")
-        tokens = [urlsplit(u).query.partition("token=")[2] for u in (browser_url, url)]
-        assert all(tokens) and tokens[0] != tokens[1]
-        with httpx.Client(timeout=10) as browser:  # each token is used, as a browser does
+        token = urlsplit(browser_url).query.partition("token=")[2]
+        assert token
+        with httpx.Client(timeout=10) as browser:  # the token is used, as a browser does
             assert browser.get(browser_url).status_code == 303
-            assert browser.get(url).status_code == 303
-            assert browser.get(url).status_code == 403
         stdio.tool("book_version")
         code, rest, stderr = stdio.close()
     finally:
@@ -1085,7 +1100,20 @@ def test_the_tokens_are_not_on_stdout_or_stderr(page, isolated_home, tmp_path):
         stdio.process.wait()
     assert code == 0
     stdout = stdio.lines + rest.splitlines()
-    assert not [line for line in stdout if tokens[0] in line]
-    # The token of the result is only in the answer to the call of open_ui.
-    assert [json.loads(line)["result"] for line in stdout if tokens[1] in line] == [result]
-    assert tokens[0] not in stderr and tokens[1] not in stderr
+    assert not [line for line in stdout if token in line]
+    assert token not in stderr
+
+
+def test_the_token_of_the_result_is_only_in_the_answer(stdio, isolated_home):
+    """The browser did not open: the token of the result is only in the answer to open_ui."""
+    make_testbuch(stdio, isolated_home)
+    result = stdio.tool("open_ui")
+    url = result["structuredContent"]["url"]
+    token = urlsplit(url).query.partition("token=")[2]
+    assert token
+    stdio.tool("book_version")
+    code, rest, stderr = stdio.close()
+    assert code == 0
+    stdout = stdio.lines + rest.splitlines()
+    assert [json.loads(line)["result"] for line in stdout if token in line] == [result]
+    assert token not in stderr

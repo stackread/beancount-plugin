@@ -31,7 +31,7 @@ from datetime import date as _date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from . import file_reading
+from . import file_reading, filemodes
 
 #: Largest receipt this will store (10 MB). A legible photo is well under it.
 MAX_RECEIPT_BYTES = 10 * 1024 * 1024
@@ -212,6 +212,7 @@ def store(book, data: bytes, content_type: str) -> dict:
     """
     sha = hashlib.sha256(data).hexdigest()
     out_dir = Path.home() / ".beancount" / "receipts"
+    filemodes.private_umask()
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / sha
     target.write_bytes(data)

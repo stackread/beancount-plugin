@@ -28,7 +28,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError
 
-from . import plans
+from . import filemodes, plans
 from .ledger import WORKING_STATE_DIR, Ledger, LedgerError
 from .plans import MAX_ANSWERS, Message, PlanDraft
 
@@ -117,6 +117,7 @@ def _read(path: Path) -> ClaudeTask:
 
 def _write(path: Path, task: ClaudeTask) -> None:
     """Replace the file in one step, so a stopped write leaves the old task."""
+    filemodes.private_umask()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
     try:

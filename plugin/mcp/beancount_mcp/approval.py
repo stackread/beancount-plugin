@@ -33,7 +33,7 @@ from pathlib import Path
 
 from pydantic import Field, ValidationError
 
-from . import plans
+from . import filemodes, plans
 from .debt_plan import DebtPath
 from .ledger import PLAN_FILE, WORKING_STATE_DIR, Ledger, LedgerError
 from .plans import MONTHS, Account, Month, format_month
@@ -265,6 +265,7 @@ def approved_path(ledger: Ledger, commit: str) -> Path:
 def _keep_proposal(ledger: Ledger, commit: str, proposal: plans.Proposal) -> None:
     """Store the approved proposal by its commit. One step: a stopped write leaves no file."""
     path = approved_path(ledger, commit)
+    filemodes.private_umask()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
     try:

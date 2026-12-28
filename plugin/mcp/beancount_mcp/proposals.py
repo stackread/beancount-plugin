@@ -46,7 +46,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
-from . import file_reading, importing
+from . import file_reading, filemodes, importing
 from .ledger import LedgerError
 
 # The date an account opened BY AN IMPORT is opened on.
@@ -114,6 +114,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
     newest record the one that was written last.
     """
     global _last_stamp_ns
+    filemodes.private_umask()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + f".tmp-{secrets.token_hex(4)}")
     tmp.write_bytes(data)
