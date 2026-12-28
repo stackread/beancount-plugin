@@ -5,13 +5,12 @@
 // (`monthGridSearch`).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/tables/custom/ (EuiTable from the low-level parts; `mobileOptions.header` on each
-//     EuiTableRowCell; EuiTableFooter),
+//     EuiTableRowCell; EuiTableFooter; `tooltipProps` of EuiTableHeaderCell: "an icon with a
+//     tooltip displayed next to the name". On a title that does not sort, it is an EuiIconTip),
 //   components/tables/layout-guidelines/ (`scrollableInline` with `tableLayout="auto"`,
 //     `responsiveBreakpoint={false}`, widths in em, numbers right, no wrap of amounts),
 //   components/display/tooltip/ (EuiIconTip: a focusable icon with plain text; the tooltip adds to
 //     the accessible name of the icon; `repositionOnScroll` in a container that scrolls),
-//   components/containers/popover/ and components/display/description-list/ (the terms, through
-//     src/help/TermsLegend.tsx),
 //   components/display/empty-prompt/ (first use and "No results" with the action "Filter
 //     zurücksetzen"), components/navigation/buttons/button/ (EuiButton),
 //   components/navigation/buttons/group/ (the button group of a page in `controls`),
@@ -28,16 +27,15 @@
 // search text; the last valid result stays), H-21, H-22 and H-28 to H-34 (the search syntax and its
 // reference), E-17 (the error at the field after a pause), ST-1 and ST-2 (empty states), CR-4,
 // A-2 and A-10 (each icon has a text; the running month has a text in its column title and a text
-// line under the grid), H-25 to H-27 (one link with a list icon opens one popover with a definition
-// list; with the toolbar, the link is at its right end), BU-9 (a note is a tooltip), V-8 (a filter
-// only when a row has its value), IM-2 (custom CSS only with a marker), F-1, F-2, F-4, F-5, F-9
+// line under the grid), H-4 to H-6, PG-5 and PG-12 (a year column with `help` has a question-mark
+// icon in the primary color directly after its title; the icon takes the keyboard focus and shows
+// the definition in a tooltip; no link "Begriffe anzeigen", Q4 and Q11 of spec #450), BU-9 (a note
+// is a tooltip), V-8 (a filter only when a row has its value), IM-2 (custom CSS only with a marker), F-1, F-2, F-4, F-5, F-9
 // and F-13 (each value through src/format.ts).
 import { isValidElement, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   EuiButton,
   EuiEmptyPrompt,
-  EuiFlexGroup,
-  EuiFlexItem,
   EuiIconTip,
   EuiScreenReaderLive,
   EuiScreenReaderOnly,
@@ -54,8 +52,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatCount, formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
-import { TermsLegend } from '../help/TermsLegend';
-import type { Term } from '../help/terms';
+import { helpIconLabel } from '../list/columns';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
 import type { ListFilter, SearchColumn, SearchSchema } from '../list/types';
 
@@ -100,10 +97,14 @@ export interface MonthGridYearColumn {
    * bis Jahresende" (H-28). Without it, the title in lowercase is the name.
    */
   searchName?: string;
+  /**
+   * The definition of the title: a question-mark icon in the primary color directly after the
+   * title shows this text in a tooltip (PG-5, H-4). Take the text from `tooltipText()` of
+   * src/help/terms.ts: it starts with the term (H-6). The icon takes the keyboard focus. Its
+   * accessible name is "Erklärung zu <title>" (A-2, PG-12).
+   */
+  help?: string;
 }
-
-/** One term of the popover (H-26): a `Term` of src/help/terms.ts. */
-export type MonthGridTerm = Term;
 
 /** The configuration of a grid. All text is German (Austria) (CR-1). */
 export interface MonthGridConfig {
@@ -132,11 +133,6 @@ export interface MonthGridConfig {
     runningMonth: string;
     /** A text line under the grid, for example what the subdued column means (CR-4). */
     explanation?: string;
-    /**
-     * The terms of the grid: the link "Begriffe anzeigen" with its popover (H-25 to H-27,
-     * `TermsLegend` of src/help/TermsLegend.tsx).
-     */
-    terms?: { items: MonthGridTerm[] };
     /** The empty state of a grid without rows (ST-1). */
     empty: { title: string; body: string };
   };
@@ -392,7 +388,6 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
   };
 
   const count = `${formatCount(rows.length)} ${rows.length === 1 ? texts.count.one : texts.count.other}`;
-  const terms = texts.terms && <TermsLegend items={texts.terms.items} />;
 
   return (
     <>
@@ -405,7 +400,6 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
           <TableToolbar
             search={tableSearch}
             controls={isValidElement(controls) ? controls : undefined}
-            extra={terms || undefined}
             columns={{
               options: config.yearColumns.map((column) => ({ key: column.id, label: column.name, visible: !hiddenYears.has(column.id) })),
               // At least 1 year column stays visible (Q6).
@@ -417,19 +411,11 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
           <EuiSpacer size="m" />
         </>
       ) : (
-        (controls || texts.terms) && (
-        <>
-          {/* H-25: the link to the terms is at the upper right of the section. */}
-          <EuiFlexGroup gutterSize="m" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
-            <EuiFlexItem grow={false}>{controls}</EuiFlexItem>
-            {texts.terms && (
-              <EuiFlexItem grow={false}>
-                <TermsLegend items={texts.terms.items} />
-              </EuiFlexItem>
-            )}
-          </EuiFlexGroup>
-          <EuiSpacer size="m" />
-        </>
+        controls && (
+          <>
+            {controls}
+            <EuiSpacer size="m" />
+          </>
         )
       )}
       {allRows.length === 0 ? (
@@ -498,7 +484,22 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
                 </EuiTableHeaderCell>
               ))}
               {yearColumns.map((column) => (
-                <EuiTableHeaderCell key={column.id} scope="col" align="right" minWidth={YEAR_MIN_WIDTH}>
+                <EuiTableHeaderCell
+                  key={column.id}
+                  scope="col"
+                  align="right"
+                  minWidth={YEAR_MIN_WIDTH}
+                  // H-4, PG-5: the question-mark icon with the definition, directly after the title.
+                  tooltipProps={
+                    column.help === undefined
+                      ? undefined
+                      : {
+                          content: column.help,
+                          iconProps: { color: 'primary', 'aria-label': helpIconLabel(column.name) },
+                          tooltipProps: { repositionOnScroll: true },
+                        }
+                  }
+                >
                   <span className="eui-textNoWrap">{column.name}</span>
                 </EuiTableHeaderCell>
               ))}

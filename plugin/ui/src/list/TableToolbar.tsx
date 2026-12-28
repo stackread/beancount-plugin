@@ -200,7 +200,7 @@ export interface TableToolbarProps<T> {
   search: TableSearch<T>;
   /** One control at the left of the search field, for example the button group of a grid. */
   controls?: ReactElement;
-  /** One element at the right end of the toolbar, for example a link to the terms of a grid (H-25). */
+  /** One element at the right end of the toolbar, for example a link to the terms of a table (H-25). */
   extra?: ReactElement;
   /**
    * The columns that the user can hide. Without it, the toolbar has no "Spalten auswählen".

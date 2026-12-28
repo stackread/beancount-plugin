@@ -2,7 +2,7 @@
 
 Status: accepted, 2026-12-13
 
-ADR 0450 (`0450-tooltip-at-each-term.md`, spec #450) replaces the link "Begriffe anzeigen" of
+[ADR 0450](0450-tooltip-at-each-term.md) (spec #450) replaces the link "Begriffe anzeigen" of
 part 5: each column title with a special term has a tooltip with its definition.
 
 Ticket #201 of spec #132 copied this file from the run folder (`adr.md`, see "Sources"). The

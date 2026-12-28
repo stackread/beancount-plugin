@@ -3,24 +3,41 @@
 // src/grid/MonthGrid.tsx.
 // Rules: PG-3 (the view of the button group is in the hash), PG-9 and C-7 (categories by the
 // amount of the year, the largest first), PG-13 (group rows, footer, count line), F-4 and F-5
-// (signed whole euros for a difference), F-10 (periods in full), H-25 to H-27 and BU-11 (one
-// definition list with the 4 terms), CR-4 and A-2 (texts of the icons and of the running month),
+// (signed whole euros for a difference), F-10 (periods in full), H-4 to H-6 and Q11 of spec #450
+// (each year column has its definition in a tooltip; the text is in src/help/terms.ts), CR-4 and
+// A-2 (texts of the icons and of the running month),
 // ST-1 and ST-2 (empty state: the action is only in the chat; "No results" of the search), H-18
 // (the name of the search field), H-28
 // (short field names of the long year columns), V-11 and the glossary (Ausgegeben,
 // Eingenommen, Budget, Erwartet bis Jahresende, Unterschied zum Budget, Notiz, Kategorie).
 import { formatMonth } from '../format';
 import type { MonthGridCell, MonthGridConfig, MonthGridGroup, MonthGridRow } from '../grid/MonthGrid';
+import { TERMS, tooltipText } from '../help/terms';
 import { runningMonth, type CategoryRow, type MonthCell } from './model';
 import type { Book, CategoryGroup, CategoryKind } from './types';
 
 /** The values of the month cells. `booked`: "Ausgegeben" or "Eingenommen". */
 export type GridView = 'booked' | 'budget' | 'difference';
 
-/** The UI words of the two kinds (glossary). */
+/**
+ * The UI words of the two kinds (glossary). `bookedTerm` and `expectedTerm`: the definitions of
+ * the year columns whose text depends on the kind (src/help/terms.ts).
+ */
 const WORDS = {
-  expense: { measure: 'Ausgaben', booked: 'Ausgegeben', bookedPath: 'ausgegeben' },
-  income: { measure: 'Einnahmen', booked: 'Eingenommen', bookedPath: 'eingenommen' },
+  expense: {
+    measure: 'Ausgaben',
+    booked: 'Ausgegeben',
+    bookedPath: 'ausgegeben',
+    bookedTerm: TERMS.spentInYear,
+    expectedTerm: TERMS.expectedYearEndOfExpenses,
+  },
+  income: {
+    measure: 'Einnahmen',
+    booked: 'Eingenommen',
+    bookedPath: 'eingenommen',
+    bookedTerm: TERMS.receivedInYear,
+    expectedTerm: TERMS.expectedYearEndOfIncome,
+  },
 } as const;
 
 export const BUDGET_LABEL = 'Budget';
@@ -118,12 +135,26 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
     year: book.year,
     runningMonth: running,
     monthFormat: view === 'difference' ? 'signed' : 'amount',
+    // H-4 to H-6, Q11 of spec #450: each year column has its definition in a tooltip. The view
+    // buttons take no icon: the year column of the selected view has the definition of its term.
     yearColumns: [
-      { id: 'booked', name: words.booked, format: 'amount' },
-      { id: 'budget', name: BUDGET_LABEL, format: 'amount' },
+      { id: 'booked', name: words.booked, format: 'amount', help: tooltipText(words.bookedTerm) },
+      { id: 'budget', name: BUDGET_LABEL, format: 'amount', help: tooltipText(TERMS.budgetOfYear) },
       // Short field names of the long titles in the search syntax (H-28, spec #247 Q11).
-      { id: 'expected', name: EXPECTED_YEAR_END_LABEL, format: 'amount', searchName: 'erwartet' },
-      { id: 'difference', name: DIFFERENCE_TO_BUDGET_LABEL, format: 'signed', searchName: 'unterschied' },
+      {
+        id: 'expected',
+        name: EXPECTED_YEAR_END_LABEL,
+        format: 'amount',
+        searchName: 'erwartet',
+        help: tooltipText(words.expectedTerm),
+      },
+      {
+        id: 'difference',
+        name: DIFFERENCE_TO_BUDGET_LABEL,
+        format: 'signed',
+        searchName: 'unterschied',
+        help: tooltipText(TERMS.differenceToBudgetOfYear),
+      },
     ],
     groups,
     texts: {
@@ -136,17 +167,6 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
         running === null
           ? undefined
           : `${formatMonth(`${book.year}-${String(running).padStart(2, '0')}`)} ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.`,
-      terms: {
-        items: [
-          { term: words.booked, definition: `Die gebuchten ${words.measure} bis heute.` },
-          { term: BUDGET_LABEL, definition: 'Der Betrag für das ganze Jahr.' },
-          {
-            term: EXPECTED_YEAR_END_LABEL,
-            definition: `${words.booked} in den vergangenen Monaten, im laufenden Monat der größere Betrag aus ${words.booked} und ${BUDGET_LABEL}, in den restlichen Monaten das ${BUDGET_LABEL}.`,
-          },
-          { term: DIFFERENCE_TO_BUDGET_LABEL, definition: `${EXPECTED_YEAR_END_LABEL} minus ${BUDGET_LABEL}.` },
-        ],
-      },
       empty: {
         title: 'Noch keine Kategorien',
         body: 'Lege im Chat ein Budget an oder importiere einen Kontoauszug. Dann zeigt die Tabelle deine Kategorien.',

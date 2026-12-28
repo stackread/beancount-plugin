@@ -16,9 +16,10 @@
 // the page does not write, ST-2), Q11 of ADR 0014 ("Gebucht bis (date)"; the period is the running
 // year up to the running month; the period control comes with ticket #203), AP-1 (no metric row),
 // V3 (two tables in one panel: income, then the expense groups), TB-2 and PG-13 (the count line
-// above the tables on the left, all rows on one page), H-4 and Q11 of spec #450 (each column title
-// with a term has a tooltip with its definition; the page has no link "Begriffe anzeigen"), ST-1 and ST-2 (the empty state of a period without a booking
-// and without a budget: the action is only in the chat), E-16 (the error banner of local.json),
+// above the tables on the left, all rows on one page), H-4, H-4b and Q11 of spec #450 (each
+// column title with a special term has a tooltip with its definition; the page has no link
+// "Begriffe anzeigen"), ST-1 and ST-2 (the empty state of a period without a booking and without
+// a budget: the action is only in the chat), E-16 (the error banner of local.json),
 // PG-12 (each control works with the keyboard), F-8 and F-13 (each value through format.ts).
 // The period (ticket #203): FL-8 and V2 (the period control of PeriodControl.tsx on the right side
 // of the page header), PG-3 (the period is in the hash: "#budget/uebersicht?von=2026-01&bis=2026-12";
