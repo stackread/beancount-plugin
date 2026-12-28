@@ -39,7 +39,7 @@ def write_book(tmp_path):
 
 
 def test_json_shape_is_the_type_book(write_book, tmp_path):
-    """The keys and the value types of plugin/ui/src/report/types.ts."""
+    """The keys and the value types of ui/src/report/types.ts."""
     out = tmp_path / "out" / "local.json"
     code = tool.main([str(write_book(household(PLAN + SCHEDULES + NOTES))), "--account", BANK,
                       "--today", "2026-11-18", "--out", str(out)])
@@ -93,8 +93,8 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
 
 
 def test_git_ignores_the_default_output_file():
-    """`git status --short --ignored` shows plugin/ui/src/data/local.json as ignored after an export."""
-    assert tool.DEFAULT_OUT == _ROOT / "plugin" / "ui" / "src" / "data" / "local.json"
+    """`git status --short --ignored` shows ui/src/data/local.json as ignored after an export."""
+    assert tool.DEFAULT_OUT == _ROOT / "ui" / "src" / "data" / "local.json"
     ignored = subprocess.run(["git", "-C", str(_ROOT), "check-ignore", "-q", str(tool.DEFAULT_OUT)])
     assert ignored.returncode == 0
     assert tool.git_ignores(tool.DEFAULT_OUT)

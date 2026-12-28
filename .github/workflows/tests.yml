@@ -17,7 +17,7 @@ concurrency:
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
 # Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow) and ui (build and tests of plugin/ui). The two jobs run at the same time.
+# agent-dev-workflow) and ui (build and tests of ui). The two jobs run at the same time.
 jobs:
   python:
     strategy:
@@ -39,7 +39,7 @@ jobs:
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       - uses: astral-sh/setup-uv@v6
-      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js. The copy
+      # tests/test_shipped_page.py runs ui/scripts/page-hash.mjs with Node.js. The copy
       # check runs .claude/workflow/scripts/check.mjs with Node.js.
       - uses: actions/setup-node@v4
         with:
@@ -63,19 +63,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      # plugin/ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
+      # ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
       # the downloaded packages between runs. Its key is the hash of the lock file.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: plugin/ui/package-lock.json
+          cache-dependency-path: ui/package-lock.json
       # Only the release builds and commits the shipped page (plugin/mcp/beancount_mcp/webui/).
       # So only a pull request from a branch release/* also checks that the page is not older
       # than its sources (--page). For the same pull request, the job also opens each page of a
       # fresh build in Chromium (--page-run). Each other pull request and each push runs without the two flags.
       # --page-run needs uv for the server of the page (tools/page_run_server.py) and the
-      # Chromium of the Playwright of plugin/ui. The job installs both only in this case. The
+      # Chromium of the Playwright of ui. The job installs both only in this case. The
       # install of Chromium needs node_modules, so it runs npm ci. tools/check.sh then runs npm ci
       # one more time: node_modules has no hash of package-lock.json.
       - uses: astral-sh/setup-uv@v6
@@ -83,7 +83,7 @@ jobs:
       - name: Install Chromium for the run of the built page
         if: startsWith(github.head_ref, 'release/')
         run: |
-          npm --prefix plugin/ui ci
-          npm --prefix plugin/ui exec -- playwright install --with-deps chromium
+          npm --prefix ui ci
+          npm --prefix ui exec -- playwright install --with-deps chromium
       - name: Run the part ui
         run: tools/check.sh --part ui ${{ startsWith(github.head_ref, 'release/') && '--page --page-run' || '' }}

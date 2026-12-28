@@ -4,7 +4,7 @@
 Each test gives the script a small made-up page build. The script serves it with the real server
 of the page and a new Testbuch (tools/page_run_server.py) and opens it in Chromium.
 
-The tests need Node, uv, and Playwright with its Chromium in plugin/ui (dev/README.md, section
+The tests need Node, uv, and Playwright with its Chromium in ui (dev/README.md, section
 "Tests"). Without them, pytest skips the tests that open a page, as the tests of tools/ui_look.mjs.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ REAL_HOME = str(Path.home())
 
 needs_browser = pytest.mark.skipif(
     _START_ERROR is not None or not shutil.which("uv"),
-    reason=f"needs uv and the Chromium of the Playwright of plugin/ui: {_START_ERROR or 'uv is missing'} "
+    reason=f"needs uv and the Chromium of the Playwright of ui: {_START_ERROR or 'uv is missing'} "
            "(dev/README.md, section \"Tests\")")
 
 INDEX = """<!doctype html>
@@ -55,8 +55,8 @@ MISSING_FILE = "const s = document.createElement('script'); s.src = '/assets/mis
 CONSOLE_ERROR = "console.error('Moment Timezone has no data for UTC');"
 NOT_FOUND = "main.innerHTML = '<h2>Seite nicht gefunden</h2>';"
 # A page with states: a button that shows an icon after a click, and a button without a problem.
-# The built page writes this message for an icon outside its list (plugin/ui/scripts/pageCuts.mjs).
-NO_ICON = 'The page does not hold the icon "rocket". Add it to the list plugin/ui/src/app/bundledIcons.ts.'
+# The built page writes this message for an icon outside its list (ui/scripts/pageCuts.mjs).
+NO_ICON = 'The page does not hold the icon "rocket". Add it to the list ui/src/app/bundledIcons.ts.'
 BUTTONS = ("main.innerHTML = '<h1>Zweite Seite</h1><button aria-label=\"Details öffnen\">+</button>"
            "<button>Spalten auswählen</button><button>Spalten auswählen</button>';"
            "main.querySelector('button').addEventListener('click', () => console.error('" + NO_ICON + "'));"

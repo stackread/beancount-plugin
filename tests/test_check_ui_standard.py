@@ -557,7 +557,7 @@ def _words(count: int) -> str:
     return " ".join(["Wort"] * count) + "."
 
 
-def _help_rules(tmp_path: Path, source: str, rel: str = "plugin/ui/src/app/Sample.tsx") -> list[str]:
+def _help_rules(tmp_path: Path, source: str, rel: str = "ui/src/app/Sample.tsx") -> list[str]:
     path = tmp_path / Path(rel).name
     path.write_text(source, encoding="utf-8")
     return [f.rule for f in checker.check_file(path, rel)]
@@ -693,8 +693,8 @@ def test_h5_reads_the_definitions_of_the_terms_module(tmp_path: Path) -> None:
     source = f"export const TERMS = {{\n  budget: {{\n    term: 'Budget',\n    definition: '{LONG}',\n  }},\n}};\n"
     path = tmp_path / "terms.ts"
     path.write_text(source, encoding="utf-8")
-    (finding,) = checker.check_file(path, "plugin/ui/src/help/terms.ts")
-    assert str(finding).startswith("plugin/ui/src/help/terms.ts:4: H-5 Tooltip text with 40 words. → ")
+    (finding,) = checker.check_file(path, "ui/src/help/terms.ts")
+    assert str(finding).startswith("ui/src/help/terms.ts:4: H-5 Tooltip text with 40 words. → ")
     assert "fewer than 40 words" in finding.repair
 
 
@@ -722,8 +722,8 @@ def test_h4a_finding_names_line_rule_and_repair(tmp_path: Path) -> None:
 
 
 def test_h4a_checks_only_tsx_and_jsx_files(tmp_path: Path) -> None:
-    assert _help_rules(tmp_path, '<span title="Saldo">Saldo</span>', "plugin/ui/src/app/sample.jsx") == ["H-4a"]
-    assert _help_rules(tmp_path, "const ok = a <b title = c;", "plugin/ui/src/app/sample.ts") == []
+    assert _help_rules(tmp_path, '<span title="Saldo">Saldo</span>', "ui/src/app/sample.jsx") == ["H-4a"]
+    assert _help_rules(tmp_path, "const ok = a <b title = c;", "ui/src/app/sample.ts") == []
     assert _rules(tmp_path, 'HTML = "<span title=\\"Saldo\\">Saldo</span>"\n', ".py") == []
 
 
@@ -739,14 +739,14 @@ def test_h4_does_not_fire(tmp_path: Path, source: str) -> None:
 
 def test_h4_allows_the_files_of_the_shared_helper(tmp_path: Path) -> None:
     source = "const base = { nameTooltip: { content: help, iconProps: { color: 'primary' } } };"
-    assert _help_rules(tmp_path, source, "plugin/ui/src/app/Sample.tsx") == ["H-4"]
-    assert _help_rules(tmp_path, source, "plugin/ui/src/list/columns.tsx") == []
-    assert _help_rules(tmp_path, source, "plugin/ui/src/help/TermsLegend.tsx") == []
+    assert _help_rules(tmp_path, source, "ui/src/app/Sample.tsx") == ["H-4"]
+    assert _help_rules(tmp_path, source, "ui/src/list/columns.tsx") == []
+    assert _help_rules(tmp_path, source, "ui/src/help/TermsLegend.tsx") == []
     # The data of a test is no help icon of a page.
-    assert _help_rules(tmp_path, source, "plugin/ui/src/app/Sample.test.tsx") == []
+    assert _help_rules(tmp_path, source, "ui/src/app/Sample.test.tsx") == []
     # The color of the icon counts in each file.
     icon = '<EuiIconTip type="question" content="Budget." />'
-    assert _help_rules(tmp_path, icon, "plugin/ui/src/help/TermsLegend.tsx") == ["H-4"]
+    assert _help_rules(tmp_path, icon, "ui/src/help/TermsLegend.tsx") == ["H-4"]
 
 
 @pytest.mark.parametrize("source", H17_MUST_FIRE)

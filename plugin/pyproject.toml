@@ -87,7 +87,7 @@ version = { attr = "beancount_mcp.__version__" }
 # `*.md` is the bookkeeping instruction pack (bookkeeping.md), read
 # at IMPORT by instructions.py — a wheel without it does not start.
 # `demo/*.beancount` is the Testbuch (tools/generate_demo_book.py).
-# `webui/` is the shipped page "Haushaltsbuch" (`npm run build:page` in plugin/ui).
+# `webui/` is the shipped page "Haushaltsbuch" (`npm run build:page` in ui).
 # The tool open_ui serves it: the end user has no Node.js. `webui/assets/*` also matches the gzip
 # files of the scripts (`assets/<name>.js.gz`).
 [tool.setuptools.package-data]

@@ -583,7 +583,7 @@ export function TimeChart({
       <Chart size={{ height }} key={specKey}>
         <Settings
           // D-2: the chart theme of the library for the light and the dark mode. The app loads the
-          // CSS file of the same mode (plugin/ui/README.md).
+          // CSS file of the same mode (ui/README.md).
           baseTheme={baseTheme}
           theme={theme}
           // D-31, D-33: the visible title is the name, the hidden text is the description.

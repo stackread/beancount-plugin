@@ -85,8 +85,8 @@ NOTES = """\
 
 
 # The result of the tool `report_book` for this book is the contract fixture of the page:
-# plugin/ui/src/test/report_book.json. tests/test_report_book.py compares the file with the
-# tool. plugin/ui/src/report/localBook.test.ts reads the file with the reader of the page.
+# ui/src/test/report_book.json. tests/test_report_book.py compares the file with the
+# tool. ui/src/report/localBook.test.ts reads the file with the reader of the page.
 CONTRACT_YEAR = 2026
 CONTRACT_CURRENT = dt.date(2026, 12, 13)
 
@@ -104,7 +104,7 @@ if __name__ == "__main__":
 
     from beancount_mcp import reportbook
 
-    out = Path(__file__).resolve().parents[1] / "plugin" / "ui" / "src" / "test" / "report_book.json"
+    out = Path(__file__).resolve().parents[1] / "ui" / "src" / "test" / "report_book.json"
     with tempfile.TemporaryDirectory() as directory:
         main = Path(directory) / "main.beancount"
         main.write_text(contract_book(), encoding="utf-8")

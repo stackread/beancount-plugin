@@ -4,8 +4,8 @@
 // hash of the sources of its build. A different hash tells that the build is older than the sources.
 //
 // Usage, from any directory:
-//   node plugin/ui/scripts/page-hash.mjs --write   write the hash file (`npm run build:page` does it)
-//   node plugin/ui/scripts/page-hash.mjs --check   exit 1 when the hash file does not match
+//   node ui/scripts/page-hash.mjs --write   write the hash file (`npm run build:page` does it)
+//   node ui/scripts/page-hash.mjs --check   exit 1 when the hash file does not match
 //
 // The script uses only Node.js, no package: `tools/check.sh --page` runs it without node_modules.
 import { execFileSync } from 'node:child_process';
@@ -15,14 +15,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const UI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PAGE = resolve(UI, '../mcp/beancount_mcp/webui');
+const PAGE = resolve(UI, '../plugin/mcp/beancount_mcp/webui');
 const HASH_FILE = join(PAGE, 'sources.sha256');
-// Paths in plugin/ui. Each file under them that git does not ignore is a source of the build.
+// Paths in ui. Each file under them that git does not ignore is a source of the build.
 const SOURCES = [
   'src', 'index.html', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts',
   'scripts',
 ];
-const BUILD_COMMAND = 'cd plugin/ui && npm ci && npm run build:page';
+const BUILD_COMMAND = 'cd ui && npm ci && npm run build:page';
 
 /** The source files: tracked files and new files, without the files that git ignores. */
 function sourceFiles() {
@@ -55,12 +55,12 @@ if (mode === '--write') {
   const stored = existsSync(HASH_FILE) ? readFileSync(HASH_FILE, 'utf8').trim() : '';
   if (!existsSync(join(PAGE, 'index.html')) || stored !== sourcesHash()) {
     console.error(
-      'The shipped page (plugin/mcp/beancount_mcp/webui/) is older than its sources in plugin/ui/.\n'
+      'The shipped page (plugin/mcp/beancount_mcp/webui/) is older than its sources in ui/.\n'
       + `Build it again and commit the result: ${BUILD_COMMAND}`);
     process.exit(1);
   }
   console.log('The shipped page matches its sources.');
 } else {
-  console.error('Usage: node plugin/ui/scripts/page-hash.mjs --write | --check');
+  console.error('Usage: node ui/scripts/page-hash.mjs --write | --check');
   process.exit(2);
 }

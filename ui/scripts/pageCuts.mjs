@@ -22,7 +22,7 @@
 //
 // `npm run dev`, `npm run build` and the tests do not use the plugin: they keep the full packages.
 //
-// The file is JavaScript: plugin/ui has no types of Node.js. pageCuts.d.mts gives the type.
+// The file is JavaScript: ui has no types of Node.js. pageCuts.d.mts gives the type.
 import { fileURLToPath } from 'node:url';
 
 const MOMENT_UTC = fileURLToPath(new URL('../src/page/momentTimezoneUtc.ts', import.meta.url));
@@ -39,7 +39,7 @@ const ICON_IMPORT = /import\('\.\/assets\//g;
 const ICON_FILE = /[\\/]node_modules[\\/]@elastic[\\/]eui[\\/]es[\\/]components[\\/]icon[\\/]assets[\\/]([\w.-]+?)(?:\.js)?$/;
 /** The module with the list of the icons of the page. */
 const ICON_LIST = /[\\/]src[\\/]app[\\/]bundledIcons\.ts$/;
-const ICON_LIST_PATH = 'plugin/ui/src/app/bundledIcons.ts';
+const ICON_LIST_PATH = 'ui/src/app/bundledIcons.ts';
 /** The code that the icon map gets in place of its `import()` calls. */
 const NOT_BUNDLED = `import { icon as iconNotBundled } from './assets/empty';
 var iconsNotBundled = {};
@@ -79,7 +79,7 @@ export function coreWithoutLanguages(code) {
   if (names.length !== CORE_LANGUAGES || registered !== CORE_LANGUAGES || result.includes('./lang/')) {
     throw new Error(
       `refractor/core.js does not load and register ${CORE_LANGUAGES} languages in the expected lines. `
-      + 'Read the new core.js and change plugin/ui/scripts/pageCuts.mjs.');
+      + 'Read the new core.js and change ui/scripts/pageCuts.mjs.');
   }
   return result;
 }
@@ -101,7 +101,7 @@ export function iconMapWithoutLoaders(code) {
     throw new Error(
       `@elastic/eui/es/components/icon/icon_map.js has ${imports} import() of an icon file, and `
       + `${replaced} of them are in the expected lines. Read the new icon_map.js and change `
-      + 'plugin/ui/scripts/pageCuts.mjs.');
+      + 'ui/scripts/pageCuts.mjs.');
   }
   return NOT_BUNDLED + result;
 }
@@ -123,7 +123,7 @@ export function bundledIconFiles(moduleIds, importsOf) {
   if (extra.length > 0) {
     throw new Error(
       `The page holds ${extra.length} icon file(s) of EUI outside the list of its icons: ${extra.join(', ')}. `
-      + `Add each icon to ${ICON_LIST_PATH}, or remove its import (plugin/ui/README.md, section "The icons of the page").`);
+      + `Add each icon to ${ICON_LIST_PATH}, or remove its import (ui/README.md, section "The icons of the page").`);
   }
   return inBundle.map((id) => ICON_FILE.exec(id)[1]).sort();
 }
@@ -158,7 +158,7 @@ export function pageCuts() {
         if (found) {
           this.error(
             `The page holds ${found.part}: ${id}. The page build leaves this part out `
-            + '(plugin/ui/README.md, section "The shipped page").');
+            + '(ui/README.md, section "The shipped page").');
         }
       }
       // A bundle without a module is not the page.

@@ -12,27 +12,27 @@ The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
 | ID | Pattern | Use for | Base in the code | Seen in (examples) |
 | --- | --- | --- | --- | --- |
 | PT-0 | Function without a view | Logic, MCP tool, command | `plugin/mcp/beancount_mcp/server.py`, `plugin/commands/` | — |
-| PT-1 | Overview page | Account, period, net worth | `plugin/ui/src/report/ReportPage.tsx`, `plugin/ui/src/report/balanceChart.ts` | REF-A2 |
+| PT-1 | Overview page | Account, period, net worth | `ui/src/report/ReportPage.tsx`, `ui/src/report/balanceChart.ts` | REF-A2 |
 | PT-2 | Review list | Proposals, imports, matches | `propose_transactions`, `commit_proposal` | REF-A3, REF-Y2, REF-Y3 |
 | PT-3 | Mapping form with preview | Columns of a CSV file | `plugin/mcp/beancount_importers/` | REF-A3, REF-Y1 |
-| PT-4 | Planned items with status | Recurring payments, forecast | `plugin/ui/src/report/ForecastTab.tsx` | REF-A4, REF-Y5 |
+| PT-4 | Planned items with status | Recurring payments, forecast | `ui/src/report/ForecastTab.tsx` | REF-A4, REF-Y5 |
 | PT-5 | Rule editor with matches | Categorisation rules | `plugin/mcp/beancount_mcp/rules.py` | REF-A6 |
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
-| PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `plugin/ui/src/trend/GroupedTrendTable.tsx` | REF-E3 |
-| PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `plugin/ui/src/detail/DetailFlyout.tsx` | REF-E4 |
-| PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `plugin/ui/src/event/EventDetailPage.tsx`, `plugin/ui/src/event/ThresholdChart.tsx` | REF-E5 |
-| PT-10 | List page | Each list: transactions, rules, proposals, findings | `plugin/ui/src/list/ListTable.tsx`, `plugin/ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
-| PT-11 | App frame | The frame of each page: one header, side menu with sections | `plugin/ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
-| PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `plugin/ui/src/chart/TimeChart.tsx` | REF-E5 |
-| PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `plugin/ui/src/grid/MonthGrid.tsx` | — |
-| PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `plugin/ui/src/chat/Chat.tsx`, `plugin/ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
+| PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `ui/src/trend/GroupedTrendTable.tsx` | REF-E3 |
+| PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `ui/src/detail/DetailFlyout.tsx` | REF-E4 |
+| PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `ui/src/event/EventDetailPage.tsx`, `ui/src/event/ThresholdChart.tsx` | REF-E5 |
+| PT-10 | List page | Each list: transactions, rules, proposals, findings | `ui/src/list/ListTable.tsx`, `ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
+| PT-11 | App frame | The frame of each page: one header, side menu with sections | `ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
+| PT-12 | Time chart | Each chart over time: amounts per month against a budget, a balance with a forecast, a value and its average | `ui/src/chart/TimeChart.tsx` | REF-E5 |
+| PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `ui/src/grid/MonthGrid.tsx` | — |
+| PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `ui/src/chat/Chat.tsx`, `ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
-| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `plugin/ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y15, REF-E12 |
-| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `plugin/ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
-| PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `plugin/ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
-| PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `plugin/ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y15, REF-E12 |
+| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
+| PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
+| PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
 
-PT-7 to PT-14 are reusable components in the package [`plugin/ui/`](../../plugin/ui/README.md)
+PT-7 to PT-14 are reusable components in the package [`ui/`](../../ui/README.md)
 (spec #41, [ADR 0041](../adr/0041-eui-component-library.md); PT-12 and PT-13: spec #73,
 [ADR 0073](../adr/0073-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
@@ -71,7 +71,7 @@ pattern. They are examples, not a model to copy.
   with tabs.
 - **Base:** `ReportPage.tsx` (one chart at full width, then one card with tabs; the chart follows
   the tab), `balanceChart.ts` (daily balance with forecast, overdraft limit, today),
-  `YearGridTab.tsx`, all in `plugin/ui/src/report/`.
+  `YearGridTab.tsx`, all in `ui/src/report/`.
 - **Rules:** `charts`, `pages`, `numbers`, `flows` (empty state, loading), `help` (H-4 and H-4b
   for each special term of a table, a chart or a metric; H-35 for a text line).
 - **Typical decisions:** primary goal (balance, spending, plan against actual), period and
@@ -105,7 +105,7 @@ pattern. They are examples, not a model to copy.
 - **Structure:** a list of upcoming payments in date order: date, payee, account, amount, status
   (due, overdue, paid, skipped) and the running balance. A control for the horizon. In the chart of
   PT-1: the forecast as a dashed line. The list uses PT-10.
-- **Base:** `plugin/ui/src/report/ForecastTab.tsx`, `Schedule` in `plugin/ui/src/report/types.ts`,
+- **Base:** `ui/src/report/ForecastTab.tsx`, `Schedule` in `ui/src/report/types.ts`,
   `custom "schedule"` entries, research in `docs/research/plan-forecast-variance.md` (beanahead as
   model).
 - **Rules:** `pages`, `status` (HS for the status), `numbers`, `charts`, `help` (H-4, H-4b: a
@@ -144,9 +144,9 @@ pattern. They are examples, not a model to copy.
   with a sign and a text ("+105 %", "−12 %", "Neu"), the optional status, an expand button. An expanded
   row shows the newest 5 entries of the group. The count line and the pagination come from PT-10
   (CR-9, TB-2, TB-7).
-- **Base:** `GroupedTrendTable` in `plugin/ui/src/trend/`. It has no table of its own: it is a
+- **Base:** `GroupedTrendTable` in `ui/src/trend/`. It has no table of its own: it is a
   configuration of `ListTable` (PT-10) with the trend columns and an expanded row. Use it as
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedtrendtable) tells. Model: REF-E3.
+  [`ui/README.md`](../../ui/README.md#use-groupedtrendtable) tells. Model: REF-E3.
   Demo: `#trend` on the catalog page.
 - **Change indicator:** an arrow icon and a text, without color: "+105 %", "−12 %", "±0 %",
   "Neu". The change indicator has no rule yet (spec #41, Q10).
@@ -161,9 +161,9 @@ pattern. They are examples, not a model to copy.
   date as subtitle, header actions. Tabs, 6 at maximum (BU-6). A row of up to 4 key facts (BU-5).
   A reason sentence with value tokens. A field table. Collapsible related sections. One primary
   action in the footer (S-9).
-- **Base:** `DetailFlyout` in `plugin/ui/src/detail/`. A list opens it with `linkField` and
+- **Base:** `DetailFlyout` in `ui/src/detail/`. A list opens it with `linkField` and
   `onOpenItem` of `ListTable` or `ListPage`. Use it as
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout) tells. Model: REF-E4. Demo:
+  [`ui/README.md`](../../ui/README.md#use-detailflyout) tells. Model: REF-E4. Demo:
   `#buchungen` and `#details` on the catalog page.
 - **Related sections:** each section is collapsible. The first section is open at first when it
   has entries. Each other section is closed at first.
@@ -171,7 +171,7 @@ pattern. They are examples, not a model to copy.
   reader reads it as plain text. The sentence has no rule yet (spec #41, Q10).
 - **Keyboard and focus:** a link in the row, Escape and the close button "Details schließen". The
   focus goes back to the link of the row (PG-12). Details:
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-detailflyout).
+  [`ui/README.md`](../../ui/README.md#use-detailflyout).
 - **Rules:** `pages` (PG-3, PG-11, S-9), `status` (HS-0 to HS-5), `flows` (FL-1, ST-6),
   `help` (H-11).
 - **Typical decisions:** Which key facts? Which tabs? Does the primary action change the book
@@ -187,9 +187,9 @@ pattern. They are examples, not a model to copy.
   history panel: a table of the earlier events with the toolbar of PT-10 (TB-13, `TableToolbar`
   and `TableCount`) and the count line "2 von 5 Unterschieden" (TB-2).
   The threshold band and the marker have a text label (D-36, CR-4).
-- **Base:** `EventDetailPage` and `ThresholdChart` in `plugin/ui/src/event/`. `ThresholdChart` is a
+- **Base:** `EventDetailPage` and `ThresholdChart` in `ui/src/event/`. `ThresholdChart` is a
   configuration of `TimeChart` (PT-12). Use them as
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-eventdetailpage-and-thresholdchart) tells.
+  [`ui/README.md`](../../ui/README.md#use-eventdetailpage-and-thresholdchart) tells.
   Model: REF-E5. Demo: `#ereignis` on the catalog page.
 - **Threshold band:** the band starts at the threshold and ends at the top of the value axis. The
   plan is a dark dashed series at the threshold. The marker is a vertical line with a flag and a
@@ -217,7 +217,7 @@ filters, statuses and actions.
      anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` and the tabs of the
      page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
      `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
-     [`plugin/ui/README.md`](../../plugin/ui/README.md#search-text-in-the-url)).
+     [`ui/README.md`](../../ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
      BU-7), 25 rows (CR-9).
@@ -233,17 +233,17 @@ filters, statuses and actions.
   A tab of a page uses `ListTable` without the page header.
 
   The toolbar and the count line are one shared part: `TableToolbar`, `useTableSearch` and
-  `TableCount` in `plugin/ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
+  `TableCount` in `ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
   `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
   table of a page or a tab has this toolbar (TB-13,
   [ADR 0247](../adr/0247-table-toolbar.md)). The steps are in
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#search-on-a-page-without-listtable).
+  [`ui/README.md`](../../ui/README.md#search-on-a-page-without-listtable).
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
   list does not need a second table component for a trend. PT-7 is a list with these three parts.
-- **Base:** `ListTable` and `ListPage` in `plugin/ui/src/list/`, with one configuration object
+- **Base:** `ListTable` and `ListPage` in `ui/src/list/`, with one configuration object
   (`ListConfig`) for each data type. The steps are in
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#add-a-list-for-a-new-data-type). Model: the
+  [`ui/README.md`](../../ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-13, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
@@ -285,8 +285,8 @@ Spec #131 changed this pattern ([ADR 0010](../adr/0010-app-frame-one-header-five
     the logo link, the book button and the user menu. The 2 toggles and the 2 links move into
     the user menu as menu items with a text. The user menu shows the language as a text below
     its items.
-- **Base:** `AppFrame` in `plugin/ui/src/frame/AppFrame.tsx`. The menu comes from a configuration
-  object (`MenuConfig` in `plugin/ui/src/frame/menu.ts`). The app and the catalog page use the
+- **Base:** `AppFrame` in `ui/src/frame/AppFrame.tsx`. The menu comes from a configuration
+  object (`MenuConfig` in `ui/src/frame/menu.ts`). The app and the catalog page use the
   same frame. Model: REF-E8, REF-E9.
 - **Rules:** `pages` (PG-1, PG-2, PG-12, PG-14, PG-15), `implementation` (IM-1: app frame,
   `EuiProvider`, header popover, `EuiAvatar`), `text` (CR-2, A-11 to A-13, L-22), `glossary`
@@ -320,8 +320,8 @@ panel header, the axes, the legend and the accessible text are the same in each 
   width, its label touches the label of the next year (D-15). The title names the first month
   with its year (D-7), so the axis keeps its context. Each series has its own hue with a contrast of 3:1 on the panel in each display
   mode (PG-12, D-20), 5 series at maximum (BU-1).
-- **Base:** `TimeChart` in `plugin/ui/src/chart/`. Use it as
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-timechart) tells. Model: the four chart
+- **Base:** `TimeChart` in `ui/src/chart/`. Use it as
+  [`ui/README.md`](../../ui/README.md#use-timechart) tells. Model: the four chart
   panels of REF-E5 (`research.md` of the run `2026-12-11-report-rebuild`, section "Model of
   TimeChart"). Demo: `#zeitverlauf` on the catalog page. `ThresholdChart` (PT-9) is a
   configuration of it.
@@ -370,11 +370,11 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   for a screen reader and the text line under the grid. A month over the budget has an arrow icon
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
   the note is its tooltip. No mark uses color alone (CR-4, A-10).
-- **Base:** `MonthGrid` in `plugin/ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
+- **Base:** `MonthGrid` in `ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
   cuts amounts
   ([ADR 0073](../adr/0073-report-in-plugin-ui.md), Q3b). Use it as
-  [`plugin/ui/README.md`](../../plugin/ui/README.md#use-monthgrid) tells. Use in the app:
-  `plugin/ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
+  [`ui/README.md`](../../ui/README.md#use-monthgrid) tells. Use in the app:
+  `ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
   (H-4 to H-6, H-21, H-22, H-27 to H-35), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
   (E-17), `implementation` (CR-15, IM-1, IM-2).
@@ -424,12 +424,12 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   "Nachricht kopieren" (the fallback).
 - **Messages:** the page shows a whole message when it is stored. No streaming of text and no
   animation that types a text (D-3).
-- **Base:** `Chat.tsx` in `plugin/ui/src/chat/` (`ChatPanel`, `Chat`, `ChatStateBadge`, on
-  `EuiCommentList` and `EuiResizableContainer`), `PlanPages.tsx` in `plugin/ui/src/plan/` (the
+- **Base:** `Chat.tsx` in `ui/src/chat/` (`ChatPanel`, `Chat`, `ChatStateBadge`, on
+  `EuiCommentList` and `EuiResizableContainer`), `PlanPages.tsx` in `ui/src/plan/` (the
   page "Neuer Plan" and the page of a draft) and `PlanChat.tsx` next to it (the input of each
-  state). See [Use Chat](../../plugin/ui/README.md#use-chat). Spec #134 builds the results and
-  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`plugin/ui/src/plan/`
-  on the branch `proto/2026-12-13-plan-with-claude`).
+  state). See [Use Chat](../../ui/README.md#use-chat). Spec #134 builds the results and
+  the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`src/plan/`
+  of the UI source on the branch `proto/2026-12-13-plan-with-claude`).
 - **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
   FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
   `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
@@ -461,12 +461,12 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
      sentence (L-22).
 - **Values:** a date in the list has the table format (F-8): "07.12.2026". A date with a time:
   "07.12.2026, 18:42" in the time zone of the browser (F-8, F-16: no "Uhr" in a list). All dates of one list have the same format. A count and an amount come
-  from `plugin/ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
+  from `ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
   button "Pfad kopieren" after it. The icon button has a tooltip with its accessible name (A-11).
 - **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
   variant B). No panel inside a panel. No metric row (AP-1).
-- **Base:** none in `plugin/ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
-  `plugin/ui/src/proto/settings/AllgemeinPage.tsx` (variant A) on the branch
+- **Base:** none in `ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
+  `src/proto/settings/AllgemeinPage.tsx` of the UI source (variant A) on the branch
   `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
   REF-FV1, not their code.
 - **Rules:** core (BU-4, AP-1), `pages` (PG-1), `flows` (ST-2), `numbers` (F-1, F-8, F-13),
@@ -518,10 +518,10 @@ state up to the last booked day, and a forecast that adds the amounts of the act
 - **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
   Budget" and a tooltip that tells the next step (E-20, HS-3). A category without budget entries
   has the status "Ohne Budget". Income rows have no status. No mark uses color alone (CR-4, A-10).
-- **Base:** `plugin/ui/src/budget/`:
+- **Base:** `ui/src/budget/`:
   - `GroupedPeriodTable.tsx`: the table with group rows that collapse, on a custom `EuiTable`, on
     the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E12). Use it as
-    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-groupedperiodtable) tells.
+    [`ui/README.md`](../../ui/README.md#use-groupedperiodtable) tells.
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
   - `overview.ts`: the UI texts and the two table configurations of the page.
   - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
@@ -531,7 +531,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
     the hash and the month fields of a period (FL-8). Use it as
-    [`plugin/ui/README.md`](../../plugin/ui/README.md#use-periodcontrol) tells.
+    [`ui/README.md`](../../ui/README.md#use-periodcontrol) tells.
   - Demo: `#zeitraumtabelle` on the catalog page.
 - **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
@@ -581,11 +581,11 @@ one page: pagination cuts the groups apart (PG-13).
   does not use the HTML `title` attribute as a tooltip (H-4a). The colors of the tokens of
   the account types are a recorded exception to HS-7. A test computes the contrast of each token
   in each display mode (PG-12, PG-14).
-- **Base:** `TreeTable` in `plugin/ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
-  `MonthGrid` (PT-13). `AccountToken` in `plugin/ui/src/tree/accountToken.tsx` has the one
+- **Base:** `TreeTable` in `ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
+  `MonthGrid` (PT-13). `AccountToken` in `ui/src/tree/accountToken.tsx` has the one
   mapping of the account types to their tokens. The steps are in
-  [Use TreeTable](../../plugin/ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
-  it. The first use in the app is the chart of accounts in `plugin/ui/src/konten/` (spec #133,
+  [Use TreeTable](../../ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
+  it. The first use in the app is the chart of accounts in `ui/src/konten/` (spec #133,
   [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
   label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
@@ -617,7 +617,7 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
   "Timeline of events" of [section 21](../design-standard/components.md#21-components-for-the-patterns-of-this-standard) (IM-1).
   An icon that carries a meaning has an accessible name, and the text of the item tells the same
   meaning (CR-4, A-10).
-- **Base:** `EreignissePage` in `plugin/ui/src/konten/EreignissePage.tsx` (spec #133,
+- **Base:** `EreignissePage` in `ui/src/konten/EreignissePage.tsx` (spec #133,
   [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
   timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
   a logged action.
@@ -649,7 +649,7 @@ of the book. A click on a card opens the page that explains the number
   3. Each card: one `EuiPanel` (`hasBorder`, `paddingSize="none"`) with its own metric chart of
      140 px (C-29). Title, subtitle, extra and value as C-21a. A plain background. A gray trend
      (C-24a, REF-E17) or a progress bar (C-24), not both.
-- **Values:** the value is a number with `valueFormatter` from `plugin/ui/src/format.ts`, so that
+- **Values:** the value is a number with `valueFormatter` from `ui/src/format.ts`, so that
   the unit "€" is smaller than the number (F-1, F-13, C-21a). A value that cannot be calculated is
   "k. A." (C-30). A negative value has an arrow as second signal (C-26). A change against a
   different period is neutral (C-26a). Only the comparison with a budget has a status (HS-3). A
@@ -668,9 +668,9 @@ of the book. A click on a card opens the page that explains the number
   status text (ticket #280). The library names a progress bar "<value label> of <title>" and gives
   it the title "0 to <max>", which shows at the pointer: the parts "of" and "to" stay English, also with German
   labels. Without the labels, the name is "Percentage of <title>" (ticket #281).
-- **Base:** `plugin/ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()`, `monthCards()` and `outlookCards()` in
-  `plugin/ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
-  [Use MetricGrid](../../plugin/ui/README.md#use-metricgrid). The
+- **Base:** `ui/src/kennzahlen/MetricGrid.tsx` (the row of cards), `periodCards()`, `monthCards()` and `outlookCards()` in
+  `ui/src/kennzahlen/keyFigures.ts` (the cards of a row as data). How to use it:
+  [Use MetricGrid](../../ui/README.md#use-metricgrid). The
   components and props are in the row "Metric card" of the
   [table of IM-1](../design-standard/components-charts.md#22-components-for-charts).
 - **Rules:** core (AP-1, B-3, B-6, BU-5, CR-4), `charts` (C-21 to C-31a, D-31 to D-33), `pages`

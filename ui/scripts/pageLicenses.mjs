@@ -4,7 +4,7 @@
 // with its version, its licence and the text of its licence notice. The licences ask for this
 // text next to a copy of the code.
 //
-// The file is JavaScript: plugin/ui has no types of Node.js. pageLicenses.d.mts gives the type.
+// The file is JavaScript: ui has no types of Node.js. pageLicenses.d.mts gives the type.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -53,7 +53,7 @@ export function pageLicenses() {
       const parts = [
         'Licences of the packages in this page\n\n'
         + 'The files in assets/ contain code of the npm packages below. `npm run build:page` in\n'
-        + 'plugin/ui writes this file (plugin/ui/scripts/pageLicenses.mjs). Do not change it by hand.',
+        + 'ui writes this file (ui/scripts/pageLicenses.mjs). Do not change it by hand.',
       ];
       for (const title of [...packages.keys()].sort()) {
         const { directory, licence } = packages.get(title);

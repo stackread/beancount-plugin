@@ -9,7 +9,7 @@
 //
 // Without the data of a zone, `moment.tz(date, zone)` writes "Moment Timezone has no data for
 // (zone)" with `console.error` on each call and uses UTC. So a chart with a zone other than UTC
-// needs the data of that zone here (plugin/ui/README.md, section "The shipped page").
+// needs the data of that zone here (ui/README.md, section "The shipped page").
 import moment from 'moment-timezone/moment-timezone.js';
 
 /**

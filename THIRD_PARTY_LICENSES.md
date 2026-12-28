@@ -30,19 +30,19 @@ else the licence classifier. The project link is the source repository, else `Ho
 | `xlrd` | BSD | <http://www.python-excel.org/> |
 | `dulwich` | Apache-2.0 OR GPL-2.0-or-later | <https://github.com/dulwich/dulwich> |
 
-## Packages of plugin/ui
+## Packages of ui
 
-`npm ci` installs these packages from the npm registry into `plugin/ui/node_modules`. The table
-lists each entry of `dependencies` in [`plugin/ui/package.json`](plugin/ui/package.json). Each
-installed package keeps its licence notice in its folder in `plugin/ui/node_modules`. The notice
+`npm ci` installs these packages from the npm registry into `ui/node_modules`. The table
+lists each entry of `dependencies` in [`ui/package.json`](ui/package.json). Each
+installed package keeps its licence notice in its folder in `ui/node_modules`. The notice
 of the `@elastic` packages is `LICENSE.txt`: Elastic License 2.0 or Server Side Public License v1,
 and Apache License 2.0 for the files whose header states it.
 
-The shipped page is the build of `plugin/ui` in `plugin/mcp/beancount_mcp/webui/`. The files in
+The shipped page is the build of `ui` in `plugin/mcp/beancount_mcp/webui/`. The files in
 its directory `assets/` contain the code of these packages and of the packages that they need. The
 file [`LICENSES.txt`](plugin/mcp/beancount_mcp/webui/LICENSES.txt) of the shipped page lists each
 package in the bundle with its version, its licence and the text of its licence notice. The build
-writes it ([The shipped page](plugin/ui/README.md#the-shipped-page)).
+writes it ([The shipped page](ui/README.md#the-shipped-page)).
 
 | Package | Licence | Project |
 | --- | --- | --- |

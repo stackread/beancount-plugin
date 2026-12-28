@@ -7,7 +7,7 @@ import { pageLicenses } from './scripts/pageLicenses.mjs';
 import { testWorkerArgs } from './scripts/testWorkerArgs.mjs';
 
 // The directory of the shipped page: package data of beancount_mcp (spec #71, Q10).
-const PAGE_DIR = '../mcp/beancount_mcp/webui';
+const PAGE_DIR = '../plugin/mcp/beancount_mcp/webui';
 
 // `vite build --mode page` builds the shipped page (`npm run build:page`). Git holds its files,
 // so a new build must change the same files, and the directory must have few files:

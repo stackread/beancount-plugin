@@ -47,22 +47,22 @@ The skills `grilling`, `feature-design` and `write-docs` read these keys.
 
 - The chat in Claude Code and Claude Desktop: the answers, the commands and the skills of the
   plugin (`plugin/commands/`, `plugin/skills/`).
-- The page "Haushaltsbuch" in the browser (`plugin/ui/`), shipped as
+- The page "Haushaltsbuch" in the browser (`ui/`), shipped as
   `plugin/mcp/beancount_mcp/webui/`.
 - The Excel workbook of the report.
 - The end-user docs (`docs/`, `README.md`, `plugin/README.md`).
 
 The skill `feature-design` reads these keys for a prototype (step 6).
 
-- UI source: `plugin/ui/`
-- Demo data: `plugin/ui/src/demo/`
-- Dev server: `npm run dev` in `plugin/ui`, at `http://localhost:5173`
+- UI source: `ui/`
+- Demo data: `ui/src/demo/`
+- Dev server: `npm run dev` in `ui`, at `http://localhost:5173`
 - Screenshot tool: `node tools/ui_look.mjs <url> <png>`
 
 ## Generated files
 
 - `plugin/mcp/beancount_mcp/webui/` (the shipped page). Build command:
-  `npm --prefix plugin/ui run build:page`. The rule is in `AGENTS.md` (R3-Q6 of spec #336).
+  `npm --prefix ui run build:page`. The rule is in `AGENTS.md` (R3-Q6 of spec #336).
 
 ## Release
 

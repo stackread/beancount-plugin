@@ -1,6 +1,6 @@
 """The tool `list_schedules` (spec #136, ticket #224).
 
-The page "Daueraufträge" of plugin/ui reads the schedules of the book with it. The books are in
+The page "Daueraufträge" of ui reads the schedules of the book with it. The books are in
 tests/report_books.py.
 """
 from __future__ import annotations

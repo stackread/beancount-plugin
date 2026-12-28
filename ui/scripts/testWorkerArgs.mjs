@@ -5,7 +5,7 @@
 // A Node version without the flag does not start a worker with it, so the flag is added only when
 // Node knows it.
 //
-// The file is JavaScript: plugin/ui has no types of Node.js. testWorkerArgs.d.mts gives the type.
+// The file is JavaScript: ui has no types of Node.js. testWorkerArgs.d.mts gives the type.
 const WEBSTORAGE_OFF = '--no-experimental-webstorage';
 
 export function testWorkerArgs() {

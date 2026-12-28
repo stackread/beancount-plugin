@@ -54,7 +54,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 HOST = "127.0.0.1"
 TOKEN_SECONDS = 600
 STOP_SECONDS = 3
-# The header of a request with the XSRF value. plugin/ui/src/api/client.ts sends it.
+# The header of a request with the XSRF value. ui/src/api/client.ts sends it.
 XSRF_HEADER = "X-XSRF-Token"
 # A method that changes nothing needs no XSRF value (RFC 9110, safe methods).
 _SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
@@ -82,10 +82,10 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
-# The shipped page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
+# The shipped page as package data (`npm run build:page` in ui writes it, git holds it),
 # else the build output of `npm run build` in a clone.
 PACKAGE_PAGE = Path(__file__).resolve().parent / "webui"
-CLONE_PAGE = Path(__file__).resolve().parents[2] / "ui" / "dist"
+CLONE_PAGE = Path(__file__).resolve().parents[3] / "ui" / "dist"
 # The shipped page holds `assets/<name>.js.gz` for the address `assets/<name>.js` (`_PageFiles`).
 _SCRIPT_SUFFIX = ".js"
 _GZIP_SUFFIX = ".gz"
@@ -202,7 +202,7 @@ class _PageFiles(StaticFiles):
     this header, the browser can use a stored file of an old build.
 
     The shipped page holds each script only as a gzip file: `assets/<name>.js.gz`
-    (plugin/ui/scripts/pageGzip.mjs; spec #455, Q7). index.html names `assets/<name>.js`. The
+    (ui/scripts/pageGzip.mjs; spec #455, Q7). index.html names `assets/<name>.js`. The
     answer to that address has the bytes of the gzip file and `Content-Encoding: gzip`, so the
     browser unpacks them. The server does not read `Accept-Encoding` and does not unpack. The
     reason: each browser that runs the page accepts gzip.

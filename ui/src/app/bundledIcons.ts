@@ -11,7 +11,7 @@
 // banner (spec #71, research P1).
 //
 // The list is the contract of the page: a spec that needs a new icon adds it here. The steps to
-// add an icon and the checks of the list are in plugin/ui/README.md, section "The icons of the
+// add an icon and the checks of the list are in ui/README.md, section "The icons of the
 // page".
 import { appendIconComponentCache } from '@elastic/eui/es/components/icon/icon';
 import { icon as apps } from '@elastic/eui/es/components/icon/assets/apps';
@@ -76,7 +76,7 @@ export const APP_ICONS = {
 /**
  * The icons that the EUI components of the app name themselves. The app code does not name them.
  * Each line names the components. EUI names more icons in the code of these components, for
- * states that the app does not use: plugin/ui/README.md, section "The icons of the page".
+ * states that the app does not use: ui/README.md, section "The icons of the page".
  */
 export const EUI_ICONS = {
   apps, // EuiSideNav: the button of the menu on a small screen

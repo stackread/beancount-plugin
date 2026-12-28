@@ -38,29 +38,29 @@
 #      differs from .claude/workflow/checksums. The repair is
 #      bash .claude/workflow/scripts/update.sh v<version of .claude/workflow/VERSION>.
 # Part ui:
-#   4. Install of plugin/ui: npm ci, but only when node_modules is missing or does not match
+#   4. Install of ui: npm ci, but only when node_modules is missing or does not match
 #      package-lock.json. After each npm ci, the step writes the SHA-256 of package-lock.json into
-#      plugin/ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
+#      ui/node_modules/.check-lock-sha256. When the hash is missing or different, the step
 #      runs npm ci and prints why. When the install fails, steps 5 and 6 are skipped.
 #      When both parts run at the same time, this step runs before the parts start. Its output
 #      comes before the logs of the parts. The reason: npm ci deletes node_modules, and
 #      tests/test_ui_look.py of the part python reads it.
-#   5. Build of plugin/ui: type check and build (npm run build).
-#   6. Tests of plugin/ui: npm test (Vitest). It prints the 10 slowest tests
+#   5. Build of ui: type check and build (npm run build).
+#   6. Tests of ui: npm test (Vitest). It prints the 10 slowest tests
 #      (tools/vitest_slowest.mjs).
 #   Steps 5 and 6 run at the same time, each with its own log. The logs come in a fixed order
 #   (build, then tests) after both steps end. With --serial, they run one after the other.
 #   7. Shipped page, only with --page:
-#      a. node plugin/ui/scripts/page-hash.mjs --check. It fails when
-#         plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in plugin/ui/.
+#      a. node ui/scripts/page-hash.mjs --check. It fails when
+#         plugin/mcp/beancount_mcp/webui/sources.sha256 does not match the sources in ui/.
 #      b. node tools/check_page_build.mjs, only after a pass of a and of step 4. It builds the
 #         page from the sources into a temporary folder (vite build --mode page, with the
 #         node_modules of step 4) and compares each file with webui/, without sources.sha256.
 #         It fails with the list of the files that differ. It writes nothing into webui/.
 #         The page holds each script as a gzip file (assets/<name>.js.gz). The step compares
 #         the bytes of the gzip files.
-#      The repair of both is `npm --prefix plugin/ui ci`, then
-#      `npm --prefix plugin/ui run build:page`. Only the release builds
+#      The repair of both is `npm --prefix ui ci`, then
+#      `npm --prefix ui run build:page`. Only the release builds
 #      and commits plugin/mcp/beancount_mcp/webui/ (dev/README.md, section "Make a release"). So
 #      the CI uses --page only for a pull request from release/*.
 #   8. Run of the built page, only with --page-run: node tools/check_page_run.mjs, only after a
@@ -162,7 +162,7 @@ part_python() {
   : > "$tmp/done-python"
 }
 
-components=plugin/ui
+components=ui
 # After each npm ci, install_components writes the SHA-256 of package-lock.json into this file.
 # A different or missing hash means that node_modules is older than package-lock.json. File times
 # do not tell this: a git checkout changes them.
@@ -194,29 +194,29 @@ test_components() {
   (cd "$components" && npm test -- --reporter=default --reporter=json --outputFile="$tmp/vitest.json")
 }
 ui_build() {
-  step "ui 2/5 Build of plugin/ui"
-  run "plugin/ui build" build_components
+  step "ui 2/5 Build of ui"
+  run "ui build" build_components
 }
 ui_tests() {
-  step "ui 3/5 Tests of plugin/ui"
-  run "plugin/ui tests" test_components
+  step "ui 3/5 Tests of ui"
+  run "ui tests" test_components
   node tools/vitest_slowest.mjs "$tmp/vitest.json" 10
 }
-# ui_install sets ui_ready to 1 when the build and the tests of plugin/ui can run.
+# ui_install sets ui_ready to 1 when the build and the tests of ui can run.
 ui_ready=0
 ui_install() {
   results=ui
   local missing="$components/package.json is not on this branch"
-  step "ui 1/5 Install of plugin/ui"
+  step "ui 1/5 Install of ui"
   if [ ! -f "$components/package.json" ]; then
-    skip "plugin/ui install" "$missing"
-    skip "plugin/ui build" "$missing"
-    skip "plugin/ui tests" "$missing"
+    skip "ui install" "$missing"
+    skip "ui build" "$missing"
+    skip "ui tests" "$missing"
   else
-    run "plugin/ui install" install_components
+    run "ui install" install_components
     if [ "$(tail -n 1 "$tmp/results-ui" | cut -f 1)" = "FAIL" ]; then
-      skip "plugin/ui build" "the install failed"
-      skip "plugin/ui tests" "the install failed"
+      skip "ui build" "the install failed"
+      skip "ui tests" "the install failed"
     else
       ui_ready=1
     fi
@@ -224,9 +224,9 @@ ui_install() {
 }
 # Step 7: the hash of the sources, then the comparison with a fresh build of the page.
 shipped_page() {
-  node plugin/ui/scripts/page-hash.mjs --check || return 1
+  node ui/scripts/page-hash.mjs --check || return 1
   if [ "$ui_ready" -ne 1 ]; then
-    echo "The fresh build of the page needs the install of plugin/ui (step 4). It did not pass."
+    echo "The fresh build of the page needs the install of ui (step 4). It did not pass."
     return 1
   fi
   node tools/check_page_build.mjs
@@ -234,7 +234,7 @@ shipped_page() {
 # Step 8: open each page of a fresh build of the page in Chromium.
 page_run_step() {
   if [ "$ui_ready" -ne 1 ]; then
-    echo "The run of the built page needs the install of plugin/ui (step 4). It did not pass."
+    echo "The run of the built page needs the install of ui (step 4). It did not pass."
     return 1
   fi
   node tools/check_page_run.mjs
@@ -248,9 +248,9 @@ part_ui() {
       ui_build
       ui_tests
     else
-      # The build writes plugin/ui/dist/. Vitest does not read it, so both run at the same time.
+      # The build writes ui/dist/. Vitest does not read it, so both run at the same time.
       # Each writes its own log and results. They follow in a fixed order (build, then tests).
-      echo "The build and the tests of plugin/ui run at the same time."
+      echo "The build and the tests of ui run at the same time."
       echo "Their logs follow when both end."
       # Ctrl-C stops the whole process group. In the parallel mode of the parts, the trap of the
       # main shell does this.
@@ -269,7 +269,7 @@ part_ui() {
         if [ -f "$tmp/results-ui-$name" ]; then
           cat "$tmp/results-ui-$name" >> "$tmp/results-ui"
         else
-          printf '%s\t%s\t%s\n' "FAIL" "-" "plugin/ui $name ended early" >> "$tmp/results-ui"
+          printf '%s\t%s\t%s\n' "FAIL" "-" "ui $name ended early" >> "$tmp/results-ui"
         fi
       done
     fi
@@ -290,7 +290,7 @@ part_ui() {
 }
 
 if [ "$parallel" -eq 1 ]; then
-  # npm ci deletes plugin/ui/node_modules first. Tests of the part python read it
+  # npm ci deletes ui/node_modules first. Tests of the part python read it
   # (tests/test_ui_look.py). So the install ends before the parts start.
   ui_install
   echo "The parts python and ui run at the same time (pytest -n $workers)."

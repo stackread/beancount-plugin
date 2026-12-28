@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const pages = import.meta.glob<string>('../*.html', { query: '?raw', import: 'default', eager: true });
 
-describe('pages of plugin/ui', () => {
+describe('pages of ui', () => {
   // vite.config.ts names the same two files as the inputs of the build.
   it('has the pages index.html and katalog.html', () => {
     expect(Object.keys(pages).sort()).toEqual(['../index.html', '../katalog.html']);
