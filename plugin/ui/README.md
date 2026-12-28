@@ -123,7 +123,8 @@ Rules:
 - To show a fact of the data below an element, render `<DataNote>{text}</DataNote>` directly
   after the element. Do not write an `EuiText` for a text line. Give `data-test-subj` to find
   the line in a test; the default is `dataNote`. `TimeChart`, `MonthGrid` and `TreeTable`
-  render the line themselves: give `explanation`.
+  render the line themselves. Give `explanation` to `TimeChart` and `texts.explanation` to
+  `MonthGrid` and `TreeTable`.
 - A text of a text line has 2 sentences at maximum. In the test of the model that writes the
   text, add `expect(sentenceCount(text)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES)`. In the test
   of the component, `expectDataNote(subject)` of `src/test/dataNote.ts` checks the form.
@@ -779,7 +780,7 @@ error without `ariaLabel` or `ariaDescription`.
 5. Optional: give `bands` (`above` or `below` a threshold, from a date), `referenceLines` (at a
    value or at a date) and `markers` (date, icon, label, optional count as text). Give each one a
    text label (D-36). The text line under the chart shows the label of each band. If you give an
-   `explanation`, it replaces the band labels: name each band in it (CR-4), in 2 sentences at
+   `explanation`, it replaces the band labels. Name each band in it (CR-4). Write 2 sentences at
    maximum (H-35). If two date lines
    are near, set `labelAlign: 'end'` on the first line and `labelAlign: 'start'` on the second
    line, so that the labels do not overlap.
@@ -840,7 +841,8 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
 5. Optional: set `overBudget` or `note` on a month cell. The grid shows an icon with the text of
    `texts.overBudget` or `texts.withNote`. The note is the tooltip of its icon (A-2, CR-4).
 6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
-   screen reader and `texts.explanation` for the text line under the grid (CR-4, H-35): 2 sentences at maximum.
+   screen reader and `texts.explanation` for the text line under the grid (CR-4, H-35). The text line has 2
+   sentences at maximum.
 7. Give all `texts`: the nouns of the count line, the name of the footer row and the empty state.
    The grid has no link "Begriffe anzeigen". Optional: give a year column `help`, the definition
    of its title. The title gets a question-mark icon in the primary color with the text in a

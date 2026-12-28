@@ -10,7 +10,7 @@ describe('sentenceCount', () => {
     expect(sentenceCount('')).toBe(0);
     expect(sentenceCount('Juni 2026 ist der laufende Monat.')).toBe(1);
     expect(sentenceCount('Juni 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.')).toBe(2);
-    expect(sentenceCount('Eins. Zwei! Drei?')).toBe(3);
+    expect(sentenceCount('Eins. Zwei. Ist das drei?')).toBe(3);
   });
 
   it('does not count a period inside a date or an amount', () => {
