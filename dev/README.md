@@ -113,9 +113,10 @@ These steps give the commands of this repository for each step of the skill.
       `git show origin/main:plugin/.claude-plugin/plugin.json | grep '"version"'`. Compare it with
       the result of `git describe --tags --abbrev=0 origin/main` (step 2.2). If the tag is not
       `v<current version>`, stop and tell the developer the tag and the version. The remedy: the
-      developer creates the missing tag by hand, on the commit that set the version. An agent
-      cannot create a tag (HTTP 403), and `release.yml` tags only the commit that changes the
-      version. `tools/release.py` makes the same check in the local clone (step 3.2).
+      developer creates the missing tag by hand, on the commit that set the version. A cloud
+      session cannot create a tag (HTTP 403, #380), and `release.yml` tags only the commit that
+      changes the version. `tools/release.py` checks that the tag `v<current version>` exists in
+      the local clone and points to a commit with that version (step 3.2).
    4. List the merge commits since the tag:
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
    5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
@@ -136,9 +137,9 @@ These steps give the commands of this repository for each step of the skill.
       `git checkout -b release/<version> origin/main`.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site. Before it writes a file, the script checks the tag
-      `v<current version>` of the local clone. On a missing or wrong tag it stops with exit
-      code 1 and changes no file. Then do step 2.1 again, and step 2.3.
+      with absolute links to the docs site. If the script stops because of the tag
+      (see its docstring), do step 2.1 again, and step 2.3. When the tag is correct, run the
+      command of this step again.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.
    4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs

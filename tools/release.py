@@ -24,10 +24,16 @@ It stops with an error and changes no file when the version is not X.Y.Z, when t
 higher than the current version, or when there is no entry at all.
 
 Before it writes, it checks the tag of the current version in the local clone (spec #512, decision
-A6): the tag v<current version> must exist and point to a commit where plugin.json has the
-current version. It calls git for that, and only reads. It stops with an error and changes no
-file when the tag is missing or wrong, when git is not installed, or when the root is not in a
-git repository. A shallow clone has no tags: run "git fetch origin main --tags --unshallow" first.
+A6). The tag v<current version> must exist. It must point to a commit where plugin.json has the
+current version. The script calls git for the check, and git only reads. The script stops with an
+error and changes no file in each of these cases:
+
+- The tag is missing or wrong.
+- git is not installed.
+- The root is not in a git repository.
+
+A shallow clone, for example in a cloud session, has no tags. Run
+"git fetch origin main --tags --unshallow" first.
 
 Mode --notes <version>: print the section "## <version> - <date>" of docs/changelog.md without
 its heading line, with absolute links to the docs site. It changes no file. The workflow
@@ -232,8 +238,8 @@ def check_tag(root: Path, version: str) -> None:
                            f"(git: {inside.stderr.strip() or 'no message'}).")
     if _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}").returncode:
         raise ReleaseError(
-            f"Fetch the tags first: git fetch origin main --tags --unshallow. A cloud clone is "
-            f"shallow and has no tags. In a full clone, run the command without --unshallow. "
+            f"Fetch the tags first: git fetch origin main --tags --unshallow. A shallow clone, "
+            f"for example in a cloud session, has no tags. In a full clone, run the command without --unshallow. "
             f"Then run the release again. If it stops again, the tag {tag} of the current "
             f"version {version} is missing on GitHub: the developer creates it by hand "
             f"(dev/README.md, section \"Make a release\").")

@@ -3,7 +3,7 @@
 The script merges "## Unreleased" of docs/changelog.md and the fragments changelog.d/<n>.md into
 the section of a new version, deletes the fragments and sets the version in both version files.
 On an error it changes no file. Before it writes, it checks the git tag of the current version
-(spec #512, ticket #519), so the fixture "root" is a temporary git repository with a correct tag.
+(spec #512, ticket #519). So the fixture "root" is a temporary git repository with a correct tag.
 """
 
 from __future__ import annotations
@@ -72,11 +72,13 @@ def _plugin_json(version: str = "0.3.0") -> str:
 
 def _git(root: Path, *args: str) -> None:
     """Run git in root. The run ignores the git config of the machine: the author is fixed and
-    no commit or tag is signed."""
+    no commit or tag is signed. The automatic maintenance of git is off (dev/README.md, section
+    "Tests")."""
     env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
            "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.org",
            "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.org"}
-    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, env=env)
+    subprocess.run(["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-C", str(root),
+                    *args], check=True, capture_output=True, env=env)
 
 
 def _commit(root: Path, message: str) -> None:
