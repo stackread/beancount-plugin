@@ -20,7 +20,7 @@ const PAGE_DIR = '../mcp/beancount_mcp/webui';
 // `refractor`, the data of the time zones of `moment-timezone` except UTC, and the icons of EUI
 // outside the list src/app/bundledIcons.ts.
 const pageBuild = {
-  // The page is one chunk of 3.1 MB. The page is a local page, so the size is accepted.
+  // The page is one chunk of 3.0 MB. The page is a local page, so the size is accepted.
   chunkSizeWarningLimit: 3500,
   outDir: PAGE_DIR,
   emptyOutDir: true,

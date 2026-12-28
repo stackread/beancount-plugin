@@ -3,10 +3,12 @@
 // of EUI (scripts/pageCuts.mjs). An icon outside the list shows as an empty area in the shipped
 // page and writes a message with `console.error`. `npm run dev`, the catalog page and the tests
 // keep all icons of EUI.
-// EUI page (read December 2026, CR-15, IM-1): components/display/icons/. EUI loads the file of an
-// icon with its own request when the icon shows first. `appendIconComponentCache` registers an
-// icon before the first render, so EUI does not load it. The icons also show when the server gives
-// no answer, for example in the error banner (spec #71, research P1).
+// EUI page (read December 2026, CR-15, IM-1): components/display/icons/ (the names of the icons,
+// `onIconLoad`). The page does not tell how EUI loads an icon. The code of EUI 124 does
+// (es/components/icon/icon.js): EUI loads the file of an icon with its own request when the icon
+// shows first. `appendIconComponentCache` registers an icon before the first render, so EUI does
+// not load it. The icons also show when the server gives no answer, for example in the error
+// banner (spec #71, research P1).
 //
 // The list is the contract of the page: a spec that needs a new icon adds it here.
 // To add an icon:

@@ -72,7 +72,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/format.ts` | Shared format functions for amounts, units with a currency code (`formatUnits()`, F-6), amounts in a different currency (`formatCurrencyAmount()`, F-6), whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", the values of a metric card (`formatMetricAmount()`, `formatSignedMetricAmount()`, `formatShare()`, `formatChangeWithArrow()` with `changeArrow()`, and `NOT_AVAILABLE` "k. A.", C-30), dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`), days without the year on a time axis (`formatShortDate()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
 | `src/i18n.ts` | German texts for the English defaults of EUI (CR-1). |
 | `src/mount.tsx` | `mount()`: the shared start of the two pages with `DisplayProvider` and the German texts. |
-| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, for example `#bericht`. A page of a section with a path below it has a key of 2 parts: `#konten/journal`. `sectionPages` maps the full hash of a page under a section of the menu to its page, for example `#budget/uebersicht`: such a page gets the query of the hash and has no page below it. `resolveHash()` finds the link of the side menu for a hash. The header shows the title of the book and the name of the user from `bookInfo` (`useBookData` with `{ inFrame: true }`: the data of the frame does not count for the error banner); the words "Haushaltsbuch" and "Benutzer" while it loads, on an error and without a value. `menu.ts` has the side menu: 5 sections with 12 links (spec #131, Q7; "Kennzahlen" of spec #135), and `APP_HOME`, the start page `#budget/uebersicht` (spec #132, Q19): the logo link, an address without a hash and the action "Übersicht öffnen" of the page "Seite nicht gefunden" open it. `App.tsx` adds one link for each draft of a plan ([The pages of "Plan"](#the-pages-of-plan)). `planned.ts` has one entry for each link whose page a later spec builds. It has no entry today: specs #133 and #136 built the last pages. An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` or `sectionPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page or below a page with a key of 2 parts. The pages "Journal" and "Kontenplan" are the exceptions (`pagesWithSubPath`): "Journal" keeps the open row below its hash, `#konten/journal/<id>`, and "Kontenplan" the selected account, `#konten/kontenplan/<account>`. `#konten/ereignisse` has a key of 2 parts and no path below it. `#buchungen`, the address of the journal before spec #133, shows "Seite nicht gefunden". `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `AllgemeinPage.tsx` is the page "Einstellungen > Allgemein" (PT-15): the facts of the book and the name of the user from the tool `book_info`, one panel for each group, read only. `DauerauftraegePage.tsx` and `dauerauftraege.ts` are the list "Einstellungen > Daueraufträge" with the schedules of the tool `list_schedules`: the status of the next payment comes from `upcomingPayments()` (`src/report/forecast.ts`), its texts from `src/report/paymentStatus.ts`. With found schedules, the callout "Aus den Buchungen erkannt" stands between the page header and the list. `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the icons that show without a server. |
+| `src/app/` | The app "Haushaltsbuch". `App.tsx` follows `location.hash`; `appPages` maps the first part of a hash to its page, for example `#bericht`. A page of a section with a path below it has a key of 2 parts: `#konten/journal`. `sectionPages` maps the full hash of a page under a section of the menu to its page, for example `#budget/uebersicht`: such a page gets the query of the hash and has no page below it. `resolveHash()` finds the link of the side menu for a hash. The header shows the title of the book and the name of the user from `bookInfo` (`useBookData` with `{ inFrame: true }`: the data of the frame does not count for the error banner); the words "Haushaltsbuch" and "Benutzer" while it loads, on an error and without a value. `menu.ts` has the side menu: 5 sections with 12 links (spec #131, Q7; "Kennzahlen" of spec #135), and `APP_HOME`, the start page `#budget/uebersicht` (spec #132, Q19): the logo link, an address without a hash and the action "Übersicht öffnen" of the page "Seite nicht gefunden" open it. `App.tsx` adds one link for each draft of a plan ([The pages of "Plan"](#the-pages-of-plan)). `planned.ts` has one entry for each link whose page a later spec builds. It has no entry today: specs #133 and #136 built the last pages. An entry has 2 sentences. It has `reportHash` if a tab of the page "Jahresbericht" has the values: the action "Jahresbericht öffnen" opens that tab. `PlannedPage.tsx` shows an entry as the empty state "(Seite) ist noch nicht verfügbar" without a page header (ST-1, ST-3). A spec that builds a page adds it to `appPages` or `sectionPages` and removes its entry from `planned.ts`. Each other hash shows "Seite nicht gefunden" (PG-15), also a hash below a planned page or below a page with a key of 2 parts. The pages "Journal" and "Kontenplan" are the exceptions (`pagesWithSubPath`): "Journal" keeps the open row below its hash, `#konten/journal/<id>`, and "Kontenplan" the selected account, `#konten/kontenplan/<account>`. `#konten/ereignisse` has a key of 2 parts and no path below it. `#buchungen`, the address of the journal before spec #133, shows "Seite nicht gefunden". `RegelnPage.tsx` and `regeln.ts` are the list "Regeln" with the rules of the book. `AllgemeinPage.tsx` is the page "Einstellungen > Allgemein" (PT-15): the facts of the book and the name of the user from the tool `book_info`, one panel for each group, read only. `DauerauftraegePage.tsx` and `dauerauftraege.ts` are the list "Einstellungen > Daueraufträge" with the schedules of the tool `list_schedules`: the status of the next payment comes from `upcomingPayments()` (`src/report/forecast.ts`), its texts from `src/report/paymentStatus.ts`. With found schedules, the callout "Aus den Buchungen erkannt" stands between the page header and the list. `PageState.tsx` has the states of a page without data, `ConnectionBanner.tsx` the error banner of the app, `bundledIcons.ts` the list of the icons of the shipped page ([The icons of the page](#the-icons-of-the-page)). |
 | `src/konten/` | The pages of the section "Konten" (spec #133, [ADR 0019](../../dev/adr/0019-accounts-tree-journal-events.md)). See [The konten folder](#the-konten-folder). |
 | `src/chat/Chat.tsx` | `ChatPanel`, `Chat` and `ChatStateBadge` (PT-14): the panel "Chat mit Claude", the messages with the state of the task above a handle, and an input area below it. See [Use Chat](#use-chat). |
 | `src/chat/claudeLink.ts` | `claudeChatLink(prompt)`: the link `claude://claude.ai/new?q=<prompt>` that opens the Claude desktop app with a prepared message. `openClaudeChat(prompt)` opens it. |
@@ -322,8 +322,7 @@ decisions are Q10 and Q30 of [spec #71](https://github.com/b0r1sp/beancount-plug
 | File | Content |
 | --- | --- |
 | `index.html` | The app. The page build holds no catalog page and no demo data. |
-| `assets/index.js`, `assets/index.css` | The code and the styles of the app. |
-| `assets/icons.js` | All icons of EUI in one chunk. Without this rule, each icon is one file. |
+| `assets/index.js`, `assets/index.css` | The code and the styles of the app, with the icons of the list ([The icons of the page](#the-icons-of-the-page)). |
 | `LICENSES.txt` | The licence notice of each npm package in the bundle. `scripts/pageLicenses.mjs` writes it. |
 | `sources.sha256` | The hash of the sources of the build. `scripts/page-hash.mjs` writes it. |
 
@@ -352,8 +351,8 @@ Rules:
 - `tools/check.sh --page-run` opens each page of a fresh build in Chromium
   ([Tests](../../dev/README.md#tests)).
 - `EuiIcon` requests a name that EUI does not have as a file of the server, and the answer is 404.
-  The type check does not find such a name. `--page-run` finds it on a page that shows the icon
-  with the Testbuch.
+  The type check does not find such a name. `--page-run` finds it on a page or in a state that
+  shows the icon with the Testbuch. `src/app/bundledIcons.test.ts` finds it in the app code.
 - The page build holds no demo data: no module of `src/demo/` and not `src/data/demoSource.ts`
   (spec #455, Q5). The built page reads only the book of the MCP server.
   - `src/main.tsx` loads `demoSource` with `import()` in a line with `import.meta.env.DEV`. The
@@ -372,18 +371,23 @@ outside a release, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
 
 ### Parts that the page build leaves out
 
-The plugin `pageCuts` (`scripts/pageCuts.mjs`) leaves two parts of npm packages out of the shipped
-page, because no page uses them (spec #455, Q5). They made 1.3 MB of `assets/index.js`. Only the
-mode `page` uses the plugin. `npm run dev`, `npm run build` and `npm test` keep the full packages.
+The plugin `pageCuts` (`scripts/pageCuts.mjs`) leaves three parts of npm packages out of the
+shipped page, because no page uses them (spec #455, Q5). The first two made 1.3 MB of
+`assets/index.js`, the third 0.8 MB of the JavaScript of the page. Only the mode `page` uses the
+plugin. `npm run dev`, `npm run build` and `npm test` keep the full packages.
 
 | Part | The page keeps | The page build does this |
 | --- | --- | --- |
 | The languages of the syntax highlighter `refractor` (EUI uses it for `EuiCode` and `EuiCodeBlock`) | The core of `refractor` with the language `text`, the default of `EuiCode`, and the language `esql` that EUI registers. | The import `refractor` gets `refractor/core.js`. The plugin removes the 4 languages that the core loads itself. |
 | The data of the time zones of `moment-timezone` (`@elastic/charts` uses it for a chart over time) | The code of `moment-timezone` and the zone UTC. `TimeChart` sets `timeZone: 'UTC'`. | The import `moment-timezone` gets `src/page/momentTimezoneUtc.ts`. |
+| The icon files of EUI (534 files, one `import()` for each in the icon map of EUI) | The icons of the list `src/app/bundledIcons.ts` ([The icons of the page](#the-icons-of-the-page)). | The plugin replaces each `import()` of `icon_map.js` of EUI. The list imports its icon files. |
 
-The plugin stops the build with a message when the bundle holds a language of `refractor` or the
-data file of `moment-timezone`. It also stops when `refractor/core.js` of a new version does not
-have the lines that the plugin removes.
+The plugin stops the build with a message in these cases:
+
+- The bundle holds a language of `refractor` or the data file of `moment-timezone`.
+- The bundle holds an icon file of EUI that the list does not import, or it does not hold the list.
+- `refractor/core.js` or `icon_map.js` of a new version does not have the lines that the plugin
+  changes.
 
 A page that needs one of these parts shows no error in `npm run dev` and in the tests. Only the
 shipped page differs. So run `tools/check.sh --part ui --page-run` after each of these changes:
@@ -401,6 +405,55 @@ shipped page differs. So run `tools/check.sh --part ui --page-run` after each of
   `--page-run` fails on this message. To add the zone, add its line of
   `node_modules/moment-timezone/data/packed/latest.json` to `src/page/momentTimezoneUtc.ts`, as
   for `UTC_ZONE`. Do not load the whole file.
+- **A new icon**: [The icons of the page](#the-icons-of-the-page).
+
+### The icons of the page
+
+The shipped page holds only the icons of one list: `src/app/bundledIcons.ts` (49 icons in
+December 2026). The list is the contract of the page (spec #455, Q11): a spec that needs a new
+icon adds it to the list.
+
+- The list imports the file of each icon and registers it with `appendIconComponentCache` of EUI.
+  `src/main.tsx` imports the list first. So an icon of the list shows without a request, also
+  when the server gives no answer.
+- The list has two groups. `APP_ICONS` has the icons that the app code names. `EUI_ICONS` has the
+  icons that the EUI components of the app name themselves, for example `cross` of a flyout and
+  `sortable` of a table header.
+- An icon outside the list shows as an empty area in the shipped page. The page writes "The page
+  does not hold the icon (name)" with `console.error`, one time for each icon.
+- `npm run dev`, the catalog page and the tests keep all icons of EUI. So only the checks below
+  find a missing icon.
+
+To add an icon:
+
+1. Find the file of the icon in `node_modules/@elastic/eui/es/components/icon/icon_map.js`. The
+   name of an icon and the name of its file can differ: `list` is the file `list_bullet`.
+2. Import the file in `src/app/bundledIcons.ts` and add the name to `APP_ICONS` or `EUI_ICONS`.
+   Use one name for one file.
+3. Run `npm test` and `tools/check.sh --part ui --page-run`.
+
+Three checks keep the list correct:
+
+| Check | It fails when |
+| --- | --- |
+| `src/app/bundledIcons.test.ts` (`npm test`) | The app code names an icon outside the list. The message names the icon, the file and the list. The comment of `namedIcons()` lists the places where a name counts. The check leaves out `src/catalog/`, `src/demo/`, `src/test/`, `src/katalog.tsx` and the test files. It also fails when `APP_ICONS` has an icon that the app code does not name, and when a name has the wrong file. |
+| The plugin `pageCuts` (`npm run build:page`) | The bundle holds an icon file that the list does not import. |
+| `tools/check.sh --part ui --page-run` | A page or one of its states shows an icon outside the list. The states are in the comment block of `tools/check_page_run.mjs`. |
+
+A new EUI component, or a new prop of one, can show an icon that the app code does not name. The
+first check does not find it. Then open the state in the shipped page (`--page-run`, or
+`npm run build:page` and `open_ui`), read the console, and add the icon to `EUI_ICONS`.
+
+EUI names these icons in the code of components that the app uses, for states that the app does
+not use. They are not in the list:
+
+- `clockCounter`, `maximize`, `minimize`, `undo`, `chevronSingleUp`: the menu of a flyout
+  (`flyoutMenuProps`, the history of flyouts).
+- `transitionTopIn` and the 7 other `transition…` icons: the button of a collapsible panel of
+  `EuiResizableContainer`.
+
+`--page-run` does not open these states: a toast, the menu of a small screen, and a page that
+needs data that the Testbuch does not have. Check such a state by hand when you change it.
 
 ## Data of the book
 
@@ -1175,6 +1228,9 @@ The chat shows a whole message. It does not stream text (D-3).
 6. Add the EUI tokens that the component renders to `src/i18n.ts`. The tokens are in
    `node_modules/@elastic/eui/i18ntokens.json`.
 7. Add a test next to the file: `<Name>.test.tsx`.
-8. Add a page to `src/catalog/`, its hash to `catalogPages` in `src/catalog/Catalog.tsx` and its
+8. Add each new icon to the list of the icons of the shipped page
+   ([The icons of the page](#the-icons-of-the-page)): an icon that the component names, and an
+   icon that a new EUI component shows itself.
+9. Add a page to `src/catalog/`, its hash to `catalogPages` in `src/catalog/Catalog.tsx` and its
    link to `src/demo/menu.ts`.
-9. Run `python3 tools/check_ui_standard.py <files>` and `tools/check.sh`.
+10. Run `python3 tools/check_ui_standard.py <files>` and `tools/check.sh`.

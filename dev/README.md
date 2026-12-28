@@ -431,9 +431,11 @@ repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
 `open_ui` serves them.
 
 `tools/check.sh --page-run` also opens each page of a fresh build of the page in Chromium
-(`tools/check_page_run.mjs`, ticket #490). No other check opens the built page in a browser. Use
-the flag after each change of the build of the page. Examples: a change of `vite.config.ts`, a
-change of a dependency of `plugin/ui`.
+(`tools/check_page_run.mjs`, ticket #490). On each page it also opens the states that only a click
+shows, for example a popover and a flyout (ticket #492). No other check opens the built page in a
+browser. Use the flag after each change of the build of the page. Examples: a change of
+`vite.config.ts`, a change of a dependency of `plugin/ui`, a new EUI component or a new icon
+([The icons of the page](../plugin/ui/README.md#the-icons-of-the-page)).
 
 ```bash
 tools/check.sh --part ui --page-run
