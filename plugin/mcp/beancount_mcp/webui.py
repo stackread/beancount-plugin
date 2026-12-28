@@ -207,9 +207,9 @@ class _PageFiles(StaticFiles):
     browser unpacks them. The server does not read `Accept-Encoding` and does not unpack. The
     reason: each browser that runs the page accepts gzip.
 
-    A script without a gzip file is sent as a plain file. Two page folders have this layout: the
-    shipped page of a release before the gzip files, and the build of `npm run build`
-    (`CLONE_PAGE`). The address of a gzip file itself gives 404, as an address without a file
+    The server sends a script without a gzip file as a plain file. Two page folders have this
+    layout: the shipped page of a release before the gzip files, and the build of
+    `npm run build` (`CLONE_PAGE`). The address of a gzip file itself gives 404, as an address without a file
     does.
     """
 

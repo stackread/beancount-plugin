@@ -380,12 +380,18 @@ Rules:
     type import passes. The check leaves out `src/demo/`, `src/catalog/`, `src/test/`,
     `src/katalog.tsx`, `src/data/demoSource.ts` and the test files.
 - Two builds of the same sources give the same bytes, also of each gzip file. A change of the
-  build must keep this, or the comparison fails. When a gzip file has other bytes and the same
-  script, the comparison says so: then the zlib of the Node.js of the build differs.
+  build must keep this, or the comparison fails. A gzip file can have other bytes and the same
+  script. Then the comparison says so. The cause is the gzip of another computer or another
+  version of Node.js.
 - Do not change a file in `webui/` by hand. Build it again.
 
 To see a change of `src/` through `open_ui` in a clone, run `npm run build:page`. Before a commit
-outside a release, undo the build: `git checkout -- ../mcp/beancount_mcp/webui`.
+outside a release, undo the build in two steps:
+
+1. Run `git checkout -- ../mcp/beancount_mcp/webui`.
+2. Run `git clean -f ../mcp/beancount_mcp/webui`. It removes each file of the build that git does
+   not hold, for example a new `assets/index.js.gz`. Without this step, the server sends that gzip
+   file for `assets/index.js`.
 
 ### Parts that the page build leaves out
 
