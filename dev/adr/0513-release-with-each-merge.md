@@ -1,8 +1,8 @@
 # ADR 0513: A release with each merge, with the version from the changelog fragment
 
 Status: accepted, 2026-12-28. Replaces Q13 (start and version of a release) of
-[ADR 0336](0336-workflow-review-parallel-specs-and-releases.md) and its rejected alternative "A
-release with each spec merge, and a version from the commit". Replaces the squash merge into `main`
+[ADR 0336](0336-workflow-review-parallel-specs-and-releases.md). Also replaces its rejected
+alternative "A release with each spec merge, and a version from the commit". Replaces the squash merge into `main`
 of a fast-lane PR and of a finding PR: step F4 of `develop`, and decision 1 (Q1) of
 [ADR 0378](0378-findings-beside-main-work.md).
 Spec [#513](https://github.com/stackread/beancount-plugin/issues/513). Tickets #535, #536 and #537.

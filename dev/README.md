@@ -287,9 +287,9 @@ broadcast, come after step 14 of this list.
    3. If `main` moved, do step 1.2 again. When `main` holds a fragment that `release/<version>` did
       not take, start again with steps 5 to 8 of [A security advisory](#a-security-advisory).
       Otherwise bring `main` into the release branch with the call "update branch" of GitHub for the
-      release PR ([Bring `main` into the branch](#bring-main-into-the-branch)). Then do step 9 again. If the call fails because of a conflict, close the
-      release PR and delete its branch ([A release that is open](#a-release-that-is-open), step 3).
-      Then start again at step 7.
+      release PR ([Bring `main` into the branch](#bring-main-into-the-branch)). Then do step 9
+      again. If the call fails because of a conflict, close the release PR and delete its branch
+      ([A release that is open](#a-release-that-is-open), step 3). Then start again at step 7.
 10. **Agent: list each security finding since step 4.** With such a finding, stop and ask the
     developer.
 11. **Agent: merge the release PR with a merge commit.** It needs no second approval:
@@ -334,8 +334,8 @@ These steps apply when a step from 7 to 11 fails. The release files are the two 
 - **The repair needs another file.**
   1. **Agent:** stop. Tell the developer the failure and the repair.
   2. **Developer:** approve the repair PR in the session.
-  3. **Agent:** close an open release PR and delete its branch, with the two commands of
-     [A release that is open](#a-release-that-is-open), step 3.
+  3. **Agent:** close each open PR of the release and delete its branch, as in step 3 of
+     [A release that is open](#a-release-that-is-open).
   4. **Agent:** make the repair PR to `main` with
      [the steps of a small change](#merge-a-small-change). It changes or adds a fragment when
      [`changelog.d/README.md`](../changelog.d/README.md#which-change-has-a-fragment) asks for one.
@@ -386,8 +386,8 @@ A confidential security fix comes from the private fork of a security advisory
 4. **Agent:** run `git fetch origin main`, then
    `git ls-tree --name-only origin/main changelog.d/`. It must print the fragment. If it does not,
    add the fragment with a repair PR ([A release that fails](#a-release-that-fails)).
-5. **Agent:** if a release PR is open, close it and delete its branch, with the two commands of
-   [A release that is open](#a-release-that-is-open), step 3. The new release takes all fragments.
+5. **Agent:** close each open PR of a release and delete its branch, as in step 3 of
+   [A release that is open](#a-release-that-is-open). The new release takes all fragments.
 6. **Agent:** run `git checkout --detach origin/main`. Then do step 3 of the release with the
    branch `main`. A push to `main` has no macOS job and no check of the page. For a failure, follow
    [A release that fails](#a-release-that-fails): a repair needs a repair PR.
