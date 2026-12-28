@@ -2,13 +2,16 @@
 
 The script merges "## Unreleased" of docs/changelog.md and the fragments changelog.d/<n>.md into
 the section of a new version, deletes the fragments and sets the version in both version files.
-On an error it changes no file.
+On an error it changes no file. Before it writes, it checks the git tag of the current version
+(spec #512, ticket #519). So the fixture "root" is a temporary git repository with a correct tag.
 """
 
 from __future__ import annotations
 
 import importlib.util
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -67,9 +70,26 @@ def _plugin_json(version: str = "0.3.0") -> str:
     return json.dumps({"name": "beancount", "version": version, "license": "MIT"}, indent=2) + "\n"
 
 
+def _git(root: Path, *args: str) -> None:
+    """Run git in root. The run ignores the git config of the machine: the author is fixed and
+    no commit or tag is signed. The automatic maintenance of git is off (dev/README.md, section
+    "Tests")."""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull,
+           "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.org",
+           "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.org"}
+    subprocess.run(["git", "-c", "maintenance.auto=false", "-c", "gc.auto=0", "-C", str(root),
+                    *args], check=True, capture_output=True, env=env)
+
+
+def _commit(root: Path, message: str) -> None:
+    _git(root, "add", "--all")
+    _git(root, "commit", "--quiet", "--message", message)
+
+
 @pytest.fixture
-def root(tmp_path: Path) -> Path:
-    """A temporary copy of the files that the release reads and writes."""
+def files(tmp_path: Path) -> Path:
+    """A temporary copy of the files that the release reads and writes, outside of a git
+    repository."""
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "changelog.md").write_text(CHANGELOG, encoding="utf-8")
     fragments = tmp_path / "changelog.d"
@@ -87,9 +107,21 @@ def root(tmp_path: Path) -> Path:
     return tmp_path
 
 
+@pytest.fixture
+def root(files: Path) -> Path:
+    """The release files in a git repository with a correct tag: v0.3.0 points to the commit
+    where plugin.json has the version 0.3.0."""
+    _git(files, "init", "--quiet")
+    _commit(files, "Release 0.3.0")
+    _git(files, "tag", "v0.3.0")
+    return files
+
+
 def _snapshot(root: Path) -> dict[str, str]:
+    """The text of each file of the working tree, without the folder .git."""
     return {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
-            for p in sorted(root.rglob("*")) if p.is_file()}
+            for p in sorted(root.rglob("*"))
+            if p.is_file() and ".git" not in p.relative_to(root).parts}
 
 
 def _run(root: Path, *args: str) -> int:
@@ -244,6 +276,89 @@ def test_different_versions_in_the_two_files_fail(root: Path, capsys) -> None:
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 1
     assert _snapshot(root) == before
     assert "The versions differ" in capsys.readouterr().err
+
+
+# The tag check (spec #512, decision A6, ticket #519): the release stops before it writes when the
+# tag of the current version is missing or wrong.
+
+def test_a_missing_tag_fails_and_changes_no_file(root: Path, capsys) -> None:
+    _git(root, "tag", "--delete", "v0.3.0")
+    before = _snapshot(root)
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 1
+    assert _snapshot(root) == before
+    err = capsys.readouterr().err
+    assert "the tag v0.3.0 of the current version 0.3.0 is missing" in err
+    # The command that fetches the tags comes before the missing tag as the cause.
+    assert err.index("git fetch origin main --tags --unshallow") < err.index("is missing")
+    assert "No file changed." in err
+
+
+def test_a_tag_on_a_commit_with_another_version_fails_and_changes_no_file(root: Path,
+                                                                          capsys) -> None:
+    # The tag v0.3.1 is on the commit of 0.3.0. A later commit sets 0.3.1 in both version files.
+    (root / "plugin/.claude-plugin/plugin.json").write_text(_plugin_json("0.3.1"),
+                                                            encoding="utf-8")
+    (root / "plugin/mcp/beancount_mcp/__init__.py").write_text(INIT_PY.replace("0.3.0", "0.3.1"),
+                                                               encoding="utf-8")
+    _git(root, "tag", "v0.3.1")
+    _commit(root, "Release 0.3.1")
+    before = _snapshot(root)
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 1
+    assert _snapshot(root) == before
+    err = capsys.readouterr().err
+    assert "The tag v0.3.1 points to a commit" in err
+    assert "has the version 0.3.0, but the current version is 0.3.1" in err
+    assert "No file changed." in err
+
+
+def test_a_root_outside_of_a_git_repository_fails_and_changes_no_file(files: Path, monkeypatch,
+                                                                      capsys) -> None:
+    # git must not find a repository above the temporary folder.
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(files.parent))
+    before = _snapshot(files)
+    assert _run(files, "0.4.0", "--date", "2026-12-20") == 1
+    assert _snapshot(files) == before
+    err = capsys.readouterr().err
+    assert "The tag check needs a git repository" in err
+    assert "No file changed." in err
+
+
+def test_a_machine_without_git_fails_and_changes_no_file(root: Path, tmp_path_factory,
+                                                         monkeypatch, capsys) -> None:
+    before = _snapshot(root)
+    monkeypatch.setenv("PATH", str(tmp_path_factory.mktemp("empty-path")))
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 1
+    assert _snapshot(root) == before
+    err = capsys.readouterr().err
+    assert "The tag check cannot start git" in err
+    assert "No file changed." in err
+
+
+def test_the_tag_check_calls_git_with_an_argument_list(root: Path, monkeypatch) -> None:
+    calls = []
+    run = subprocess.run
+
+    def record(*args, **kwargs):
+        calls.append((args, kwargs))
+        return run(*args, **kwargs)
+
+    monkeypatch.setattr(release.subprocess, "run", record)
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
+    assert calls
+    for args, kwargs in calls:
+        assert isinstance(args[0], list) and args[0][0] == "git"
+        assert not kwargs.get("shell")
+
+
+def test_notes_do_not_run_the_tag_check(files: Path, monkeypatch, capsys) -> None:
+    # No git repository and no git: --notes still prints the section.
+    def no_git(*args, **kwargs):
+        raise AssertionError("--notes must not call git")
+
+    monkeypatch.setattr(release.subprocess, "run", no_git)
+    (files / "docs" / "changelog.md").write_text(NOTES_CHANGELOG, encoding="utf-8")
+    assert _run(files, "--notes", "0.3.0") == 0
+    assert capsys.readouterr().out == "### Added\n\n- Old entry.\n"
 
 
 def test_the_two_version_files_of_the_repository_agree() -> None:

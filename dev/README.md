@@ -94,7 +94,8 @@ of tickets in step 5 of `develop`.
 [`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
 tree. Its docstring tells what it does and when it stops. The workflow
 [`release.yml`](../.github/workflows/release.yml) creates the tag and the GitHub release after the
-merge (spec #408, decision Q4). A cloud session cannot create a tag (#380).
+merge (spec #408, decision Q4). A cloud session cannot create a tag (HTTP 403,
+#380).
 
 Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
 breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
@@ -109,27 +110,39 @@ These steps give the commands of this repository for each step of the skill.
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main` first.
    2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
-   3. List the merge commits since the tag:
+   3. Check the tag. Read the current version:
+      `git show origin/main:plugin/.claude-plugin/plugin.json | grep '"version"'`. Compare it with
+      the last tag of step 2.2. If the tag is not `v<current version>`, stop and tell the
+      developer the tag and the version.
+
+      The remedy: the developer creates the missing tag by hand, on the commit that set the
+      version. A cloud session cannot create a tag (HTTP 403, see above). `release.yml` tags only
+      the commit that changes the version. `tools/release.py` checks the tag again before it
+      writes (step 3.2, see its docstring).
+   4. List the merge commits since the tag:
       `git log --merges --first-parent --oneline v<last version>..origin/main`.
-   4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
+   5. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
       line "Release impact":
       `gh api repos/stackread/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
       A spec without the line counts as "minor" when its changelog entries have "Added", else as
       "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
       end user can see counts as "patch", another change as "none".
-   5. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
+   6. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
       `git log --no-merges --first-parent --oneline v<last version>..origin/main`. Read the PR
       of each one in the same way as a `fix/…` merge.
-   6. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
+   7. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
       `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
-   7. Show the list of specs and finding PRs with their impact and the proposed version. The
+   8. Show the list of specs and finding PRs with their impact and the proposed version. The
       developer confirms the version.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
    2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site.
+      with absolute links to the docs site. If the script stops because of the tag,
+      run the command that its error message names. Then do step 2.3. When the tag is correct,
+      run the command of this step again. If the script stops again, stop and tell the developer
+      the error message.
    3. Build the shipped page: `npm --prefix ui ci`, then
       `npm --prefix ui run build:page`.
    4. Run `tools/check.sh --page --page-run`. It must pass. `--page-run` needs

@@ -23,6 +23,18 @@ Mode <version>: prepare the release. It does these steps:
 It stops with an error and changes no file when the version is not X.Y.Z, when the version is not
 higher than the current version, or when there is no entry at all.
 
+Before it writes, it checks the tag of the current version in the local clone (spec #512, decision
+A6). The tag v<current version> must exist. It must point to a commit where plugin.json has the
+current version. The script calls git for the check, and git only reads. The script stops with an
+error and changes no file in each of these cases:
+
+- The tag is missing or wrong.
+- git is not installed.
+- The root is not in a git repository.
+
+In a shallow clone, for example in a cloud session, fetch the tags first (dev/README.md, section
+"Make a release", step 2.1).
+
 Mode --notes <version>: print the section "## <version> - <date>" of docs/changelog.md without
 its heading line, with absolute links to the docs site. It changes no file. The workflow
 .github/workflows/release.yml uses the printed text as the body of the GitHub release (spec #408,
@@ -39,6 +51,7 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -202,6 +215,49 @@ def current_versions(root: Path) -> tuple[str, str]:
     return plugin, match.group(1)
 
 
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run git in root with an argument list, without a shell. Return the finished process.
+    Raise ReleaseError when git cannot start."""
+    try:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", check=False)
+    except OSError as error:
+        raise ReleaseError(f"The tag check cannot start git ({error}). Install git, or put it on "
+                           f"the PATH.") from None
+
+
+def check_tag(root: Path, version: str) -> None:
+    """Check that the tag v<version> of the local clone exists and points to a commit where
+    plugin.json has this version. version is the current version, already checked as X.Y.Z.
+    Raise ReleaseError when git is missing, when root is not in a git repository, or when the
+    tag is missing or wrong. The check only reads."""
+    tag = f"v{version}"
+    inside = _git(root, "rev-parse", "--git-dir")
+    if inside.returncode != 0:
+        raise ReleaseError(f"The tag check needs a git repository, and {root} is not in one "
+                           f"(git: {inside.stderr.strip() or 'no message'}).")
+    if _git(root, "rev-parse", "--verify", "--quiet", f"refs/tags/{tag}^{{commit}}").returncode:
+        raise ReleaseError(
+            f"Fetch the tags first: git fetch origin main --tags --unshallow. A shallow clone, "
+            f"for example in a cloud session, has no tags. In a full clone, run the command without --unshallow. "
+            f"Then run the release again. If it stops again, the tag {tag} of the current "
+            f"version {version} is missing on GitHub. The developer creates it by hand "
+            f"(dev/README.md, section \"Make a release\").")
+    shown = _git(root, "show", f"refs/tags/{tag}^{{commit}}:./{PLUGIN_JSON.as_posix()}")
+    try:
+        tagged = json.loads(shown.stdout)["version"] if shown.returncode == 0 else None
+    except (ValueError, KeyError, TypeError):
+        tagged = None
+    if tagged is None:
+        raise ReleaseError(f"The tag {tag} points to a commit where {PLUGIN_JSON} has no "
+                           f"version, but the current version is {version}. The developer "
+                           f"repairs the tag by hand.")
+    if tagged != version:
+        raise ReleaseError(f"The tag {tag} points to a commit where {PLUGIN_JSON} has the "
+                           f"version {tagged}, but the current version is {version}. The "
+                           f"developer repairs the tag by hand.")
+
+
 def prepare(root: Path, version: str, date: str) -> str:
     """Prepare the release in root. Return the section of the new version. Raise ReleaseError
     and change no file on an error."""
@@ -220,6 +276,7 @@ def prepare(root: Path, version: str, date: str) -> str:
     if new <= parse_version(plugin_version):
         raise ReleaseError(f"The version {version} is not higher than the current version "
                            f"{plugin_version}.")
+    check_tag(root, plugin_version)
 
     changelog_path = root / CHANGELOG
     head, unreleased, rest = split_changelog(changelog_path.read_text(encoding="utf-8"))
