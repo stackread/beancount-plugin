@@ -1,9 +1,10 @@
 """Tests of tools/release.py on a temporary copy of the release files (spec #336, ticket #340).
 
-The script merges "## Unreleased" of docs/changelog.md and the fragments changelog.d/<n>.md into
-the section of a new version, deletes the fragments and sets the version in both version files.
-On an error it changes no file. Before it writes, it checks the git tag of the current version
-(spec #512, ticket #519). So the fixture "root" is a temporary git repository with a correct tag.
+The script moves the fragments of changelog.d/ into the section of a new version, deletes the
+fragments and sets the version in both version files. Without a version argument, the levels of
+the fragments give the version (spec #513, ticket #535). On an error it changes no file. Before
+it writes, it checks the git tag of the current version (spec #512, ticket #519). So the fixture
+"root" is a temporary git repository with a correct tag.
 """
 
 from __future__ import annotations
@@ -30,12 +31,6 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
-### Added
-
-- Entry A1 of Unreleased.
-- Entry A2 of Unreleased, which is long and
-  goes on in a second line.
-
 ## 0.3.0 - 2026-12-06
 
 ### Added
@@ -44,9 +39,13 @@ The changes of the plugin that you can see, for each release. The newest release
 """
 
 FRAGMENT_337 = """\
+Impact: minor
+
 ### Added
 
 - Entry A of fragment 337.
+- Entry B of fragment 337, which is long and
+  goes on in a second line.
 
 ### Fixed
 
@@ -54,6 +53,8 @@ FRAGMENT_337 = """\
 """
 
 FRAGMENT_1000 = """\
+Impact: patch
+
 ### Changed
 
 - Change of fragment 1000.
@@ -63,7 +64,16 @@ FRAGMENT_1000 = """\
 - Fix of fragment 1000.
 """
 
+FRAGMENT_ADVISORY = """\
+Impact: patch
+
+### Fixed
+
+- Fix of the advisory fragment.
+"""
+
 INIT_PY = '"""Beancount MCP server package."""\n__version__ = "0.3.0"\n'
+ADVISORY = "GHSA-abcd-2345-wxyz.md"
 
 
 def _plugin_json(version: str = "0.3.0") -> str:
@@ -132,17 +142,38 @@ def _changelog(root: Path) -> str:
     return (root / "docs" / "changelog.md").read_text(encoding="utf-8")
 
 
-def test_the_release_merges_unreleased_and_the_fragments(root: Path, capsys) -> None:
+def _set_version(root: Path, version: str) -> None:
+    """Set the current version in both version files, with its commit and its tag."""
+    (root / "plugin/.claude-plugin/plugin.json").write_text(_plugin_json(version),
+                                                            encoding="utf-8")
+    (root / "plugin/mcp/beancount_mcp/__init__.py").write_text(
+        INIT_PY.replace("0.3.0", version), encoding="utf-8")
+    _commit(root, f"Release {version}")
+    _git(root, "tag", f"v{version}")
+
+
+def _only_fragments(root: Path, **levels: str) -> None:
+    """Replace the fragments: one fragment <name>.md for each level. An entry of a major fragment
+    starts with "Breaking:"."""
+    for path in (root / "changelog.d").iterdir():
+        if path.name != "README.md":
+            path.unlink()
+    for name, level in levels.items():
+        entry = "Breaking: entry" if level == "major" else "Entry"
+        (root / "changelog.d" / f"{name.lstrip('n')}.md").write_text(
+            f"Impact: {level}\n\n### Changed\n\n- {entry} of {name}.\n", encoding="utf-8")
+
+
+def test_the_release_moves_the_fragments_into_the_section(root: Path, capsys) -> None:
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
     expected_section = """\
 ## 0.4.0 - 2026-12-20
 
 ### Added
 
-- Entry A1 of Unreleased.
-- Entry A2 of Unreleased, which is long and
-  goes on in a second line.
 - Entry A of fragment 337.
+- Entry B of fragment 337, which is long and
+  goes on in a second line.
 
 ### Changed
 
@@ -160,6 +191,214 @@ def test_the_release_merges_unreleased_and_the_fragments(root: Path, capsys) -> 
     assert capsys.readouterr().out == expected_section
 
 
+# The version from the fragments (spec #513, decisions C1 and C3, ticket #535).
+
+@pytest.mark.parametrize(("current", "levels", "expected"), [
+    ("0.5.1", {"n1": "patch"}, "0.5.2"),
+    ("0.5.1", {"n1": "minor"}, "0.6.0"),
+    ("0.5.1", {"n1": "major"}, "0.6.0"),
+    ("1.2.3", {"n1": "patch"}, "1.2.4"),
+    ("1.2.3", {"n1": "minor"}, "1.3.0"),
+    ("1.2.3", {"n1": "major"}, "2.0.0"),
+    # Several fragments: the highest level counts, one time.
+    ("0.5.1", {"n1": "minor", "n2": "patch"}, "0.6.0"),
+    ("0.5.1", {"n1": "patch", "n2": "patch", "n3": "patch"}, "0.5.2"),
+    ("0.5.1", {"n1": "minor", "n2": "minor"}, "0.6.0"),
+    ("1.2.3", {"n1": "patch", "n2": "major", "n3": "minor"}, "2.0.0"),
+    ("1.2.3", {"n1": "minor", "GHSA-abcd-2345-wxyz": "patch"}, "1.3.0"),
+    ("0.9.9", {"n1": "minor"}, "0.10.0"),
+])
+def test_the_levels_of_the_fragments_give_the_version(root: Path, current: str,
+                                                      levels: dict[str, str], expected: str,
+                                                      capsys) -> None:
+    _set_version(root, current)
+    _only_fragments(root, **levels)
+    assert _run(root, "--next-version") == 0
+    assert capsys.readouterr().out == expected + "\n"
+    assert _run(root, "--date", "2026-12-20") == 0
+    assert capsys.readouterr().out.startswith(f"## {expected} - 2026-12-20\n")
+    plugin, init = release.current_versions(root)
+    assert plugin == init == expected
+    assert f"## Unreleased\n\n## {expected} - 2026-12-20\n" in _changelog(root)
+    assert sorted(p.name for p in (root / "changelog.d").iterdir()) == ["README.md"]
+
+
+def test_the_release_without_a_version_is_the_release_with_that_version(root: Path, tmp_path_factory,
+                                                                         capsys) -> None:
+    # The fixture has a minor and a patch fragment on 0.3.0: the version is 0.4.0.
+    assert _run(root, "--date", "2026-12-20") == 0
+    calculated = (_snapshot(root), capsys.readouterr().out)
+    for name, text in (("337.md", FRAGMENT_337), ("1000.md", FRAGMENT_1000)):
+        (root / "changelog.d" / name).write_text(text, encoding="utf-8")
+    (root / "docs" / "changelog.md").write_text(CHANGELOG, encoding="utf-8")
+    (root / "plugin/.claude-plugin/plugin.json").write_text(_plugin_json(), encoding="utf-8")
+    (root / "plugin/mcp/beancount_mcp/__init__.py").write_text(INIT_PY, encoding="utf-8")
+    assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
+    assert (_snapshot(root), capsys.readouterr().out) == calculated
+
+
+def test_the_line_impact_is_not_in_the_changelog_and_not_in_the_notes(root: Path, capsys) -> None:
+    (root / "changelog.d" / ADVISORY).write_text(FRAGMENT_ADVISORY, encoding="utf-8")
+    assert _run(root, "--date", "2026-12-20") == 0
+    assert "Impact" not in capsys.readouterr().out
+    assert "Impact" not in _changelog(root)
+    assert _run(root, "--notes", "0.4.0") == 0
+    assert "Impact" not in capsys.readouterr().out
+
+
+def test_the_numbers_come_first_then_the_advisory_fragments(root: Path) -> None:
+    (root / "changelog.d" / ADVISORY).write_text(FRAGMENT_ADVISORY, encoding="utf-8")
+    (root / "changelog.d" / "GHSA-0000-aaaa-zzzz.md").write_text(
+        "Impact: patch\n\n### Fixed\n\n- Fix of the first advisory fragment.\n", encoding="utf-8")
+    (root / "changelog.d" / "9.md").write_text(
+        "Impact: patch\n\n### Fixed\n\n- Fix of fragment 9.\n", encoding="utf-8")
+    assert _run(root, "--date", "2026-12-20") == 0
+    assert ("### Fixed\n\n"
+            "- Fix of fragment 9.\n"
+            "- Fix of fragment 337.\n"
+            "- Fix of fragment 1000.\n"
+            "- Fix of the first advisory fragment.\n"
+            "- Fix of the advisory fragment.\n") in _changelog(root)
+
+
+def test_next_version_prints_only_the_version_and_changes_no_file(root: Path, capsys) -> None:
+    before = _snapshot(root)
+    assert _run(root, "--next-version") == 0
+    captured = capsys.readouterr()
+    assert captured.out == "0.4.0\n"
+    assert captured.err == ""
+    assert _snapshot(root) == before
+
+
+def test_next_version_needs_no_git_repository_and_no_tag(files: Path, monkeypatch,
+                                                          capsys) -> None:
+    # The fixture "files" is not a git repository. The mode must not call git at all.
+    def no_git(*args, **kwargs):
+        raise AssertionError("--next-version must not call git")
+
+    monkeypatch.setattr(release.subprocess, "run", no_git)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(files.parent))
+    before = _snapshot(files)
+    assert _run(files, "--next-version") == 0
+    assert capsys.readouterr().out == "0.4.0\n"
+    assert _snapshot(files) == before
+
+
+def test_next_version_and_a_version_together_are_a_usage_error(root: Path) -> None:
+    for args in (("0.5.0", "--next-version"), ("--next-version", "--notes", "0.3.0")):
+        with pytest.raises(SystemExit) as exit_info:
+            _run(root, *args)
+        assert exit_info.value.code == 2
+
+
+def test_an_explicit_version_can_skip_numbers(root: Path, capsys) -> None:
+    # The developer declares 1.0.0 with an explicit version argument.
+    assert _run(root, "1.0.0", "--date", "2026-12-20") == 0
+    assert capsys.readouterr().out.startswith("## 1.0.0 - 2026-12-20\n")
+    assert release.current_versions(root) == ("1.0.0", "1.0.0")
+
+
+# The stops of the release (ticket #535). Each mode stops: without a version, with a version and
+# --next-version. No mode changes a file.
+
+MODES = [("--date", "2026-12-20"), ("0.4.0", "--date", "2026-12-20"), ("--next-version",)]
+
+
+def _assert_stop(root: Path, capsys, *words: str) -> None:
+    before = _snapshot(root)
+    for mode in MODES:
+        assert _run(root, *mode) == 1, mode
+        captured = capsys.readouterr()
+        assert captured.out == "", mode
+        for part in words:
+            assert part in captured.err, (mode, part, captured.err)
+        assert "No file changed." in captured.err, mode
+        assert _snapshot(root) == before, mode
+
+
+@pytest.mark.parametrize(("text", "line", "words", "repair"), [
+    ("### Added\n\n- Entry.\n", 1, "the line \"Impact:\" is missing", "in line 1"),
+    ("Impact: none\n\n### Added\n\n- Entry.\n", 1, "has an unknown level", "\"Impact: patch\""),
+    ("Impact: Major\n\n### Added\n\n- Entry.\n", 1, "has an unknown level", "\"Impact: patch\""),
+    ("Impact: patch \n\n### Added\n\n- Entry.\n", 1, "has an unknown level", "\"Impact: patch\""),
+    ("### Added\n\n- Entry.\n\nImpact: minor\n", 5, "is not in line 1", "Move it to line 1"),
+    ("Impact: minor\n### Added\n\n- Entry.\n", 2, "a blank line must follow", "Add it"),
+])
+def test_a_wrong_line_impact_stops_the_release(root: Path, text: str, line: int, words: str,
+                                               repair: str, capsys) -> None:
+    (root / "changelog.d" / "337.md").write_text(text, encoding="utf-8")
+    _assert_stop(root, capsys, f"changelog.d/337.md:{line}: ", words, repair)
+
+
+@pytest.mark.parametrize("name", ["notes.md", "337.txt", "spec-337.md", "GHSA-abcd-2345.md",
+                                  "GHSA-ABCD-2345-WXYZ.md", "338-a.md"])
+def test_a_wrong_name_stops_the_release(root: Path, name: str, capsys) -> None:
+    (root / "changelog.d" / name).write_text("Impact: patch\n\n### Added\n\n- Entry.\n",
+                                             encoding="utf-8")
+    _assert_stop(root, capsys, f"changelog.d/{name}: the name must be", "Rename the file")
+
+
+@pytest.mark.parametrize("unreleased", [
+    "### Added\n\n- Entry of Unreleased.\n\n",
+    "- Entry without a group.\n\n",
+])
+def test_an_entry_under_unreleased_stops_the_release(root: Path, unreleased: str,
+                                                     capsys) -> None:
+    (root / "docs" / "changelog.md").write_text(
+        CHANGELOG.replace("## Unreleased\n\n", "## Unreleased\n\n" + unreleased),
+        encoding="utf-8")
+    # "## Unreleased" is line 5 of the changelog. The first line of the section is line 7.
+    _assert_stop(root, capsys, "docs/changelog.md:7: ", "the section \"## Unreleased\" holds",
+                 "Move each entry of the section into a fragment changelog.d/<n>.md")
+
+
+def test_a_major_fragment_before_1_0_0_needs_an_entry_breaking(root: Path, capsys) -> None:
+    (root / "changelog.d" / "337.md").write_text(
+        "Impact: major\n\n### Removed\n\n- The command is gone.\n", encoding="utf-8")
+    _assert_stop(root, capsys, "changelog.d/337.md: ", "no entry that starts with \"Breaking:\"",
+                 "start at least one entry with \"- Breaking:\"")
+    (root / "changelog.d" / "337.md").write_text(
+        "Impact: major\n\n### Changed\n\n- A change.\n\n### Removed\n\n"
+        "- Breaking: the command is gone.\n", encoding="utf-8")
+    assert _run(root, "--next-version") == 0
+    assert capsys.readouterr().out == "0.4.0\n"
+
+
+def test_a_major_fragment_from_1_0_0_needs_no_entry_breaking(root: Path, capsys) -> None:
+    _set_version(root, "1.2.3")
+    (root / "changelog.d" / "337.md").write_text(
+        "Impact: major\n\n### Removed\n\n- The command is gone.\n", encoding="utf-8")
+    assert _run(root, "--next-version") == 0
+    assert capsys.readouterr().out == "2.0.0\n"
+
+
+def test_no_fragment_stops_the_release(root: Path, capsys) -> None:
+    for name in ("337.md", "1000.md"):
+        (root / "changelog.d" / name).unlink()
+    _assert_stop(root, capsys, "changelog.d/ has no fragment", "Add a fragment")
+
+
+def test_a_fragment_without_an_entry_stops_the_release(root: Path, capsys) -> None:
+    (root / "changelog.d" / "337.md").write_text("Impact: patch\n\n### Added\n", encoding="utf-8")
+    _assert_stop(root, capsys, "changelog.d/337.md: the fragment has no entry", "Add an entry")
+
+
+@pytest.mark.parametrize("mode", [("--date", "2026-12-20"), ("0.4.0", "--date", "2026-12-20")],
+                         ids=["without a version", "with a version"])
+def test_the_tag_check_runs_before_the_tool_writes(root: Path, mode: tuple[str, ...],
+                                                   capsys) -> None:
+    _git(root, "tag", "--delete", "v0.3.0")
+    before = _snapshot(root)
+    assert _run(root, *mode) == 1
+    assert _snapshot(root) == before
+    err = capsys.readouterr().err
+    assert "the tag v0.3.0 of the current version 0.3.0 is missing" in err
+    assert "No file changed." in err
+    # --next-version does not run the tag check.
+    assert _run(root, "--next-version") == 0
+    assert capsys.readouterr().out == "0.4.0\n"
+
+
 def test_the_new_unreleased_is_empty(root: Path) -> None:
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
     lines = _changelog(root).splitlines()
@@ -169,8 +408,9 @@ def test_the_new_unreleased_is_empty(root: Path) -> None:
 
 
 def test_the_groups_keep_their_order(root: Path) -> None:
-    # A fragment with Removed and an Unreleased without groups: the order stays fixed.
-    (root / "changelog.d" / "1000.md").write_text("### Removed\n\n- Gone.\n", encoding="utf-8")
+    # A fragment with Removed: the order stays fixed.
+    (root / "changelog.d" / "1000.md").write_text("Impact: patch\n\n### Removed\n\n- Gone.\n",
+                                                  encoding="utf-8")
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
     text = _changelog(root)
     positions = [text.index(f"### {group}\n") for group in ("Added", "Removed", "Fixed")]
@@ -193,14 +433,6 @@ def test_the_release_sets_the_version_in_both_files(root: Path) -> None:
     assert init.startswith('"""Beancount MCP server package."""\n')
 
 
-def test_fragments_alone_are_enough(root: Path) -> None:
-    (root / "docs" / "changelog.md").write_text(
-        "# Changelog\n\n## Unreleased\n\n## 0.3.0 - 2026-12-06\n\n### Added\n\n- Old entry.\n",
-        encoding="utf-8")
-    assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
-    assert "## 0.4.0 - 2026-12-20\n\n### Added\n\n- Entry A of fragment 337.\n" in _changelog(root)
-
-
 @pytest.mark.parametrize(("link", "address"), [
     ("[Learn](learn.md)", "[Learn](https://stackread.github.io/beancount-plugin/learn/)"),
     ("[Guides](README.md#guides)", "[Guides](https://stackread.github.io/beancount-plugin/#guides)"),
@@ -215,8 +447,8 @@ def test_the_printed_section_has_absolute_links(link: str, address: str) -> None
 
 
 def test_the_changelog_keeps_relative_links(root: Path, capsys) -> None:
-    (root / "changelog.d" / "337.md").write_text("### Added\n\n- See [Learn](learn.md#the-book).\n",
-                                                 encoding="utf-8")
+    (root / "changelog.d" / "337.md").write_text(
+        "Impact: minor\n\n### Added\n\n- See [Learn](learn.md#the-book).\n", encoding="utf-8")
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
     assert "- See [Learn](learn.md#the-book).\n" in _changelog(root)
     assert "(https://stackread.github.io/beancount-plugin/learn/#the-book)" in capsys.readouterr().out
@@ -236,30 +468,14 @@ def test_a_wrong_version_fails_and_changes_no_file(root: Path, version: str, cap
     assert "No file changed." in capsys.readouterr().err
 
 
-def test_no_entry_fails_and_changes_no_file(root: Path, capsys) -> None:
-    (root / "docs" / "changelog.md").write_text(
-        "# Changelog\n\n## Unreleased\n\n## 0.3.0 - 2026-12-06\n\n### Added\n\n- Old entry.\n",
-        encoding="utf-8")
-    for name in ("337.md", "1000.md"):
-        (root / "changelog.d" / name).unlink()
-    before = _snapshot(root)
-    assert _run(root, "0.4.0", "--date", "2026-12-20") == 1
-    assert _snapshot(root) == before
-    assert "There is no entry" in capsys.readouterr().err
-
-
-@pytest.mark.parametrize(("name", "text", "words"), [
-    ("337.md", "## Unreleased\n\n- Entry.\n", "is not an entry"),
-    ("337.md", "### Security\n\n- Entry.\n", "is not a group"),
-    ("notes.md", "### Added\n\n- Entry.\n", "the name must be"),
+@pytest.mark.parametrize(("text", "line", "words"), [
+    ("Impact: patch\n\n## Unreleased\n\n- Entry.\n", 3, "is not an entry"),
+    ("Impact: patch\n\n### Security\n\n- Entry.\n", 3, "is not a group"),
 ])
-def test_a_wrong_fragment_fails_and_changes_no_file(root: Path, name: str, text: str,
-                                                   words: str, capsys) -> None:
-    (root / "changelog.d" / name).write_text(text, encoding="utf-8")
-    before = _snapshot(root)
-    assert _run(root, "0.4.0", "--date", "2026-12-20") == 1
-    assert _snapshot(root) == before
-    assert words in capsys.readouterr().err
+def test_a_wrong_group_stops_the_release(root: Path, text: str, line: int, words: str,
+                                         capsys) -> None:
+    (root / "changelog.d" / "337.md").write_text(text, encoding="utf-8")
+    _assert_stop(root, capsys, f"changelog.d/337.md:{line}: ", words)
 
 
 def test_a_wrong_date_fails_and_changes_no_file(root: Path) -> None:

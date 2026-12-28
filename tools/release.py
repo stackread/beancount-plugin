@@ -1,32 +1,53 @@
-"""Prepare a release in the working tree, or print the notes of a released version.
+"""Prepare a release in the working tree, print the next version, or print the notes of a
+released version.
 
 Usage:
+    uv run --project plugin python tools/release.py [--date YYYY-MM-DD]
     uv run --project plugin python tools/release.py <version> [--date YYYY-MM-DD]
+    uv run --project plugin python tools/release.py --next-version
     uv run --project plugin python tools/release.py --notes <version>
 
 The script works on the working tree. It does not commit, push or tag. The procedure around it is
 in dev/README.md, section "Make a release" (spec #336, decision Q13).
 
-Mode <version>: prepare the release. It does these steps:
+Mode without a version: prepare the release of the next version (spec #513, decisions C1 and C3).
+It does these steps:
 
-1. It reads the section "## Unreleased" of docs/changelog.md and each fragment
-   changelog.d/<n>.md (format: changelog.d/README.md).
-2. It writes the section "## <version> - <date>" under an empty "## Unreleased". The groups come
-   in the order Added, Changed, Removed, Fixed. Each group holds the entries of "Unreleased"
-   first, then the entries of the fragments in the order of their numbers.
-3. It deletes the fragments. It keeps changelog.d/README.md.
-4. It sets the version in plugin/.claude-plugin/plugin.json and in
+1. It reads each fragment of changelog.d/ (format: changelog.d/README.md). A fragment has the
+   name <n>.md or <GHSA-id>.md. Its first line is "Impact: major", "Impact: minor" or
+   "Impact: patch".
+2. It takes the highest level of the fragments and raises exactly one number of the current
+   version X.Y.Z, one time. From 1.0.0: major raises X, minor raises Y, patch raises Z. Before
+   1.0.0: major and minor raise Y, patch raises Z.
+3. It writes the section "## <version> - <date>" under an empty "## Unreleased". The groups come
+   in the order Added, Changed, Removed, Fixed. Each group holds the entries of the fragments
+   with a number first, in rising order of the numbers, then the entries of the advisory
+   fragments in the order of their names. The line "Impact:" does not go into the section.
+4. It deletes the fragments. It keeps changelog.d/README.md.
+5. It sets the version in plugin/.claude-plugin/plugin.json and in
    plugin/mcp/beancount_mcp/__init__.py (__version__).
-5. It prints the section of the new version, for the text of the GitHub release. The printed
+6. It prints the section of the new version, for the text of the GitHub release. The printed
    text has absolute links to the docs site; docs/changelog.md keeps the relative links.
 
-It stops with an error and changes no file when the version is not X.Y.Z, when the version is not
-higher than the current version, or when there is no entry at all.
+Mode <version>: prepare the release of this version. The version must be X.Y.Z and higher than
+the current version. The script does not calculate a version. Each check and each other step
+is the same. The developer uses this mode for version 1.0.0.
 
-Before it writes, it checks the tag of the current version in the local clone (spec #512, decision
-A6). The tag v<current version> must exist. It must point to a commit where plugin.json has the
-current version. The script calls git for the check, and git only reads. The script stops with an
-error and changes no file in each of these cases:
+Both modes stop with an error and change no file in each of these cases:
+
+- A file in changelog.d/ has a wrong name.
+- A fragment has no line "Impact:" in line 1, or the line has an unknown level.
+- A fragment has no entry, or a line that is not an entry under a group.
+- The section "## Unreleased" of docs/changelog.md holds an entry or other text.
+- The current version is before 1.0.0, and a fragment with "Impact: major" has no entry that
+  starts with "Breaking:".
+- changelog.d/ has no fragment.
+- The two version files have different versions.
+
+Before they write, both modes check the tag of the current version in the local clone (spec #512,
+decision A6). The tag v<current version> must exist. It must point to a commit where plugin.json
+has the current version. The script calls git for the check, and git only reads. The script stops
+with an error and changes no file in each of these cases:
 
 - The tag is missing or wrong.
 - git is not installed.
@@ -35,13 +56,17 @@ error and changes no file in each of these cases:
 In a shallow clone, for example in a cloud session, fetch the tags first (dev/README.md, section
 "Make a release", step 2.1).
 
+Mode --next-version: run each check of the mode without a version, except the tag check. Print
+only the next version. It changes no file and does not call git, so it works in a folder that is
+not a git repository.
+
 Mode --notes <version>: print the section "## <version> - <date>" of docs/changelog.md without
 its heading line, with absolute links to the docs site. It changes no file. The workflow
 .github/workflows/release.yml uses the printed text as the body of the GitHub release (spec #408,
 decision Q15). It stops with an error when docs/changelog.md has no section of the version.
 
-Exit code 0: the release is prepared, or the notes are printed. 1: an error, no file changed.
-2: usage error (argparse).
+Exit code 0: the release is prepared, or the version or the notes are printed. 1: an error, no
+file changed. 2: usage error (argparse).
 """
 
 from __future__ import annotations
@@ -64,6 +89,14 @@ DOCS_SITE = "https://stackread.github.io/beancount-plugin/"
 RELATIVE_LINK = re.compile(r"\]\((?![a-z][a-z0-9+.-]*:|#|/)([^)#\s]+)\.md(#[^)\s]*)?\)")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 INIT_VERSION = re.compile(r'^__version__ = "([^"]*)"$', re.MULTILINE)
+# The two forms of the name of a fragment: the number of a spec, an issue or a PR, or the ID of a
+# security advisory of GitHub (spec #513, decision C5).
+NUMBER_NAME = re.compile(r"^\d+\.md$")
+ADVISORY_NAME = re.compile(r"^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}\.md$")
+# The first line of a fragment (spec #513, decision C3). The order of LEVELS is from low to high.
+LEVELS = ("patch", "minor", "major")
+IMPACT = re.compile(r"^Impact: (major|minor|patch)$")
+IMPACT_LINES = '"Impact: major", "Impact: minor" or "Impact: patch"'
 
 CHANGELOG = Path("docs/changelog.md")
 FRAGMENTS = Path("changelog.d")
@@ -91,13 +124,23 @@ class Entries:
         return sum(len(entries) for entries in self.groups.values())
 
 
-def parse_groups(lines: list[str], where: str) -> Entries:
+@dataclass
+class Fragment:
+    """One file of changelog.d/: its path, its level and its entries."""
+
+    path: Path
+    level: str
+    entries: Entries
+
+
+def parse_groups(lines: list[str], where: str, first: int = 1) -> Entries:
     """Read the groups "### <group>" and their bullet entries. where names the source in an
-    error, for example "changelog.d/336.md"."""
+    error, for example "changelog.d/336.md". first is the number of the first line in the
+    source."""
     entries = Entries()
     current: list[list[str]] | None = None
     entry: list[str] | None = None
-    for number, line in enumerate(lines, start=1):
+    for number, line in enumerate(lines, start=first):
         if not line.strip():
             entry = None
             continue
@@ -258,10 +301,119 @@ def check_tag(root: Path, version: str) -> None:
                            f"developer repairs the tag by hand.")
 
 
-def prepare(root: Path, version: str, date: str) -> str:
-    """Prepare the release in root. Return the section of the new version. Raise ReleaseError
-    and change no file on an error."""
-    new = parse_version(version)
+def read_fragment(path: Path) -> Fragment:
+    """Read one fragment. Raise ReleaseError when its name, its line "Impact:" or an entry is
+    wrong."""
+    rel = (FRAGMENTS / path.name).as_posix()
+    if not (NUMBER_NAME.match(path.name) or ADVISORY_NAME.match(path.name)):
+        raise ReleaseError(f"{rel}: the name must be <n>.md, for example 336.md, or <GHSA-id>.md, "
+                           f"for example GHSA-abcd-2345-wxyz.md. Rename the file, or move it out "
+                           f"of {FRAGMENTS}/.")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    first = lines[0] if lines else ""
+    match = IMPACT.match(first)
+    if not match:
+        if first.startswith("Impact:"):
+            raise ReleaseError(f"{rel}:1: \"{first.strip()}\" has an unknown level. Write "
+                               f"{IMPACT_LINES} (levels: changelog.d/README.md).")
+        other = next((number for number, line in enumerate(lines, start=1)
+                      if line.startswith("Impact:")), None)
+        if other is not None:
+            raise ReleaseError(f"{rel}:{other}: the line \"Impact:\" is not in line 1. Move it "
+                               f"to line 1 and put a blank line after it.")
+        raise ReleaseError(f"{rel}:1: the line \"Impact:\" is missing. Write {IMPACT_LINES} "
+                           f"in line 1, then a blank line (levels: changelog.d/README.md).")
+    if len(lines) > 1 and lines[1].strip():
+        raise ReleaseError(f"{rel}:2: a blank line must follow the line \"Impact:\". Add it.")
+    entries = parse_groups(lines[1:], rel, first=2)
+    if entries.count() == 0:
+        raise ReleaseError(f"{rel}: the fragment has no entry. Add an entry under a group, or "
+                           f"delete the file.")
+    return Fragment(path, match.group(1), entries)
+
+
+def read_fragments(root: Path) -> list[Fragment]:
+    """Read each fragment of changelog.d/: the fragments with a number first, in rising order of
+    the numbers, then the advisory fragments in the order of their names. Each file of the folder
+    except README.md is a fragment. Raise ReleaseError for a wrong fragment and when there is no
+    fragment."""
+    folder = root / FRAGMENTS
+    paths = sorted((p for p in folder.iterdir() if p.is_file() and p.name != "README.md"),
+                   key=lambda p: (0, int(p.stem), "") if NUMBER_NAME.match(p.name)
+                   else (1, 0, p.name)) if folder.is_dir() else []
+    fragments = [read_fragment(path) for path in paths]
+    if not fragments:
+        raise ReleaseError(f"{FRAGMENTS}/ has no fragment, so there is no entry for a release. "
+                           f"Add a fragment (format: changelog.d/README.md).")
+    return fragments
+
+
+def next_version(current: tuple[int, int, int], level: str) -> str:
+    """Raise exactly one number of the current version (spec #513, table "Levels"). Before
+    1.0.0, a major change raises Y, not X."""
+    major, minor, patch = current
+    if level == "major" and major > 0:
+        return f"{major + 1}.0.0"
+    if level in ("major", "minor"):
+        return f"{major}.{minor + 1}.0"
+    return f"{major}.{minor}.{patch + 1}"
+
+
+@dataclass
+class Plan:
+    """The result of the checks that need no tag: what a release would write."""
+
+    current: str
+    version: str
+    fragments: list[Fragment]
+    head: list[str]
+    rest: list[str]
+
+
+def plan(root: Path, version: str | None) -> Plan:
+    """Run each check of a release except the tag check. version is the explicit version, or
+    None: then the fragments give the version. The function only reads. Raise ReleaseError on an
+    error."""
+    explicit = parse_version(version) if version is not None else None
+    plugin_version, init_version = current_versions(root)
+    if plugin_version != init_version:
+        raise ReleaseError(f"The versions differ: {PLUGIN_JSON} has {plugin_version}, {INIT_PY} "
+                           f"has {init_version}. Make them equal first.")
+    current = parse_version(plugin_version)
+    if explicit is not None and explicit <= current:
+        raise ReleaseError(f"The version {version} is not higher than the current version "
+                           f"{plugin_version}.")
+
+    head, unreleased, rest = split_changelog((root / CHANGELOG).read_text(encoding="utf-8"))
+    for offset, line in enumerate(unreleased, start=len(head) + 2):
+        if line.strip():
+            raise ReleaseError(
+                f"{CHANGELOG.as_posix()}:{offset}: the section \"## Unreleased\" holds "
+                f"\"{line.strip()}\". Move each entry of the section into a fragment "
+                f"{FRAGMENTS}/<n>.md (format: changelog.d/README.md). The section must be empty.")
+
+    fragments = read_fragments(root)
+    if current < (1, 0, 0):
+        for fragment in fragments:
+            if fragment.level != "major":
+                continue
+            if not any(entry[0].startswith("- Breaking:")
+                       for entries in fragment.entries.groups.values() for entry in entries):
+                raise ReleaseError(
+                    f"{(FRAGMENTS / fragment.path.name).as_posix()}: the fragment has "
+                    f"\"Impact: major\" and no entry that starts with \"Breaking:\". Before "
+                    f"version 1.0.0, start at least one entry with \"- Breaking:\", or lower "
+                    f"the level.")
+    if version is None:
+        level = max((fragment.level for fragment in fragments), key=LEVELS.index)
+        version = next_version(current, level)
+    return Plan(plugin_version, version, fragments, head, rest)
+
+
+def prepare(root: Path, version: str | None, date: str) -> str:
+    """Prepare the release in root. version is the explicit version, or None: then the fragments
+    give the version. Return the section of the new version. Raise ReleaseError and change no
+    file on an error."""
     if not DATE.match(date):
         raise ReleaseError(f"The date \"{date}\" is not YYYY-MM-DD.")
     try:
@@ -269,34 +421,16 @@ def prepare(root: Path, version: str, date: str) -> str:
     except ValueError:
         raise ReleaseError(f"The date \"{date}\" is not a valid date.") from None
 
-    plugin_version, init_version = current_versions(root)
-    if plugin_version != init_version:
-        raise ReleaseError(f"The versions differ: {PLUGIN_JSON} has {plugin_version}, {INIT_PY} "
-                           f"has {init_version}. Make them equal first.")
-    if new <= parse_version(plugin_version):
-        raise ReleaseError(f"The version {version} is not higher than the current version "
-                           f"{plugin_version}.")
-    check_tag(root, plugin_version)
+    planned = plan(root, version)
+    version = planned.version
+    check_tag(root, planned.current)
 
-    changelog_path = root / CHANGELOG
-    head, unreleased, rest = split_changelog(changelog_path.read_text(encoding="utf-8"))
-    entries = parse_groups(unreleased, f"{CHANGELOG} (Unreleased)")
-
-    fragments = sorted(
-        (p for p in (root / FRAGMENTS).glob("*.md") if p.name != "README.md"),
-        key=lambda p: (0, int(p.stem)) if p.stem.isdigit() else (1, p.stem))
-    for path in fragments:
-        if not path.stem.isdigit():
-            raise ReleaseError(f"{FRAGMENTS / path.name}: the name must be <spec-n>.md.")
-        lines = path.read_text(encoding="utf-8").splitlines()
-        entries.add(parse_groups(lines, (FRAGMENTS / path.name).as_posix()))
-
-    if entries.count() == 0:
-        raise ReleaseError(f"There is no entry: \"## Unreleased\" in {CHANGELOG} is empty and "
-                           f"{FRAGMENTS}/ has no fragment.")
-
+    entries = Entries()
+    for fragment in planned.fragments:
+        entries.add(fragment.entries)
     section = render_section(version, date, entries)
-    new_changelog = head + ["## Unreleased", ""] + section + ([""] + rest if rest else [])
+    new_changelog = (planned.head + ["## Unreleased", ""] + section
+                     + ([""] + planned.rest if planned.rest else []))
     plugin_text = (root / PLUGIN_JSON).read_text(encoding="utf-8")
     plugin_text, plugin_count = re.subn(r'("version":\s*")[^"]*(")', rf"\g<1>{version}\g<2>",
                                         plugin_text, count=1)
@@ -306,17 +440,23 @@ def prepare(root: Path, version: str, date: str) -> str:
         raise ReleaseError("The version line was not found in both version files.")
 
     # All checks passed. From here on, the script writes.
-    _write_all({changelog_path: "\n".join(new_changelog) + "\n",
+    _write_all({root / CHANGELOG: "\n".join(new_changelog) + "\n",
                 root / PLUGIN_JSON: plugin_text,
-                root / INIT_PY: init_text}, fragments)
+                root / INIT_PY: init_text}, [fragment.path for fragment in planned.fragments])
     return "\n".join(section) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Prepare a release in the working tree, or print the notes of a version.")
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("version", nargs="?", help="the new version, X.Y.Z, for example 0.4.0")
+        description="Prepare a release in the working tree, print the next version, or print "
+                    "the notes of a version.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("version", nargs="?",
+                      help="the new version, X.Y.Z, for example 1.0.0 (default: the version "
+                           "that the levels of the fragments give)")
+    mode.add_argument("--next-version", action="store_true",
+                      help="run each check of the release except the tag check, print only the "
+                           "next version; change no file")
     mode.add_argument("--notes", metavar="VERSION",
                       help="print the section of a released version with absolute links; "
                            "change no file")
@@ -335,6 +475,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"release.py: {error}.", file=sys.stderr)
             return 1
         print(absolute_links(notes), end="")
+        return 0
+    if args.next_version:
+        try:
+            print(plan(args.root, None).version)
+        except ReleaseError as error:
+            print(f"release.py: {error} No file changed.", file=sys.stderr)
+            return 1
+        except OSError as error:
+            print(f"release.py: {error}.", file=sys.stderr)
+            return 1
         return 0
     try:
         section = prepare(args.root, args.version, args.date)

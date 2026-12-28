@@ -147,7 +147,9 @@ These steps give the commands of this repository for each step of the skill.
 3. The agent prepares the release PR:
    1. Create the branch from the newest `main`: `git fetch origin main`, then
       `git checkout -b release/<version> origin/main`.
-   2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
+   2. Run `uv run --project plugin python tools/release.py`. The script calculates the version
+      from the levels of the fragments ([`changelog.d/README.md`](../changelog.d/README.md)). If
+      its version is not the version of step 2.8, stop and tell the developer. The date is today;
       `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
       with absolute links to the docs site. If the script stops because of the tag,
       run the command that its error message names. Then do step 2.3. When the tag is correct,
