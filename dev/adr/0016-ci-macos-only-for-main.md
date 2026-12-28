@@ -5,6 +5,7 @@ Status: accepted, 2026-12-16. Changes the consequence about the CI in
 Spec [#265](https://github.com/b0r1sp/beancount-plugin/issues/265).
 Amended by [ADR 0021](0021-faster-tests.md): Vitest no longer runs on macOS. The job `pytest` is
 now two jobs, `python` and `ui`.
+Q2 is replaced by [ADR 0512](0512-ci-macos-only-for-a-release.md): macOS runs only for a release.
 
 ## Context
 

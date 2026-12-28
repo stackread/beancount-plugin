@@ -5,6 +5,7 @@ separate spec), Q5 (Vitest on Ubuntu only), Q11 (the job `ui` on Ubuntu only) an
 Q4 of spec #360 in its addendum (3 workers because Vitest no longer runs on macOS). The rule "macOS only for `main`" of
 [ADR 0016](0016-ci-macos-only-for-main.md) now applies to both jobs.
 Spec [#359](https://github.com/b0r1sp/beancount-plugin/issues/359).
+Q6 is replaced by [ADR 0512](0512-ci-macos-only-for-a-release.md): macOS runs only for a release.
 
 ## Context
 
