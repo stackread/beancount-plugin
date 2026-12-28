@@ -32,7 +32,8 @@ Run these commands in `plugin/ui/`:
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
 
 `tools/check.sh` runs `npm run build` and `npm test` in its part `ui`
-([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text and the custom CSS (IM-2)
+([Tests](../../dev/README.md#tests)). `tools/check_ui_standard.py --all` checks the text, the custom CSS (IM-2)
+and 4 help rules ([Checks of the UI checker](../../dev/language-standard/help.md#checks-of-the-ui-checker))
 of `src/**/*.ts` and `src/**/*.tsx`.
 
 ## Contents

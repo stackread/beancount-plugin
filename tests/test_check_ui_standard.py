@@ -548,3 +548,215 @@ def test_pg24_checks_only_tsx_and_jsx_files(tmp_path: Path) -> None:
 
 def test_pg24_has_no_baseline_entry() -> None:
     assert "PG-24" not in (ROOT / "tools" / "ui_standard_baseline.txt").read_text(encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- help rules (H-4, H-4a, H-5, H-17)
+
+def _words(count: int) -> str:
+    """A text with this number of words and one sentence end."""
+    return " ".join(["Wort"] * count) + "."
+
+
+def _help_rules(tmp_path: Path, source: str, rel: str = "plugin/ui/src/app/Sample.tsx") -> list[str]:
+    path = tmp_path / Path(rel).name
+    path.write_text(source, encoding="utf-8")
+    return [f.rule for f in checker.check_file(path, rel)]
+
+
+LONG = _words(40)
+SHORT = _words(39)
+THREE_SENTENCES = "Der Plan rechnet mit deinen Zahlen. Er ist keine Beratung. Prüf die Beträge."
+TWO_SENTENCES = "Der Plan rechnet mit deinen Zahlen bis 31.12.2026. Prüf die Beträge über 1.234,56 €."
+
+H5_MUST_FIRE = [
+    f"const column = {{ name: 'Budget', help: '{LONG}' }};",
+    f"const column = {{ tooltip: \"{LONG}\" }};",
+    f"<EuiToolTip content=\"{LONG}\"><span>Budget</span></EuiToolTip>",
+    f"<EuiIconTip type=\"question\" color=\"primary\" content={{'{LONG}'}} />",
+    f"<EuiIconTip\n  type=\"question\"\n  color=\"primary\"\n  content={{\n    '{LONG}'\n  }}\n/>",
+    f"export const TERMS = {{ budget: {{ term: 'Budget', definition: '{LONG}' }} }};",
+    # Literals joined with "+", and a constant of the same file.
+    f"const column = {{ help: '{_words(20)} ' +\n  '{_words(20)}' }};",
+    f"const HELP =\n  '{LONG}';\nconst column = {{ help: HELP }};",
+]
+
+H5_MUST_NOT_FIRE = [
+    f"const column = {{ name: 'Budget', help: '{SHORT}' }};",
+    f"<EuiToolTip content=\"{SHORT}\"><span>Budget</span></EuiToolTip>",
+    f"export const TERMS = {{ budget: {{ term: 'Budget', definition: '{SHORT}' }} }};",
+    # Not a tooltip: a different key, the content of a different component, a comment.
+    f"const page = {{ description: '{LONG}' }};",
+    f"<EuiPopover content=\"{LONG}\" />",
+    f"// help: '{LONG}'",
+    f"const text = \"help: '{LONG}'\";",
+    # A value that the checker cannot read.
+    "const column = { help: tooltipText(TERMS.budget) };",
+    "interface Column { help: string; tooltip?: string }",
+    f"const column = {{ help: '{LONG}' }}; // ui-standard-ignore: H-5 the developer accepted this text",
+]
+
+H4A_MUST_FIRE = [
+    '<span title="Saldo am Ende des Monats">Saldo</span>',
+    "<td title={row.account}>{row.label}</td>",
+    '<abbr title="Kontostand">KS</abbr>',
+    '<EuiToken iconType="tokenFile" title={account} />',
+    '<EuiIcon type="warning" title="Über dem Budget" />',
+    "<EuiBadge color=\"hollow\" title={value}>{value}</EuiBadge>",
+    '<div\n  className="eui-textTruncate"\n  title={name}\n>',
+]
+
+H4A_MUST_NOT_FIRE = [
+    # The title prop of an EUI component is a heading.
+    '<EuiCallOut title="42 Buchungen übernommen" iconType="check" />',
+    "<EuiEmptyPrompt titleSize=\"xs\" title={<h2>Noch keine Buchungen</h2>} />",
+    "<EuiDescriptionList listItems={[{ title: 'Betrag', description: '−64,37 €' }]} />",
+    '<TimeChart title="Ausgaben in € je Monat, 2026" />',
+    # No attribute of an element: a variable, a key, the text of a string, a comment.
+    "const title = 'Saldo';",
+    "const item = { title: 'Betrag' };",
+    "const html = '<span title=\"Saldo\">';",
+    '// <span title="Saldo">',
+    # The title of an iframe is its accessible name.
+    '<iframe title="Bericht" src={url} />',
+    '<span title="Saldo">Saldo</span> {/* ui-standard-ignore: H-4a demo of the browser tooltip */}',
+]
+
+H4_MUST_FIRE = [
+    "<EuiTableHeaderCell tooltipProps={{ content: 'Budget: der Betrag.' }}>Budget</EuiTableHeaderCell>",
+    "const column = { name: 'Budget', nameTooltip: { content: 'Budget: der Betrag.' } };",
+    # The question-mark icon without the primary color. It is also the default icon.
+    '<EuiIconTip type="question" content="Budget: der Betrag." />',
+    '<EuiIconTip type="question" color="subdued" content="Budget: der Betrag." />',
+    '<EuiIconTip\n  type={"question"}\n  content="Budget: der Betrag."\n/>',
+    '<EuiIconTip content="Budget: der Betrag." />',
+]
+
+H4_MUST_NOT_FIRE = [
+    # The result of helpTooltip(), also behind a function of the file and in a spread.
+    "<EuiTableHeaderCell tooltipProps={helpTooltip('Budget', help, false)}>Budget</EuiTableHeaderCell>",
+    "const termHelp = (term: Term) => helpTooltip(term.term, tooltipText(term), false);\n"
+    "const termColumn = (term: Term) => ({ name: term.term, nameTooltip: termHelp(term) });",
+    "<EuiTableHeaderCell tooltipProps={{ ...helpTooltip(name, help, false), tooltipProps: { repositionOnScroll: true } }} />",
+    # A read and a type are no help icon.
+    "interface Row { nameTooltip?: string }\nconst text = row.nameTooltip;",
+    "// tooltipProps={{ content: 'Budget' }}",
+    '<EuiIconTip type="question" color="primary" content="Budget: der Betrag." />',
+    '<EuiIconTip type="comment" color="subdued" content={cell.note} />',
+    "<EuiIconTip {...props} />",
+    "<EuiIconTip type={icon} content={text} />",
+    "const row = { nameTooltip: row.account }; // ui-standard-ignore: H-4 the tooltip of a row name",
+    '<EuiIconTip\n  type="question" // ui-standard-ignore: H-4 demo of the default color\n  content="Budget."\n/>',
+]
+
+H17_MUST_FIRE = [
+    f'<EuiFormRow label="Ziel" helpText="{THREE_SENTENCES}">',
+    f"<EuiFormRow label=\"Ziel\" helpText={{'{THREE_SENTENCES}'}} fullWidth>",
+    f"const field = {{ label: 'Ziel', helpText: '{THREE_SENTENCES}' }};",
+    f"const PLAN_LIMIT =\n  '{THREE_SENTENCES}';\n<EuiFormRow label=\"Ziel\" helpText={{PLAN_LIMIT}} fullWidth>",
+]
+
+H17_MUST_NOT_FIRE = [
+    f'<EuiFormRow label="Ziel" helpText="{TWO_SENTENCES}">',
+    f"const PLAN_LIMIT = '{TWO_SENTENCES}';\n<EuiFormRow label=\"Ziel\" helpText={{PLAN_LIMIT}} fullWidth>",
+    # The period of a day is no sentence end.
+    '<EuiFormRow helpText="Der Plan beginnt am 1. Jänner und endet am 31. Dezember. Prüf die Beträge.">',
+    # Not a hint text, and a value that the checker cannot read.
+    f"const page = {{ description: '{THREE_SENTENCES}' }};",
+    "<EuiFormRow helpText={hint(field)}>",
+    f"// helpText=\"{THREE_SENTENCES}\"",
+    f'<EuiFormRow helpText="{THREE_SENTENCES}"> {{/* ui-standard-ignore: H-17 the legal text of the plan */}}',
+]
+
+
+@pytest.mark.parametrize("source", H5_MUST_FIRE)
+def test_h5_fires(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == ["H-5"], f"H-5 must fire on: {source}"
+
+
+@pytest.mark.parametrize("source", H5_MUST_NOT_FIRE)
+def test_h5_does_not_fire(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == [], f"no rule may fire on: {source}"
+
+
+def test_h5_reads_the_definitions_of_the_terms_module(tmp_path: Path) -> None:
+    source = f"export const TERMS = {{\n  budget: {{\n    term: 'Budget',\n    definition: '{LONG}',\n  }},\n}};\n"
+    path = tmp_path / "terms.ts"
+    path.write_text(source, encoding="utf-8")
+    (finding,) = checker.check_file(path, "plugin/ui/src/help/terms.ts")
+    assert str(finding).startswith("plugin/ui/src/help/terms.ts:4: H-5 Tooltip text with 40 words. → ")
+    assert "fewer than 40 words" in finding.repair
+
+
+@pytest.mark.parametrize("source", H4A_MUST_FIRE)
+def test_h4a_fires(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == ["H-4a"], f"H-4a must fire on: {source}"
+
+
+@pytest.mark.parametrize("source", H4A_MUST_NOT_FIRE)
+def test_h4a_does_not_fire(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == [], f"no rule may fire on: {source}"
+
+
+def test_h4a_title_of_a_callout_is_a_heading(tmp_path: Path) -> None:
+    source = '<EuiCallOut\n  color="warning"\n  title="Das Buch ist 12 Tage alt"\n  iconType="warning"\n/>\n'
+    assert _help_rules(tmp_path, source) == []
+    assert _help_rules(tmp_path, source.replace("EuiCallOut", "span")) == ["H-4a"]
+
+
+def test_h4a_finding_names_line_rule_and_repair(tmp_path: Path) -> None:
+    path = tmp_path / "x.tsx"
+    path.write_text('<span\n  title="Saldo"\n>\n', encoding="utf-8")
+    (finding,) = checker.check_file(path, "x.tsx")
+    assert str(finding).startswith("x.tsx:2: H-4a HTML title attribute on <span>. → Use EuiToolTip")
+
+
+def test_h4a_checks_only_tsx_and_jsx_files(tmp_path: Path) -> None:
+    assert _help_rules(tmp_path, '<span title="Saldo">Saldo</span>', "plugin/ui/src/app/sample.jsx") == ["H-4a"]
+    assert _help_rules(tmp_path, "const ok = a <b title = c;", "plugin/ui/src/app/sample.ts") == []
+    assert _rules(tmp_path, 'HTML = "<span title=\\"Saldo\\">Saldo</span>"\n', ".py") == []
+
+
+@pytest.mark.parametrize("source", H4_MUST_FIRE)
+def test_h4_fires(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == ["H-4"], f"H-4 must fire on: {source}"
+
+
+@pytest.mark.parametrize("source", H4_MUST_NOT_FIRE)
+def test_h4_does_not_fire(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == [], f"no rule may fire on: {source}"
+
+
+def test_h4_allows_the_files_of_the_shared_helper(tmp_path: Path) -> None:
+    source = "const base = { nameTooltip: { content: help, iconProps: { color: 'primary' } } };"
+    assert _help_rules(tmp_path, source, "plugin/ui/src/app/Sample.tsx") == ["H-4"]
+    assert _help_rules(tmp_path, source, "plugin/ui/src/list/columns.tsx") == []
+    assert _help_rules(tmp_path, source, "plugin/ui/src/help/TermsLegend.tsx") == []
+    # The data of a test is no help icon of a page.
+    assert _help_rules(tmp_path, source, "plugin/ui/src/app/Sample.test.tsx") == []
+    # The color of the icon counts in each file.
+    icon = '<EuiIconTip type="question" content="Budget." />'
+    assert _help_rules(tmp_path, icon, "plugin/ui/src/help/TermsLegend.tsx") == ["H-4"]
+
+
+@pytest.mark.parametrize("source", H17_MUST_FIRE)
+def test_h17_fires(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == ["H-17"], f"H-17 must fire on: {source}"
+
+
+@pytest.mark.parametrize("source", H17_MUST_NOT_FIRE)
+def test_h17_does_not_fire(tmp_path: Path, source: str) -> None:
+    assert _help_rules(tmp_path, source) == [], f"no rule may fire on: {source}"
+
+
+def test_help_marker_stops_only_its_rule(tmp_path: Path) -> None:
+    source = '<span title="Saldo">Fertig!</span> {/* ui-standard-ignore: H-4a demo of the browser tooltip */}'
+    assert _help_rules(tmp_path, source) == ["L-9"]
+    # The marker of H-4 does not stop a finding of H-4a.
+    source = '<span title="Saldo">Saldo</span> {/* ui-standard-ignore: H-4 demo */}'
+    assert _help_rules(tmp_path, source) == ["H-4a"]
+
+
+def test_help_rules_have_no_baseline_entry() -> None:
+    baseline = (ROOT / "tools" / "ui_standard_baseline.txt").read_text(encoding="utf-8")
+    for rule in ("H-4", "H-4a", "H-5", "H-17"):
+        assert f"|{rule}|" not in baseline

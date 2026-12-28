@@ -39,6 +39,24 @@ It also finds a data table with the mobile card view (PG-24): in a .tsx/.jsx fil
 `responsiveBreakpoint={false}`. It reads the whole tag with the parser of PG-16, also over many
 lines. The finding is on the first line of the tag.
 
+It also finds 4 deviations from the help rules of dev/language-standard/help.md, in the code of
+.ts/.tsx/.js/.jsx:
+
+1. A tooltip of 40 words or more (H-5, BU-9): the value of the key `help`, `tooltip` or
+   `definition` (an entry of plugin/ui/src/help/terms.ts, also for a legend), and the prop
+   `content` of `EuiToolTip` or `EuiIconTip`.
+2. The HTML `title` attribute as a tooltip (H-4a), in .tsx/.jsx: the prop `title` on a lowercase
+   HTML element (not `iframe`) or on `EuiToken`, `EuiIcon`, `EuiBadge`. The `title` of each other
+   component is a heading, for example of `EuiCallOut`.
+3. A help icon outside the shared helper (H-4): the prop or key `tooltipProps` or `nameTooltip` in
+   a file that does not call `helpTooltip()` of plugin/ui/src/list/columns.tsx. That file, the
+   files of plugin/ui/src/help/ and the test files are free. In .tsx/.jsx also an `EuiIconTip`
+   with the question-mark icon (`type="question"` or no `type`) without `color="primary"`.
+4. A hint text of more than 2 sentences (H-17, BU-10): the value of the prop or key `helpText`.
+
+Checks 1 and 4 read only a literal text: a string literal, string literals joined with "+", or a
+constant of the same file with such a value. The finding is on the line of the prop or the key.
+
 Usage:
     python3 tools/check_ui_standard.py FILE...          check these files
     python3 tools/check_ui_standard.py --all            check the default UI files of the repo
@@ -48,7 +66,8 @@ Usage:
 Findings in tools/ui_standard_baseline.txt are known and do not fail (use --no-baseline to see
 them). New or changed files must have no findings. To accept one finding in place, put
 "ui-standard-ignore: <RULE> <reason>" in a comment on the same line, or on any line of the JSX
-element for PG-16 and PG-17. For IM-2, the reason starts with the kind of the exception:
+element for PG-16 and PG-17, or on any line from the prop to the end of its value for the help
+rules. For IM-2, the reason starts with the kind of the exception:
 "ui-standard-ignore: IM-2 c: the chart title wraps at 16em". For TB-13, the reason starts with
 "sub-table" or "pending": "ui-standard-ignore: TB-13 sub-table: the postings of one transaction
 in a flyout", "ui-standard-ignore: TB-13 pending: #250 adds the toolbar".
@@ -655,8 +674,170 @@ def _table_hits(source: str) -> list[tuple[int, int, str, str, str]]:
 
 def _heading_findings(rel: str, code: str, raw_lines: list[str], tables: bool = False) -> list[Finding]:
     """Findings of the rules that read a whole JSX tag: PG-16, PG-17 and, with tables, PG-24."""
-    findings = []
     hits = _heading_hits(code) + (_table_hits(code) if tables else [])
+    return _span_findings(rel, code, raw_lines, hits)
+
+
+# --------------------------------------------------------------------------- help rules
+# H-4, H-4a, H-5 and H-17 of dev/language-standard/help.md. The checks read the code of a
+# .ts/.tsx/.js/.jsx file with masked strings, so that a prop name inside a text is no finding.
+
+HELP_SUFFIXES = {".ts", ".tsx", ".js", ".jsx"}
+TOOLTIP_WORDS = 40  # H-5, BU-9: a tooltip has fewer than 40 words
+HINT_SENTENCES = 2  # H-17, BU-10: a hint text has 2 sentences at maximum
+# H-5: the keys that hold a tooltip text or a legend entry, and the tooltip prop of EUI.
+TOOLTIP_KEY = re.compile(r"(?<![\w.$-])(help|tooltip|definition)\s*:(?!:)")
+TOOLTIP_COMPONENTS = {"EuiToolTip", "EuiIconTip"}
+HELP_PROP = re.compile(r"(?<![\w.$-])(content|helpText|title)\s*=(?![=>])")
+HINT_KEY = re.compile(r"(?<![\w.$-])helpText\s*:(?!:)")
+# H-4a: a `title` attribute on these elements is a tooltip of the browser. Each lowercase HTML
+# element counts too. The `title` of an iframe is its accessible name, not a tooltip.
+TITLE_COMPONENTS = {"EuiToken", "EuiIcon", "EuiBadge"}
+TITLE_ALLOWED = {"iframe"}
+# H-4: the shared helper gives the help icon of a column title. These files define it.
+HELP_SETTER = re.compile(r"(?<![\w.$-])(tooltipProps|nameTooltip)\s*[=:](?![=:])")
+HELP_HELPER_CALL = re.compile(r"(?:(?<![\w.$])|(?<=\.\.\.))helpTooltip\s*\(")
+HELP_HELPER_FILES = re.compile(r"(?:^|/)src/(?:list/columns\.tsx$|help/)")
+TEST_FILE = re.compile(r"\.test\.[jt]sx?$")
+ICON_TIP_TAG = re.compile(r"<(EuiIconTip)(?![\w.])")
+LITERAL_PROP = r"""(?<![\w-])%s\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\})"""
+TYPE_PROP = re.compile(LITERAL_PROP % "type")
+COLOR_PROP = re.compile(LITERAL_PROP % "color")
+ANY_TYPE_OR_COLOR = re.compile(r"(?<![\w-])(type|color)\s*=")
+IDENTIFIER = re.compile(r"[A-Za-z_$][\w$]*")
+# A sentence end: the punctuation, then a space or the end of the text. A period inside a number
+# or a date ("1.234,56", "07.12.2026") has no space after it.
+SENTENCE_END = re.compile(r"[.!?…]+[\"'“”«»)]*(?=\s|$)")
+MONTH_AFTER_DAY = re.compile(
+    r"\s+(?:Jänner|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember)\b")
+
+
+def _literal_chain(code: str, pos: int) -> tuple[str, int] | None:
+    """The text of the string literals joined with "+" that start at pos, and the offset after them."""
+    parts = []
+    end = pos
+    while True:
+        m = JS_STRING.match(code, pos)
+        if not m:
+            break
+        parts.append(next(g for g in m.groups() if g is not None))
+        end = m.end()
+        plus = re.compile(r"\s*\+\s*").match(code, end)
+        if not plus:
+            break
+        pos = plus.end()
+    return ("".join(parts), end) if parts else None
+
+
+def _text_value(code: str, pos: int, jsx: bool) -> tuple[str, int] | None:
+    """The literal text of the value that starts at pos, and the offset after the value.
+
+    The value is a string literal, string literals joined with "+", or the name of a constant of
+    the same file with such a value (`const HINT = '…'`). Each other value gives None: the checker
+    cannot read it. With jsx, the value can be in the braces of a JSX expression.
+    """
+    n = len(code)
+    while pos < n and code[pos].isspace():
+        pos += 1
+    if jsx and pos < n and code[pos] == "{":
+        pos += 1
+        while pos < n and code[pos].isspace():
+            pos += 1
+    chain = _literal_chain(code, pos)
+    if chain:
+        return chain
+    m = IDENTIFIER.match(code, pos)
+    if not m or re.compile(r"\s*[.(\[]").match(code, m.end()):
+        return None
+    definition = re.search(
+        r"(?<![\w.$])const\s+" + re.escape(m.group(0)) + r"(?![\w$])\s*(?::[^=;]+)?=\s*", code)
+    if not definition:
+        return None
+    chain = _literal_chain(code, definition.end())
+    return (chain[0], m.end()) if chain else None
+
+
+def _sentence_ends(text: str) -> int:
+    """The number of sentence ends in a text. The period of a day ("3. Dezember") is not one."""
+    count = 0
+    for m in SENTENCE_END.finditer(text):
+        day = m.group(0) == "." and text[:m.start()][-1:].isdigit() and MONTH_AFTER_DAY.match(text, m.end())
+        count += not day
+    return count
+
+
+def _help_hits(code: str, rel: str) -> list[tuple[int, int, str, str, str]]:
+    """Findings of H-4, H-4a, H-5 and H-17 as (start, end, rule, message, repair) with offsets."""
+    masked = _mask_strings(code)
+    jsx_file = rel.endswith(("sx",))
+    hits: list[tuple[int, int, str, str, str]] = []
+
+    def tooltip(start: int, value_pos: int, jsx: bool) -> None:
+        value = _text_value(code, value_pos, jsx)
+        if value and len(value[0].split()) >= TOOLTIP_WORDS:
+            hits.append((start, value[1], "H-5", f"Tooltip text with {len(value[0].split())} words.",
+                         f"Write fewer than {TOOLTIP_WORDS} words (H-5, BU-9). For more text, use a "
+                         "popover (H-7)."))
+
+    def hint(start: int, value_pos: int, jsx: bool) -> None:
+        value = _text_value(code, value_pos, jsx)
+        if value and _sentence_ends(value[0]) > HINT_SENTENCES:
+            hits.append((start, value[1], "H-17", f"Hint text with {_sentence_ends(value[0])} sentences.",
+                         f"Write {HINT_SENTENCES} sentences at maximum (H-17, BU-10). For more text, "
+                         "use a popover at the label (H-20)."))
+
+    for m in TOOLTIP_KEY.finditer(masked):
+        tooltip(m.start(), m.end(), False)
+    for m in HINT_KEY.finditer(masked):
+        hint(m.start(), m.end(), False)
+    for m in HELP_PROP.finditer(masked):
+        element = _jsx_element(masked, m.start())
+        if element is None:
+            continue  # not a prop of a JSX element, for example a variable
+        prop = m.group(1)
+        if prop == "content" and element in TOOLTIP_COMPONENTS:
+            tooltip(m.start(), m.end(), True)
+        elif prop == "helpText":
+            hint(m.start(), m.end(), True)
+        elif prop == "title" and jsx_file and element not in TITLE_ALLOWED \
+                and (element in TITLE_COMPONENTS or element[0].islower()):
+            hits.append((m.start(), m.end(), "H-4a", f"HTML title attribute on <{element}>.",
+                         "Use EuiToolTip: the keyboard and a touch screen do not reach a title "
+                         "attribute (H-4a)."))
+
+    # H-4: the help icon of a column title comes from the shared helper.
+    if not HELP_HELPER_FILES.search(rel) and not TEST_FILE.search(rel) and not HELP_HELPER_CALL.search(masked):
+        for m in HELP_SETTER.finditer(masked):
+            hits.append((m.start(), m.end(), "H-4", f"{m.group(1)} without helpTooltip().",
+                         "Give the help of a column title with helpTooltip() of "
+                         "plugin/ui/src/list/columns.tsx (H-4)."))
+    if jsx_file:
+        for m in ICON_TIP_TAG.finditer(masked):
+            end, _ = _scan(code, m.end(), True)
+            attrs = code[m.end():end - 1]
+            _, depths = _scan(attrs, 0, False)
+
+            def top(pattern: re.Pattern[str]) -> list[re.Match[str]]:
+                return [pm for pm in pattern.finditer(attrs) if depths[pm.start()] == 0]
+
+            literal = {pm.group(1) for pm in top(ANY_TYPE_OR_COLOR)}
+            types = [next(g for g in pm.groups() if g is not None) for pm in top(TYPE_PROP)]
+            colors = [next(g for g in pm.groups() if g is not None) for pm in top(COLOR_PROP)]
+            if top(SPREAD) or ("type" in literal and not types) or ("color" in literal and not colors):
+                continue  # a spread or a computed value: the checker cannot read the icon
+            # The default icon of EuiIconTip is the question mark.
+            if (types or ["question"])[0].startswith("question") and colors != ["primary"]:
+                hits.append((m.start(), end, "H-4",
+                             'EuiIconTip with the question-mark icon without color="primary".',
+                             'Set color="primary". For a column title, use helpTooltip() of '
+                             "plugin/ui/src/list/columns.tsx (H-4)."))
+    return hits
+
+
+def _span_findings(rel: str, code: str, raw_lines: list[str],
+                   hits: list[tuple[int, int, str, str, str]]) -> list[Finding]:
+    """The findings of the hits with offsets. A marker on any line of the span stops a finding."""
+    findings = []
     for start, end, rule, message, repair in hits:
         first = code.count("\n", 0, start) + 1
         last = code.count("\n", 0, end) + 1
@@ -664,9 +845,8 @@ def _heading_findings(rel: str, code: str, raw_lines: list[str], tables: bool = 
         ignored = {r for raw in raw_lines[first - 1:last] for r in IGNORE.findall(raw)}
         if rule in ignored:
             continue
-        # The baseline key uses the whole opening tag, so that two elements differ.
-        tag = " ".join(code[start:end].split())
-        findings.append(Finding(rel, first, rule, message, repair, tag))
+        # The baseline key uses the whole span, so that two elements differ.
+        findings.append(Finding(rel, first, rule, message, repair, " ".join(code[start:end].split())))
     return findings
 
 
@@ -730,7 +910,10 @@ def check_file(path: Path, rel: str) -> list[Finding]:
             seen.add((rule, message))
             findings.append(Finding(rel, lineno, rule, message, repair, raw.strip()))
     if suffix in {".ts", ".tsx", ".js", ".jsx", ".mjs"}:
-        findings += _heading_findings(rel, "\n".join(code_lines), raw_lines, suffix in PG24_SUFFIXES)
+        code = "\n".join(code_lines)
+        findings += _heading_findings(rel, code, raw_lines, suffix in PG24_SUFFIXES)
+        if suffix in HELP_SUFFIXES:
+            findings += _span_findings(rel, code, raw_lines, _help_hits(code, rel))
         findings.sort(key=lambda f: f.line)
     return findings
 

@@ -53,7 +53,7 @@ import {
 } from '@elastic/eui';
 import { formatCount, formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
 import type { Term } from '../help/terms';
-import { helpIconLabel } from '../list/columns';
+import { helpTooltip } from '../list/columns';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
 import type { ListFilter, SearchColumn, SearchSchema } from '../list/types';
 
@@ -497,11 +497,7 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
                   tooltipProps={
                     column.help === undefined
                       ? undefined
-                      : {
-                          content: column.help,
-                          iconProps: { color: 'primary', 'aria-label': helpIconLabel(column.name) },
-                          tooltipProps: { repositionOnScroll: true },
-                        }
+                      : { ...helpTooltip(column.name, column.help, false), tooltipProps: { repositionOnScroll: true } }
                   }
                 >
                   <span className="eui-textNoWrap">{column.name}</span>

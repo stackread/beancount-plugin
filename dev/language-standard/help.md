@@ -192,3 +192,18 @@ These rules apply to a search field that reads conditions in the form `feld:wert
   `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the button
   "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).
+
+### Checks of the UI checker
+
+`tools/check_ui_standard.py` finds 4 deviations from the rules of this module. Its header is the
+home of the exact patterns and of the marker `ui-standard-ignore`.
+
+| Rule | Finding |
+| --- | --- |
+| H-5 | A tooltip text or a definition of `plugin/ui/src/help/terms.ts` with 40 words or more. |
+| H-4a | A `title` attribute on an HTML element or on `EuiToken`, `EuiIcon`, `EuiBadge`. |
+| H-4 | `tooltipProps` or `nameTooltip` in a file that does not call `helpTooltip()` of `plugin/ui/src/list/columns.tsx`. An `EuiIconTip` with the question-mark icon without `color="primary"`. |
+| H-17 | A hint text (`helpText`) with more than 2 sentences. |
+
+The checker reads only literal text. It cannot judge the words of a definition (H-6) or find a
+special term without a definition (H-4b). The review does that.

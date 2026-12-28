@@ -102,7 +102,7 @@ function tableGroups(groups: PeriodGroup[], withBudget: boolean): PeriodTableGro
       id: row.account,
       name: row.label,
       // F-12: the label in the cell, the account in the tooltip.
-      nameTooltip: row.account,
+      nameTooltip: row.account, // ui-standard-ignore: H-4 the tooltip of a row name with the account, not the help of a column title
       values: withBudget ? [row.budget, row.booked, row.rest] : [row.booked],
       status: withBudget ? (row.status ?? undefined) : undefined,
     })),
@@ -265,7 +265,7 @@ function forecastTableGroups(rows: ForecastRow[], kind: 'income' | 'expense', wi
     rows: group.rows.map((row) => ({
       id: row.account,
       name: row.label,
-      nameTooltip: row.account,
+      nameTooltip: row.account, // ui-standard-ignore: H-4 the tooltip of a row name with the account, not the help of a column title
       values: withBudget ? [row.budget, row.booked, row.forecast] : [row.booked, row.forecast],
       status: withBudget ? (row.status ?? undefined) : undefined,
     })),
