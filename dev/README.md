@@ -25,18 +25,17 @@ version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, AD
 | [`.claude/workflow/config.md`](../.claude/workflow/config.md) | The facts of this repository for the skills. Only this file of the copy changes in this repository. |
 | `.claude/workflow/scripts/` | `update.sh`, `session-facts.sh`, `frontier.mjs`, `check.mjs`. |
 | `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
-| `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
+| `.claude/settings.json` | The `SessionStart` hook of the package: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
 
 `.claude/settings.json` has a second `SessionStart` hook, which is not a part of the package. At
-each start of a session, it runs [`tools/set_commit_author.sh`](../tools/set_commit_author.sh)
-(spec #512, decision A7):
+each start, resume, compaction and clear of a session, it runs
+[`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision A7):
 
 - In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
   writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
   and the address are the key "Commit author" of `.claude/workflow/config.md`.
 - On the computer of the developer, the script changes nothing.
-- The commits of a cloud session are not signed. GitHub shows them as "Unverified".
-- The rules for the agent are in [`AGENTS.md`](../AGENTS.md#way-of-working).
+- The rules for the agent and for the commits of a cloud session are in [`AGENTS.md`](../AGENTS.md#way-of-working).
 
 The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
 A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule

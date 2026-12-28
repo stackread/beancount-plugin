@@ -15,8 +15,9 @@
 #   - It changes the config only when the environment variable CLAUDE_CODE_REMOTE is "true".
 #     On the computer of the developer it changes nothing.
 #   - When it cannot read the commit author, it sets nothing and prints the reason.
-#   - It always ends with exit code 0 and prints one line. A SessionStart hook of
-#     .claude/settings.json runs it, and a failure must not stop the start of a session.
+#   - It always ends with exit code 0. It prints one line.
+#   - A SessionStart hook of .claude/settings.json runs it. A failure must not stop the start
+#     of a session.
 #   - It is idempotent and makes no network call.
 set -u
 
