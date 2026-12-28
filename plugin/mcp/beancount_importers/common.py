@@ -7,11 +7,24 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 _IBAN_RE = re.compile(r"^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$")
+# A Beancount currency: 2 to 24 characters, capital letters and digits, and in
+# the middle also ' . _ -. Only fullmatch: "$" also matches before a final
+# line break.
+CURRENCY_RE = re.compile(r"[A-Z][A-Z0-9'._-]{0,22}[A-Z0-9]")
 _TRANSLIT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
 
 class ImporterError(Exception):
     """The file could not be read. Nothing was written anywhere."""
+
+
+def is_currency(code: str) -> bool:
+    """True when ``code`` is a Beancount currency, for example ``EUR``.
+
+    A value from a file goes into the text of the book. A value like
+    ``EUR @@ 9 USD`` or one with a line break would add a price or a directive.
+    """
+    return bool(CURRENCY_RE.fullmatch(code or ""))
 
 
 @dataclass

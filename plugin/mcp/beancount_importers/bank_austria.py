@@ -24,6 +24,7 @@ payee (Empfänger) are both given, and one of them is the account holder. So:
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import re
 from collections import Counter
@@ -35,7 +36,8 @@ from beancount.core import amount as bc_amount
 from beancount.core import data as bc_data
 
 from .common import (
-    ImporterError, Result, Row, account_key, collapse, ibans_in_text, norm_header, normalise_iban,
+    ImporterError, Result, Row, account_key, collapse, ibans_in_text, is_currency, norm_header,
+    normalise_iban,
 )
 
 NAME = "Bank Austria"
@@ -63,18 +65,31 @@ _HEADER_SEARCH_ROWS = 10
 # On the own side, the own IBAN must hold at least this share of the values.
 _OWN_IBAN_QUORUM = 0.8
 _IBAN_IN_NAME = re.compile(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}")
+# The largest amount of one booking. A larger number in the file is an error.
+_MAX_AMOUNT = Decimal(10) ** 15
 
 
 class BankAustriaError(ImporterError):
     pass
 
 
+class _AmountError(ValueError):
+    """A number in the column Betrag that no book can hold: NaN, infinity or too large."""
+
+
 # ------------------------------------------------------------------ reading --
 def _open(data: bytes):
+    """The workbook, or None. Only sheet 0 is read: the export has one sheet.
+
+    ``on_demand`` loads a sheet only when the code asks for it, and
+    ``ragged_rows`` keeps each row as long as its last cell. So the memory
+    follows the cells in the file, not the number of sheets or the size that a
+    sheet declares. The caller calls ``release_resources()`` at the end.
+    """
     if not data.startswith(OLE_MAGIC):
         return None
     try:
-        return xlrd.open_workbook(file_contents=data)
+        return xlrd.open_workbook(file_contents=data, on_demand=True, ragged_rows=True)
     except Exception:  # noqa: BLE001 — any unreadable workbook is "not ours"
         return None
 
@@ -95,9 +110,14 @@ def _find_header(sheet):
 def matches(data: bytes) -> bool:
     """Is this a Bank Austria .xls export?"""
     book = _open(data)
-    if book is None or book.nsheets == 0:
+    if book is None:
         return False
-    return _find_header(book.sheet_by_index(0)) is not None
+    try:
+        return book.nsheets > 0 and _find_header(book.sheet_by_index(0)) is not None
+    except Exception:  # noqa: BLE001 — an unreadable sheet is "not ours"
+        return False
+    finally:
+        book.release_resources()
 
 
 def _date(value, datemode) -> str | None:
@@ -116,7 +136,14 @@ def _date(value, datemode) -> str | None:
 
 
 def _amount(value) -> Decimal | None:
+    """The amount of a cell, or None for a cell without a number.
+
+    Raises ``_AmountError`` for NaN, infinity and a number of
+    ``_MAX_AMOUNT`` or more: as a text or as a number of Excel.
+    """
     if isinstance(value, float):
+        if not math.isfinite(value) or abs(value) >= _MAX_AMOUNT:
+            raise _AmountError(repr(value))
         return Decimal(repr(round(value, 2))).quantize(Decimal("0.01"))
     text = collapse(value).replace(" ", "")
     if not text:
@@ -124,9 +151,12 @@ def _amount(value) -> Decimal | None:
     if "," in text:  # German format: 1.234,56
         text = text.replace(".", "").replace(",", ".")
     try:
-        return Decimal(text).quantize(Decimal("0.01"))
+        number = Decimal(text)
     except InvalidOperation:
         return None
+    if not number.is_finite() or abs(number) >= _MAX_AMOUNT:
+        raise _AmountError(text)
+    return number.quantize(Decimal("0.01"))
 
 
 # -------------------------------------------------------------- payee names --
@@ -299,11 +329,23 @@ def read_rows(data: bytes, own_iban: str = "", filename: str = "") -> Result:
     the export's file name, which normally contains the IBAN.
     """
     book = _open(data)
-    found = _find_header(book.sheet_by_index(0)) if book and book.nsheets else None
+    if book is None:
+        raise BankAustriaError("This is not a Bank Austria .xls export.")
+    try:
+        return _read_sheet(book, own_iban, filename)
+    finally:
+        book.release_resources()
+
+
+def _read_sheet(book, own_iban: str, filename: str) -> Result:
+    try:
+        sheet = book.sheet_by_index(0) if book.nsheets else None
+    except Exception:  # noqa: BLE001 — an unreadable sheet is "not ours"
+        sheet = None
+    found = _find_header(sheet) if sheet is not None else None
     if found is None:
         raise BankAustriaError("This is not a Bank Austria .xls export.")
     header_row, columns = found
-    sheet = book.sheet_by_index(0)
 
     raw_rows, skipped = [], []
     for r in range(header_row + 1, sheet.nrows):
@@ -312,6 +354,7 @@ def read_rows(data: bytes, own_iban: str = "", filename: str = "") -> Result:
             continue
         values = {key: cells[c] if c < len(cells) else "" for key, c in columns.items()}
         values["_line"] = r + 1
+        _check_row(values)
         raw_rows.append(values)
 
     own, own_source = _own_iban(raw_rows, own_iban, filename)
@@ -348,6 +391,25 @@ def read_rows(data: bytes, own_iban: str = "", filename: str = "") -> Result:
         columns={field: sheet.cell_value(header_row, c) for field, c in columns.items()},
         skipped=skipped,
     )
+
+
+def _check_row(values: dict) -> None:
+    """Refuse the file for an amount or a currency that would break the book."""
+    line = values["_line"]
+    try:
+        _amount(values.get("amount"))
+    except _AmountError as exc:
+        raise BankAustriaError(
+            f"Row {line}: the amount {exc} in the column Betrag is not a number that a book can "
+            f"hold (not a number, infinite, or {_MAX_AMOUNT:,} or more). Correct the row or "
+            "download the export again. Nothing was imported."
+        ) from None
+    currency = collapse(values.get("currency")).upper()
+    if currency and not is_currency(currency):
+        raise BankAustriaError(
+            f"Row {line}: {currency[:40]!r} in the column Währung is not a currency code, for "
+            "example EUR. Correct the row or download the export again. Nothing was imported."
+        )
 
 
 # ---------------------------------------------------------------- beangulp --
