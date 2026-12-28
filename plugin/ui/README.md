@@ -120,7 +120,7 @@ Rules:
 - To show a definition at the title of the amount column of `TreeTable`, give
   `texts.amountColumnHelp` ([Use TreeTable](#use-treetable)).
 - The tooltip of a status is not a definition, and its text is not in `terms.ts`. It starts with
-  the status, then a period: "Notiz fehlt. Schreib die Notiz im Chat." (H-6, HS-3).
+  the status, then a period: "Notiz fehlt. Schreib die Notiz im Chat." (the example of HS-3, spec #450).
 - The keyboard reaches the tooltip of each column with `help` (PG-12):
   - A column that does not sort: the icon takes the focus. Its accessible name is "Erklärung zu
     (column title)".

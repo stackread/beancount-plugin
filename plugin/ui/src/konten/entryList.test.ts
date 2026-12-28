@@ -167,7 +167,7 @@ describe('entryListConfig (PT-10)', () => {
   it('has the status texts "Offen" and "Gebucht"; the warning tells where to repair (HS-3)', () => {
     expect(config.status?.values.offen).toMatchObject({ label: 'Offen', severity: 'warning' });
     expect(config.status?.values.offen.tooltip).toContain('im Chat');
-    // H-6: the tooltip of a status starts with the status.
+    // HS-3 (its example) and spec #450: the tooltip of a status starts with the status.
     expect(config.status?.values.offen.tooltip).toBe('Offen. Die Buchung ist noch nicht vollständig. Prüf sie im Chat.');
     expect(config.status?.values.offen.tooltip?.startsWith('Offen. ')).toBe(true);
     expect(config.status?.values.gebucht).toEqual({ label: 'Gebucht', severity: 'good' });

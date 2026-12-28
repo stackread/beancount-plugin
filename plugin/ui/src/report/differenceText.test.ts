@@ -59,7 +59,7 @@ describe('texts of a difference', () => {
       severity: 'warning',
       tooltip: 'Notiz fehlt. Schreib die Notiz im Chat.',
     });
-    // H-6: the tooltip of a status starts with the status.
+    // HS-3 (its example) and spec #450: the tooltip of a status starts with the status.
     expect(statusOf(difference()).tooltip?.startsWith('Notiz fehlt. ')).toBe(true);
     expect(noteSentence(difference())).toBe('Die Notiz fehlt. Schreib die Notiz im Chat.');
     const withNote = difference({ note: 'Familienfeier', noteStatus: 'Familienfeier' });

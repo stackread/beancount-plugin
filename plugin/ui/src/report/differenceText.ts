@@ -7,7 +7,7 @@ import { formatMonth, formatWholeAmount } from '../format';
 import type { StatusValue } from '../list/types';
 import type { Difference } from './differences';
 
-/** The status of a difference without a note (HS-3). The tooltip starts with the status (H-6). */
+/** The status of a difference without a note (HS-3). The tooltip starts with the status (the example of HS-3, spec #450). */
 export const NOTE_MISSING_STATUS: StatusValue = {
   label: 'Notiz fehlt',
   severity: 'warning',
