@@ -324,6 +324,23 @@ The run folder is not on `main`.
   A node of `EuiTreeView` has a `label` and no column for a number. EUI has no pattern for a tree
   table.
 
+Source of REF-E18 to REF-E20: the EUI docs, EUI 124.0.0, read 2026-12-20 for spec #450 (run
+`2026-12-20-eui-help-patterns` on the branch `proto/2026-12-20-eui-help-patterns`). Sources of
+the help rules H-4 to H-6b, H-15 and H-25 to H-27
+([ADR 0450](../adr/0450-tooltip-at-each-term.md)).
+
+- **REF-E18 Help content** (`https://eui.elastic.co/docs/patterns/help-content/`). The page has 8
+  mechanisms. H-1 to H-27 cover each one. The standard differs in 3 places:
+  - EUI asks for a "Close" action in the footer of a flyout. H-15 has an exception.
+  - H-15 said that Escape closes a help flyout. A push flyout does not close on Escape (REF-E20).
+  - H-6 is stricter than EUI about formatting in a tooltip.
+- **REF-E19 Tooltip** (`https://eui.elastic.co/docs/components/display/tooltip/`). The anchor of a
+  tooltip must be focusable. Prefer `EuiToolTip` over the HTML `title` attribute. The page asks
+  to use `EuiIconTip` only as the last resort; this repository does not take over that sentence
+  (Q3 of ADR 0450).
+- **REF-E20 Flyout and the Escape key** (`https://eui.elastic.co/docs/components/containers/flyout/`).
+  A push flyout does not close on Escape.
+
 ## Fava and Beancount
 
 Source: `github.com/beancount/fava` at commit `9370388` and
