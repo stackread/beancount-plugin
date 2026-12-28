@@ -36,13 +36,15 @@ is the same. The developer uses this mode for version 1.0.0.
 Both modes stop with an error and change no file in each of these cases:
 
 - A file in changelog.d/ has a wrong name.
-- A fragment has no line "Impact:" in line 1, or the line has an unknown level.
+- A fragment has no line "Impact:" in line 1, the line has an unknown level, or no blank line
+  follows it.
 - A fragment has no entry, or a line that is not an entry under a group.
 - The section "## Unreleased" of docs/changelog.md holds an entry or other text.
 - The current version is before 1.0.0, and a fragment with "Impact: major" has no entry that
   starts with "Breaking:".
 - changelog.d/ has no fragment.
-- The two version files have different versions.
+- The two version files have different versions, or one of them has no version line that the
+  script can write.
 
 Before they write, both modes check the tag of the current version in the local clone (spec #512,
 decision A6). The tag v<current version> must exist. It must point to a commit where plugin.json
@@ -368,6 +370,8 @@ class Plan:
     fragments: list[Fragment]
     head: list[str]
     rest: list[str]
+    plugin_text: str
+    init_text: str
 
 
 def plan(root: Path, version: str | None) -> Plan:
@@ -407,7 +411,16 @@ def plan(root: Path, version: str | None) -> Plan:
     if version is None:
         level = max((fragment.level for fragment in fragments), key=LEVELS.index)
         version = next_version(current, level)
-    return Plan(plugin_version, version, fragments, head, rest)
+
+    plugin_text, plugin_count = re.subn(r'("version":\s*")[^"]*(")', rf"\g<1>{version}\g<2>",
+                                        (root / PLUGIN_JSON).read_text(encoding="utf-8"), count=1)
+    init_text, init_count = INIT_VERSION.subn(f'__version__ = "{version}"',
+                                              (root / INIT_PY).read_text(encoding="utf-8"))
+    if plugin_count != 1 or init_count != 1:
+        raise ReleaseError(f"The version line was not found in both version files. Write "
+                           f"\"version\": \"X.Y.Z\" in {PLUGIN_JSON} and __version__ = \"X.Y.Z\" "
+                           f"in {INIT_PY}, each one time.")
+    return Plan(plugin_version, version, fragments, head, rest, plugin_text, init_text)
 
 
 def prepare(root: Path, version: str | None, date: str) -> str:
@@ -431,18 +444,11 @@ def prepare(root: Path, version: str | None, date: str) -> str:
     section = render_section(version, date, entries)
     new_changelog = (planned.head + ["## Unreleased", ""] + section
                      + ([""] + planned.rest if planned.rest else []))
-    plugin_text = (root / PLUGIN_JSON).read_text(encoding="utf-8")
-    plugin_text, plugin_count = re.subn(r'("version":\s*")[^"]*(")', rf"\g<1>{version}\g<2>",
-                                        plugin_text, count=1)
-    init_text, init_count = INIT_VERSION.subn(f'__version__ = "{version}"',
-                                              (root / INIT_PY).read_text(encoding="utf-8"))
-    if plugin_count != 1 or init_count != 1:
-        raise ReleaseError("The version line was not found in both version files.")
 
     # All checks passed. From here on, the script writes.
     _write_all({root / CHANGELOG: "\n".join(new_changelog) + "\n",
-                root / PLUGIN_JSON: plugin_text,
-                root / INIT_PY: init_text}, [fragment.path for fragment in planned.fragments])
+                root / PLUGIN_JSON: planned.plugin_text,
+                root / INIT_PY: planned.init_text}, [fragment.path for fragment in planned.fragments])
     return "\n".join(section) + "\n"
 
 

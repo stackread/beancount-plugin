@@ -123,7 +123,7 @@ def test_no_rule_writes_into_the_changelog_directly() -> None:
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"under\s+\"?#*\s*Unreleased", text), (
             f"{path.relative_to(ROOT).as_posix()} tells the writer to add entries under "
-            f"\"Unreleased\" in docs/changelog.md. Point to changelog.d/<spec-n>.md instead.")
+            f"\"Unreleased\" in docs/changelog.md. Point to changelog.d/<n>.md instead.")
 
 
 def test_the_readme_names_the_format_of_spec_513() -> None:

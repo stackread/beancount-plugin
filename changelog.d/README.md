@@ -20,8 +20,9 @@ A fragment has one of two names. A file with another name stops the release.
 
 ## Line `Impact:`
 
-The first line of a fragment states the level of its release. It matches
-`^Impact: (major|minor|patch)$`. There is no default. A blank line follows.
+The first line of a fragment states the level of its release: `Impact: major`, `Impact: minor`
+or `Impact: patch`. It matches `^Impact: (major|minor|patch)$`. There is no default. A blank line
+follows.
 
 Who writes the line:
 

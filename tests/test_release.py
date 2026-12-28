@@ -383,6 +383,14 @@ def test_a_fragment_without_an_entry_stops_the_release(root: Path, capsys) -> No
     _assert_stop(root, capsys, "changelog.d/337.md: the fragment has no entry", "Add an entry")
 
 
+def test_a_version_line_that_the_tool_cannot_write_stops_the_release(root: Path, capsys) -> None:
+    # json reads the version, but the pattern of the tool does not match: a space before ":".
+    path = root / "plugin/.claude-plugin/plugin.json"
+    path.write_text(_plugin_json().replace('"version":', '"version" :'), encoding="utf-8")
+    _assert_stop(root, capsys, "The version line was not found in both version files",
+                 "plugin/.claude-plugin/plugin.json")
+
+
 @pytest.mark.parametrize("mode", [("--date", "2026-12-20"), ("0.4.0", "--date", "2026-12-20")],
                          ids=["without a version", "with a version"])
 def test_the_tag_check_runs_before_the_tool_writes(root: Path, mode: tuple[str, ...],
