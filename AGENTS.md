@@ -27,7 +27,7 @@ language:
   block.
 
 The full rules for all text of this repository, with the language for each audience, are in
-`dev/language-standard.md`.
+`dev/language-standard.md`. The rule for commands is only in this file.
 
 ## Check from the user's point of view
 
@@ -143,12 +143,14 @@ finding, the rules below apply.
 - Test each security finding at once with a short probe. Write the result of the probe. Do not
   decide alone that a security finding is out of scope.
 - Fix a security finding in the current work only when the fix is inside the scope of the
-  current ticket or request. Then write the fix into the PR, without the steps of an attack.
+  ticket or request. Then write the fix into the PR, without the steps of an attack.
 - In each other case, stop:
   - With the developer in the session, ask the developer.
-  - A ticket session of phase B sets the label `blocked`, writes "security finding, details in
-    the session" into the ticket, and tells the coordinator. The developer answers in the ticket
-    session, as for each other stop (`.claude/skills/develop/coordinate.md`, step 11).
+  - A ticket session of phase B stops with the steps "To stop" of
+    `.claude/skills/develop/afk.md`: it sets the label `blocked` and tells the coordinator. The
+    comment on the ticket is only "security finding, details in the session". The developer
+    answers in the ticket session, as for each other stop
+    (`.claude/skills/develop/coordinate.md`, step 11).
 - Before each merge and before each release, list each security finding of the session with the
   result of its probe. For each one, the developer decides: fix it in the current work, make a new
   confidential fix, or file a public finding. Do not merge without the decision in the session.
@@ -171,18 +173,18 @@ These rules apply to the spec lane only.
    - Go through one change step by step, and name each step without an owner.
    - Find contradictions, the risk of the build order, a scope that is too large, and the
      security gaps.
-   - Mark each finding as verified or inferred.
+   - Mark each review finding as verified or inferred.
    - Give a verdict: build as it is, build after named repairs, or restructure.
 4. Show the developer the full result, and each point where it differs from the view of the
    session.
-5. The developer decides on each finding. Create no ticket before the decision.
+5. The developer decides on each review finding. Create no ticket before the decision.
 
 ### Sessions of a roadmap
 
 - A roadmap is an issue with the label `roadmap`. It lists the specs of one goal and the state
   of each.
 - A roadmap has one session of its own. Give it the title `Roadmap #<n>: <title>`.
-- The roadmap session writes the roadmap and keeps the state of its parts. It builds no spec and
+- The roadmap session writes the roadmap and keeps the state of each spec. It builds no spec and
   writes no ticket.
 - Each spec of a roadmap runs in a separate session, with the title `Spec #<n>: <title>`. The
   roadmap session starts it and writes its session ID into the roadmap.
