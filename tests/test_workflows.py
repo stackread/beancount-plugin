@@ -10,7 +10,7 @@ Only a job with a `git push` step may keep the token (the tag step of release.ym
 step must set `persist-credentials: true`.
 
 Rule: only what goes to main starts the workflows tests and pages, and tests also starts by hand
-(dev/adr/0514-build-with-sandcastle.md).
+(dev/adr/0514-build-with-sandcastle.md). The job `deploy` of pages runs only on a push to main.
 
 The adversarial tests at the end run the check on made-up workflows.
 """

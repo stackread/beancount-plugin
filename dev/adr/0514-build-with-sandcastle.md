@@ -14,8 +14,8 @@ Until they are merged, this ADR describes their plan.
 ## Context
 
 The workflow `develop` builds each ticket of a spec in its own session, with a coordinator session.
-The developer wants to build the tickets with Sandcastle (`@ai-hero/sandcastle`) on the
-machine of the developer. No question goes to the developer between the release of the tickets and the review.
+The developer wants to build the tickets with Sandcastle (`@ai-hero/sandcastle`) on the machine of
+the developer. No question goes to the developer between the release of the tickets and the review.
 
 The requirement of the developer: GitHub shows each commit on `main` as verified.
 
@@ -74,7 +74,11 @@ the states at a start, the labels and the rehearsal.
 | Q3, Q32 | The labels `ready-for-agent` and `blocked-for-agent` control the build. The status of the issue shows the progress. A ticket stays open until the spec PR is merged. |
 | Q4, Q7, Q10, Q17, Q26, Q31, Q38 | Code reads four gates before a ticket merges: the report, the protected files, the selected tests and the review. The full check runs once for each round, in the CI of the draft PR to `main`. An evaluation agent puts each failure into one of four classes. The main file sends the tickets back until the CI is green. Only a critical finding stops the loop. |
 | F7 | A state file keeps the round and the tries. A start after a crash continues from it. |
-| E1 to E7 | The limits: the protected files, 6 rounds for a spec, 3 iterations for each try, an idle timeout of 20 minutes. The main file starts only from a clean checkout of `main`. |
+| E1 | The protected files are `.claude/`, `.mcp.json`, `.sandcastle/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, `tools/check.sh` and `tools/set_commit_author.sh`. |
+| E2, E3 | A spec has at most 6 rounds. The builder has at most 3 iterations for each try. The idle timeout is 20 minutes. |
+| E4 | A test file of the report must match a strict pattern, exist in `tests/` or `ui/src/`, and be no link. The main file quotes each name. |
+| E5 | The main file starts only from a clean checkout of `main`. The main file and the coordinator never run code of a work branch outside the sandbox. |
+| E6, E7 | The spec PR gets its lines "Closes #n" when it becomes ready. Only the CI run of the newest commit of the spec branch counts. |
 
 ### Start and proof
 
@@ -95,7 +99,7 @@ the states at a start, the labels and the rehearsal.
 - **The check stays as it was, and each session names the base** (finding #539, option 3). Not
   selected: a run by hand on a new spec branch would fail without a defect.
 - **The full check in the sandbox before each ticket merges.** Not selected: it failed twice in the
-  sandbox because of the load of the machine.
+  sandbox. UI test files did not start in time.
 - **A GitHub App, or a token for the agents.** Not selected: an agent reads public text and has an
   open network. Without a token, it cannot write to GitHub.
 - **A closed network in the sandbox.** Not possible: Seatbelt opens or closes the whole network, and

@@ -802,6 +802,7 @@ Community files:
   a `${{ }}` expression.
 - The triggers of `tests.yml` and `pages.yml` start a run only for what goes to `main`, and
   `tests.yml` also has the start by hand.
+- The job `deploy` of `pages.yml` runs only on a push to `main`.
 
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
 `docs`. `tools/check.sh` runs them in the step "Docs site".
