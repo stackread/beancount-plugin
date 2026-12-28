@@ -4,6 +4,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
+import { expectDataNote } from '../test/dataNote';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
 import { MonthGrid, monthGridSearch, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
 
@@ -149,6 +150,8 @@ describe('MonthGrid (PT-13)', () => {
     expect(cells[11].style.backgroundColor).toBe(running.style.backgroundColor);
     expect(cells[10].style.backgroundColor).toBe('');
     expect(screen.getByText('Dezember 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.')).toBeInTheDocument();
+    // H-35: the text line has the form of DataNote.
+    expect(expectDataNote('monthGridNote')).toHaveTextContent(/^Dezember 2026 ist der laufende Monat\./);
   });
 
   it('marks no month without a running month', () => {

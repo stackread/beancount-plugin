@@ -46,6 +46,7 @@ import {
   useEuiTheme,
 } from '@elastic/eui';
 import { formatAmount } from '../format';
+import { DataNote } from '../help/DataNote';
 import { helpTooltip } from '../list/columns';
 
 /** One row of the tree. */
@@ -403,14 +404,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
           })}
         </EuiTableBody>
       </EuiTable>
-      {texts.explanation && (
-        <>
-          <EuiSpacer size="s" />
-          <EuiText size="xs" color="subdued">
-            {texts.explanation}
-          </EuiText>
-        </>
-      )}
+      {/* H-35: the text line directly below the tree. */}
+      {texts.explanation && <DataNote data-test-subj="treeTableNote">{texts.explanation}</DataNote>}
     </>
   );
 }

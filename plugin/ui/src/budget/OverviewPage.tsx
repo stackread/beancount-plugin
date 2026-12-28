@@ -59,7 +59,7 @@
 // than the last booked day; no button). EUI pages (read December 2026, CR-15):
 // components/display/callout/ (EuiCallOut with `title`, `iconType` and the default color primary
 // for information; the short text in `text`) and components/display/text/ (EuiText `size="xs"` and
-// `color="subdued"` for the text line).
+// `color="subdued"` for the text line: `DataNote` of src/help/, H-35).
 // The forecast (ticket #207): V10 and V11 (one view in two modes: `OverviewView` and
 // `ForecastView` share `BudgetLayout`, the hooks of the hash and of the search, the period control,
 // the chart and the tables), Q1a, ST-1 to ST-3 and CR-10 (without an active plan, "Forecast" shows
@@ -104,6 +104,7 @@ import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
 import { formatDate } from '../format';
+import { DataNote } from '../help/DataNote';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
 import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
@@ -601,13 +602,8 @@ function BudgetLayout<I extends FilterItem>({
                   <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
                 )}
                 {budgetNote && (
-                  // F-11, V20: the budget and the status use fewer months than the period.
-                  <>
-                    <EuiSpacer size="s" />
-                    <EuiText size="xs" color="subdued" data-test-subj="overviewBudgetMonths">
-                      <p>{budgetNote}</p>
-                    </EuiText>
-                  </>
+                  // F-11, V20: the budget and the status use fewer months than the period (H-35).
+                  <DataNote data-test-subj="overviewBudgetMonths">{budgetNote}</DataNote>
                 )}
               </EuiPanel>
             </>

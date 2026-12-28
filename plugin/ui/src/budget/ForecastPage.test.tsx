@@ -7,9 +7,11 @@ import { BookDataProvider } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
 import { demoHousehold } from '../demo/haushalt';
 import { NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { TERMS, tooltipText } from '../help/terms';
 import type { Book, ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
+import { expectDataNote } from '../test/dataNote';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { monthsOf } from './model';
@@ -225,11 +227,11 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
       'Sparen und Kredit',
       'Sparen und Kredit, Forecast',
     ]);
-    expect(
-      screen.getByText(
-        'Die gestrichelten Linien zeigen den Forecast laut deinem aktiven Plan. Der Plan gilt von Jänner 2027 bis Juni 2028.',
-      ),
-    ).toBeInTheDocument();
+    const note = 'Die gestrichelten Linien zeigen den Forecast laut deinem aktiven Plan. Der Plan gilt von Jänner 2027 bis Juni 2028.';
+    expect(screen.getByText(note)).toBeInTheDocument();
+    // H-35: the text line has the form of DataNote and 2 sentences at maximum.
+    expect(expectDataNote('timeChartNote')).toHaveTextContent(note);
+    expect(sentenceCount(note)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('searches the fields of the columns: forecast, gebucht', () => {

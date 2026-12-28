@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NBSP } from '../format';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { cumulativeSpent, differenceChartConfig } from './differenceChart';
 import { differences } from './differences';
 import type { Book } from './types';
@@ -73,6 +74,8 @@ describe('differenceChartConfig', () => {
     expect(config.bands).toEqual([{ side: 'above', threshold: 400, label: 'Über Budget' }]);
     expect(config.markers).toEqual([{ date: '2026-02-20', label: 'Budget überschritten am 20.02.2026' }]);
     expect(plain(config.explanation!)).toBe('Über Budget: schattierter Bereich über der Linie „Budget“ (400 €)');
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(config.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
     expect(config.valueDomain).toEqual({ min: 0, max: 900 });
   });
 

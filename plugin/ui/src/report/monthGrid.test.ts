@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import { sumRows } from '../grid/MonthGrid';
+import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { TERMS, tooltipText } from '../help/terms';
 import { categoryRows, monthTotals } from './model';
 import { gridViewPath, gridViews, monthGridConfig, parseGridView } from './monthGrid';
@@ -128,6 +129,8 @@ describe('monthGridConfig', () => {
     const config = monthGridConfig(june, 'expense', rows, 'booked');
     expect(config.runningMonth).toBe(6);
     expect(config.texts.explanation).toBe('Juni 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.');
+    // H-35: a text line has 2 sentences at maximum.
+    expect(sentenceCount(config.texts.explanation!)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
 
   it('has no running month and no text line for a past year', () => {
