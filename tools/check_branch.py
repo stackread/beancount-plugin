@@ -16,7 +16,8 @@ In each other run of the CI, the branch of the run (GITHUB_REF_NAME). Outside th
 that is checked out.
 
 Each pull request to main gets exactly one of the two modes: from release/* the mode release-pr,
-from each other branch the mode fragment (finding #541).
+from each other branch the mode fragment (finding #541). The mode fragment always fails for a pull
+request from release-work/* to main: the target of such a pull request is release/<version>.
 
 Mode fragment: check that the branch has a changelog fragment exactly when it changes what the
 plugin ships. In a pull request to main, the mode does not run for a branch release/*. In each
@@ -33,7 +34,7 @@ a branch"). It fails in each of these cases:
 - The branch changes a file in plugin/ or in ui/, and changelog.d/ holds no fragment. Each file
   of changelog.d/ except README.md is a fragment.
 - The branch adds a fragment and changes no file in plugin/ and no file in ui/. This case fails
-  only in a pull request of the CI. In each other run, the mode prints a note and goes on. The
+  only in a pull request to main. In each other run, the mode prints a note and goes on. The
   reason: a spec branch has its fragment from its start (changelog.d/README.md), before the
   first ticket that changes a file in plugin/ or ui/ is in it (finding #539).
 - changelog.d/ holds a fragment, and tools/release.py --next-version fails. The message of the
@@ -190,11 +191,17 @@ def _fail(problems: list[str]) -> int:
 def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
     """The mode fragment. Return the exit code."""
     branch, pull_request = current_branch(root, env)
-    if _is_pull_request_to_main(pull_request, env):
+    to_main = _is_pull_request_to_main(pull_request, env)
+    if to_main:
         # The head branch can have each name, also main in a pull request from a fork.
         if branch.startswith("release/"):
             print(f"Not checked: the mode release-pr checks the pull request from {branch}.")
             return 0
+        if branch.startswith("release-work/"):
+            target = branch.replace("release-work/", "release/", 1)
+            return _fail([f"The pull request from {branch} has the target main. Close the pull "
+                          f"request and open it into {target} (dev/README.md, section \"Make a "
+                          f"release\")."])
     elif branch == "main":
         print("Not checked: the branch is main.")
         return 0
@@ -224,13 +231,13 @@ def check_fragment(root: Path, base: str, env: dict[str, str]) -> int:
     if added and not shipped:
         found = (f"The branch adds a fragment ({_names(added)}) and changes no file in plugin/ "
                  f"and no file in ui/ against {base}.")
-        if pull_request:
+        if to_main:
             problems.append(f"{found} Such a change has no fragment ({FRAGMENTS_README}). Delete "
                             f"the fragment.")
         else:
             print(f"Note: {found} This is correct for a spec that has no change of such a file "
                   f"yet. In each other case, delete the fragment ({FRAGMENTS_README}). A pull "
-                  f"request in this state fails in the CI.")
+                  f"request to main in this state fails in the CI.")
     if fragments:
         tool = subprocess.run([sys.executable, str(RELEASE_TOOL), "--next-version",
                                "--root", str(root)], capture_output=True, text=True,

@@ -863,9 +863,9 @@ The repair of each failure of the step "Fragment of the branch":
 | Message | Repair |
 | --- | --- |
 | "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the coordinator adds it to the spec branch: tell the coordinator. |
-| "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. Only a pull request of the CI fails. Each other run prints a note, because a spec branch has its fragment before its first change of such a file. |
-| "The branch changes what the plugin ships" or "The branch changes the shipped page", in a pull request from `release-work/*` to `main` | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
-| "The branch changes the shipped page", in each other run | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
+| "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. Only a pull request to `main` fails. Each other run prints a note, because a spec branch has its fragment before its first change of such a file. |
+| "The pull request from release-work/… has the target main" | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
+| "The branch changes the shipped page" | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
 | "`tools/release.py --next-version` stops" | Repair what the message of the tool names, for example the line `Impact:` of a fragment. |
 | "the check cannot find the base", in the CI | Read the log of the step "Fetch the base of the branch" of the job `python`. When the fetch failed for a temporary cause, run the job again. |
 
@@ -1176,7 +1176,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
-.github/workflows/                CI for what goes to main: tests.yml (jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
+.github/workflows/                CI for what goes to main: tests.yml (also by hand; jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)

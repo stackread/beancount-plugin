@@ -319,6 +319,17 @@ def test_each_pull_request_to_main_gets_exactly_one_of_the_two_checks(
     assert ("Not checked" in capsys.readouterr().out) == (mode != "release-pr")
 
 
+def test_a_pull_request_from_a_release_work_branch_to_main_names_the_right_target(
+        repo: Path, capsys) -> None:
+    _write(repo, PAGE, "<p>new page</p>\n")
+    _commit(repo)
+    assert _fragment(repo, {**CI_PR, "GITHUB_HEAD_REF": "release-work/0.3.1"}) == 1
+    out = capsys.readouterr().out
+    assert "Close the pull request and open it into release/0.3.1" in out
+    # The repairs of a ticket branch would damage the release.
+    assert "Restore each file" not in out and "Add one" not in out
+
+
 def _set_origin_main(root: Path) -> None:
     _git(root, "update-ref", "refs/remotes/origin/main", "main")
 
