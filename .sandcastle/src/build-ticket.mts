@@ -176,8 +176,8 @@ async function runTry(
   print(`Ticket #${number}: gate 2 passed, the protected files.`);
 
   // The builder can hide a changed file from the check of gate 1.
-  await resetWorktree(sandbox, sha);
-  const failures = await runTests(sandbox, git, work, report.report.testFiles);
+  const home = await resetWorktree(sandbox, sha);
+  const failures = await runTests(sandbox, git, work, report.report.testFiles, home);
   if (failures !== null) return failed(3, failures);
   print(`Ticket #${number}: gate 3 passed, the tests.`);
 

@@ -104,8 +104,9 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
 5. Check the gates 1 to 3 in the table. Check the objects in the local `.git` before gate 2
    and before the review. Each object must have the content that its SHA names. A wrong object ends the
-   build. Before gate 3, make the worktree equal to the commit. Only the packages in `ui/node_modules/`
-   stay.
+   build. Before gate 3, make the worktree equal to the commit. The tests get an empty home folder. Only the
+   packages in `ui/node_modules/` stay, so the builder can change them. The CI of the pull request to
+   `main` runs the full check with new packages.
 6. Make the worktree equal to the commit again. Create an empty home folder for the reviewer.
 7. Start the reviewer in the same sandbox, with a new context. Its prompt has the rules of
    `prompts/reviewer.md` and the same texts as the prompt of the builder. It also has the commit of the

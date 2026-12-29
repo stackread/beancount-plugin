@@ -41,9 +41,13 @@ export const createBuilder = () => createAgent(BUILDER_MODEL, DENIED_TOOLS);
  * builder worked in the same sandbox and can leave settings or instructions in the usual one.
  */
 export const createReviewer = (home: string) =>
-  createAgent(REVIEWER_MODEL, [...DENIED_TOOLS, 'Edit', 'Write', 'NotebookEdit'], reviewerVariables(home));
+  createAgent(REVIEWER_MODEL, [...DENIED_TOOLS, 'Edit', 'Write', 'NotebookEdit'], cleanVariables(home));
 
-const reviewerVariables = (home: string) => ({ ...SAFE_VARIABLES, HOME: home });
+const cleanVariables = (home: string): Record<string, string> => ({ ...SAFE_VARIABLES, HOME: home });
+
+/** A shell command that sets the safe options of git and a new home folder for the next commands. */
+export const exportVariables = (home: string) =>
+  Object.entries(cleanVariables(home)).map(([name, value]) => `export ${name}=${quote(value)}`).join(' && ');
 
 /**
  * Refuses when `.sandcastle/.env` has another variable than the token. Sandcastle gives each
@@ -138,9 +142,8 @@ export async function readFromSandbox(sandbox: Sandbox, command: string): Promis
  */
 export async function resetWorktree(sandbox: Sandbox, sha: string): Promise<string> {
   const home = (await readFromSandbox(sandbox, 'mktemp -d')).trim();
-  const variables = Object.entries(reviewerVariables(home)).map(([name, value]) => `export ${name}=${quote(value)}`);
   const commands = [
-    ...variables,
+    exportVariables(home),
     // The cache where git of macOS finds its program. Sandcastle puts it into a folder of the sandbox.
     'rm -f -- "${xcrun_db:-$HOME/none}"',
     'index="$(git rev-parse --git-path index)"',

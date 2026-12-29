@@ -1,4 +1,5 @@
 #!/bin/sh
 # A fake type check and a fake Vitest. Both fail when a file in ui/src/ has the word FAIL.
 echo "npx $*" >> "$FAKE_LOG"
+echo "$(git config core.commitGraph) $HOME" >> "$FAKE_LOG-variables"
 if grep -rn FAIL src; then exit 1; fi

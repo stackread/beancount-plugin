@@ -4,7 +4,7 @@
 import type { Sandbox } from '@ai-hero/sandcastle';
 import type { Change, Git } from './git.mts';
 import { protectedFilesOf } from './issue-text.mts';
-import { quote, runCommand } from './sandbox.mts';
+import { exportVariables, quote, runCommand } from './sandbox.mts';
 
 /** A name with "/" at its end is a folder. */
 export const PROTECTED = [
@@ -18,8 +18,10 @@ export const PROTECTED = [
 /** These names are protected in each folder: an agent reads such a file as its instructions. */
 export const PROTECTED_NAMES = ['.claude/', 'AGENTS.md', 'CLAUDE.md', 'CLAUDE.local.md'];
 
-// The file system of macOS does not separate "agents.md" from "AGENTS.md".
-const fold = (path: string) => path.normalize('NFC').toLowerCase();
+// The file system of macOS does not separate "agents.md" from "AGENTS.md". Upper case first: it makes
+// "s" also from the letter "\u017f". Some file systems also ignore a character that nobody sees.
+const fold = (path: string) =>
+  path.replace(/\p{Default_Ignorable_Code_Point}/gu, '').normalize('NFC').toUpperCase().toLowerCase();
 
 function isProtected(path: string): boolean {
   const name = fold(path);
@@ -84,13 +86,22 @@ export async function selectTests(
   return { commands, problems };
 }
 
-/** Gate 3: runs the selected tests in the sandbox. Returns the problems, or null for a pass. */
-export async function runTests(sandbox: Sandbox, git: Git, work: Work, named: readonly string[]): Promise<string | null> {
+/**
+ * Gate 3: runs the selected tests in the sandbox. Returns the problems, or null for a pass. `home`: the
+ * new home folder of `resetWorktree`.
+ */
+export async function runTests(
+  sandbox: Sandbox,
+  git: Git,
+  work: Work,
+  named: readonly string[],
+  home: string,
+): Promise<string | null> {
   const { commands, problems } = await selectTests(git, work, named);
   if (problems.length > 0) return problems.join('\n');
   const failures: string[] = [];
   for (const command of commands) {
-    const { passed, output } = await runCommand(sandbox, command, TEST_MINUTES);
+    const { passed, output } = await runCommand(sandbox, `${exportVariables(home)} && ${command}`, TEST_MINUTES);
     if (!passed) failures.push(`$ ${command}\n${output}`);
   }
   return failures.length > 0 ? failures.join('\n\n') : null;

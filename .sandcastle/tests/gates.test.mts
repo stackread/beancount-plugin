@@ -12,6 +12,7 @@ test('gate 2 finds each protected path, also in another case, deleted, or in pla
     '.github/workflows/tests.yml', 'AGENTS.md', 'agents.md', 'CLAUDE.md', 'tools/check.sh', 'tools/set_commit_author.sh',
     // An agent reads these files in each folder.
     'docs/AGENTS.md', 'ui/claude.md', 'CLAUDE.local.md', 'ui/src/CLAUDE.local.md', 'ui/.claude/skills/x/SKILL.md', 'ui/.claude',
+    'docs/AGENT\u017f.md', 'tools/check.\u017fh', 'docs/CLAUDE\u200b.md',
   ];
   const others = ['.claudex', 'ui/CLAUDE.mdx', 'plugin/.mcp.json', 'tools/check.shx', 'ui/.github/x', 'README.md'];
   assert.deepEqual(findProtectedChanges([...hits, ...others].map((path) => change(path, true)), ''), hits);

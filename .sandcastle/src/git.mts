@@ -57,7 +57,7 @@ const SAFE_OPTIONS = [
   ...Object.entries(SAFE_CONFIG).flatMap(([key, value]) => ['-c', `${key}=${value}`]),
 ];
 
-/** The same options as variables, for the reviewer and for the commands that prepare its worktree. */
+/** The same options as variables, for the reviewer, the tests and the reset of the worktree. */
 export const SAFE_VARIABLES: Record<string, string> = {
   GIT_NO_REPLACE_OBJECTS: '1',
   GIT_CONFIG_COUNT: String(Object.keys(SAFE_CONFIG).length),

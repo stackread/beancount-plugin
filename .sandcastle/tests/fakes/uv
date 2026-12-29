@@ -1,4 +1,5 @@
 #!/bin/sh
 # A fake pytest. It fails when a file in tests/ has the word FAIL.
 echo "uv $*" >> "$FAKE_LOG"
+echo "$(git config core.commitGraph) $HOME" >> "$FAKE_LOG-variables"
 if grep -rn FAIL tests; then exit 1; fi
