@@ -2,6 +2,14 @@
 
 Review the code changes on branch `{{BRANCH}}` and improve code clarity, consistency, and maintainability while preserving exact functionality.
 
+# STATUS
+
+First, set the status of the issue. Its number is in the branch name `sandcastle/issue-<ID>`:
+
+`gh api -X PATCH repos/stackread/beancount-plugin/issues/<ID> -f 'status=In review'`
+
+If this command fails, continue with the review.
+
 # CONTEXT
 
 ## Branch diff
@@ -47,7 +55,9 @@ Review the code changes on branch `{{BRANCH}}` and improve code clarity, consist
 If you find improvements to make:
 
 1. Make the changes directly on this branch
-2. Run tests and type checking to ensure nothing is broken
+2. Run the short tests of the change to ensure nothing is broken. Do not run `tools/check.sh`: the CI runs it later
+   - `ui/`: `npm --prefix ui run typecheck` and `npm --prefix ui test -- <test files>`
+   - Python: `uv run --project plugin --group test pytest <test files>`
 3. Commit describing the refinements
 
 If the code is already clean and well-structured, do nothing.

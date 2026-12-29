@@ -34,7 +34,12 @@ import { z } from "zod";
 // https://standardschema.dev.
 const planSchema = z.object({
   issues: z.array(
-    z.object({ id: z.string(), title: z.string(), branch: z.string() }),
+    // Only digits: the id goes into a command on the host (onWorktreeReady).
+    z.object({
+      id: z.string().regex(/^\d+$/),
+      title: z.string(),
+      branch: z.string(),
+    }),
   ),
 });
 
@@ -69,7 +74,11 @@ const MAX_ITERATIONS = 10;
 // there would rewrite the host's node_modules — e.g. Linux native binaries
 // on macOS, or packages removed from the host tree.
 const installHooks = {
-  sandbox: { onSandboxReady: [] },
+  sandbox: {
+    onSandboxReady: [
+      { command: "npm --prefix ui ci", timeoutMs: 15 * 60 * 1000 },
+    ],
+  },
 };
 
 // Copy node_modules from the host into the worktree before each execute
@@ -140,7 +149,18 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
       const sandbox = await sandcastle.createSandbox({
         branch: issue.branch,
         sandbox: seatbelt(),
-        hooks: installHooks,
+        hooks: {
+          ...installHooks,
+          host: {
+            onWorktreeReady: [
+              {
+                // In the background ("&"), so that an error or a hanging
+                // network does not stop the ticket.
+                command: `gh api -X PATCH repos/stackread/beancount-plugin/issues/${issue.id} -f 'status=In progress' >/dev/null 2>&1 &`,
+              },
+            ],
+          },
+        },
         copyToWorktree,
       });
 

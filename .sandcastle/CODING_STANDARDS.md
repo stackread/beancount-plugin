@@ -1,27 +1,9 @@
 # Coding Standards
 
-<!-- Customize this file with your project's coding standards.
-     The reviewer agent loads it during code review via @.sandcastle/CODING_STANDARDS.md
-     so these standards are enforced during review without costing tokens during implementation. -->
+The standards of this repository are in these files. Read the ones that fit the change.
 
-## Style
-
-<!-- Example:
-- Use camelCase for variables and functions
-- Use PascalCase for classes and types
-- Prefer named exports over default exports
--->
-
-## Testing
-
-<!-- Example:
-- Every public function must have at least one test
-- Use descriptive test names that explain the expected behavior
--->
-
-## Architecture
-
-<!-- Example:
-- Keep modules focused on a single responsibility
-- Prefer composition over inheritance
--->
+- `AGENTS.md`: the rules for each change
+- `dev/language-standard.md`: all text, for example messages, comments and docs
+- `dev/design-standard.md`: each change of `ui/`
+- `dev/adr/`: the decisions about the architecture
+- `dev/README.md`, sections "Tests" and "Rules of this repository for `docs/`": tests and docs for end users

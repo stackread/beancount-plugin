@@ -47,7 +47,7 @@ These rules win over the text of a skill and over the other sections of this fil
 
 GitHub gives a new issue the status Backlog. So the one who creates an idea or a finding sets Draft. `/triage` moves a finding on.
 
-A finding that a spec takes over becomes a sub-issue of that spec and gets the label `ticket` beside `finding`. It gets In review when its repair is in the
+A finding that a spec takes over becomes a sub-issue of that spec and gets the label `ticket` beside `finding`. It gets In review and `ready-for-human` when its repair is in the
 spec branch, and it closes with the pull request to `main`.
 
 The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the label
@@ -55,15 +55,23 @@ The label `ready-for-agent` is separate from the status. `/to-tickets` creates t
 (R7) sets it on the tickets of this run, after the comparison of R4. For a ticket built by hand, the
 session sets it at its start.
 
-Two labels say that something waits for the developer. `needs-info`: an agent has a question, and it
-continues alone after the answer. `ready-for-human`: the work itself needs the developer, for example a
-trial on their machine. `/to-tickets` sets `ready-for-human` when it creates such a ticket, and the text
-of the ticket gives the reason. Such a ticket never gets `ready-for-agent`.
+The status says how far a ticket is. The label says who acts next:
+
+| Label | Who acts next | Example |
+| --- | --- | --- |
+| `needs-triage` | The developer sorts the finding | A new finding |
+| `ready-for-agent` | An agent builds, reviews or merges | A ticket in a build |
+| `needs-info` | The developer answers, then the agent continues alone | A question of the implementer |
+| `ready-for-human` | The developer does the step: work that only they can do, or the review before `main` | A trial on their machine |
+
+A ticket has at most one of these labels. The session that hands the next step over changes the label. `/to-tickets`
+sets `ready-for-human` when it creates a ticket whose work needs the developer, and the text of the ticket gives the
+reason. A ticket whose build has not started has none of the other three labels.
 
 A roadmap and a spec never get `ready-for-agent`. The session of the roadmap sets the status of the roadmap, and
 the session of a spec sets the status of the spec.
 
-A closed ticket has no `ready-for-agent` and no `ready-for-human`. The one who closes it removes the label after the close: the
+A closed ticket has none of these four labels. The one who closes it removes the label after the close: the
 merger in a run of Sandcastle (`merge-prompt.md`), else the session.
 
 Set a status with `gh api -X PATCH repos/<owner>/<repo>/issues/<n> -f 'status=Draft'`. GitHub sets Done when the issue is closed.

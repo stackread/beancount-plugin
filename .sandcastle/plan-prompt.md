@@ -4,7 +4,7 @@ Here are the open issues in the repo:
 
 <issues-json>
 
-!`gh issue list --state open --label Sandcastle --limit 100 --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`
+!`gh issue list --state open --label ready-for-agent --limit 100 --json number,title,body,labels --jq '[.[] | {number, title, body, labels: [.labels[].name]} | select(.labels | index("spec") | not)]'`
 
 </issues-json>
 
@@ -19,6 +19,7 @@ An issue B is **blocked by** issue A if:
 - B requires code or infrastructure that A introduces
 - B and A modify overlapping files or modules, making concurrent work likely to produce merge conflicts
 - B's requirements depend on a decision or API shape that A will establish
+- The section "Blocked by" of B names A, and A is open. If A is not in the list above, read its state with `gh issue view <ID> --json state`
 
 An issue is **unblocked** if it has zero blocking dependencies on other open issues.
 
@@ -32,6 +33,6 @@ Output your plan as a JSON object wrapped in `<plan>` tags:
 {"issues": [{"id": "42", "title": "Fix auth bug", "branch": "sandcastle/issue-42"}]}
 </plan>
 
-Include only unblocked issues. If every issue is blocked, include the single highest-priority candidate (the one with the fewest or weakest dependencies).
+Include only unblocked issues. If every issue is blocked, output an empty list.
 
 Always emit the `<plan>` tags, even when there is nothing to do. If there are no issues to work on at all, output `<plan>{"issues": []}</plan>` so the run can exit cleanly.

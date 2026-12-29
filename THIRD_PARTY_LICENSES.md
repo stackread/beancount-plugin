@@ -73,6 +73,11 @@ The files in `docs/agents/` adapt the templates of the skill `setup-matt-pocock-
 licence. The licence notice is in
 [`write-docs/SKILL.md`, "Sources and licence"](.claude/skills/write-docs/SKILL.md#sources-and-licence).
 
+The files in `.sandcastle/` adapt the template `parallel-planner-with-review` of the package
+[`@ai-hero/sandcastle`](https://www.npmjs.com/package/@ai-hero/sandcastle), version 0.21.0, by Matt
+Pocock (MIT licence). The licence notice has the same text and the same copyright line as the notice
+in [`write-docs/SKILL.md`, "Sources and licence"](.claude/skills/write-docs/SKILL.md#sources-and-licence).
+
 ## Sources of the design and language rules
 
 The design standard and the language standard take rules from other products and guides, for
