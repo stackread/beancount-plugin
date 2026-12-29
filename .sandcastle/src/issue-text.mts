@@ -30,3 +30,25 @@ export function blockersOf(ticketBody: string): number[] {
   const matches = sectionOf(ticketBody, 'Blocked by').matchAll(/(?<![\w/.-])#(\d+)\b/g);
   return [...new Set([...matches].map((match) => Number(match[1])))];
 }
+
+/** True when the section "Blocked by" names an issue with its repository or its address. */
+export function namesOtherRepository(ticketBody: string): boolean {
+  return /[\w.-]+\/[\w.-]+#\d|\/(?:issues|pull)\/\d/.test(sectionOf(ticketBody, 'Blocked by'));
+}
+
+export type ReleaseImpact = 'none' | 'patch' | 'minor' | 'major';
+
+/** The level of the line "Release impact" in the section "Classification", or null. */
+export function releaseImpactOf(specBody: string): ReleaseImpact | null {
+  const lines = sectionOf(specBody, 'Classification').matchAll(/^(?:[-*] )?Release impact: *(\w+)(.*)$/gm);
+  const [first, second] = [...lines];
+  if (!first || second || /^ *\|/.test(first[2]!)) return null;
+  const level = first[1]!;
+  return level === 'none' || level === 'patch' || level === 'minor' || level === 'major' ? level : null;
+}
+
+/** The round in the fixed first line of a machine comment, or null for another comment. */
+export function machineRoundOf(comment: string): number | null {
+  const match = comment.match(/^Machine text: [^\n]*\bround ([1-9]\d?)\.?[ \t]*(?:\n|$)/);
+  return match ? Number(match[1]) : null;
+}

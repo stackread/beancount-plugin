@@ -9,16 +9,25 @@ const REFERENCE = [
   String.raw`#\d`,
   String.raw`GH-\d`,
   String.raw`[\w.-]{1,100}/[\w.-]{1,100}#\d`,
-  String.raw`https?://\S{1,300}/(?:issues|pull)/\d`,
+  // An address of an issue has many forms, for example with a port or with a code such as "%69". So
+  // each web address counts.
+  String.raw`(?:https?://|www\.|github\.com)\S`,
 ].join('|');
 // The parts of a text that matter for a closing word: a reference, an entity for a mark, a word, the
 // end of a sentence. Each repetition has a limit, so that a planted text does not cost much time.
-const TOKEN = new RegExp(`(?<reference>${REFERENCE})|(?<mark>&(?:amp|lt);)|(?<word>[\\p{L}\\p{N}]+)|[.!?;]`, 'giu');
+const tokenOf = (reference: string) =>
+  new RegExp(`(?<reference>${reference})|(?<mark>&(?:amp|lt);|!(?=\\[))|(?<word>[\\p{L}\\p{N}]+)|[.!?;]`, 'giu');
+const TOKEN = tokenOf(REFERENCE);
+// A Markdown link has many forms: "[bug](address)", "[bug][1]", an image. So in a text with a web
+// address or a path of an issue, each "[" counts as a reference.
+const LINK_ADDRESS = /https?:\/\/|www\.|github\.com|(?:issues|pull)\/\d/i;
+const TOKEN_WITH_LINKS = tokenOf(`${REFERENCE}|\\[`);
 
 /**
  * Returns the text with at most `limit` characters and without these parts:
  * - a mention: "@name" becomes "name", also in code and in an address;
- * - a closing word before a reference: "Fixes #12" becomes "#12";
+ * - a closing word before a reference: "Fixes #12" becomes "#12". Each web address is a
+ *   reference too, and each "[" in a text with a web address or a path of an issue;
  * - the word "Claude": it becomes "agent", also in a path (decision Q14 of spec #514);
  * - characters that a reader does not see: they can hide one of the parts above;
  * - HTML tags and comments: they stay as visible text, "<b>" becomes "&lt;b>", also in code.
@@ -31,7 +40,8 @@ export function safeText(text: string, limit: number): string {
   let current = text.slice(0, limit + 1);
   const isLong = text.length > limit;
   // The removal of one part can put the letters of another part together. So repeat until
-  // nothing changes. Each pass after the first removes characters, so the loop ends.
+  // nothing changes. Each pass removes characters or escapes a mark. An escaped mark does not
+  // change again, so the loop ends.
   for (let before = ''; before !== current; ) {
     before = current;
     current = replaceParts(current);
@@ -62,7 +72,8 @@ function removeClosingWords(text: string): string {
   let result = '';
   let copied = 0;
   let waiting: { start: number; end: number }[] = [];
-  for (const match of text.matchAll(TOKEN)) {
+  const token = LINK_ADDRESS.test(text) ? TOKEN_WITH_LINKS : TOKEN;
+  for (const match of text.matchAll(token)) {
     const { reference, mark, word } = match.groups!;
     if (reference !== undefined) {
       for (const { start, end } of waiting) {

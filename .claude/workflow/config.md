@@ -30,6 +30,7 @@ only this file of the package copy (R3-Q4 of spec #336, spec #408).
 | `ticket` | `0e8a16` | A ticket issue, sub-issue of a spec. |
 | `ready-for-agent` | `fbca04` | A released ticket. |
 | `blocked` | `d93f0b` | A ticket that waits for the developer. |
+| `blocked-for-agent` | `b60205` | A ticket of a Sandcastle build that waits for the developer (ADR 0514). |
 | `finding` | `c5def5` | A finding beside the main work. |
 | `idea` | `d4c5f9` | A placeholder spec: an idea without a grilling. |
 | `roadmap` | `1d76db` | A roadmap: the specs of one goal and the state of each. It is not a spec. |

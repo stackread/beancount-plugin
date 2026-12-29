@@ -64,16 +64,18 @@ the states at a start, the labels and the rehearsal.
 | Q25 | GitHub makes the commits that reach `main`. An agent commits on a work branch. Its PR is squash-merged into the spec branch. The spec PR gets a merge commit. |
 | Q29, F1 | The branches are `spec/<spec-n>-<slug>`, `sandcastle/ticket-<n>-<slug>-r<round>` and `sandcastle/fragment-<spec-n>`. |
 | Q13 | Each commit of the spec branch is verified before the PR to `main`. Otherwise the main file stops. |
-| Q34 | The main file creates the spec branch. When the spec has a release impact, it also adds the changelog fragment. The call "update branch" of GitHub brings `main` into it. The developer resolves a conflict in the editor of GitHub. When the editor refuses it, a local session resolves it, and the key of the developer signs the merge commit. |
+| Q34 | The main file creates the spec branch. When the spec has a release impact, it also adds the changelog fragment. GitHub makes the commit of the fragment (contents API), so the main file needs no key and no local commit. The call "update branch" of GitHub brings `main` into it. The developer resolves a conflict in the editor of GitHub. When the editor refuses it, a local session resolves it, and the key of the developer signs the merge commit. |
 | Q21, F5 | After the approval of the developer, a cloud session merges the spec PR and makes the release. |
 
 ### Loop
 
 | # | Decision |
 | --- | --- |
-| Q3, Q32 | The labels `ready-for-agent` and `blocked-for-agent` control the build. The status of the issue shows the progress. A ticket stays open until the spec PR is merged. |
+| Q3, Q32 | The labels `ready-for-agent` and `blocked-for-agent` control the build. The status of the issue shows the progress. A ticket stays open until the spec PR is merged. A ticket waits for each blocker in the dependencies of GitHub. When its section "Blocked by" names other blockers, the main file stops. |
 | Q4, Q7, Q10, Q17, Q26, Q31, Q38 | Code reads four gates before a ticket merges: the report, the protected files, the selected tests and the review. The full check runs once for each round, in the CI of the draft PR to `main`. An evaluation agent puts each failure into one of four classes. The main file sends the tickets back until the CI is green. Only a critical finding stops the loop. |
-| F7 | A state file keeps the round and the tries. A start after a crash continues from it. |
+| F7 | A state file keeps the round, the tries, the counters of equal failures, the commit that passed the gates and the order of class 3. A start after a crash compares it with GitHub and continues. |
+| F7, details of ticket #544 | A person sent a ticket back when it has a merged PR, the label `ready-for-agent` and the status "Todo". The start then begins the next round, because the name of the work branch exists already. The tries count for one round. Without a state file, the round comes from the newest machine comment when the PR to `main` is open. A higher round in the name of a work branch of a ticket wins, also when only its PR exists. When none of them exists, the round is 1. |
+| F19 | In a finding of class 3, one ticket is the owner. It counts as a blocker of the other tickets. This order is stronger than "Blocked by" between the same two tickets. Otherwise both would wait. |
 | E1 | The protected files are `.claude/`, `.mcp.json`, `.sandcastle/`, `.github/`, `AGENTS.md`, `CLAUDE.md`, `tools/check.sh` and `tools/set_commit_author.sh`. |
 | E2, E3 | A spec has at most 6 rounds. The builder has at most 3 iterations for each try. The idle timeout is 20 minutes. |
 | E4 | A test file of the report must match a strict pattern, exist in `tests/` or `ui/src/`, and be no link. The main file quotes each name. |
@@ -86,7 +88,7 @@ the states at a start, the labels and the rehearsal.
 | --- | --- |
 | Q12 | `develop` builds the tickets of this spec. |
 | Q35 | The CI triggers apply to each path after the merge of this spec. The full logic applies to one real spec first, and to each spec from spec #515 on. |
-| Q39, Q42 | The developer names the real spec later. Spec #514 closes after the real spec is built. |
+| Q39, Q42 | The real spec is #453. Spec #514 closes after #453 is built. |
 | Q40, F6 | A rehearsal with a throwaway spec proves the loop, after the merge and before the real spec. |
 
 ## Alternatives

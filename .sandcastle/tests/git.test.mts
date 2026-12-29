@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { GitCli, GitError } from '../src/git.mts';
@@ -55,5 +55,75 @@ test('the adapter passes an argument list with the safe options', async () => {
   for (const call of calls) {
     assert.deepEqual(call.slice(0, 3), ['git', '-C', '/root folder']);
     assert.ok(call.includes('core.hooksPath=/dev/null') && call.includes('core.fsmonitor=false'));
+  }
+});
+
+test('a work branch is deleted with its worktree, also with changed files', async (t) => {
+  const root = temporaryRepository(t);
+  const adapter = new GitCli(root);
+  const [first, second] = ['sandcastle/ticket-1-x-r1', 'sandcastle/ticket-1-x-r2'];
+  const worktree = join(root, '.sandcastle', 'worktrees', 'one');
+  git(root, 'worktree', 'add', '-q', '--lock', '-b', first, worktree);
+  writeFileSync(join(worktree, 'new.txt'), '');
+  git(root, 'branch', second);
+  git(root, 'branch', 'sandcastle/ticket-10-x-r1');
+  assert.deepEqual(await adapter.workBranches('sandcastle/ticket-1-'), [first, second]);
+  await adapter.deleteWorkBranch(first);
+  assert.deepEqual(await adapter.workBranches('sandcastle/ticket-1-'), [second]);
+  assert.equal(existsSync(worktree), false);
+  await adapter.deleteWorkBranch(second);
+  assert.deepEqual(await adapter.workBranches('sandcastle/ticket-1-'), []);
+});
+
+test('no other branch and no worktree of another folder is deleted', async (t) => {
+  const root = temporaryRepository(t);
+  const adapter = new GitCli(root);
+  const other = join(temporaryFolder(t), 'work');
+  git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', other);
+  await assert.rejects(adapter.deleteWorkBranch('sandcastle/ticket-1-x-r1'), /is not a folder in .*Remove it yourself/);
+  assert.equal(existsSync(other), true);
+  await assert.rejects(adapter.deleteWorkBranch('main'), /"main" is not a work branch/);
+});
+
+test('a link in place of a worktree is not followed', async (t) => {
+  const root = temporaryRepository(t);
+  const folder = join(root, '.sandcastle', 'worktrees');
+  mkdirSync(folder, { recursive: true });
+  const worktree = join(folder, 'one');
+  git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', worktree);
+  const other = join(temporaryFolder(t), 'other');
+  renameSync(worktree, other);
+  symlinkSync(other, worktree);
+  await assert.rejects(new GitCli(root).deleteWorkBranch('sandcastle/ticket-1-x-r1'), /is not a folder in/);
+  assert.equal(existsSync(join(other, 'README.md')), true);
+});
+
+test('a delete goes on after a kill during an earlier delete', async (t) => {
+  const root = temporaryRepository(t);
+  const worktree = join(root, '.sandcastle', 'worktrees', 'one');
+  const file = join(worktree, '.git');
+  for (const [rest, damaged] of [[file, false], [file, true], [worktree, false]] as const) {
+    git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', worktree);
+    rmSync(rest, { recursive: true });
+    if (damaged) writeFileSync(rest, '');
+    await new GitCli(root).deleteWorkBranch('sandcastle/ticket-1-x-r1');
+    assert.equal(existsSync(worktree), false);
+    assert.equal(git(root, 'branch', '--list', 'sandcastle/*'), '');
+  }
+});
+
+test('a worktree with a rebase or without a branch is deleted too', async (t) => {
+  const root = temporaryRepository(t);
+  const adapter = new GitCli(root);
+  const name = 'sandcastle/ticket-1-x-r1';
+  const worktree = join(root, '.sandcastle', 'worktrees', 'sandcastle-ticket-1-x-r1');
+  for (const state of ['detached', 'rebase']) {
+    git(root, 'worktree', 'add', '-q', '-b', name, worktree);
+    if (state === 'detached') git(worktree, 'checkout', '-q', '--detach');
+    else assert.throws(() => git(worktree, 'rebase', '-q', '--force-rebase', '--root', '--exec', 'false'));
+    assert.doesNotMatch(git(root, 'worktree', 'list', '--porcelain'), new RegExp(`branch refs/heads/${name}`), state);
+    await adapter.deleteWorkBranch(name);
+    assert.equal(existsSync(worktree), false, state);
+    assert.deepEqual(await adapter.workBranches('sandcastle/'), []);
   }
 });

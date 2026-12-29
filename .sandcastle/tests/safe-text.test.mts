@@ -11,6 +11,16 @@ for (const [name, input, output] of [
   ['a mention with a hidden character', '@\u200byou', 'you'],
   ['a closing word', 'Closes #1, FIXES: #2 and resolved GH-3', '#1, #2 and GH-3'],
   ['a closing word before an address', 'fix owner/repo#4 close https://github.com/o/r/issues/5', 'owner/repo#4 https://github.com/o/r/issues/5'],
+  ['a closing word before an address without https', 'resolves www.github.com/o/r/issues/5', 'www.github.com/o/r/issues/5'],
+  ['a closing word before other forms of an address', 'Fixes github.com/o/r/issues/5 fix https://github.com/o/r/%69ssues/5', 'github.com/o/r/issues/5 https://github.com/o/r/%69ssues/5'],
+  ['a closing word before a Markdown link', 'Fixes [the bug](https://github.com/o/r/issues/5)', '[the bug](https://github.com/o/r/issues/5)'],
+  ['a closing word before a Markdown link with marks', 'closes: **[a [b]\nc]( <www.github.com/o/r/pull/5>)**', '**[a [b]\nc]( &lt;www.github.com/o/r/pull/5>)**'],
+  ['a closing word before a Markdown link with a definition', 'Fixes [the bug][1], fix [it]\n\n[1]: https://github.com/o/r/issues/5', '[the bug][1], [it]\n\n[1]: https://github.com/o/r/issues/5'],
+  ['a closing word before other forms of a link', 'Fixes [a\\]b](x/issues/5) fix [the [x [y]] bug](x/issues/5) close ![i](x) [bug](x/pull/5)', '[a\\]b](x/issues/5) [the [x [y]] bug](x/issues/5) ![i](x) [bug](x/pull/5)'],
+  ['a text in brackets without a definition', 'Fix [the list][1]', undefined],
+  ['a closing word in the text of a Markdown link', '[fixes #6](../issues/5)', '[#6](../issues/5)'],
+  ['a Markdown link to another page', 'Fix [the page](https://example.com/a), a fix for it', '[the page](https://example.com/a), a fix for it'],
+  ['a closing word before an address with a port, a dot or a code', 'Fixes https://github.com:443/o/r/%69ssues/5 fix https://github.com./o/r/issues/5 close [it](https://github%2ecom/o/r/%69ssues/5)', 'https://github.com:443/o/r/%69ssues/5 https://github.com./o/r/issues/5 [it](https://github%2ecom/o/r/%69ssues/5)'],
   ['a closing word with marks', '_fixes_ **#6** Closed\n#7', '__ **#6** \n#7'],
   ['a tag', 'Fixes <b>#7</b>', 'Fixes &lt;b>#7&lt;/b>'],
   ['a tag with a hyphen or with ">" in it', 'Fixes <my-tag>#7 fix <b title="x>y">#8', 'Fixes &lt;my-tag>#7 fix &lt;b title="x>y">#8'],
@@ -49,7 +59,7 @@ test('a long text is cut to the limit, with a note', () => {
 
 test('a planted text does not need much time', () => {
   const start = performance.now();
-  for (const part of ['fix ', 'fix #', '<', '<>', '&#64;', '@', 'fix <', 'fix a/', 'fix https://x/', 'https://x/', 'a/', 'fix #1 ']) {
+  for (const part of ['fix ', 'fix #', '<', '<>', '&#64;', '@', 'fix <', 'fix a/', 'fix https://x/', 'https://x/', 'a/', 'fix #1 ', '[', '[a', '[]', '[a](', 'fix [a](x', '[a](www.', ']: x', '[a]: ']) {
     safeText(part.repeat(LIMIT), LIMIT);
   }
   assert.ok(performance.now() - start < 3_000);

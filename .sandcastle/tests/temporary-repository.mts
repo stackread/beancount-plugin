@@ -8,6 +8,7 @@ import type { TestContext } from 'node:test';
 export function git(folder: string, ...args: string[]): string {
   return execFileSync('git', ['-C', folder, '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', ...args], {
     encoding: 'utf8',
+    stdio: 'pipe',
   }).trim();
 }
 

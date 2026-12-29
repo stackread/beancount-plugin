@@ -1,5 +1,8 @@
 // The adapter for git. tests/fakes/fake-git.mts has the same interface.
 
+import { existsSync, realpathSync, rmSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { isWorkBranch } from './names.mts';
 import { runProgram, type RunProgram } from './program.mts';
 
 export interface Git {
@@ -7,6 +10,10 @@ export interface Git {
   currentBranch(): Promise<string | null>;
   /** One line of "git status" for each changed or new file. An empty list: the checkout is clean. */
   changedFiles(): Promise<string[]>;
+  /** The local branches whose name starts with the prefix. */
+  workBranches(prefix: string): Promise<string[]>;
+  /** Deletes a local work branch of the main file, with its worktree. The commits are lost. */
+  deleteWorkBranch(name: string): Promise<void>;
 }
 
 export class GitError extends Error {
@@ -49,6 +56,35 @@ export class GitCli implements Git {
   async changedFiles(): Promise<string[]> {
     const output = await this.#git(['status', '--porcelain', '--untracked-files=all']);
     return output.split('\n').filter((line) => line !== '');
+  }
+
+  async workBranches(prefix: string): Promise<string[]> {
+    const output = await this.#git(['for-each-ref', '--format=%(refname:lstrip=2)', 'refs/heads/sandcastle/']);
+    return output.split('\n').filter((name) => name !== '' && name.startsWith(prefix));
+  }
+
+  async deleteWorkBranch(name: string): Promise<void> {
+    if (!isWorkBranch(name)) throw new GitError(`"${name}" is not a work branch. It stays.`);
+    const worktrees = await this.#git(['worktree', 'list', '--porcelain', '-z']);
+    // Sandcastle names the folder after the branch. The path counts too: an agent can leave another
+    // branch, no branch or a rebase in the worktree.
+    const folder = join(realpathSync(this.#root), '.sandcastle', 'worktrees');
+    const usual = join(folder, name.replaceAll('/', '-'));
+    for (const entry of worktrees.split('\0\0')) {
+      const fields = entry.split('\0');
+      const path = fields[0]!.replace(/^worktree /, '');
+      if (path !== usual && !fields.includes(`branch refs/heads/${name}`)) continue;
+      // An agent can write this path into the local .git. So delete only a folder of Sandcastle.
+      if (path !== join(folder, basename(path)) || (existsSync(path) && realpathSync(path) !== path)) {
+        throw new GitError(`The worktree of "${name}" is not a folder in ${folder}: ${path}. Remove it yourself.`);
+      }
+      // git refuses a folder whose file .git is missing or damaged, for example after a kill. So the
+      // folder goes first, and git then removes only its record.
+      rmSync(path, { recursive: true, force: true });
+      // "force" two times: also when the worktree is locked.
+      await this.#git(['worktree', 'remove', '--force', '--force', path]);
+    }
+    await this.#git(['branch', '-D', '--', name]);
   }
 
   async #git(args: readonly string[]): Promise<string> {
