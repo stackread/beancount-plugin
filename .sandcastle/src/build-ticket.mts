@@ -166,6 +166,7 @@ async function runTry(
   if (sha === null || problem !== null) return failed(1, problem ?? '');
   print(`Ticket #${number}: gate 1 passed, the report.`);
 
+  await git.checkObjects();
   const work: Work = { base, sha, changes: await git.readChanges(base, sha) };
   const hits = findProtectedChanges(work.changes, ticket.body);
   if (hits.length > 0) {

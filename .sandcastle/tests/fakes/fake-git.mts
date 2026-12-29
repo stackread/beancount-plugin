@@ -42,6 +42,10 @@ export class FakeGit implements Git {
     throw new Error('FakeGit has no commits.');
   }
 
+  async checkObjects(): Promise<void> {
+    throw new Error('FakeGit has no commits.');
+  }
+
   async readCommitTexts(): Promise<string> {
     throw new Error('FakeGit has no commits.');
   }

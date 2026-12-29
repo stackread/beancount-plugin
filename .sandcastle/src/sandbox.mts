@@ -127,7 +127,7 @@ export async function runCommand(sandbox: Sandbox, command: string, minutes: num
 /** Runs a short command that must pass, and returns its output without a limit of this file. */
 export async function readFromSandbox(sandbox: Sandbox, command: string): Promise<string> {
   const { exitCode, stdout, stderr } = await sandbox.exec(command, { signal: AbortSignal.timeout(MINUTE) });
-  if (exitCode !== 0) throw new Error(`A command in the sandbox failed: ${command}\n${stderr.trim()}`);
+  if (exitCode !== 0) throw new Refusal(`A command in the sandbox failed: ${command}\n${stderr.trim()}`);
   return stdout;
 }
 
@@ -141,6 +141,8 @@ export async function prepareReview(sandbox: Sandbox, sha: string): Promise<stri
   const variables = Object.entries(reviewerVariables(home)).map(([name, value]) => `export ${name}=${quote(value)}`);
   const commands = [
     ...variables,
+    // The cache where git of macOS finds its program. Sandcastle puts it into a folder of the sandbox.
+    'rm -f -- "${xcrun_db:-$HOME/none}"',
     'index="$(git rev-parse --git-path index)"',
     // A program that was killed can leave the lock.
     'rm -f -- "$index" "$index.lock"',

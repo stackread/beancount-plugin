@@ -22,6 +22,8 @@ export interface Git {
   contains(head: string, base: string): Promise<boolean>;
   /** The files that differ between two commits. A renamed file is one deleted and one new file. */
   readChanges(base: string, head: string): Promise<Change[]>;
+  /** Stops when an object in the local .git has other content than its SHA names. git itself does not check this. */
+  checkObjects(): Promise<void>;
   /** The authors, the committers and the messages of the commits that `head` has and `base` does not. */
   readCommitTexts(base: string, head: string): Promise<string>;
   /** True when the commit has a normal file at this path, not a folder or a link. */
@@ -55,7 +57,7 @@ const SAFE_OPTIONS = [
   ...Object.entries(SAFE_CONFIG).flatMap(([key, value]) => ['-c', `${key}=${value}`]),
 ];
 
-/** The same options as variables, for the commands of git in the sandbox that a gate trusts. */
+/** The same options as variables, for the reviewer and for the commands that prepare its worktree. */
 export const SAFE_VARIABLES: Record<string, string> = {
   GIT_NO_REPLACE_OBJECTS: '1',
   GIT_CONFIG_COUNT: String(Object.keys(SAFE_CONFIG).length),
@@ -161,6 +163,15 @@ export class GitCli implements Git {
       changes.push({ path: fields[i + 1]!, deleted: fields[i]!.split(' ')[1] === '000000' });
     }
     return changes;
+  }
+
+  async checkObjects(): Promise<void> {
+    try {
+      await this.#git(['fsck', '--full', '--no-dangling', '--no-progress']);
+    } catch (error) {
+      if (!(error instanceof GitError)) throw error;
+      throw new GitError(`An object in the local .git is wrong. Make a new clone of the repository. ${error.message}`);
+    }
   }
 
   async readCommitTexts(base: string, head: string): Promise<string> {

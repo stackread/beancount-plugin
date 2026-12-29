@@ -168,6 +168,21 @@ test('the reviewer sees the commit, and nothing else that the builder left', asy
   assert.notEqual(w.call('review-1').home, w.call(1).home);
 });
 
+test('an object with other content than its SHA names ends the build before the review', async (t) => {
+  const forge = (path: string, text: string) =>
+    [
+      `O=$(git rev-parse "HEAD:${path}") && N=$(echo '${text}' | git hash-object -w --stdin)`,
+      'D="$(git rev-parse --git-common-dir)/objects"',
+      'file() { echo "$D/$(echo $1 | cut -c1-2)/$(echo $1 | cut -c3-)"; }',
+      'rm -f "$(file $O)" && cp "$(file $N)" "$(file $O)"',
+    ].join(' && ');
+  const w = createSandboxWorld(t);
+  w.plan({ sh: `${commit({ 'a.txt': 'the real text' })} && ${forge('a.txt', 'other')}` });
+  await assert.rejects(w.build(), /An object in the local \.git is wrong/);
+  assert.equal(w.wasCalled('review-1'), false);
+  assert.equal(w.saved().ticket(11).passedSha, null);
+});
+
 test('gate 1 refuses a commit that names an agent', async (t) => {
   const w = createSandboxWorld(t);
   const amend = (message: string) => `git -c gc.auto=0 commit -q --amend -m '${message}'`;

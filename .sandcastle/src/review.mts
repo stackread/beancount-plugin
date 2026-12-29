@@ -94,6 +94,8 @@ const NOTHING_TO_REPAIR = 'This is no defect of your work. Change nothing, and w
 /** Gate 4: passes when the reviewer reports no "must" finding and makes no commit. */
 export async function runReview(sandbox: Sandbox, git: Git, input: ReviewInput): Promise<ReviewResult> {
   const { branch, sha, folder, ticket } = input;
+  // Again after the tests: their code also runs in the sandbox.
+  await git.checkObjects();
   const home = await prepareReview(sandbox, sha);
   const { prompt, code } = createReviewerPrompt(input);
   let output: string;
