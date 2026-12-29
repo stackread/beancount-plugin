@@ -14,6 +14,21 @@ export interface Git {
   workBranches(prefix: string): Promise<string[]>;
   /** Deletes a local work branch of the main file, with its worktree. The commits are lost. */
   deleteWorkBranch(name: string): Promise<void>;
+  /** Gets a commit from GitHub. No local ref changes. */
+  fetchCommit(sha: string): Promise<void>;
+  /** The newest commit of a local branch, or null when there is no such branch. */
+  readBranch(name: string): Promise<string | null>;
+  /** True when `head` has the commit `base` in its history. */
+  contains(head: string, base: string): Promise<boolean>;
+  /** The files that differ between two commits. A renamed file is one deleted and one new file. */
+  readChanges(base: string, head: string): Promise<Change[]>;
+  /** True when the commit has a normal file at this path, not a folder or a link. */
+  hasNormalFile(sha: string, path: string): Promise<boolean>;
+}
+
+export interface Change {
+  readonly path: string;
+  readonly deleted: boolean;
 }
 
 export class GitError extends Error {
@@ -22,8 +37,11 @@ export class GitError extends Error {
 
 // An agent can write into the local .git (section "Security" of spec #514). A value there can name
 // a program that git starts. So each command turns off the hooks, the file monitor and the
-// automatic maintenance. It also refuses a local config with one of the keys below.
+// automatic maintenance. It also refuses a local config with one of the keys below. A ref in
+// refs/replace/ or a commit graph can show other content for a commit, so each command ignores both.
 const SAFE_OPTIONS = [
+  '--no-replace-objects',
+  '-c', 'core.commitGraph=false',
   '-c', 'core.hooksPath=/dev/null',
   '-c', 'core.fsmonitor=false',
   '-c', 'maintenance.auto=false',
@@ -85,6 +103,34 @@ export class GitCli implements Git {
       await this.#git(['worktree', 'remove', '--force', '--force', path]);
     }
     await this.#git(['branch', '-D', '--', name]);
+  }
+
+  async fetchCommit(sha: string): Promise<void> {
+    await this.#git(['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--no-recurse-submodules', 'origin', sha]);
+    await this.#git(['rev-parse', '--quiet', '--verify', `${sha}^{commit}`]);
+  }
+
+  async readBranch(name: string): Promise<string | null> {
+    return (await this.#git(['for-each-ref', '--format=%(objectname)', `refs/heads/${name}`])).trim() || null;
+  }
+
+  async contains(head: string, base: string): Promise<boolean> {
+    return (await this.#git(['rev-list', '--count', base, `^${head}`])).trim() === '0';
+  }
+
+  async readChanges(base: string, head: string): Promise<Change[]> {
+    // The output has pairs: ":<old mode> <new mode> <old SHA> <new SHA> <letter>", path.
+    const fields = (await this.#git(['diff-tree', '-r', '-z', '--raw', '--no-renames', base, head])).split('\0');
+    const changes: Change[] = [];
+    for (let i = 0; i + 1 < fields.length; i += 2) {
+      changes.push({ path: fields[i + 1]!, deleted: fields[i]!.split(' ')[1] === '000000' });
+    }
+    return changes;
+  }
+
+  async hasNormalFile(sha: string, path: string): Promise<boolean> {
+    // The mode of a link is 120000, the mode of a folder is 040000.
+    return /^100(644|755) blob /.test(await this.#git(['ls-tree', '-z', sha, '--', path]));
   }
 
   async #git(args: readonly string[]): Promise<string> {

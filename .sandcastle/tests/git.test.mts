@@ -127,3 +127,44 @@ test('a worktree with a rebase or without a branch is deleted too', async (t) =>
     assert.deepEqual(await adapter.workBranches('sandcastle/'), []);
   }
 });
+
+test('the adapter gets a commit from GitHub without a change of a local ref', async (t) => {
+  const origin = temporaryRepository(t);
+  const root = join(temporaryFolder(t), 'checkout');
+  git(origin, 'clone', '-q', origin, root);
+  git(origin, 'commit', '-q', '--allow-empty', '-m', 'Second');
+  const sha = git(origin, 'rev-parse', 'HEAD');
+  const refs = git(root, 'for-each-ref');
+  const adapter = new GitCli(root);
+  await adapter.fetchCommit(sha);
+  assert.equal(git(root, 'cat-file', '-t', sha), 'commit');
+  assert.equal(git(root, 'for-each-ref'), refs);
+  assert.equal(await adapter.contains(sha, git(root, 'rev-parse', 'main')), true);
+  assert.equal(await adapter.contains(git(root, 'rev-parse', 'main'), sha), false);
+  assert.equal(await adapter.readBranch('main'), git(root, 'rev-parse', 'main'));
+  assert.equal(await adapter.readBranch('mai'), null);
+  await assert.rejects(adapter.fetchCommit('1'.repeat(40)), GitError);
+});
+
+test('the adapter reads the changed files of a commit, and tells a normal file from a link', async (t) => {
+  const root = temporaryRepository(t);
+  const base = git(root, 'rev-parse', 'HEAD');
+  git(root, 'mv', 'README.md', 'new name\n.md');
+  mkdirSync(join(root, 'tests'));
+  writeFileSync(join(root, 'tests', 'test_a.py'), '');
+  symlinkSync('test_a.py', join(root, 'tests', 'test_link.py'));
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'Second');
+  const head = git(root, 'rev-parse', 'HEAD');
+  const adapter = new GitCli(root);
+  assert.deepEqual(await adapter.readChanges(base, head), [
+    { path: 'README.md', deleted: true },
+    { path: 'new name\n.md', deleted: false },
+    { path: 'tests/test_a.py', deleted: false },
+    { path: 'tests/test_link.py', deleted: false },
+  ]);
+  assert.equal(await adapter.hasNormalFile(head, 'tests/test_a.py'), true);
+  for (const path of ['tests/test_link.py', 'tests', 'tests/test_none.py']) {
+    assert.equal(await adapter.hasNormalFile(head, path), false, path);
+  }
+});

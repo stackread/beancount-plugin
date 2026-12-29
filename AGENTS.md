@@ -105,6 +105,10 @@ The skill `retro` files each gap of the workflow there too, not in the package r
 - For each change (function, view, report, import, check, message, fix, refactoring, docs),
   start the skill `develop` (`.claude/skills/develop/SKILL.md`) before you write code. It
   calls `feature-design` for the UI classes K1 to K3.
+  - Exception: the main file of `.sandcastle/` started you, and your prompt says so
+    ([`.sandcastle/README.md`](.sandcastle/README.md)). Then do not start the skill `develop`.
+    Follow the prompt for the steps of the build. The other rules of this file apply, except where
+    the prompt says something different.
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of documentation (`README.md`, `docs/`, `dev/`, `.claude/workflow/config.md`,
   `AGENTS.md`, `CLAUDE.md`), start the skill `write-docs` (`.claude/skills/write-docs/SKILL.md`).

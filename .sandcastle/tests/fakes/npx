@@ -1,0 +1,4 @@
+#!/bin/sh
+# A fake type check and a fake Vitest. Both fail when a file in ui/src/ has the word FAIL.
+echo "npx $*" >> "$FAKE_LOG"
+if grep -rn FAIL src; then exit 1; fi
