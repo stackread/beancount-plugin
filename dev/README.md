@@ -93,7 +93,7 @@ as a parent. Then make the branch again from the new `main`:
 sandboxes on the computer of the developer. The rules for the session that prepares and ends the
 build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). Two pictures explain the
 way of work: [the flow with the own decisions](sandcastle-flow.png) and
-[the errors](sandcastle-errors.png).
+[the errors](sandcastle-errors.png). The own decisions do not change what happens after an error.
 
 The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 `parallel-planner-with-review` of Sandcastle with the own decisions of
@@ -105,7 +105,7 @@ git diff f39b53b -- .sandcastle
 ```
 
 A change of an own decision updates the pictures in the same pull request. An edit of
-`.sandcastle/main.mts` needs a yes of the developer.
+`.sandcastle/main.mts` needs the approval of the developer.
 
 **Set up, one time.** The developer does these steps. Sandcastle needs macOS 14 or later for the
 sandbox (Seatbelt).
@@ -127,19 +127,32 @@ sandbox (Seatbelt).
    the commit of the last check. For the first check, it is `origin/spec/<n>-<slug>`.
 
    ```bash
-   git diff <commit> -- .sandcastle .claude .github tools '*package.json'
+   git diff <commit> -- .sandcastle .claude .github tools '*package.json' '*package-lock.json' '*.npmrc'
    ```
 
-3. Compare the tickets that have `ready-for-agent` with the tickets that you approved:
+   Then list the files that are not in git. Remove each file that you do not know.
 
    ```bash
-   gh issue list --label ready-for-agent
+   git status --short --ignored
    ```
 
-4. Install the packages of Sandcastle and of `ui`. The merger runs the tests of `ui` in the clone.
+3. Compare the tickets and set the label `ready-for-agent`
+   ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then this command must list
+   only the tickets of this run:
+
+   ```bash
+   gh issue list --label ready-for-agent --limit 100
+   ```
+
+4. Install the packages of Sandcastle:
 
    ```bash
    npm --prefix .sandcastle ci
+   ```
+
+   Install the packages of `ui`. The merger runs the tests of `ui` in the clone.
+
+   ```bash
    npm --prefix ui ci
    ```
 
