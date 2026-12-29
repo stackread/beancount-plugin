@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "dependencies": {
+    "@ai-hero/sandcastle": "0.21.0",
+    "tsx": "4.23.17",
+    "zod": "4.6.7"
+  }
+}
