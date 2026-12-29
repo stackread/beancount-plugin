@@ -64,6 +64,9 @@ The status says how far a ticket is. The label says who acts next:
 | `needs-info` | The developer answers, then the agent continues alone | A question of the implementer |
 | `ready-for-human` | The developer does the step: work that only they can do, or the review before `main` | A trial on their machine |
 
+Each issue with `needs-info` or `ready-for-human` has a comment for the developer: what they do or answer, why it
+needs them, and when. Write the comment before you set the label. A security finding has no details there.
+
 A ticket has at most one of these labels. The session that hands the next step over changes the label. `/to-tickets`
 sets `ready-for-human` when it creates a ticket whose work needs the developer, and the text of the ticket gives the
 reason. A ticket whose build has not started has none of the other three labels.
