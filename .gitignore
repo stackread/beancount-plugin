@@ -4,3 +4,4 @@ tmp/
 __pycache__/
 site/
 *.picklecache
+.sandcastle/node_modules/
