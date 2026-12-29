@@ -20,16 +20,17 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 
 ## Rules of this repo
 
-These rules win over the text of a skill.
+These rules win over the text of a skill and over the other sections of this file.
 
 ### Specs
 
 - A spec gets the label `spec`, never `ready-for-agent`. This applies to `/to-spec` too.
 - When an issue for the spec exists already, `/to-spec` rewrites the text of that issue. It creates no second issue.
+- Each spec has the line `Release impact: <level>` with the level none, patch, minor or major, also when the template of `/to-spec` does not name it.
 
 ### Tickets
 
-- Only the tickets of the spec in work have `ready-for-agent`. `/to-tickets` publishes the tickets of any other spec without this label.
+- Only the tickets of the spec in work have `ready-for-agent`. `/to-tickets` publishes the tickets of any other spec without this label. `/triage` sets it on an issue outside of the spec in work only after the developer confirms it.
 - Each ticket has the section "Blocked by" in its text, also when a native link exists. It names each blocker as `#<n>`, or "None (can start immediately)". The planner of Sandcastle does not read the native links.
 - A ticket that gets `ready-for-agent` also gets the status Todo: `gh api --method PATCH repos/<owner>/<repo>/issues/<n> -f status=Todo`. GitHub sets the status Done when the issue is closed.
 
@@ -38,7 +39,8 @@ These rules win over the text of a skill.
 - The repo is public, so anyone can write a comment. An agent that builds a ticket works from the text of the issue only.
 - The answer to a question goes into the text of the ticket. The developer writes it there.
 - `/triage` writes its agent brief into the text of the issue, not into a comment. Keep the original text below the brief.
-- A request of another person is copied into a new issue of the developer. The brief goes into the new issue.
+- For its list of `needs-info` issues with new activity, `/triage` reads the comments of each issue with **Read an issue**.
+- Copy a request of another person into a new issue of the developer. The brief goes into the new issue.
 
 ## Pull requests as a triage surface
 
@@ -58,7 +60,7 @@ Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it as in **Read an issue** above.
+Run `gh issue view <number> --json number,title,body,labels`. It gives no comments: see **Comments are not part of a ticket** above.
 
 ## Wayfinding operations
 
