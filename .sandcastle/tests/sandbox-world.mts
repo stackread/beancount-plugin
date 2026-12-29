@@ -125,14 +125,14 @@ export function createSandboxWorld(test: TestContext, body = '## Blocked by\n\n-
   const environments: Record<string, string>[] = [];
   // The type of the package hides the function "create".
   const base = noSandbox({
-    // Sandcastle writes into the git config of the home folder.
-    env: { HOME: local, PATH: `${FAKES}:${process.env['PATH']}`, FAKE_RUNS: local, FAKE_LOG: join(local, 'log') },
+    env: { PATH: `${FAKES}:${process.env['PATH']}`, FAKE_RUNS: local, FAKE_LOG: join(local, 'log') },
   }) as SandboxProvider & { create: (options: { env: Record<string, string> }) => Promise<unknown> };
   const provider: typeof base = {
     ...base,
     create: (options) => {
       environments.push(options.env);
-      return base.create(options);
+      // Sandcastle writes into the git config of the home folder.
+      return base.create({ ...options, env: { ...options.env, HOME: local } });
     },
   };
   /** Sets what the fake builder does in its runs. */
@@ -170,7 +170,7 @@ export function createSandboxWorld(test: TestContext, body = '## Blocked by\n\n-
     planReview,
     build: () => buildTicket(github.issue(SPEC), github.issue(11), state, dependencies),
     /** What the fake builder got in a run, or the fake reviewer for "review-1". */
-    call: (number: number | string): { args: string[]; prompt: string } =>
+    call: (number: number | string): { args: string[]; prompt: string; home: string } =>
       JSON.parse(readFileSync(join(local, `${number}-call.json`), 'utf8')),
     wasCalled: (number: number | string) => existsSync(join(local, `${number}-call.json`)),
     /** The state file as the next start reads it. */

@@ -30,12 +30,18 @@ export function createSeatbelt(): SandboxProvider {
 }
 
 /** An agent. Its transcript stays in the sandbox. The log of Sandcastle has its output. */
-const createAgent = (model: string, deny: string[]) =>
-  claudeCode(model, { captureSessions: false, config: { permissions: { deny } } });
+const createAgent = (model: string, deny: string[], env: Record<string, string> = {}) =>
+  claudeCode(model, { captureSessions: false, config: { permissions: { deny } }, env });
 
 export const createBuilder = () => createAgent(BUILDER_MODEL, DENIED_TOOLS);
-/** The reviewer repairs nothing, so it gets no tool that writes a file. */
-export const createReviewer = () => createAgent(REVIEWER_MODEL, [...DENIED_TOOLS, 'Edit', 'Write', 'NotebookEdit']);
+/**
+ * The reviewer repairs nothing, so it gets no tool that writes a file. `home`: an empty home folder. The
+ * builder worked in the same sandbox and can leave settings or instructions in the usual one.
+ */
+export const createReviewer = (home: string) =>
+  createAgent(REVIEWER_MODEL, [...DENIED_TOOLS, 'Edit', 'Write', 'NotebookEdit'], reviewerVariables(home));
+
+const reviewerVariables = (home: string) => ({ HOME: home, GIT_NO_REPLACE_OBJECTS: '1' });
 
 /**
  * Refuses when `.sandcastle/.env` has another variable than the token. Sandcastle gives each
@@ -121,6 +127,25 @@ export async function readFromSandbox(sandbox: Sandbox, command: string): Promis
   const { exitCode, stdout, stderr } = await sandbox.exec(command, { signal: AbortSignal.timeout(MINUTE) });
   if (exitCode !== 0) throw new Error(`A command in the sandbox failed: ${command}\n${stderr.trim()}`);
   return stdout;
+}
+
+/**
+ * Makes the worktree equal to the commit for the reviewer, and returns a new home folder. It writes each
+ * file again with a new index, because the index can hide a changed file. It deletes each other file,
+ * also one that git ignores. Only the packages in node_modules/ stay.
+ */
+export async function prepareReview(sandbox: Sandbox, sha: string): Promise<string> {
+  const home = (await readFromSandbox(sandbox, 'mktemp -d')).trim();
+  const variables = Object.entries(reviewerVariables(home)).map(([name, value]) => `export ${name}=${quote(value)}`);
+  const git = 'git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.sparseCheckout=false';
+  const commands = [
+    ...variables,
+    'rm -f -- "$(git rev-parse --git-path index)"',
+    `${git} reset --quiet --hard ${quote(sha)}`,
+    `${git} clean --quiet -ffdx -e node_modules`,
+  ];
+  await readFromSandbox(sandbox, commands.join(' && '));
+  return home;
 }
 
 /** The value as one word of a shell command. */

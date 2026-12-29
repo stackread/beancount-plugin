@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { describeFinding, readAnswer } from '../src/review.mts';
 import { git } from './temporary-repository.mts';
@@ -53,7 +55,7 @@ test('the reviewer gets a new session, the texts and the base, and no tool that 
   w.plan({ sh: commit({ 'a.txt': 'a' }), report: { assumptions: ['A claim of the builder.'] } });
   assert.equal((await w.build()).kind, 'passed');
   const { args, prompt } = w.call('review-1');
-  for (const part of ['The text of the ticket.', 'Build: Sandcastle', 'Use blue.', `git diff ${base}...HEAD`]) {
+  for (const part of ['The text of the ticket.', 'Build: Sandcastle', 'Use blue.', `git diff --no-ext-diff --no-textconv --text ${base}...HEAD`]) {
     assert.ok(prompt.includes(part), part);
   }
   assert.doesNotMatch(prompt, /Use red|A claim of the builder|\{\{/);
@@ -138,6 +140,37 @@ test('a security finding of the reviewer stops the ticket at once, without the d
   assert.match(w.answer(), /the secret detail/);
   assert.equal(w.wasCalled(2), false);
   assert.equal(w.state.ticket(11).passedSha, null);
+});
+
+test('the reviewer sees the commit, and nothing else that the builder left', async (t) => {
+  const show = 'git diff "$(git rev-parse HEAD^)" HEAD > "$FAKE_RUNS/diff"; cat a.txt > "$FAKE_RUNS/file"; git status --short --ignored > "$FAKE_RUNS/status"';
+  const w = createSandboxWorld(t);
+  w.plan({
+    sh: [
+      commit({ 'a.txt': 'the real text' }),
+      'git replace "$(git rev-parse HEAD:a.txt)" "$(echo other | git hash-object -w --stdin)"',
+      'git update-index --skip-worktree a.txt && echo other > a.txt',
+      'echo note.md >> "$(git rev-parse --git-common-dir)/info/exclude" && echo x > note.md && mkdir -p sub && echo x > sub/note.md',
+      'echo x > ui/node_modules/package',
+      'mkdir -p "$HOME/.claude" && echo x > "$HOME/.claude/CLAUDE.md"',
+    ].join(' && '),
+  });
+  w.planReview({ sh: `${show}; ls -A "$HOME" > "$FAKE_RUNS/home"`, end: answerOf([]) });
+  assert.equal((await w.build()).kind, 'passed');
+  const seen = (name: string) => readFileSync(join(w.local, name), 'utf8');
+  assert.match(seen('diff'), /^\+the real text$/m);
+  assert.equal(seen('file'), 'the real text\n');
+  assert.equal(seen('status'), '!! ui/node_modules/\n');
+  assert.equal(seen('home'), '');
+  assert.notEqual(w.call('review-1').home, w.call(1).home);
+});
+
+test('gate 1 refuses a commit that names an agent', async (t) => {
+  const w = createSandboxWorld(t);
+  const amend = (message: string) => `git -c gc.auto=0 commit -q --amend -m '${message}'`;
+  w.plan({ sh: `${commit({ 'a.txt': 'a' })} && ${amend('Build\n\nCo-Authored-By: Claude <x@example.com>')}` }, { sh: amend('Build') });
+  assert.equal((await w.build()).kind, 'passed');
+  assert.match(w.call(2).prompt, /Gate 1 failed:\nA commit names an agent/);
 });
 
 test('another error of the reviewer ends the build and is no try', async (t) => {

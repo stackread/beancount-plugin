@@ -20,7 +20,7 @@ if (folder) {
   const kind = code ? 'review-' : '';
   let number = 1;
   while (existsSync(join(folder, `${kind}${number}-call.json`))) number += 1;
-  const call = { args: process.argv.slice(2), prompt };
+  const call = { args: process.argv.slice(2), prompt, home: process.env.HOME };
   writeFileSync(join(folder, `${kind}${number}-call.json`), JSON.stringify(call));
   const file = join(folder, `${kind}${number}.json`);
   const none = { end: '<review-CODE>{"findings": [], "securityFinding": null}</review-CODE>' };

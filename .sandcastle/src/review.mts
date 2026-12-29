@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { Git } from './git.mts';
 import { createReviewerPrompt, type TicketInput } from './prompt.mts';
 import { hasSecurityFinding, namesSecurityFinding } from './report.mts';
-import { createReviewer, IDLE_SECONDS, isIdleTimeout, readFromSandbox } from './sandbox.mts';
+import { createReviewer, IDLE_SECONDS, isIdleTimeout, prepareReview, readFromSandbox } from './sandbox.mts';
 
 const text = z.string().trim().min(1).max(4000);
 
@@ -94,11 +94,12 @@ const NOTHING_TO_REPAIR = 'This is no defect of your work. Change nothing, and w
 /** Gate 4: passes when the reviewer reports no "must" finding and makes no commit. */
 export async function runReview(sandbox: Sandbox, git: Git, input: ReviewInput): Promise<ReviewResult> {
   const { branch, sha, folder, ticket } = input;
+  const home = await prepareReview(sandbox, sha);
   const { prompt, code } = createReviewerPrompt(input);
   let output: string;
   try {
     const options = { name: 'reviewer', maxIterations: 1, idleTimeoutSeconds: IDLE_SECONDS };
-    output = (await sandbox.run({ agent: createReviewer(), prompt, completionSignal: endOf(code), ...options })).stdout;
+    output = (await sandbox.run({ agent: createReviewer(home), prompt, completionSignal: endOf(code), ...options })).stdout;
   } catch (error) {
     if (!isIdleTimeout(error)) throw error;
     output = '';

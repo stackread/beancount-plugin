@@ -33,6 +33,7 @@ test('the adapter starts no program that the local config or a hook names', asyn
     ['core.fsmonitor', `touch ${trace}`],
     ['filter.x.clean', `touch ${trace}`],
     ['include.path', '/dev/null'],
+    ['extensions.worktreeconfig', 'true'],
     ['credential.helper', `!touch ${trace}`],
     ['remote.origin.uploadpack', `touch ${trace}`],
   ] as const) {
@@ -43,6 +44,15 @@ test('the adapter starts no program that the local config or a hook names', asyn
     git(root, 'config', '--unset-all', key);
   }
   assert.deepEqual(await new GitCli(root, 'none').changedFiles(), []);
+});
+
+test('a file of the local .git that changes a diff is refused', async (t) => {
+  const root = temporaryRepository(t);
+  for (const name of ['attributes', 'grafts']) {
+    writeFileSync(join(root, '.git', 'info', name), '');
+    await assert.rejects(new GitCli(root, 'none').readBranch('main'), new RegExp(`info/${name} can change what git shows`));
+    rmSync(join(root, '.git', 'info', name));
+  }
 });
 
 test('the adapter passes an argument list with the safe options', async () => {

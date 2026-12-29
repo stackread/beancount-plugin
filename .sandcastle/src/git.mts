@@ -22,6 +22,8 @@ export interface Git {
   contains(head: string, base: string): Promise<boolean>;
   /** The files that differ between two commits. A renamed file is one deleted and one new file. */
   readChanges(base: string, head: string): Promise<Change[]>;
+  /** The authors, the committers and the messages of the commits that `head` has and `base` does not. */
+  readCommitTexts(base: string, head: string): Promise<string>;
   /** True when the commit has a normal file at this path, not a folder or a link. */
   hasNormalFile(sha: string, path: string): Promise<boolean>;
   /** Pushes one commit to a new or older work branch of GitHub. No local ref takes part. */
@@ -53,9 +55,14 @@ const SAFE_OPTIONS = [
 // Only the login of gh (decision Q18 of spec #514). The empty value removes each other helper.
 const GH_LOGIN = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
+// git reads these files of the local .git too. They can hide a change from a reader of a diff.
+const REFUSED_FILES = ['info/attributes', 'info/grafts'];
+
 // git prints the section and the last part of a key in lower case.
 const REFUSED_KEYS = [
   /^(alias|credential|filter|gpg|hook|http|include|includeif|merge|pager|protocol|sequence|url)\./,
+  // The config of a worktree does not show in the list of the checkout.
+  /^extensions\.worktreeconfig$/,
   /^core\.(alternaterefscommand|askpass|attributesfile|editor|fsmonitor|gitproxy|hookspath|pager|sshcommand|worktree)$/,
   // git reads these keys also for a push to an address: the address is then the name of the remote.
   /^remote\..*:\/\/.*\./,
@@ -141,6 +148,10 @@ export class GitCli implements Git {
     return changes;
   }
 
+  async readCommitTexts(base: string, head: string): Promise<string> {
+    return this.#git(['rev-list', '--format=%an <%ae>%n%cn <%ce>%n%B', '--no-commit-header', head, `^${base}`]);
+  }
+
   async hasNormalFile(sha: string, path: string): Promise<boolean> {
     // The mode of a link is 120000, the mode of a folder is 040000.
     return /^100(644|755) blob /.test(await this.#git(['ls-tree', '-z', sha, '--', path]));
@@ -158,6 +169,10 @@ export class GitCli implements Git {
   }
 
   async #refuseUnsafeConfig(): Promise<void> {
+    for (const file of REFUSED_FILES) {
+      const path = join(this.#root, '.git', file);
+      if (existsSync(path)) throw new GitError(`The file ${path} can change what git shows. Read it, then remove it.`);
+    }
     // "git config" starts no program. The scope of each key tells the config of the repository
     // from the config of the developer. The output has pairs: scope, key.
     const output = await this.#raw(['config', '--list', '--show-scope', '--name-only', '-z']);

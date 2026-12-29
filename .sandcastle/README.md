@@ -49,8 +49,8 @@ The command refuses to start in these cases:
 - A released ticket names a blocker with its repository or its address, not as `#<n>`.
 - A ticket or a blocker is an issue of another repository.
 - The command cannot read the state file of the spec.
-- The git config of the repository has a key that can start a program or change a server
-  (`src/git.mts`).
+- The local `.git` has a config key that can start a program or change a server, or a file that can
+  change what git shows (`src/git.mts`).
 
 Without `--dry-run`, it also refuses in these cases:
 
@@ -103,20 +103,23 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
    the spec and the comments of the developer on both.
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
 5. Check the gates in the table. For gate 4, start the reviewer in the same sandbox, with a new
-   context. Its prompt has the rules of `prompts/reviewer.md`, the same texts as the prompt of the
-   builder, and the first commit of the branch. Its answer goes into `review-<ticket-n>.json`.
+   context. First, make the worktree equal to the commit and give the reviewer an empty home folder. Its
+   prompt has the rules of `prompts/reviewer.md`, the same texts as the prompt of the builder, and the
+   commit of the spec branch where the work branch starts. Its answer goes into `review-<ticket-n>.json`.
 6. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
 
 | Gate | It passes when | Without a pass |
 | --- | --- | --- |
-| 1. Report | The builder ended with the completion signal and a report file with each field. All its work is in commits on the work branch. | Back to the builder. A question of the builder or a security finding stops the ticket. |
+| 1. Report | The builder ended with the completion signal and a report file with each field. All its work is in commits on the work branch. No commit names an agent. | Back to the builder. A question of the builder or a security finding stops the ticket. |
 | 2. Protected files | The ticket changed no protected file, or its section "Protected files" names the file in backticks. | The ticket stops. |
 | 3. Tests | The tests that code selects pass in the sandbox. | Back to the builder. |
 | 4. Review | The reviewer gave an answer that code can read, without a "must" finding, and made no commit. | Back to the builder. A security finding stops the ticket. |
 
 After a repair, the gates start again at gate 1. The gates 1, 3 and 4 together give a ticket back to
 the builder at most 3 times in one round. The builder gets the output of the gate. After that, the
-ticket stops. A ticket that stops gets the label `blocked-for-agent`. The command prints the reason.
+ticket stops.
+
+A ticket that stops gets the label `blocked-for-agent`. The command prints the reason.
 For a security finding, it prints only the path of the file with the details: the report file or the
 answer file.
 
@@ -128,7 +131,8 @@ Gate 3 selects these tests:
 
 The sandbox is Seatbelt with an open network. It gets one variable of the developer:
 `CLAUDE_CODE_OAUTH_TOKEN`. A deny list blocks some tools (row Q6 of
-[ADR 0514](../dev/adr/0514-build-with-sandcastle.md#roles-and-rights)). The list is no boundary: another spelling of a command passes.
+[ADR 0514](../dev/adr/0514-build-with-sandcastle.md#roles-and-rights)). The list is no boundary: another
+spelling of a command passes. The list of the reviewer also blocks `Edit`, `Write` and `NotebookEdit`.
 
 `logs/` has the output of the builder and of the reviewer.
 
@@ -137,15 +141,20 @@ The sandbox is Seatbelt with an open network. It gets one variable of the develo
 1. Push the commit that passed the gates to the work branch on GitHub, with the login of `gh`. Check
    its SHA on GitHub.
 2. File each finding of the report as an issue with the label `finding`. An open finding with the same
-   title is a duplicate: the pull request names it, and no new issue comes.
+   title is a duplicate. Case, marks and spaces do not count. The pull request names the duplicate, and
+   no new issue comes.
 3. Open the pull request into the spec branch. Its text has the points of the report and the "should"
    findings of the review. It has no closing word, so the ticket stays open.
 4. Merge it with the method `squash`, only with the commit that passed.
-5. Read the new commit. The command stops when GitHub did not verify it, when its author is not the
-   developer, or when its message has a line of an agent. Each later start stops too, until the commit
-   is right.
+5. Read the new commit. The command stops in these cases, and each later start stops too:
+   - GitHub did not verify the commit.
+   - Its author is not the developer.
+   - Its message has a line of an agent.
 6. Delete the work branch on GitHub and in the checkout, with its worktree.
 7. Set the status "In review" and remove the label `ready-for-agent`.
+
+After a stop in step 5, the developer removes the wrong commit from the spec branch and sets the ticket
+to "Todo". The label `ready-for-agent` stays. The next start then builds the ticket in a new round.
 
 ## State file
 

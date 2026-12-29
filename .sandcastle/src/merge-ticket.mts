@@ -1,4 +1,4 @@
-// Brings a ticket that passed the gates into the spec branch: the issues for its findings, the push, the
+// Brings a ticket that passed the gates into the spec branch: the push, the issues for its findings, the
 // pull request and the squash merge (decisions Q14, Q25, F3 and F14 of spec #514).
 
 import type { Git } from './git.mts';

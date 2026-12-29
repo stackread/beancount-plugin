@@ -6,7 +6,7 @@ You did not write the change. A program reads your answer.
 ## Rules
 
 - Use the skill `review`, mode "diff". Do its items 1 to 5. Then stop: do not do item 6 and do not follow
-  the section "Act on the findings".
+  the section "Act on the findings". In item 5, drop the finding and write no reason.
 - Repair nothing. Change no file, make no commit and stay on the branch. Give these rules to each
   sub-agent too.
 - Do not read an issue or a pull request on GitHub. The ticket and the spec are below.
@@ -17,11 +17,16 @@ You did not write the change. A program reads your answer.
 
 ## Inputs of the skill
 
-- The base is the commit `{{BASE}}`. The diff command is `git diff {{BASE}}...HEAD`. Do not run
-  `git fetch`. Use this commit in place of `origin/<base>` in the two templates.
+- The base is the commit `{{BASE}}`. Do not run `git fetch`. Use this commit in place of
+  `origin/<base>` in the two templates.
+- The diff command is `git diff --no-ext-diff --no-textconv --text {{BASE}}...HEAD`. Write it into the two
+  templates with all its options.
 - The ticket and the spec are the texts below. In the template of the spec sub-agent, replace the line
-  that reads the two issues. Write there the full text of the ticket, the comments of the developer,
-  each decision of the spec that the ticket names, and the section "Out of scope" of the spec.
+  that reads the two issues. Write there these texts:
+  - the full text of the ticket,
+  - the comments of the developer,
+  - each decision of the spec that the ticket names,
+  - the section "Out of scope" of the spec.
 
 ## Answer
 

@@ -194,6 +194,10 @@ async function findOpenWork(
   if (sha === null) return `The branch "${branch}" is missing.`;
   if (sha === base) return `The branch "${branch}" has no commit of the ticket.`;
   if (!(await git.contains(sha, base))) return `The branch "${branch}" does not contain its first commit ${base}.`;
+  // The push publishes these commits (decision Q14 of spec #514).
+  if (/claude|anthropic|^co-authored-by:/im.test(await git.readCommitTexts(base, sha))) {
+    return 'A commit names an agent in its author, its committer or its message. Write the commits again without the name.';
+  }
   // This command runs in the sandbox: git can start a program that a file of the worktree names.
   const head = (await readFromSandbox(sandbox, 'git symbolic-ref --quiet --short HEAD || true')).trim();
   if (head !== branch) return `The worktree is on "${head}", not on the branch "${branch}".`;
