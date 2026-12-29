@@ -69,7 +69,8 @@ async function runDry(specNumber: number, dependencies: Dependencies): Promise<v
 
 async function build(specNumber: number, dependencies: Dependencies): Promise<void> {
   const { github, folder, root, print, createProvider } = dependencies;
-  // First of all: after a refusal too, the coordinator must not read an old result.
+  // The first step with the lock: after a later refusal, the coordinator must not read an old result.
+  // Without the lock, the file stays: it can be the result of the other build.
   rmSync(join(folder, `result-${specNumber}.json`), { force: true });
   // Also before a start: different blockers must stop it before it writes to GitHub.
   const { spec } = await readPlans(specNumber, dependencies);

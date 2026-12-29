@@ -7,13 +7,19 @@ import { temporaryFolder } from './temporary-repository.mts';
 
 test('the file .env has only the token, and a message never shows its text', (t) => {
   const folder = temporaryFolder(t);
-  const check = (text: string, environment = {}) => {
+  const check = (text: string) => {
     writeFileSync(join(folder, '.env'), text);
-    checkTokenFile(folder, environment);
+    checkTokenFile(folder);
   };
-  assert.throws(() => checkTokenFile(folder, {}), /is missing/);
+  assert.throws(() => checkTokenFile(folder), /is missing/);
   check('# a comment\n\nCLAUDE_CODE_OAUTH_TOKEN="x"\n');
-  check('CLAUDE_CODE_OAUTH_TOKEN=\n', { CLAUDE_CODE_OAUTH_TOKEN: 'x' });
+  // A token of the environment does not count.
+  const before = process.env['CLAUDE_CODE_OAUTH_TOKEN'];
+  t.after(() => {
+    if (before === undefined) delete process.env['CLAUDE_CODE_OAUTH_TOKEN'];
+    else process.env['CLAUDE_CODE_OAUTH_TOKEN'] = before;
+  });
+  process.env['CLAUDE_CODE_OAUTH_TOKEN'] = 'x';
   for (const empty of ['CLAUDE_CODE_OAUTH_TOKEN=\n', 'CLAUDE_CODE_OAUTH_TOKEN=""\n', '']) {
     assert.throws(() => check(empty), /has no value/);
   }

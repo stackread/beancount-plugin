@@ -59,6 +59,8 @@ Without `--dry-run`, it also refuses in these cases:
 - The spec has more than one spec branch, or its spec branch has a commit that GitHub did not verify.
 - Another main file builds the same spec. The file `lock-<spec-n>.json` shows it. A later start removes
   the lock of a killed main file.
+- The lock file has an unknown form. Delete it only when no main file runs.
+- The program `ps` does not start or does not show the main file. The lock needs it.
 - The file `.env` is missing, has no token or has another variable.
 - The computer has no Seatbelt, or the command already runs in a sandbox.
 - A program in the sandbox can find the login of `gh` in the Keychain, or this test gives no clear
@@ -72,19 +74,21 @@ Without `--dry-run`, it also refuses in these cases:
 
 ## Steps of a start
 
-1. Delete the old result file of the spec, also when a later step refuses.
-2. Read the state file, or create it.
-3. Create the spec branch from `main` on GitHub, or check the existing one.
-4. When the spec has a release impact, add the changelog fragment `changelog.d/<spec-n>.md` with a
+1. Take the lock of the spec. The end of the command removes it.
+2. Delete the old result file of the spec, also when a later step refuses.
+3. Check the checkout, the spec, the blockers and `.env`. Test the Keychain in the sandbox.
+4. Read the state file, or create it.
+5. Create the spec branch from `main` on GitHub, or check the existing one.
+6. When the spec has a release impact, add the changelog fragment `changelog.d/<spec-n>.md` with a
    pull request. The fragment has only the line `Impact:`. The format check of the fragments fails
    until a ticket adds an entry.
-5. Compare each open ticket with the state file, and repair what a crash left. This can merge a
+7. Compare each open ticket with the state file, and repair what a crash left. This can merge a
    pull request whose commit passed the gates. It can also close a pull request and delete a work
    branch `sandcastle/*`, on GitHub and in the checkout with its worktree. The commits and the changed
    files of this branch are lost. It can also begin the next round.
-6. Select the next ticket. [Build of a ticket](#build-of-a-ticket) has the steps after it.
+8. Select the next ticket. [Build of a ticket](#build-of-a-ticket) has the steps after it.
 
-The table "State at the start" of spec #514 has the rules of step 5. The row "F7, details of ticket
+The table "State at the start" of spec #514 has the rules of step 7. The row "F7, details of ticket
 #544" of [ADR 0514](../dev/adr/0514-build-with-sandcastle.md#loop) adds the rules for the next round and
 for a lost state file. The function `compareTickets` in `src/start.mts` applies these rules. The table "Labels and status of a ticket" of the spec has the labels.
 
@@ -93,8 +97,8 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 1. Set the status "In progress".
 2. Create the work branch from the newest commit of the spec branch on GitHub, in a worktree in
    `worktrees/`. Install the packages of `ui/` in the sandbox.
-3. Start the builder with the prompt: the rules of `prompts/builder.md`, the ticket, the spec and the
-   comments of the developer on both.
+3. Start the builder with its prompt. The prompt has the rules of `prompts/builder.md`, the ticket,
+   the spec and the comments of the developer on both.
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
 5. Check the gates in the table.
 6. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
@@ -105,9 +109,10 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 | 2. Protected files | The ticket changed no protected file, or its section "Protected files" names the file in backticks. | The ticket stops. |
 | 3. Tests | The tests that code selects pass in the sandbox. | Back to the builder. |
 
-A gate gives its output back to the builder at most 3 times in one round. After that, the ticket stops. A ticket that
-stops gets the label `blocked-for-agent`. The command prints the reason. For a security finding, it
-prints only the path of the report file.
+The gates 1 and 3 together give a ticket back to the builder at most 3 times in one round. The
+builder gets the output of the gate. After that, the ticket stops. A ticket that stops gets the label
+`blocked-for-agent`. The command prints the reason. For a security finding, it prints only the path of
+the report file.
 
 Gate 3 selects these tests:
 
@@ -116,7 +121,7 @@ Gate 3 selects these tests:
 - Each test file that the report names, in `tests/` or `ui/src/`.
 
 The sandbox is Seatbelt with an open network. It gets one variable of the developer:
-`CLAUDE_CODE_OAUTH_TOKEN`. The builder cannot use `WebFetch`, `WebSearch`, `git push` and `gh`. This
+`CLAUDE_CODE_OAUTH_TOKEN`. A deny list blocks `WebFetch`, `WebSearch`, `git push` and `gh`. The
 list is no boundary: another spelling of a command passes.
 
 `logs/` has the output of the builder.
@@ -142,7 +147,7 @@ finds the round on GitHub and in the local work branches. These facts are lost:
 | `src/build-ticket.mts` | The build of one ticket: the work branch, the builder, gate 1 and the repairs. |
 | `src/config.mts` | Reads the name of the repository and the login of the developer from `.claude/workflow/config.md`. |
 | `src/gates.mts` | The gates 2 and 3: the protected files and the tests. |
-| `src/git.mts` | The adapter for git. Each later command of git goes through it. |
+| `src/git.mts` | The adapter for git. Each command of git that the main file runs outside the sandbox goes through it. Sandcastle runs its own commands. |
 | `src/github.mts` | The adapter for GitHub, with `gh api`. Each later call of GitHub goes through it. |
 | `src/issue-text.mts` | Reads the sections of an issue: the line `Build: Sandcastle`, the release impact, the blockers and the protected files. It also reads the round of a machine comment. |
 | `src/lock.mts` | The lock of a spec. |

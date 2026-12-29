@@ -34,10 +34,11 @@ export const createBuilder = () =>
  * Refuses when `.sandcastle/.env` has another variable than the token. Sandcastle gives each
  * variable of this file to the sandbox.
  */
-export function checkTokenFile(folder: string, environment: NodeJS.ProcessEnv = process.env): void {
+export function checkTokenFile(folder: string): void {
   const path = join(folder, '.env');
   if (!existsSync(path)) throw new Refusal(`The file ${path} is missing. .env.example has its form.`);
-  // Sandcastle reads the file with the same rules (src/EnvResolver.ts of version 0.21.0).
+  // Sandcastle splits a line in the same way (src/EnvResolver.ts of version 0.21.0). For an empty
+  // value, it takes the value of the environment. This check refuses an empty value.
   const lines = readFileSync(path, 'utf8').split('\n').map((line) => line.trim());
   const pairs = lines
     .filter((line) => line !== '' && !line.startsWith('#') && line.includes('='))
@@ -46,7 +47,7 @@ export function checkTokenFile(folder: string, environment: NodeJS.ProcessEnv = 
   if (pairs.some(({ name }) => name !== TOKEN)) {
     throw new Refusal(`The file ${path} has another variable than ${TOKEN}. The sandbox gets only this one.`);
   }
-  const value = pairs.at(-1)?.value.replace(/^(["'])(.*)\1$/, '$2') || environment[TOKEN];
+  const value = pairs.at(-1)?.value.replace(/^(["'])(.*)\1$/, '$2');
   if (!value) throw new Refusal(`The file ${path} has no value for ${TOKEN}.`);
 }
 
