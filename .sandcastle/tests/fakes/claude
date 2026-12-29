@@ -1,13 +1,27 @@
 #!/usr/bin/env node
-// A fake program "claude" for the tests. It makes one commit in the working directory and answers
-// in the form "stream-json" of Claude Code. It makes no network call.
+// A fake program "claude" for the tests. It answers in the form "stream-json" of Claude Code and
+// makes no network call. FAKE_RUNS names a folder with one file for each run: 1.json, 2.json. A file
+// has these fields: "sh" (a script), "report" (the path and the text of a file), "end" (the last
+// message) and "exit" (the exit code). The fake writes what it got into 1-call.json, 2-call.json.
+// Without FAKE_RUNS, it makes one commit.
 
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
-writeFileSync('built.txt', 'built by the fake agent\n');
-execFileSync('git', ['add', 'built.txt']);
-execFileSync('git', ['-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-q', '-m', 'Build the ticket']);
-const result = 'Done. <promise>COMPLETE</promise>';
+const COMMIT = "echo 'built by the fake agent' > built.txt && git add built.txt && git -c maintenance.auto=false -c gc.auto=0 commit -q -m 'Build the ticket'";
+const folder = process.env.FAKE_RUNS;
+let run = { sh: COMMIT };
+if (folder) {
+  let number = 1;
+  while (existsSync(join(folder, `${number}-call.json`))) number += 1;
+  const call = { args: process.argv.slice(2), prompt: readFileSync(0, 'utf8') };
+  writeFileSync(join(folder, `${number}-call.json`), JSON.stringify(call));
+  run = JSON.parse(readFileSync(join(folder, `${number}.json`), 'utf8'));
+}
+if (run.sh) execFileSync('sh', ['-c', run.sh], { stdio: 'pipe' });
+if (run.report) writeFileSync(run.report.path, run.report.text);
+const result = run.end ?? 'Done. <promise>COMPLETE</promise>';
 console.log(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: result }] } }));
 console.log(JSON.stringify({ type: 'result', subtype: 'success', result }));
+process.exitCode = run.exit ?? 0;

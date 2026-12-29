@@ -1,4 +1,4 @@
-import type { Git } from '../../src/git.mts';
+import type { Change, Git } from '../../src/git.mts';
 
 /** A checkout in memory. A new one is a clean checkout of main. */
 export class FakeGit implements Git {
@@ -23,5 +23,29 @@ export class FakeGit implements Git {
   async deleteWorkBranch(name: string): Promise<void> {
     this.branches = this.branches.filter((other) => other !== name);
     this.onWrite(`git delete ${name}`);
+  }
+
+  // A test of the build of a ticket uses a real repository with `GitCli`.
+  async fetchCommit(): Promise<void> {
+    throw new Error('FakeGit has no commits.');
+  }
+
+  async readBranch(): Promise<string | null> {
+    throw new Error('FakeGit has no commits.');
+  }
+
+  async contains(): Promise<boolean> {
+    throw new Error('FakeGit has no commits.');
+  }
+
+  async readChanges(): Promise<Change[]> {
+    throw new Error('FakeGit has no commits.');
+  }
+
+  /** The normal files of each commit. */
+  normalFiles: string[] = [];
+
+  async hasNormalFile(_sha: string, path: string): Promise<boolean> {
+    return this.normalFiles.includes(path);
   }
 }

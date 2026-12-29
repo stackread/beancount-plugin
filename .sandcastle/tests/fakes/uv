@@ -1,0 +1,4 @@
+#!/bin/sh
+# A fake pytest. It fails when a file in tests/ has the word FAIL.
+echo "uv $*" >> "$FAKE_LOG"
+if grep -rn FAIL tests; then exit 1; fi

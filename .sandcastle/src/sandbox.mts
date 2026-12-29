@@ -1,0 +1,116 @@
+// The sandbox of the agents and the commands that the main file runs in it (decisions Q6, Q18 and
+// Q36 of spec #514).
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { claudeCode, createSandbox, NativeSandboxUnavailableError, type Sandbox } from '@ai-hero/sandcastle';
+import { seatbelt } from '@ai-hero/sandcastle/sandboxes/seatbelt';
+import { Refusal } from './refusal.mts';
+
+export type SandboxProvider = Parameters<typeof createSandbox>[0]['sandbox'];
+
+export const BUILDER_MODEL = 'opus';
+const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
+const MINUTE = 60_000;
+
+// Not a boundary: another spelling of a command passes. The missing GitHub token is the boundary.
+export const DENIED_TOOLS = ['WebFetch', 'WebSearch', 'Bash(git push)', 'Bash(git push *)', 'Bash(gh)', 'Bash(gh *)'];
+
+/** Seatbelt with an open network. It exists only on macOS, so call this at the start of a build. */
+export function createSeatbelt(): SandboxProvider {
+  try {
+    return seatbelt({ network: 'host' });
+  } catch (error) {
+    if (error instanceof NativeSandboxUnavailableError) throw new Refusal(error.message);
+    throw error;
+  }
+}
+
+/** The builder. Its transcript stays in the sandbox. The log of Sandcastle has its output. */
+export const createBuilder = () =>
+  claudeCode(BUILDER_MODEL, { captureSessions: false, config: { permissions: { deny: DENIED_TOOLS } } });
+
+/**
+ * Refuses when `.sandcastle/.env` has another variable than the token. Sandcastle gives each
+ * variable of this file to the sandbox.
+ */
+export function checkTokenFile(folder: string, environment: NodeJS.ProcessEnv = process.env): void {
+  const path = join(folder, '.env');
+  if (!existsSync(path)) throw new Refusal(`The file ${path} is missing. .env.example has its form.`);
+  // Sandcastle reads the file with the same rules (src/EnvResolver.ts of version 0.21.0).
+  const lines = readFileSync(path, 'utf8').split('\n').map((line) => line.trim());
+  const pairs = lines
+    .filter((line) => line !== '' && !line.startsWith('#') && line.includes('='))
+    .map((line) => ({ name: line.slice(0, line.indexOf('=')).trim(), value: line.slice(line.indexOf('=') + 1).trim() }));
+  // The message has no text of the file: a wrong line can hold the token itself.
+  if (pairs.some(({ name }) => name !== TOKEN)) {
+    throw new Refusal(`The file ${path} has another variable than ${TOKEN}. The sandbox gets only this one.`);
+  }
+  const value = pairs.at(-1)?.value.replace(/^(["'])(.*)\1$/, '$2') || environment[TOKEN];
+  if (!value) throw new Refusal(`The file ${path} has no value for ${TOKEN}.`);
+}
+
+/** `security` ends with this code when it does not find the entry. */
+const NOT_FOUND = 44;
+
+/**
+ * Stops when a program in the sandbox can find the login of `gh` in the Keychain (section "Security"
+ * of spec #514). The command prints no password. A different exit code proves nothing, so it stops too.
+ */
+export async function checkKeychain(root: string, provider: SandboxProvider): Promise<void> {
+  // The strategy "head" makes no worktree and no branch. No agent runs in this sandbox.
+  const sandbox = await createSandbox({ cwd: root, sandbox: provider as never, branchStrategy: { type: 'head' } });
+  let code: number;
+  try {
+    const command = 'security find-generic-password -s gh:github.com > /dev/null 2>&1';
+    code = (await sandbox.exec(command, { signal: AbortSignal.timeout(MINUTE) })).exitCode;
+  } finally {
+    await sandbox.close();
+  }
+  if (code === 0) throw new Refusal('A program in the sandbox can find the login of gh in the Keychain. No agent starts.');
+  if (code !== NOT_FOUND) {
+    throw new Refusal(`The test of the Keychain ended with the exit code ${code}, not with ${NOT_FOUND}. No agent starts.`);
+  }
+}
+
+/** Creates the worktree on a new work branch and its sandbox, and installs the packages of the UI. */
+export const openSandbox = (root: string, provider: SandboxProvider, branch: string, base: string): Promise<Sandbox> =>
+  createSandbox({
+    cwd: root,
+    sandbox: provider,
+    branch,
+    baseBranch: base,
+    hooks: {
+      sandbox: { onSandboxReady: [{ command: 'npm --prefix ui ci --no-audit --no-fund', timeoutMs: 15 * MINUTE }] },
+    },
+  });
+
+export interface CommandResult {
+  readonly passed: boolean;
+  /** The end of the output. */
+  readonly output: string;
+}
+
+const OUTPUT_LIMIT = 20_000;
+
+/** Runs a command in the root of the worktree, in the sandbox. A command that takes too long fails. */
+export async function runCommand(sandbox: Sandbox, command: string, minutes: number): Promise<CommandResult> {
+  const signal = AbortSignal.timeout(minutes * MINUTE);
+  try {
+    const { exitCode, stdout, stderr } = await sandbox.exec(command, { signal });
+    return { passed: exitCode === 0, output: `${stdout}\n${stderr}`.trim().slice(-OUTPUT_LIMIT) };
+  } catch (error) {
+    if (!signal.aborted) throw error;
+    return { passed: false, output: `The command took longer than ${minutes} minutes.` };
+  }
+}
+
+/** Runs a short command that must pass, and returns its output without a limit of this file. */
+export async function readFromSandbox(sandbox: Sandbox, command: string): Promise<string> {
+  const { exitCode, stdout, stderr } = await sandbox.exec(command, { signal: AbortSignal.timeout(MINUTE) });
+  if (exitCode !== 0) throw new Error(`A command in the sandbox failed: ${command}\n${stderr.trim()}`);
+  return stdout;
+}
+
+/** The value as one word of a shell command. */
+export const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`;

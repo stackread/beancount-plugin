@@ -1,0 +1,4 @@
+#!/bin/sh
+# The fake tool for the Keychain of macOS. 44: it does not find the entry.
+echo "security $*" >> "$FAKE_LOG"
+exit "${FAKE_SECURITY:-44}"

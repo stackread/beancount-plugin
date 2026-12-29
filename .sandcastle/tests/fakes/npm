@@ -1,0 +1,4 @@
+#!/bin/sh
+# A fake "npm ci" for ui/. FAKE_LOG comes only from the environment of the sandbox.
+echo "npm $*" >> "$FAKE_LOG"
+mkdir -p ui/node_modules

@@ -1,23 +1,40 @@
 // Reads the facts that the text of a spec or a ticket holds.
 
-/** The text of the section "## <heading>", or an empty text. A heading in a code block is text. */
-export function sectionOf(body: string, heading: string): string {
-  const section: string[] = [];
-  let inSection = false;
+/** The lines of a text, each with the heading of its section. A heading in a code block is text. */
+function* linesOf(body: string): Generator<{ line: string; section: string; isHeading: boolean }> {
+  let section = '';
   let fence: string | null = null;
   for (const line of body.split('\n')) {
     const marker = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    let isHeading = false;
     if (fence !== null) {
       if (marker?.startsWith(fence) && line.trim() === marker) fence = null;
     } else if (marker) {
       fence = marker;
     } else if (/^##? /.test(line)) {
-      inSection = line.trim() === `## ${heading}`;
-      continue;
+      section = line.trim();
+      isHeading = true;
     }
-    if (inSection) section.push(line);
+    yield { line, section, isHeading };
   }
-  return section.join('\n');
+}
+
+/** The text of the section "## <heading>", or an empty text. */
+export function sectionOf(body: string, heading: string): string {
+  const lines = [...linesOf(body)].filter(({ section, isHeading }) => !isHeading && section === `## ${heading}`);
+  return lines.map(({ line }) => line).join('\n');
+}
+
+/** The text without the section "## <heading>". The case of the heading does not matter. */
+export function withoutSection(body: string, heading: string): string {
+  const removed = `## ${heading}`.toLowerCase();
+  const lines = [...linesOf(body)].filter(({ section }) => section.toLowerCase() !== removed);
+  return lines.map(({ line }) => line).join('\n').trimEnd();
+}
+
+/** The files that the section "Protected files" of a ticket names, each one in backticks. */
+export function protectedFilesOf(ticketBody: string): string[] {
+  return [...sectionOf(ticketBody, 'Protected files').matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!);
 }
 
 /** True when the section "Tickets" has the line "Build: Sandcastle" (decision F12 of spec #514). */
@@ -46,6 +63,9 @@ export function releaseImpactOf(specBody: string): ReleaseImpact | null {
   const level = first[1]!;
   return level === 'none' || level === 'patch' || level === 'minor' || level === 'major' ? level : null;
 }
+
+/** True for a comment that the main file wrote. Its text is data, not an order of the developer. */
+export const isMachineText = (comment: string) => /^\s*Machine text:/i.test(comment);
 
 /** The round in the fixed first line of a machine comment, or null for another comment. */
 export function machineRoundOf(comment: string): number | null {

@@ -1,16 +1,28 @@
-// The build of one spec. Today it makes the start of a build and names the next ticket (ticket #544).
+// The build of one spec. Today it makes the start of a build and builds the next ticket on a local work
+// branch (ticket #545).
 
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
+import { buildTicket } from './build-ticket.mts';
 import { GitError, type Git } from './git.mts';
 import { GitHubError, type GitHub, type Issue } from './github.mts';
 import { selectsSandcastle } from './issue-text.mts';
+import { withLock } from './lock.mts';
+import type { RunProgram } from './program.mts';
 import { Refusal } from './refusal.mts';
+import { checkKeychain, checkTokenFile, type SandboxProvider } from './sandbox.mts';
 import { planTickets, type TicketPlan } from './select-ticket.mts';
 import { startBuild, type StartDependencies } from './start.mts';
 import { StateFile } from './state-file.mts';
 
 export interface Dependencies extends StartDependencies {
+  /** The root of the checkout. */
+  readonly root: string;
+  /** Runs "ps" for the lock. */
+  readonly run: RunProgram;
+  /** Creates the sandbox only at the start of a build: Seatbelt does not exist on each computer. */
+  readonly createProvider: () => SandboxProvider;
   readonly print: (line: string) => void;
   readonly printError: (line: string) => void;
 }
@@ -25,25 +37,12 @@ class UsageError extends Error {}
 
 /** Runs the command with its arguments and returns the exit code. */
 export async function buildSpec(args: readonly string[], dependencies: Dependencies): Promise<number> {
-  const { git, github, folder, print, printError } = dependencies;
+  const { printError, folder, run } = dependencies;
   try {
     const { specNumber, dryRun } = readArguments(args);
-    // First of all: after a refusal too, the coordinator must not read an old result.
-    if (!dryRun) rmSync(join(folder, `result-${specNumber}.json`), { force: true });
-    await checkCheckout(git);
-    const spec = await readSpec(specNumber, github);
-    const owners = StateFile.open(folder, specNumber)?.state.owners ?? {};
-    // Also before a start: different blockers must stop it before it writes to GitHub.
-    const plans = await planTickets(specNumber, github, owners);
-    if (dryRun) {
-      for (const line of describe(spec, plans)) print(line);
-      print('Dry run: nothing was written.');
-      return EXIT.done;
-    }
-    const { state, specBranch } = await startBuild(spec, dependencies);
-    print(`Spec branch: ${specBranch}. Round: ${state.state.round}.`);
-    for (const line of describe(spec, await planTickets(specNumber, github, state.state.owners))) print(line);
-    throw new Refusal('The start is complete. The build of a ticket does not exist yet (ticket #545).');
+    if (dryRun) await runDry(specNumber, dependencies);
+    else await withLock(folder, specNumber, run, () => build(specNumber, dependencies));
+    return EXIT.done;
   } catch (error) {
     if (error instanceof UsageError) {
       printError(`${error.message}\n${USAGE}`);
@@ -53,9 +52,58 @@ export async function buildSpec(args: readonly string[], dependencies: Dependenc
       printError(error.message);
       return EXIT.refused;
     }
+    // Each error of Sandcastle has a tag, for example "AgentError".
+    if (error instanceof Error && '_tag' in error) {
+      printError(`Sandcastle: ${error.message}`);
+      return EXIT.refused;
+    }
     throw error;
   }
 }
+
+async function runDry(specNumber: number, dependencies: Dependencies): Promise<void> {
+  const { spec, plans } = await readPlans(specNumber, dependencies);
+  for (const line of describe(spec, plans)) dependencies.print(line);
+  dependencies.print('Dry run: nothing was written.');
+}
+
+async function build(specNumber: number, dependencies: Dependencies): Promise<void> {
+  const { github, folder, root, print, createProvider } = dependencies;
+  // First of all: after a refusal too, the coordinator must not read an old result.
+  rmSync(join(folder, `result-${specNumber}.json`), { force: true });
+  // Also before a start: different blockers must stop it before it writes to GitHub.
+  const { spec } = await readPlans(specNumber, dependencies);
+  checkTokenFile(folder);
+  const provider = createProvider();
+  await checkKeychain(root, provider);
+
+  const { state, specBranch } = await startBuild(spec, dependencies);
+  print(`Spec branch: ${specBranch}. Round: ${state.state.round}.`);
+  const plans = await planTickets(specNumber, github, state.state.owners);
+  for (const line of describe(spec, plans)) print(line);
+  const next = nextOf(plans);
+  if (!next) throw new Refusal('No ticket is ready for the build.');
+  const result = await buildTicket(spec, next, state, { ...dependencies, provider });
+  if (result.kind === 'stopped') {
+    // The reason can hold the output of a program: a control character must not reach the terminal.
+    const reason = stripVTControlCharacters(result.reason).replace(/[^\P{C}\n\t]/gu, '');
+    throw new Refusal(`Ticket #${next.number} stopped. ${reason}`);
+  }
+  throw new Refusal(
+    `Ticket #${next.number} passed the gates 1 to 3: branch ${result.branch}, commit ${result.sha}. ` +
+      'The review and the push do not exist yet (ticket #546).',
+  );
+}
+
+/** Checks the checkout and the spec, and reads the open tickets. It writes nothing. */
+async function readPlans(specNumber: number, { git, github, folder }: Dependencies) {
+  await checkCheckout(git);
+  const spec = await readSpec(specNumber, github);
+  const owners = StateFile.open(folder, specNumber)?.state.owners ?? {};
+  return { spec, plans: await planTickets(specNumber, github, owners) };
+}
+
+const nextOf = (plans: readonly TicketPlan[]) => plans.find(({ waits }) => waits === null)?.ticket;
 
 function readArguments(args: readonly string[]): { specNumber: number; dryRun: boolean } {
   const numbers = args.filter((arg) => arg !== '--dry-run');
@@ -104,7 +152,7 @@ function describe(spec: Issue, plans: readonly TicketPlan[]): string[] {
       `    build: ${waits === null ? 'yes' : `no, ${waits}`}`,
     );
   }
-  const next = plans.find(({ waits }) => waits === null)?.ticket;
+  const next = nextOf(plans);
   lines.push(`Next ticket: ${next ? `#${next.number}` : 'none'}`);
   return lines;
 }
