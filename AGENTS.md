@@ -110,7 +110,8 @@ The issues and specs are GitHub issues of `stackread/beancount-plugin`. See `doc
 
 ### Triage labels
 
-The five default labels of the skills, and `spec`, `roadmap` and `finding`. See `docs/agents/triage-labels.md`.
+The five default labels of the skills, and `spec`, `ticket`, `roadmap` and `finding`.
+See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

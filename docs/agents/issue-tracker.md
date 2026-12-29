@@ -30,7 +30,7 @@ These rules win over the text of a skill and over the other sections of this fil
 
 ### Tickets
 
-- Only the tickets of the spec in work have `ready-for-agent`. `/to-tickets` sets the status Todo and never this label: the label comes when the build starts (see **Statuses** below). `/triage` sets it on an issue outside of the spec in work only after the developer confirms it.
+- Only the tickets of the spec in work have `ready-for-agent`. `/to-tickets` sets the label `ticket` and the status Todo, and never `ready-for-agent`: that label comes when the build starts (see **Statuses** below). `/triage` sets it on an issue outside of the spec in work only after the developer confirms it.
 - `/to-tickets` sets `ready-for-human` on a ticket whose work needs the developer.
 - Each ticket has the section "Blocked by" in its text, also when a native link exists. It names each blocker as `#<n>`, or "None (can start immediately)". The planner of Sandcastle does not read the native links.
 
@@ -47,11 +47,11 @@ These rules win over the text of a skill and over the other sections of this fil
 
 GitHub gives a new issue the status Backlog. So the one who creates an idea or a finding sets Draft. `/triage` moves a finding on.
 
-A finding that a spec takes over becomes a sub-issue of that spec. It gets In review when its repair is in the
+A finding that a spec takes over becomes a sub-issue of that spec and gets the label `ticket` beside `finding`. It gets In review when its repair is in the
 spec branch, and it closes with the pull request to `main`.
 
-The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the status
-Todo and without the label. The label comes when the build starts: the session that prepares the build
+The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the label
+`ticket`, the status Todo and without `ready-for-agent`. The label `ticket` stays, also after the close. `ready-for-agent` comes when the build starts: the session that prepares the build
 (R7) sets it on the tickets of this run, after the comparison of R4. For a ticket built by hand, the
 session sets it at its start.
 
