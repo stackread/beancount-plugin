@@ -64,7 +64,11 @@ export async function buildSpec(args: readonly string[], dependencies: Dependenc
 }
 
 /** A message can hold the output of a program: a control character must not reach the terminal. */
-const withoutControls = (text: string) => stripVTControlCharacters(text).replace(/[^\P{C}\n\t]/gu, '');
+const withoutControls = (text: string) => {
+  // The sequences go last: with another control character behind it, a sequence would take text with it.
+  const sequencesOnly = text.replace(/[^\P{C}\n\t\u001b]/gu, '');
+  return stripVTControlCharacters(sequencesOnly).replaceAll('\u001b', '');
+};
 
 async function runDry(specNumber: number, dependencies: Dependencies): Promise<void> {
   const { spec, plans } = await readPlans(specNumber, dependencies);
