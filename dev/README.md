@@ -63,8 +63,8 @@ fast-lane ticket. For a finding fix, use `finding` and `finding-work`. These ste
 2. Create the work branch: `git fetch origin ticket/<n>-<slug>`, then
    `git checkout -B ticket-work/<n>-<slug> origin/ticket/<n>-<slug>`. Build, check and review the
    change there (steps 6 to 9 of `develop`, or `/implement`). Push it.
-3. Open a PR from the work branch into `ticket/<n>-<slug>`. Wait until its CI passes. Then
-   squash-merge it:
+3. Open a PR from the work branch into `ticket/<n>-<slug>`. No CI run starts for it
+   ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
    `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`. GitHub
    deletes the work branch.
 4. Open the PR from `ticket/<n>-<slug>` to `main`. Its body starts with `Closes #<n>`. Give the
@@ -271,7 +271,8 @@ broadcast, come after step 14 of this list.
       `uv run --project plugin python tools/release.py --notes <version>`.
    6. Open the PR from the work branch into the release branch:
       `gh api repos/stackread/beancount-plugin/pulls -f title='Release <version>' -f head=release-work/<version> -f base=release/<version> -F body=@<file>`.
-   7. Wait until its CI passes (recipe "Read the CI checks of a PR"). Then squash-merge it:
+   7. No CI run starts for this PR ([Tests](#tests)): the CI of the release PR runs the full check
+      in step 9. Squash-merge it:
       `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`.
       GitHub writes the commit "Release <version> (#<pr>)" and deletes the work branch.
    8. Open the release PR:
@@ -634,12 +635,20 @@ When both parts run at the same time, this install runs before the parts start, 
 
 `tools/check.sh --help` lists the steps and all flags.
 
-GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
-in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). A new run on the
-same branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md)). A run
-that the developer or an agent starts by hand has its own group. It does not cancel the run of a
-push, and a push does not cancel it.
+Only these events start the workflow `tests` of GitHub Actions
+([ADR 0562](adr/0562-ci-only-for-main.md)):
+
+- A pull request with the target `main`.
+- A push to `main`.
+- A run that the developer or an agent starts by hand, on each branch.
+
+A pull request into another branch and a push to another branch start no run. Run
+`tools/check.sh` yourself before you merge such a pull request.
+
+Each run has two jobs at the same time: `python` (`tools/check.sh --part python`) and `ui`
+(`tools/check.sh --part ui`). A new run of the same pull request cancels the older run. A new run
+by hand cancels the older run by hand on the same branch. No run on `main` is cancelled
+([ADR 0021](adr/0021-faster-tests.md)).
 
 Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
 ([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):
@@ -795,6 +804,9 @@ Community files:
 - The job `python` of `tests.yml` fetches the base before it runs `tools/check.sh`, and passes
   the base with `--base` ([Checks of a branch](#checks-of-a-branch)). No `run` of the job holds
   a `${{ }}` expression.
+- The triggers of `tests.yml` and `pages.yml` start a run only for what goes to `main`, and
+  `tests.yml` also has the start by hand.
+- The job `deploy` of `pages.yml` runs only on a push to `main`.
 
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
 `docs`. `tools/check.sh` runs them in the step "Docs site".
@@ -832,13 +844,16 @@ The part `python` of `tools/check.sh` has two steps that compare the branch with
 - **Content of a release PR** (`release PR` in the summary) checks that a release PR changes only
   what a release may change.
 
+Each pull request to `main` gets exactly one of the two checks. From `release/*`, it is "Content of
+a release PR". From each other branch, also `release-work/*`, it is "Fragment of the branch".
+
 The base:
 
 | Run | Base |
 | --- | --- |
-| The CI for a pull request | The base branch of the pull request. The step compares a ticket branch of a spec with its spec branch, so the fragment of the spec branch counts. |
-| Each other run of the CI: a push to `spec/**`, a run started by hand | `main` |
-| Outside the CI | `origin/main`, or the ref of `--base` |
+| The CI for a pull request | The base branch of the pull request: `main` |
+| A run of the CI that is started by hand | `main` |
+| Outside the CI | `origin/main`, or the ref of `--base`. For a ticket branch of a spec, name the spec branch: `tools/check.sh --base origin/<spec branch>`. |
 
 Without the base, a step fails in the CI and passes outside the CI. A cloud session has a
 shallow clone without the base. To run the steps there, fetch the base first:
@@ -852,7 +867,8 @@ The repair of each failure of the step "Fragment of the branch":
 | Message | Repair |
 | --- | --- |
 | "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the coordinator adds it to the spec branch: tell the coordinator. |
-| "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. For a ticket branch of a spec outside the CI, name the spec branch as the base: `tools/check.sh --base origin/<spec branch>`. For a new spec branch, see the docstring of the script. |
+| "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. Only a pull request to `main` fails. Each other run prints a note, because a spec branch has its fragment before its first change of such a file. |
+| "The pull request from release-work/… has the target main" | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
 | "The branch changes the shipped page" | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
 | "`tools/release.py --next-version` stops" | Repair what the message of the tool names, for example the line `Impact:` of a fragment. |
 | "the check cannot find the base", in the CI | Read the log of the step "Fetch the base of the branch" of the job `python`. When the fetch failed for a temporary cause, run the job again. |
@@ -945,7 +961,8 @@ Checks:
   `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` (except
   `docs/agents/`) fails the step.
   Git ignores `site/`.
-- The workflow `.github/workflows/pages.yml` builds the site for each pull request and each push.
+- The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and
+  each push to `main`.
 
 Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
 Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
@@ -1169,7 +1186,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
 docs/agents/                      settings of the skills of the plugin mattpocock-skills (not on the docs site)
 changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
+.github/workflows/                CI for what goes to main: tests.yml (also by hand; jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
