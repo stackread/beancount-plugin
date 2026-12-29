@@ -31,7 +31,7 @@ export function blockersOf(ticketBody: string): number[] {
   return [...new Set([...matches].map((match) => Number(match[1])))];
 }
 
-/** True when the section "Blocked by" names an issue in another form than "#12". */
+/** True when the section "Blocked by" names an issue with its repository or its address. */
 export function namesOtherRepository(ticketBody: string): boolean {
   return /[\w.-]+\/[\w.-]+#\d|\/(?:issues|pull)\/\d/.test(sectionOf(ticketBody, 'Blocked by'));
 }

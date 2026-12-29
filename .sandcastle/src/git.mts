@@ -78,9 +78,10 @@ export class GitCli implements Git {
       if (path !== join(folder, basename(path)) || (existsSync(path) && realpathSync(path) !== path)) {
         throw new GitError(`The worktree of "${name}" is not a folder in ${folder}: ${path}. Remove it yourself.`);
       }
-      // git deletes the file .git first. After a kill during the delete, git refuses the rest.
-      if (!existsSync(join(path, '.git'))) rmSync(path, { recursive: true, force: true });
-      // "force" two times: also with changed files, and also when it is locked.
+      // git refuses a folder whose file .git is missing or damaged, for example after a kill. So the
+      // folder goes first, and git then removes only its record.
+      rmSync(path, { recursive: true, force: true });
+      // "force" two times: also when the worktree is locked.
       await this.#git(['worktree', 'remove', '--force', '--force', path]);
     }
     await this.#git(['branch', '-D', '--', name]);

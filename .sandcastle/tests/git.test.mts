@@ -101,9 +101,11 @@ test('a link in place of a worktree is not followed', async (t) => {
 test('a delete goes on after a kill during an earlier delete', async (t) => {
   const root = temporaryRepository(t);
   const worktree = join(root, '.sandcastle', 'worktrees', 'one');
-  for (const rest of [join(worktree, '.git'), worktree]) {
+  const file = join(worktree, '.git');
+  for (const [rest, damaged] of [[file, false], [file, true], [worktree, false]] as const) {
     git(root, 'worktree', 'add', '-q', '-b', 'sandcastle/ticket-1-x-r1', worktree);
     rmSync(rest, { recursive: true });
+    if (damaged) writeFileSync(rest, '');
     await new GitCli(root).deleteWorkBranch('sandcastle/ticket-1-x-r1');
     assert.equal(existsSync(worktree), false);
     assert.equal(git(root, 'branch', '--list', 'sandcastle/*'), '');
