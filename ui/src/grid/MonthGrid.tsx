@@ -53,7 +53,6 @@ import {
 } from '@elastic/eui';
 import { formatCount, formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
 import { DataNote } from '../help/DataNote';
-import type { Term } from '../help/terms';
 import { helpTooltip } from '../list/columns';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
 import type { ListFilter, SearchColumn, SearchSchema } from '../list/types';
@@ -107,9 +106,6 @@ export interface MonthGridYearColumn {
    */
   help?: string;
 }
-
-/** One term of a legend (H-26): a `Term` of src/help/terms.ts. The grid itself has no legend. */
-export type MonthGridTerm = Term;
 
 /** The configuration of a grid. All text is German (Austria) (CR-1). */
 export interface MonthGridConfig {
