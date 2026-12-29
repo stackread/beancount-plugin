@@ -3,6 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { buildSpec } from '../src/build-spec.mts';
+import { GitError } from '../src/git.mts';
 import { runProgram } from '../src/program.mts';
 import { Refusal } from '../src/refusal.mts';
 import { createWorld } from './build-world.mts';
@@ -131,6 +132,14 @@ test('the command prints why a ticket stopped, and an error of the builder', asy
   const { code, err } = await runReal(failed);
   assert.equal(code, 1);
   assert.match(err, /^Sandcastle: /);
+});
+
+test('a message of git reaches the terminal without its control characters', async () => {
+  const w = world();
+  w.git.currentBranch = async () => {
+    throw new GitError('git \u001b[31mfailed\u0007');
+  };
+  assert.deepEqual(await run(['10', '--dry-run'], w), { code: 1, out: '', err: 'git failed' });
 });
 
 test('without the token or without Seatbelt, the command writes nothing to GitHub', async (t) => {

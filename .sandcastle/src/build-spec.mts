@@ -38,7 +38,8 @@ class UsageError extends Error {}
 
 /** Runs the command with its arguments and returns the exit code. */
 export async function buildSpec(args: readonly string[], dependencies: Dependencies): Promise<number> {
-  const { printError, folder, run } = dependencies;
+  const { folder, run } = dependencies;
+  const printError = (text: string) => dependencies.printError(withoutControls(text));
   try {
     const { specNumber, dryRun } = readArguments(args);
     if (dryRun) await runDry(specNumber, dependencies);
@@ -61,6 +62,9 @@ export async function buildSpec(args: readonly string[], dependencies: Dependenc
     throw error;
   }
 }
+
+/** A message can hold the output of a program: a control character must not reach the terminal. */
+const withoutControls = (text: string) => stripVTControlCharacters(text).replace(/[^\P{C}\n\t]/gu, '');
 
 async function runDry(specNumber: number, dependencies: Dependencies): Promise<void> {
   const { spec, plans } = await readPlans(specNumber, dependencies);
@@ -87,9 +91,7 @@ async function build(specNumber: number, dependencies: Dependencies): Promise<vo
   if (!next) throw new Refusal('No ticket is ready for the build.');
   const result = await buildTicket(spec, next, state, { ...dependencies, provider });
   if (result.kind === 'stopped') {
-    // The reason can hold the output of a program: a control character must not reach the terminal.
-    const reason = stripVTControlCharacters(result.reason).replace(/[^\P{C}\n\t]/gu, '');
-    throw new Refusal(`Ticket #${next.number} stopped. ${reason}`);
+    throw new Refusal(`Ticket #${next.number} stopped. ${result.reason}`);
   }
   const number = await mergeTicket(spec, next, specBranch, result, state, dependencies);
   throw new Refusal(

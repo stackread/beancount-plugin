@@ -178,7 +178,7 @@ test('an object with other content than its SHA names ends the build before the 
     ].join(' && ');
   const w = createSandboxWorld(t);
   w.plan({ sh: `${commit({ 'a.txt': 'the real text' })} && ${forge('a.txt', 'other')}` });
-  await assert.rejects(w.build(), /An object in the local \.git is wrong/);
+  await assert.rejects(w.build(), /The local \.git has a problem[^]*git fsck failed/);
   assert.equal(w.wasCalled('review-1'), false);
   assert.equal(w.saved().ticket(11).passedSha, null);
 });

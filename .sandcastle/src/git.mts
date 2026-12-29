@@ -166,11 +166,12 @@ export class GitCli implements Git {
   }
 
   async checkObjects(): Promise<void> {
+    await this.#refuseUnsafeConfig();
     try {
-      await this.#git(['fsck', '--full', '--no-dangling', '--no-progress']);
+      await this.#raw(['fsck', '--full', '--no-dangling', '--no-progress']);
     } catch (error) {
       if (!(error instanceof GitError)) throw error;
-      throw new GitError(`An object in the local .git is wrong. Make a new clone of the repository. ${error.message}`);
+      throw new GitError(`The local .git has a problem. Repair it, or make a new clone. ${error.message}`);
     }
   }
 
