@@ -38,7 +38,7 @@ These rules win over the text of a skill and over the other sections of this fil
 
 | Status | Roadmap | Spec | Ticket or finding |
 | --- | --- | --- | --- |
-| Draft | An idea. The parts are not named yet. | An idea without a finished spec | Not sorted yet, for example a new finding with `needs-triage` |
+| Draft | An idea. The parts are not named yet. | An idea without a finished spec | Not sorted yet, for example a new finding with `finding` and `needs-triage` |
 | Backlog | The parts are written. The developer did not decide them yet. | Written by `/to-spec`. The fresh review (S10) or a decision of the developer is open. | Sorted, but its spec is not started, or it must wait |
 | Todo | The parts are decided. No spec is started. | All findings of the review are decided. Next: `/to-tickets`. | Part of a started spec, also when another ticket blocks it. Or a single ticket that is next. |
 | In progress | The first spec is started | The first ticket is in work | An agent builds it |
@@ -46,6 +46,9 @@ These rules win over the text of a skill and over the other sections of this fil
 | Done | Each part is merged or dropped | Merged into `main` | Merged into the work branch |
 
 GitHub gives a new issue the status Backlog. So the one who creates an idea or a finding sets Draft. `/triage` moves a finding on.
+
+A finding that a spec takes over becomes a sub-issue of that spec. It gets In review when its repair is in the
+spec branch, and it closes with the pull request to `main`.
 
 The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the status
 Todo and without the label. The label comes when the build starts: the session that prepares the build
