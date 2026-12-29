@@ -40,7 +40,7 @@ test('the prompt has the rules of the build and a new code each time', () => {
   const text = prompt();
   for (const rule of [
     /Do not start the skill `develop`/, /Do not skip, delete or weaken a test/, /Update the docs/, /Write the changelog entry/,
-    /Write the assumption into the report file and go on/, /Report the state "blocked" only in\nthese three cases/,
+    /Write the assumption into the report file and go on/, /Report the state "blocked" only in these three cases/,
     /Do not use a heredoc/, /Do not run the full `tools\/check\.sh`/, /`\.sandcastle\/report-11\.json`/, /`\.mcp\.json`/,
   ]) assert.match(text, rule);
   const code = (value: string) => value.match(/same code: ([0-9a-f]{16})\./)?.[1];

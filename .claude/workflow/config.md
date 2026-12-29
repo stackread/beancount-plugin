@@ -89,7 +89,7 @@ The skill `write-docs` reads these keys.
 - End-user docs folder: `docs/`
 - Docs site navigation: `mkdocs.yml`
 - Developer docs: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `dev/`, `.claude/skills/`,
-  `.sandcastle/README.md`, this file
+  `.sandcastle/README.md`, `.sandcastle/prompts/`, this file
 - Entry for developers: `dev/README.md`
 - Changelog: `docs/changelog.md`
 - Changelog fragments: `changelog.d/<n>.md` (`<n>`: the number of the spec, or of the issue or

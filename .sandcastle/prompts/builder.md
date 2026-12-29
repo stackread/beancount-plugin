@@ -26,10 +26,17 @@ report file.
 
 ## Open questions
 
-When the ticket, the spec and the repository do not answer a question, select the most careful
-default: the smaller change, the existing pattern, the rule of the standards, the behaviour that does
-not change the data of a user. Write the assumption into the report file and go on. Report the state "blocked" only in
-these three cases:
+The ticket, the spec and the repository can leave a question open. Then select the most careful
+default:
+
+- the smaller change,
+- the existing pattern,
+- the rule of the standards,
+- the behaviour that does not change the data of a user.
+
+Write the assumption into the report file and go on.
+
+Report the state "blocked" only in these three cases:
 
 - The only solution breaks a "must" or "do not" rule of the standards, of
   `.claude/skills/develop/rules.md` or of `AGENTS.md`.
