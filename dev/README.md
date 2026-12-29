@@ -12,6 +12,10 @@ agents build all tickets of a spec alone in between, on one spec branch. The dev
 spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
 one ticket, one session, one PR to `main` ([Merge a small change](#merge-a-small-change)).
 
+The skills of the plugin `mattpocock-skills` run beside `develop` and do not start it (spec #515).
+Their rules are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). Their settings are in
+[`docs/agents/`](../docs/agents/).
+
 Each PR to `main` gets a merge commit
 ([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
 fragment, the same session makes the release directly after the merge
@@ -58,7 +62,7 @@ fast-lane ticket. For a finding fix, use `finding` and `finding-work`. These ste
    `git push origin origin/main:refs/heads/ticket/<n>-<slug>`.
 2. Create the work branch: `git fetch origin ticket/<n>-<slug>`, then
    `git checkout -B ticket-work/<n>-<slug> origin/ticket/<n>-<slug>`. Build, check and review the
-   change there (steps 6 to 9 of `develop`). Push it.
+   change there (steps 6 to 9 of `develop`, or `/implement`). Push it.
 3. Open a PR from the work branch into `ticket/<n>-<slug>`. No CI run starts for it
    ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
    `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`. GitHub
@@ -939,7 +943,10 @@ uv run --project plugin --group docs mkdocs serve
 
 Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
 
-The strict build fails for a page that is not in `nav` of `mkdocs.yml`
+The site leaves out `docs/agents/` (`exclude_docs` in `mkdocs.yml`): it holds the settings of the
+skills of the plugin `mattpocock-skills`, not a page for end users.
+
+The strict build fails for each other page that is not in `nav` of `mkdocs.yml`
 ([Rules of this repository for `docs/`](#rules-of-this-repository-for-docs)).
 
 The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on
@@ -951,7 +958,8 @@ the site:
 Checks:
 
 - `tools/check.sh`, step "Docs site", runs `mkdocs build --strict` into `site/` and
-  `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` fails the step.
+  `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` (except
+  `docs/agents/`) fails the step.
   Git ignores `site/`.
 - The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and
   each push to `main`.
@@ -974,7 +982,8 @@ this repository (spec #408, Q5):
   section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
   Reference pages for the MCP tools and the environment variables go into "Advanced: how the
   plugin works".
-- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`.
+- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`. `docs/agents/` is not a part of
+  the site and has no entry in `nav`.
 - In `docs/`, write relative links only to files of `docs/`. For a file outside `docs/`, write its
   GitHub URL.
 - Reference has one entry for each item:
@@ -1175,6 +1184,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
+docs/agents/                      settings of the skills of the plugin mattpocock-skills (not on the docs site)
 changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
 .github/workflows/                CI for what goes to main: tests.yml (also by hand; jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml

@@ -84,11 +84,11 @@ The skill `feature-design` reads these keys for a prototype (step 6).
 
 The skill `write-docs` reads these keys.
 
-- End-user docs: `README.md`, `plugin/README.md`, `docs/`
-- End-user docs folder: `docs/`
+- End-user docs: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`
+- End-user docs folder: `docs/` without `docs/agents/`
 - Docs site navigation: `mkdocs.yml`
-- Developer docs: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `dev/`, `.claude/skills/`, this
-  file
+- Developer docs: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `dev/`, `docs/agents/`,
+  `.claude/skills/`, this file
 - Entry for developers: `dev/README.md`
 - Changelog: `docs/changelog.md`
 - Changelog fragments: `changelog.d/<n>.md` (`<n>`: the number of the spec, or of the issue or
