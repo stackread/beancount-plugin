@@ -12,11 +12,13 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
-Two more labels of this repo are not triage roles:
+Four more labels of this repo are not triage roles:
 
 | Label     | Meaning                                                                  |
 | --------- | ------------------------------------------------------------------------ |
 | `spec`    | A spec. It never has `ready-for-agent` (see `docs/agents/issue-tracker.md`) |
+| `ticket`  | A ticket of a spec. `/to-tickets` sets it. It stays, also after the close |
 | `roadmap` | A roadmap: the specs of one goal and the state of each. It is not a spec, and it never has `ready-for-agent` |
+| `finding` | A problem beside the task. A new finding also has `needs-triage`. `/triage` removes only `needs-triage` |
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
