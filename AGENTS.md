@@ -148,8 +148,9 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
 1. Create the spec branch and its work branch ([names](#release-with-each-merge)). When the line
    "Release impact" of the spec names a level, create the
    [changelog fragment](changelog.d/README.md#line-impact) with this level.
-2. Before each start, the developer compares the tickets that have `ready-for-agent` with the
-   tickets that they approved. The developer uses a GitHub token with a short lifetime for the agents.
+2. Before each start, the developer compares the tickets of this run with the tickets that they
+   approved. Then the session sets `ready-for-agent` on the tickets of this run, and no other ticket
+   has this label. The developer uses a GitHub token with a short lifetime for the agents.
 3. After the build, push the work branch. Open a pull request from it into the spec branch and
    squash-merge it. Then open the pull request from the spec branch to `main`.
 4. Open each page that the build changed, and look at it.
@@ -294,6 +295,8 @@ These rules apply to each spec.
   roadmap session starts it and writes its session ID into the roadmap.
 - The session of a spec reports each change of the state of the spec to the roadmap session. The
   states: the developer released the tickets, the spec PR is open, the spec PR is merged.
+- The roadmap session sets the status of the roadmap. The session of a spec sets the status of the
+  spec. The statuses are in [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md#statuses).
 
 ## Mistakes that agents often make
 

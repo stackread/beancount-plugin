@@ -17,6 +17,6 @@ Two more labels of this repo are not triage roles:
 | Label     | Meaning                                                                  |
 | --------- | ------------------------------------------------------------------------ |
 | `spec`    | A spec. It never has `ready-for-agent` (see `docs/agents/issue-tracker.md`) |
-| `roadmap` | A roadmap: the specs of one goal and the state of each. It is not a spec |
+| `roadmap` | A roadmap: the specs of one goal and the state of each. It is not a spec, and it never has `ready-for-agent` |
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
