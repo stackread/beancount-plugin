@@ -43,14 +43,29 @@ export class GitError extends Error {
 // a program that git starts. So each command turns off the hooks, the file monitor and the
 // automatic maintenance. It also refuses a local config with one of the keys below. A ref in
 // refs/replace/ or a commit graph can show other content for a commit, so each command ignores both.
+const SAFE_CONFIG = {
+  'core.commitGraph': 'false',
+  'core.hooksPath': '/dev/null',
+  'core.fsmonitor': 'false',
+  'maintenance.auto': 'false',
+  'gc.auto': '0',
+};
 const SAFE_OPTIONS = [
   '--no-replace-objects',
-  '-c', 'core.commitGraph=false',
-  '-c', 'core.hooksPath=/dev/null',
-  '-c', 'core.fsmonitor=false',
-  '-c', 'maintenance.auto=false',
-  '-c', 'gc.auto=0',
+  ...Object.entries(SAFE_CONFIG).flatMap(([key, value]) => ['-c', `${key}=${value}`]),
 ];
+
+/** The same options as variables, for the commands of git in the sandbox that a gate trusts. */
+export const SAFE_VARIABLES: Record<string, string> = {
+  GIT_NO_REPLACE_OBJECTS: '1',
+  GIT_CONFIG_COUNT: String(Object.keys(SAFE_CONFIG).length),
+  ...Object.fromEntries(
+    Object.entries(SAFE_CONFIG).flatMap(([key, value], index) => [
+      [`GIT_CONFIG_KEY_${index}`, key],
+      [`GIT_CONFIG_VALUE_${index}`, value],
+    ]),
+  ),
+};
 
 // Only the login of gh (decision Q18 of spec #514). The empty value removes each other helper.
 const GH_LOGIN = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];

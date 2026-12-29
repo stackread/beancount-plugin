@@ -151,16 +151,19 @@ test('the reviewer sees the commit, and nothing else that the builder left', asy
       'git replace "$(git rev-parse HEAD:a.txt)" "$(echo other | git hash-object -w --stdin)"',
       'git update-index --skip-worktree a.txt && echo other > a.txt',
       'echo note.md >> "$(git rev-parse --git-common-dir)/info/exclude" && echo x > note.md && mkdir -p sub && echo x > sub/note.md',
-      'echo x > ui/node_modules/package',
+      'echo x > ui/node_modules/package && mkdir -p sub/node_modules && echo x > sub/node_modules/note.md',
+      'echo node_modules/ >> "$(git rev-parse --git-common-dir)/info/exclude" && touch "$(git rev-parse --git-path index.lock)"',
       'mkdir -p "$HOME/.claude" && echo x > "$HOME/.claude/CLAUDE.md"',
     ].join(' && '),
   });
-  w.planReview({ sh: `${show}; ls -A "$HOME" > "$FAKE_RUNS/home"`, end: answerOf([]) });
+  w.planReview({ sh: `${show}; git config core.commitGraph > "$FAKE_RUNS/graph"; ls -A "$HOME" > "$FAKE_RUNS/home"`, end: answerOf([]) });
   assert.equal((await w.build()).kind, 'passed');
   const seen = (name: string) => readFileSync(join(w.local, name), 'utf8');
   assert.match(seen('diff'), /^\+the real text$/m);
   assert.equal(seen('file'), 'the real text\n');
   assert.equal(seen('status'), '!! ui/node_modules/\n');
+  // A false commit graph in the local .git can hide a commit.
+  assert.equal(seen('graph'), 'false\n');
   assert.equal(seen('home'), '');
   assert.notEqual(w.call('review-1').home, w.call(1).home);
 });

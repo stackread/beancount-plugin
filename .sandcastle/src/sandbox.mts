@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { claudeCode, createSandbox, NativeSandboxUnavailableError, type Sandbox } from '@ai-hero/sandcastle';
 import { seatbelt } from '@ai-hero/sandcastle/sandboxes/seatbelt';
+import { SAFE_VARIABLES } from './git.mts';
 import { Refusal } from './refusal.mts';
 
 export type SandboxProvider = Parameters<typeof createSandbox>[0]['sandbox'];
@@ -35,13 +36,14 @@ const createAgent = (model: string, deny: string[], env: Record<string, string> 
 
 export const createBuilder = () => createAgent(BUILDER_MODEL, DENIED_TOOLS);
 /**
- * The reviewer repairs nothing, so it gets no tool that writes a file. `home`: an empty home folder. The
+ * The reviewer repairs nothing, so it gets no tool for the change of a file. The tool `Bash` can still
+ * change one, so gate 4 checks for a new commit. `home`: an empty home folder. The
  * builder worked in the same sandbox and can leave settings or instructions in the usual one.
  */
 export const createReviewer = (home: string) =>
   createAgent(REVIEWER_MODEL, [...DENIED_TOOLS, 'Edit', 'Write', 'NotebookEdit'], reviewerVariables(home));
 
-const reviewerVariables = (home: string) => ({ HOME: home, GIT_NO_REPLACE_OBJECTS: '1' });
+const reviewerVariables = (home: string) => ({ ...SAFE_VARIABLES, HOME: home });
 
 /**
  * Refuses when `.sandcastle/.env` has another variable than the token. Sandcastle gives each
@@ -132,17 +134,18 @@ export async function readFromSandbox(sandbox: Sandbox, command: string): Promis
 /**
  * Makes the worktree equal to the commit for the reviewer, and returns a new home folder. It writes each
  * file again with a new index, because the index can hide a changed file. It deletes each other file,
- * also one that git ignores. Only the packages in node_modules/ stay.
+ * also one that git ignores. Only the packages in ui/node_modules/ stay.
  */
 export async function prepareReview(sandbox: Sandbox, sha: string): Promise<string> {
   const home = (await readFromSandbox(sandbox, 'mktemp -d')).trim();
   const variables = Object.entries(reviewerVariables(home)).map(([name, value]) => `export ${name}=${quote(value)}`);
-  const git = 'git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.sparseCheckout=false';
   const commands = [
     ...variables,
-    'rm -f -- "$(git rev-parse --git-path index)"',
-    `${git} reset --quiet --hard ${quote(sha)}`,
-    `${git} clean --quiet -ffdx -e node_modules`,
+    'index="$(git rev-parse --git-path index)"',
+    // A program that was killed can leave the lock.
+    'rm -f -- "$index" "$index.lock"',
+    `git -c core.sparseCheckout=false reset --quiet --hard ${quote(sha)}`,
+    'git clean --quiet -ffdx -e /ui/node_modules',
   ];
   await readFromSandbox(sandbox, commands.join(' && '));
   return home;

@@ -102,11 +102,14 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 3. Start the builder with its prompt. The prompt has the rules of `prompts/builder.md`, the ticket,
    the spec and the comments of the developer on both.
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
-5. Check the gates in the table. For gate 4, start the reviewer in the same sandbox, with a new
-   context. First, make the worktree equal to the commit and give the reviewer an empty home folder. Its
-   prompt has the rules of `prompts/reviewer.md`, the same texts as the prompt of the builder, and the
-   commit of the spec branch where the work branch starts. Its answer goes into `review-<ticket-n>.json`.
-6. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
+5. Check the gates 1 to 3 in the table.
+6. Make the worktree equal to the commit. Only the packages in `ui/node_modules/` stay. Create an empty
+   home folder for the reviewer.
+7. Start the reviewer in the same sandbox, with a new context. Its prompt has the rules of
+   `prompts/reviewer.md` and the same texts as the prompt of the builder. It also has the commit of the
+   spec branch where the work branch starts.
+8. Write the answer of the reviewer into `review-<ticket-n>.json`, and check gate 4.
+9. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
 
 | Gate | It passes when | Without a pass |
 | --- | --- | --- |
