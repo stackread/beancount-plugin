@@ -12,6 +12,8 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
+In this repo, a label of the first four rows says who acts next on a ticket. See **Statuses** in `docs/agents/issue-tracker.md`.
+
 Four more labels of this repo are not triage roles:
 
 | Label     | Meaning                                                                  |

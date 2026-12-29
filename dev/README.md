@@ -140,7 +140,7 @@ sandbox (Seatbelt).
    the label on the tickets of this run:
 
    ```bash
-   gh issue edit <n> <n> --add-label ready-for-agent
+   gh issue edit <n> <n> --add-label ready-for-agent --remove-label needs-info
    ```
 
    This command must list only the tickets of this run:
