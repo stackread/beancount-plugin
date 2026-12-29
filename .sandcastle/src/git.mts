@@ -24,6 +24,8 @@ export interface Git {
   readChanges(base: string, head: string): Promise<Change[]>;
   /** True when the commit has a normal file at this path, not a folder or a link. */
   hasNormalFile(sha: string, path: string): Promise<boolean>;
+  /** Pushes one commit to a new or older work branch of GitHub. No local ref takes part. */
+  push(sha: string, branch: string): Promise<void>;
 }
 
 export interface Change {
@@ -48,10 +50,15 @@ const SAFE_OPTIONS = [
   '-c', 'gc.auto=0',
 ];
 
+// Only the login of gh (decision Q18 of spec #514). The empty value removes each other helper.
+const GH_LOGIN = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
+
 // git prints the section and the last part of a key in lower case.
 const REFUSED_KEYS = [
   /^(alias|credential|filter|gpg|hook|http|include|includeif|merge|pager|protocol|sequence|url)\./,
   /^core\.(alternaterefscommand|askpass|attributesfile|editor|fsmonitor|gitproxy|hookspath|pager|sshcommand|worktree)$/,
+  // git reads these keys also for a push to an address: the address is then the name of the remote.
+  /^remote\..*:\/\/.*\./,
   /^diff\.(external|.*\.(command|textconv))$/,
   /^remote\..*\.(uploadpack|receivepack|vcs|proxy)$/,
   /^submodule\..*\.update$/,
@@ -60,10 +67,16 @@ const REFUSED_KEYS = [
 
 export class GitCli implements Git {
   readonly #root: string;
+  readonly #pushAddress: string;
   readonly #run: RunProgram;
 
-  constructor(root: string, run: RunProgram = runProgram) {
+  /**
+   * pushAddress: the address of the repository on GitHub. An agent can change the address of the remote
+   * "origin", so a push does not use it.
+   */
+  constructor(root: string, pushAddress: string, run: RunProgram = runProgram) {
     this.#root = root;
+    this.#pushAddress = pushAddress;
     this.#run = run;
   }
 
@@ -133,9 +146,15 @@ export class GitCli implements Git {
     return /^100(644|755) blob /.test(await this.#git(['ls-tree', '-z', sha, '--', path]));
   }
 
-  async #git(args: readonly string[]): Promise<string> {
+  async push(sha: string, branch: string): Promise<void> {
+    if (!isWorkBranch(branch)) throw new GitError(`"${branch}" is not a work branch. It gets no push.`);
+    const options = ['--quiet', '--no-verify', '--no-follow-tags', '--no-signed', '--recurse-submodules=no'];
+    await this.#git(['push', ...options, this.#pushAddress, `${sha}:refs/heads/${branch}`], GH_LOGIN);
+  }
+
+  async #git(args: readonly string[], options: readonly string[] = []): Promise<string> {
     await this.#refuseUnsafeConfig();
-    return this.#raw(args);
+    return this.#raw(args, options);
   }
 
   async #refuseUnsafeConfig(): Promise<void> {
@@ -155,8 +174,8 @@ export class GitCli implements Git {
     }
   }
 
-  async #raw(args: readonly string[]): Promise<string> {
-    const result = await this.#run('git', ['-C', this.#root, ...SAFE_OPTIONS, ...args]);
+  async #raw(args: readonly string[], options: readonly string[] = []): Promise<string> {
+    const result = await this.#run('git', ['-C', this.#root, ...SAFE_OPTIONS, ...options, ...args]);
     if (result.code !== 0) throw new GitError(`git ${args[0]} failed: ${result.stderr.trim()}`);
     return result.stdout;
   }

@@ -1,4 +1,4 @@
-// Builds one ticket in the sandbox and checks it with the gates 1 to 3 (decisions Q4, Q7 and Q38 of
+// Builds one ticket in the sandbox and checks it with the four gates (decisions Q4, Q7, Q10 and Q38 of
 // spec #514). The commits stay on the local work branch.
 
 import { rmSync, writeFileSync } from 'node:fs';
@@ -8,9 +8,19 @@ import { findProtectedChanges, runTests, type Work } from './gates.mts';
 import type { Git } from './git.mts';
 import { GitHubError, type GitHub, type Issue } from './github.mts';
 import { ticketBranchName } from './names.mts';
-import { createPrompt } from './prompt.mts';
-import { readReport, reportName, reportPath, type Report } from './report.mts';
-import { createBuilder, openSandbox, quote, readFromSandbox, type SandboxProvider } from './sandbox.mts';
+import type { PassedTicket } from './merge-ticket.mts';
+import { createBuilderPrompt, type TicketInput } from './prompt.mts';
+import { readReport, reportName, reportPath } from './report.mts';
+import { removeAnswer, runReview } from './review.mts';
+import {
+  createBuilder,
+  IDLE_SECONDS,
+  isIdleTimeout,
+  openSandbox,
+  quote,
+  readFromSandbox,
+  type SandboxProvider,
+} from './sandbox.mts';
 import { findSpecBranch } from './spec-branch.mts';
 import type { StateFile } from './state-file.mts';
 import { startTicket, stopTicket } from './ticket-steps.mts';
@@ -18,7 +28,6 @@ import { startTicket, stopTicket } from './ticket-steps.mts';
 /** How often a gate gives the ticket back to the builder in one round. */
 export const MAX_REPAIRS = 3;
 const ITERATIONS = 3;
-const IDLE_SECONDS = 20 * 60;
 const COMPLETE = '<promise>COMPLETE</promise>';
 
 export interface BuildDependencies {
@@ -26,7 +35,7 @@ export interface BuildDependencies {
   readonly github: GitHub;
   /** The root of the checkout. */
   readonly root: string;
-  /** The folder of the state file and of the report file. */
+  /** The folder of the state file, the report file and the answer file. */
   readonly folder: string;
   readonly developer: string;
   readonly provider: SandboxProvider;
@@ -34,12 +43,12 @@ export interface BuildDependencies {
 }
 
 export type TicketResult =
-  | { readonly kind: 'passed'; readonly branch: string; readonly sha: string; readonly report: Report }
+  | ({ readonly kind: 'passed' } & PassedTicket)
   /** A finding of class 1. The ticket waits for the developer. */
   | { readonly kind: 'stopped'; readonly reason: string };
 
 type Check =
-  | { readonly kind: 'passed'; readonly sha: string; readonly report: Report }
+  | ({ readonly kind: 'passed' } & PassedTicket)
   | { readonly kind: 'stopped'; readonly reason: string }
   /** The builder gets the output and tries again. */
   | { readonly kind: 'failed'; readonly gate: number; readonly output: string };
@@ -58,6 +67,7 @@ export async function buildTicket(
   const branch = ticketBranchName(number, ticket.title, state.state.round);
   await startTicket(github, state, number);
   rmSync(join(folder, reportName(number)), { force: true });
+  removeAnswer(folder, number);
   await git.fetchCommit(base);
   // Sandcastle continues an existing branch and ignores the base.
   if ((await git.readBranch(branch)) !== null) await git.deleteWorkBranch(branch);
@@ -87,16 +97,19 @@ interface Build {
 
 async function runTries(sandbox: Sandbox, build: Build, dependencies: BuildDependencies): Promise<TicketResult> {
   const { github, print, developer } = dependencies;
-  const { spec, ticket, state, branch } = build;
-  const ticketComments = await github.readComments(ticket.number);
-  const specComments = await github.readComments(spec.number);
+  const { spec, ticket, state } = build;
+  const input: TicketInput = {
+    ticket,
+    spec,
+    ticketComments: await github.readComments(ticket.number),
+    specComments: await github.readComments(spec.number),
+    developer,
+  };
   for (let failure: string | null = null; ; ) {
     const { tries } = state.ticket(ticket.number);
     print(`Ticket #${ticket.number}: the builder starts, try ${tries + 1} of ${MAX_REPAIRS + 1}.`);
-    const prompt = createPrompt({ ticket, spec, ticketComments, specComments, developer, failure });
-    const check = await runTry(sandbox, prompt, build, dependencies);
-    if (check.kind === 'passed') return { ...check, branch };
-    if (check.kind === 'stopped') return check;
+    const check = await runTry(sandbox, input, failure, build, dependencies);
+    if (check.kind !== 'failed') return check;
     print(`Ticket #${ticket.number}: gate ${check.gate} failed.`);
     if (tries >= MAX_REPAIRS) {
       return { kind: 'stopped', reason: `Gate ${check.gate} failed after ${MAX_REPAIRS} repairs:\n${check.output}` };
@@ -107,7 +120,13 @@ async function runTries(sandbox: Sandbox, build: Build, dependencies: BuildDepen
 }
 
 /** One run of the builder and the gates after it. */
-async function runTry(sandbox: Sandbox, prompt: string, build: Build, dependencies: BuildDependencies): Promise<Check> {
+async function runTry(
+  sandbox: Sandbox,
+  input: TicketInput,
+  failure: string | null,
+  build: Build,
+  dependencies: BuildDependencies,
+): Promise<Check> {
   const { git, folder, print } = dependencies;
   const { ticket, branch, base } = build;
   const { number } = ticket;
@@ -115,6 +134,7 @@ async function runTry(sandbox: Sandbox, prompt: string, build: Build, dependenci
   // A report of an earlier try must not count for this one.
   await readFromSandbox(sandbox, `rm -rf -- ${file}`);
 
+  const prompt = createBuilderPrompt({ ...input, failure });
   let signal: string | undefined;
   let error: unknown = null;
   try {
@@ -136,7 +156,7 @@ async function runTry(sandbox: Sandbox, prompt: string, build: Build, dependenci
   const failed = (gate: number, output: string): Check => ({ kind: 'failed', gate, output });
   if (error !== null) {
     // Another error, for example the usage limit, is no defect of the ticket: the build ends.
-    if ((error as { _tag?: unknown })._tag !== 'AgentIdleTimeoutError') throw error;
+    if (!isIdleTimeout(error)) throw error;
     return failed(1, `The builder gave no output for ${IDLE_SECONDS / 60} minutes.`);
   }
   if (signal === undefined) return failed(1, `The builder did not write ${COMPLETE}.`);
@@ -156,7 +176,13 @@ async function runTry(sandbox: Sandbox, prompt: string, build: Build, dependenci
   const failures = await runTests(sandbox, git, work, report.report.testFiles);
   if (failures !== null) return failed(3, failures);
   print(`Ticket #${number}: gate 3 passed, the tests.`);
-  return { kind: 'passed', sha, report: report.report };
+
+  print(`Ticket #${number}: the reviewer starts.`);
+  const review = await runReview(sandbox, git, { ...input, branch, base, sha, folder });
+  if (review.kind === 'stopped') return review;
+  if (review.kind === 'failed') return failed(4, review.output);
+  print(`Ticket #${number}: gate 4 passed, the review.`);
+  return { kind: 'passed', branch, sha, report: report.report, findings: review.findings };
 }
 
 /** The tests run on the files of the worktree. So the files must be those of the newest commit. */

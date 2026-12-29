@@ -16,7 +16,7 @@ test('a ticket passes the gates on a local work branch, and the report stays aft
   const result = await w.build();
   assert.equal(result.kind, 'passed');
   const sha = git(w.root, 'rev-parse', BRANCH);
-  assert.deepEqual(result, { kind: 'passed', branch: BRANCH, sha, report: { ...REPORT, assumptions: ['One. Two. Three.'] } });
+  assert.deepEqual(result, { kind: 'passed', branch: BRANCH, sha, report: { ...REPORT, assumptions: ['One. Two. Three.'] }, findings: [] });
   assert.equal(git(w.root, 'rev-parse', `${sha}^`), base);
   assert.equal(w.state.ticket(11).passedSha, sha);
   assert.equal(w.github.issue(11).status, 'In progress');
@@ -27,6 +27,8 @@ test('a ticket passes the gates on a local work branch, and the report stays aft
     'Ticket #11: gate 1 passed, the report.',
     'Ticket #11: gate 2 passed, the protected files.',
     'Ticket #11: gate 3 passed, the tests.',
+    'Ticket #11: the reviewer starts.',
+    'Ticket #11: gate 4 passed, the review.',
   ]);
   // Nothing goes to GitHub except the status.
   assert.deepEqual(w.github.writes, ['status 11 In progress']);

@@ -21,7 +21,7 @@ test('each package has an exact version, and the root has no package.json', () =
 });
 
 test('git ignores each local file of a build, and the example names only the token', () => {
-  const ignored = ['.env', 'logs/a', 'locks/a', 'worktrees/a', 'node_modules/a', 'state-1.json', 'state-1-new.json', 'report-1.json', 'result-1.json', 'lock-1.json', 'lock-1-old-5.json'];
+  const ignored = ['.env', 'logs/a', 'locks/a', 'worktrees/a', 'node_modules/a', 'state-1.json', 'state-1-new.json', 'report-1.json', 'review-1.json', 'result-1.json', 'lock-1.json', 'lock-1-old-5.json'];
   const output = execFileSync('git', ['check-ignore', '--no-index', ...ignored], { cwd: FOLDER, encoding: 'utf8' });
   assert.deepEqual(output.trim().split('\n'), ignored);
   assert.equal(read('.sandcastle/.env.example'), 'CLAUDE_CODE_OAUTH_TOKEN=\n');

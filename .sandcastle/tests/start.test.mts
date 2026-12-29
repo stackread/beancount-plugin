@@ -98,7 +98,7 @@ for (const [call, before] of [
       const world = createWorld(t);
       const { state } = await world.start();
       const open = await openTicket(world, state, world.github.issue(11));
-      const finish = () => finishTicket(world.github, state, world.github.issue(11), open);
+      const finish = () => finishTicket(world, state, world.github.issue(11), open);
       assert.equal(await killAt(world, (found) => found.startsWith(call), finish), true);
       assert.equal(world.show(11), before);
       if (!withState) world.loseState();
@@ -243,7 +243,7 @@ test('a stop and a send-back go on after a kill', async (t) => {
     for (let at = 1; ; at += 1) {
       const world = createWorld(t);
       const { state } = await world.start();
-      await finishTicket(world.github, state, world.github.issue(11), await openTicket(world, state, world.github.issue(11)));
+      await finishTicket(world, state, world.github.issue(11), await openTicket(world, state, world.github.issue(11)));
       if (action === 'send-back') state.change({ round: 2 });
       else world.github.change(11, { labels: ['ready-for-agent'] });
       let calls = 0;
@@ -294,7 +294,7 @@ test('an answer or a send-back counts, also when the state file misses the end o
   const world = createWorld(t);
   const { state } = await world.start();
   const open = await openTicket(world, state, world.github.issue(11));
-  const finish = () => finishTicket(world.github, state, world.github.issue(11), open);
+  const finish = () => finishTicket(world, state, world.github.issue(11), open);
   assert.equal(await killAt(world, (call) => call === 'label 11 -ready-for-agent', finish), true);
   world.github.change(11, { labels: ['ready-for-agent'], status: 'Todo' });
   await world.start();

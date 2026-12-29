@@ -59,7 +59,7 @@ export async function openTicket({ git, github }: World, state: StateFile, ticke
   github.onWrite(`push ${branch}`);
   if (passed) state.changeTicket(ticket.number, { passedSha: headSha });
   const number = await github.openPullRequest({ title: 'x', body: 'x', head: branch, base: SPEC_BRANCH });
-  return { number, state: 'open' as const, head: branch, headSha };
+  return { number, state: 'open' as const, head: branch, headSha, mergeSha: null };
 }
 
 /** The loop of the main file with a builder that always succeeds. */
@@ -69,6 +69,6 @@ export async function buildAll(world: World): Promise<void> {
     const plans = await planTickets(SPEC, world.github, state.state.owners);
     const next = plans.find(({ waits }) => waits === null)?.ticket;
     if (!next) return;
-    await finishTicket(world.github, state, next, await openTicket(world, state, next));
+    await finishTicket(world, state, next, await openTicket(world, state, next));
   }
 }

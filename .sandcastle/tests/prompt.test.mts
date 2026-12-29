@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Issue } from '../src/github.mts';
-import { createPrompt } from '../src/prompt.mts';
+import { createBuilderPrompt } from '../src/prompt.mts';
 
 const issue = (number: number, title: string, body: string): Issue => ({
   number, title, body, state: 'open', status: 'Todo', labels: [], isPullRequest: false,
@@ -9,7 +9,7 @@ const issue = (number: number, title: string, body: string): Issue => ({
 const comment = (author: string, body: string) => ({ author, body, createdAt: '2026-12-29T10:00:00Z' });
 
 const prompt = (failure: string | null = null) =>
-  createPrompt({
+  createBuilderPrompt({
     ticket: issue(11, 'First', '## What to build\n\nA $& page {{CODE}}.\n\n## Start prompt\n\nText.\n\n```\n## Start\nSetze Ticket um\n```\n'),
     spec: issue(10, 'Spec', '## Goal\n\nThe goal.\n'),
     ticketComments: [

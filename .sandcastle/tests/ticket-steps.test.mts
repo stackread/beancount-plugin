@@ -18,10 +18,10 @@ test('merged: the merge with a safe text, "In review", and no label', async (t) 
   world.github.change(11, { title: 'Fixes #3 for @team' });
   const open = await openTicket(world, state, world.github.issue(11));
   world.github.writes.length = 0;
-  await finishTicket(world.github, state, world.github.issue(11), open);
+  await finishTicket(world, state, world.github.issue(11), open);
   assert.equal(world.show(11), 'none, In review');
   assert.deepEqual(world.github.writes, [
-    `merge ${open.head}: #3 for team (#11) | Ticket #11 of spec #10, round 1.`,
+    `merge ${open.head}: #3 for team (#${open.number}) | Ticket #11 of spec #10, round 1.`,
     'status 11 In review',
     'label 11 -ready-for-agent',
   ]);
@@ -31,8 +31,34 @@ test('merged: a commit that did not pass the gates is an error', async (t) => {
   const world = createWorld(t);
   const { state } = await world.start();
   const open = await openTicket(world, state, world.github.issue(11), false);
-  await assert.rejects(finishTicket(world.github, state, world.github.issue(11), open), /did not pass the gates/);
+  await assert.rejects(finishTicket(world, state, world.github.issue(11), open), /did not pass the gates/);
   assert.equal(world.show(11), 'ready-for-agent, In progress');
+});
+
+test('merged: a commit with a wrong author, message or check stops, also at the next start', async (t) => {
+  for (const [merge, message] of [
+    [{ verified: false }, /GitHub did not verify it/],
+    [{ author: 'stranger' }, /its author is "stranger", not "dev"/],
+    [{ trailer: '\n\nCo-authored-by: x <x@example.com>' }, /its message has a line of an agent/],
+  ] as const) {
+    const world = createWorld(t);
+    const { state } = await world.start();
+    const open = await openTicket(world, state, world.github.issue(11));
+    Object.assign(world.github.merge, merge);
+    await assert.rejects(finishTicket(world, state, world.github.issue(11), open), message);
+    assert.equal(world.show(11), 'ready-for-agent, In progress');
+    await assert.rejects(world.start(), 'verified' in merge ? /did not verify/ : message);
+    assert.equal(world.show(11), 'ready-for-agent, In progress');
+  }
+});
+
+test('merged: the local work branch is gone', async (t) => {
+  const world = createWorld(t);
+  const { state } = await world.start();
+  const open = await openTicket(world, state, world.github.issue(11));
+  world.git.branches.push(`${open.head}0`);
+  await finishTicket(world, state, world.github.issue(11), open);
+  assert.deepEqual(world.git.branches, [`${open.head}0`]);
 });
 
 test('sent back: "Todo", with the label', async (t) => {

@@ -2,14 +2,18 @@ import type {
   Branch,
   Comment,
   Commit,
+  CommitDetails,
   GitHub,
   Issue,
+  NewIssue,
   NewPullRequest,
   PullRequest,
   Status,
 } from '../../src/github.mts';
 
-type FakePullRequest = { -readonly [key in keyof PullRequest]: PullRequest[key] } & NewPullRequest;
+type FakePullRequest = { -readonly [key in keyof Omit<PullRequest, 'mergeSha'>]: PullRequest[key] } & {
+  mergeSha?: string;
+} & NewPullRequest;
 
 /** A repository on GitHub in memory, with one commit on main. */
 export class FakeGitHub implements GitHub {
@@ -22,6 +26,9 @@ export class FakeGitHub implements GitHub {
   /** The files of each commit. */
   readonly files = new Map<string, Record<string, string>>();
   readonly pullRequests: FakePullRequest[] = [];
+  /** The author, the message and the check of the commit of a squash merge. A test can change it. */
+  merge = { author: 'dev', verified: true, trailer: '' };
+  readonly merges = new Map<string, CommitDetails>();
   /** Each call that changes something, for example "label 12 +ready-for-agent". */
   readonly writes: string[] = [];
   /** Runs after each change. A test can throw here, as if the program was killed. */
@@ -67,6 +74,13 @@ export class FakeGitHub implements GitHub {
     return sha;
   }
 
+  /** A push of a commit to a branch. The fake knows no file of it. */
+  receive(branch: string, sha: string): void {
+    this.branches.set(branch, [...(this.branches.get(branch) ?? []), { sha, verified: false }]);
+    this.files.set(sha, {});
+    this.#wrote(`push ${branch}`);
+  }
+
   tip(branch: string): string {
     return this.branches.get(branch)!.at(-1)!.sha;
   }
@@ -102,6 +116,17 @@ export class FakeGitHub implements GitHub {
     this.#wrote(`status ${number} ${status}`);
   }
 
+  async readOpenIssues(label: string): Promise<Issue[]> {
+    return [...this.#issues.values()].filter(({ state, labels }) => state === 'open' && labels.includes(label));
+  }
+
+  async createIssue({ title, body, label }: NewIssue): Promise<number> {
+    const number = Math.max(200, ...this.#issues.keys()) + 1;
+    this.add({ number, title, body, labels: [label] });
+    this.#wrote(`issue ${number}: ${title}`);
+    return number;
+  }
+
   async findBranches(prefix: string): Promise<Branch[]> {
     return [...this.branches.keys()]
       .filter((name) => name.startsWith(prefix))
@@ -127,6 +152,10 @@ export class FakeGitHub implements GitHub {
     return listOf(head).filter(({ sha }) => !known.has(sha));
   }
 
+  async readCommit(sha: string): Promise<CommitDetails> {
+    return this.merges.get(sha)!;
+  }
+
   async hasFile(path: string, sha: string): Promise<boolean> {
     return path in this.files.get(sha)!;
   }
@@ -140,7 +169,7 @@ export class FakeGitHub implements GitHub {
   async readPullRequests(base: string): Promise<PullRequest[]> {
     return this.pullRequests
       .filter((found) => found.base === base)
-      .map(({ number, state, head, headSha }) => ({ number, state, head, headSha }));
+      .map(({ number, state, head, headSha, mergeSha = null }) => ({ number, state, head, headSha, mergeSha }));
   }
 
   async hasOpenPullRequest(head: string, base: string): Promise<boolean> {
@@ -160,14 +189,18 @@ export class FakeGitHub implements GitHub {
     this.#wrote(`close ${number}`);
   }
 
-  async squashMerge(number: number, sha: string, title: string, message: string): Promise<void> {
+  async squashMerge(number: number, sha: string, title: string, message: string): Promise<string> {
     const found = this.pullRequests.find((other) => other.number === number)!;
     if (found.state !== 'open' || found.headSha !== sha) throw new Error(`Pull request #${number} cannot merge.`);
-    this.commit(found.base, this.files.get(sha));
+    const { author, verified, trailer } = this.merge;
+    const merged = this.commit(found.base, this.files.get(sha), verified);
+    this.merges.set(merged, { sha: merged, verified, author, message: `${title}\n\n${message}${trailer}` });
     found.state = 'merged';
+    found.mergeSha = merged;
     // The repository deletes the source branch of a merged pull request.
     this.branches.delete(found.head);
     this.#wrote(`merge ${found.head}: ${title} | ${message}`);
+    return merged;
   }
 
   #wrote(call: string): void {

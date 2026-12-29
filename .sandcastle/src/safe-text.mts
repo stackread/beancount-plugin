@@ -50,6 +50,16 @@ export function safeText(text: string, limit: number): string {
   return cut(current, limit - CUT_NOTE.length) + CUT_NOTE;
 }
 
+const TITLE_LENGTH = 200;
+// A mark can become longer: "<" becomes "&lt;".
+const TITLE_LIMIT = 5 * TITLE_LENGTH;
+
+/** One line for the title of an issue, a pull request or a commit. A long title loses its end. */
+export function safeTitle(text: string, fallback: string): string {
+  const line = cut(text.replace(/\s+/g, ' '), TITLE_LENGTH);
+  return safeText(line, TITLE_LIMIT).trim() || fallback;
+}
+
 function replaceParts(text: string): string {
   const withoutClosingWords = removeClosingWords(
     text

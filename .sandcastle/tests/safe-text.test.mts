@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { safeText } from '../src/safe-text.mts';
+import { safeText, safeTitle } from '../src/safe-text.mts';
 
 const LIMIT = 60_000;
 
@@ -63,4 +63,11 @@ test('a planted text does not need much time', () => {
     safeText(part.repeat(LIMIT), LIMIT);
   }
   assert.ok(performance.now() - start < 3_000);
+});
+
+test('a title is one safe line with a limit', () => {
+  assert.equal(safeTitle('Fixes #3\nfor @team ', 'x'), '#3 for team');
+  assert.equal(safeTitle(' \u200b', 'Ticket #1'), 'Ticket #1');
+  assert.equal(safeTitle('a'.repeat(300), 'x'), 'a'.repeat(200));
+  assert.doesNotMatch(safeTitle('<a'.repeat(200), 'x'), /\n/);
 });

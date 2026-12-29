@@ -27,6 +27,12 @@ export interface Comment {
   readonly createdAt: string;
 }
 
+export interface NewIssue {
+  readonly title: string;
+  readonly body: string;
+  readonly label: string;
+}
+
 export interface Branch {
   readonly name: string;
   readonly sha: string;
@@ -38,12 +44,20 @@ export interface Commit {
   readonly verified: boolean;
 }
 
+export interface CommitDetails extends Commit {
+  /** The login, or an empty text when GitHub knows no account for the commit. */
+  readonly author: string;
+  readonly message: string;
+}
+
 export interface PullRequest {
   readonly number: number;
   readonly state: 'open' | 'closed' | 'merged';
   /** The name of the source branch. */
   readonly head: string;
   readonly headSha: string;
+  /** The commit of the merge on the target branch, or null when the pull request is not merged. */
+  readonly mergeSha: string | null;
 }
 
 export interface NewPullRequest {
@@ -66,6 +80,9 @@ export interface GitHub {
   /** An issue without the label is no error. */
   removeLabel(number: number, label: string): Promise<void>;
   setStatus(number: number, status: Status): Promise<void>;
+  readOpenIssues(label: string): Promise<Issue[]>;
+  /** Returns the number. */
+  createIssue(issue: NewIssue): Promise<number>;
 
   /** The branches whose name starts with the prefix. */
   findBranches(prefix: string): Promise<Branch[]>;
@@ -74,6 +91,7 @@ export interface GitHub {
   deleteBranch(name: string): Promise<void>;
   /** The commits of `head` that `base` does not have. */
   readNewCommits(base: string, head: string): Promise<Commit[]>;
+  readCommit(sha: string): Promise<CommitDetails>;
   /** True when the commit has the file. */
   hasFile(path: string, sha: string): Promise<boolean>;
   /** Adds a file with one commit on a branch and returns the SHA of the commit. */
@@ -85,8 +103,8 @@ export interface GitHub {
   /** Returns the number. */
   openPullRequest(pullRequest: NewPullRequest): Promise<number>;
   closePullRequest(number: number): Promise<void>;
-  /** Merges only when `sha` is the newest commit of the pull request. */
-  squashMerge(number: number, sha: string, title: string, message: string): Promise<void>;
+  /** Merges only when `sha` is the newest commit of the pull request. Returns the SHA of the new commit. */
+  squashMerge(number: number, sha: string, title: string, message: string): Promise<string>;
 }
 
 export class GitHubError extends Error {
@@ -130,10 +148,16 @@ const comparisonSchema = z.object({
     z.object({ sha: shaSchema, commit: z.object({ verification: z.object({ verified: z.boolean() }).nullish() }) }),
   ),
 });
+const commitSchema = z.object({
+  sha: shaSchema,
+  author: z.object({ login: z.string().optional() }).nullable(),
+  commit: z.object({ message: z.string(), verification: z.object({ verified: z.boolean() }).nullish() }),
+});
 const pullRequestSchema = z.object({
   number: z.number().int(),
   state: z.enum(['open', 'closed']),
   merged_at: z.string().nullable(),
+  merge_commit_sha: shaSchema.nullish(),
   // The repository is null when the fork is deleted.
   head: z.object({ ref: z.string(), sha: shaSchema, repo: z.object({ full_name: z.string() }).nullable() }),
 });
@@ -195,6 +219,16 @@ export class GitHubCli implements GitHub {
     await this.#write('PATCH', `issues/${number}`, { status });
   }
 
+  async readOpenIssues(label: string): Promise<Issue[]> {
+    const issues = await this.#list(`issues?state=open&labels=${encodeURIComponent(label)}`, issueSchema);
+    return issues.filter(({ isPullRequest }) => !isPullRequest);
+  }
+
+  async createIssue({ title, body, label }: NewIssue): Promise<number> {
+    const answer = await this.#write('POST', 'issues', { title, body, 'labels[]': label });
+    return parse(z.object({ number: z.number().int() }), answer, 'issues').number;
+  }
+
   async findBranches(prefix: string): Promise<Branch[]> {
     const refs = await this.#list(`git/matching-refs/heads/${prefix}`, refSchema);
     return refs.map(({ ref, object }) => ({ name: ref.replace(/^refs\/heads\//, ''), sha: object.sha }));
@@ -219,6 +253,17 @@ export class GitHubCli implements GitHub {
     }
   }
 
+  async readCommit(sha: string): Promise<CommitDetails> {
+    const path = `commits/${sha}`;
+    const { author, commit, ...found } = parse(commitSchema, await this.#getExisting(path), path);
+    return {
+      sha: found.sha,
+      verified: commit.verification?.verified === true,
+      author: author?.login ?? '',
+      message: commit.message,
+    };
+  }
+
   async hasFile(path: string, sha: string): Promise<boolean> {
     return (await this.#get(`contents/${path}?ref=${sha}`)) !== null;
   }
@@ -233,11 +278,13 @@ export class GitHubCli implements GitHub {
     const items = await this.#list(`pulls?state=all&base=${encodeURIComponent(base)}`, pullRequestSchema);
     return items
       .filter(({ head }) => head.repo?.full_name.toLowerCase() === this.#repository.toLowerCase())
-      .map(({ number, state, merged_at, head }) => ({
+      .map(({ number, state, merged_at, merge_commit_sha, head }) => ({
         number,
         state: merged_at === null ? state : 'merged',
         head: head.ref,
         headSha: head.sha,
+        // For an open pull request, GitHub gives the commit of a merge on trial.
+        mergeSha: merged_at === null ? null : (merge_commit_sha ?? null),
       }));
   }
 
@@ -254,9 +301,10 @@ export class GitHubCli implements GitHub {
     await this.#write('PATCH', `pulls/${number}`, { state: 'closed' });
   }
 
-  async squashMerge(number: number, sha: string, title: string, message: string): Promise<void> {
+  async squashMerge(number: number, sha: string, title: string, message: string): Promise<string> {
     const fields = { merge_method: 'squash', sha, commit_title: title, commit_message: message };
-    await this.#write('PUT', `pulls/${number}/merge`, fields);
+    const path = `pulls/${number}/merge`;
+    return parse(z.object({ sha: shaSchema }), await this.#write('PUT', path, fields), path).sha;
   }
 
   /** The items of all pages. */

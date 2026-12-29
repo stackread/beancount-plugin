@@ -42,6 +42,10 @@ export class FakeGit implements Git {
     throw new Error('FakeGit has no commits.');
   }
 
+  async push(): Promise<void> {
+    throw new Error('FakeGit has no commits.');
+  }
+
   /** The normal files of each commit. */
   normalFiles: string[] = [];
 

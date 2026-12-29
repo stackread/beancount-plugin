@@ -97,13 +97,14 @@ async function runReal(w: ReturnType<typeof createSandboxWorld>) {
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
-test('the command builds the next ticket, tells the gates and stops before the push', async (t) => {
+test('the command brings the next ticket into the spec branch, tells the gates and stops', async (t) => {
   const w = createSandboxWorld(t);
   w.plan({ sh: commit({ 'a.txt': 'a' }) });
   const { code, out, err } = await runReal(w);
   assert.equal(code, 1);
-  assert.match(out, /^Spec branch: spec\/10-a-new-page\. Round: 1\.\n[^]*Next ticket: #11\n[^]*gate 3 passed, the tests\.$/);
-  assert.match(err, /^Ticket #11 passed the gates 1 to 3: branch sandcastle\/ticket-11-first-r1, commit [0-9a-f]{40}\. The review and the push do not exist yet/);
+  assert.match(out, /^Spec branch: spec\/10-a-new-page\. Round: 1\.\n[^]*Next ticket: #11\n[^]*gate 4 passed, the review\.$/);
+  assert.match(err, /^Ticket #11 is in the spec branch: pull request #101\. The build of the next ticket does not exist yet/);
+  assert.equal(w.github.issue(11).status, 'In review');
   assert.match(w.log()[0]!, /^security find-generic-password/);
   assert.equal(existsSync(join(w.folder, 'lock-10.json')), false);
 });

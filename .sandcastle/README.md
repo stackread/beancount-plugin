@@ -4,10 +4,9 @@ This folder is an npm package of its own. Its program, the main file, builds the
 of one spec with [Sandcastle](https://github.com/mattpocock/sandcastle). The decisions and their
 reasons are in [ADR 0514](../dev/adr/0514-build-with-sandcastle.md).
 
-The package is not complete. Today, the main file makes the start of a build and builds the next
-ticket on a local work branch. It tells which gates the ticket passed, and stops. It pushes nothing.
-The tickets #546 to #549 of spec [#514](https://github.com/stackread/beancount-plugin/issues/514)
-add the other steps.
+The package is not complete. Today, the main file makes the start of a build, brings the next ticket
+into the spec branch and stops. The tickets #547 to #549 of
+spec [#514](https://github.com/stackread/beancount-plugin/issues/514) add the other steps.
 
 ## Start a build
 
@@ -31,7 +30,7 @@ add the other steps.
    npm --prefix .sandcastle run build-spec -- <spec-n> --dry-run
    ```
 
-5. Start the command without `--dry-run`. It writes to GitHub and starts an agent:
+5. Start the command without `--dry-run`. It writes to GitHub and starts the agents:
 
    ```bash
    npm --prefix .sandcastle run build-spec -- <spec-n>
@@ -71,7 +70,7 @@ Without `--dry-run`, it also refuses in these cases:
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The dry run is complete. |
-| 1 | The command refused to start, a ticket stopped, or git, GitHub or Sandcastle gave an error. Today, also each start without `--dry-run`, because the steps after gate 3 do not exist yet. |
+| 1 | The command refused to start, a ticket stopped, or git, GitHub or Sandcastle gave an error. Today, also each start without `--dry-run`, because the build of the next ticket does not exist yet. |
 | 2 | The arguments are wrong. |
 
 ## Steps of a start
@@ -88,7 +87,8 @@ Without `--dry-run`, it also refuses in these cases:
    pull request whose commit passed the gates. It can also close a pull request and delete a work
    branch `sandcastle/*`, on GitHub and in the checkout with its worktree. The commits and the changed
    files of this branch are lost. It can also begin the next round.
-8. Select the next ticket. [Build of a ticket](#build-of-a-ticket) has the steps after it.
+8. Select the next ticket. [Build of a ticket](#build-of-a-ticket) and
+   [Merge of a ticket](#merge-of-a-ticket) have the steps after it.
 
 The table "State at the start" of spec #514 has the rules of step 7. The row "F7, details of ticket
 #544" of [ADR 0514](../dev/adr/0514-build-with-sandcastle.md#loop) adds the rules for the next round and
@@ -102,7 +102,9 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 3. Start the builder with its prompt. The prompt has the rules of `prompts/builder.md`, the ticket,
    the spec and the comments of the developer on both.
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
-5. Check the gates in the table.
+5. Check the gates in the table. For gate 4, start the reviewer in the same sandbox, with a new
+   context. Its prompt has the rules of `prompts/reviewer.md`, the same texts as the prompt of the
+   builder, and the first commit of the branch. Its answer goes into `review-<ticket-n>.json`.
 6. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
 
 | Gate | It passes when | Without a pass |
@@ -110,11 +112,13 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 | 1. Report | The builder ended with the completion signal and a report file with each field. All its work is in commits on the work branch. | Back to the builder. A question of the builder or a security finding stops the ticket. |
 | 2. Protected files | The ticket changed no protected file, or its section "Protected files" names the file in backticks. | The ticket stops. |
 | 3. Tests | The tests that code selects pass in the sandbox. | Back to the builder. |
+| 4. Review | The reviewer gave an answer that code can read, without a "must" finding, and made no commit. | Back to the builder. A security finding stops the ticket. |
 
-The gates 1 and 3 together give a ticket back to the builder at most 3 times in one round. The
-builder gets the output of the gate. After that, the ticket stops. A ticket that stops gets the label
-`blocked-for-agent`. The command prints the reason. For a security finding, it prints only the path of
-the report file.
+After a repair, the gates start again at gate 1. The gates 1, 3 and 4 together give a ticket back to
+the builder at most 3 times in one round. The builder gets the output of the gate. After that, the
+ticket stops. A ticket that stops gets the label `blocked-for-agent`. The command prints the reason.
+For a security finding, it prints only the path of the file with the details: the report file or the
+answer file.
 
 Gate 3 selects these tests:
 
@@ -126,7 +130,22 @@ The sandbox is Seatbelt with an open network. It gets one variable of the develo
 `CLAUDE_CODE_OAUTH_TOKEN`. A deny list blocks some tools (row Q6 of
 [ADR 0514](../dev/adr/0514-build-with-sandcastle.md#roles-and-rights)). The list is no boundary: another spelling of a command passes.
 
-`logs/` has the output of the builder.
+`logs/` has the output of the builder and of the reviewer.
+
+## Merge of a ticket
+
+1. Push the commit that passed the gates to the work branch on GitHub, with the login of `gh`. Check
+   its SHA on GitHub.
+2. File each finding of the report as an issue with the label `finding`. An open finding with the same
+   title is a duplicate: the pull request names it, and no new issue comes.
+3. Open the pull request into the spec branch. Its text has the points of the report and the "should"
+   findings of the review. It has no closing word, so the ticket stays open.
+4. Merge it with the method `squash`, only with the commit that passed.
+5. Read the new commit. The command stops when GitHub did not verify it, when its author is not the
+   developer, or when its message has a line of an agent. Each later start stops too, until the commit
+   is right.
+6. Delete the work branch on GitHub and in the checkout, with its worktree.
+7. Set the status "In review" and remove the label `ready-for-agent`.
 
 ## State file
 
@@ -145,26 +164,29 @@ finds the round on GitHub and in the local work branches. These facts are lost:
 | --- | --- |
 | `main.mts` | The main file. It connects the adapters to the build. |
 | `prompts/builder.md` | The rules for the builder and the form of its report file. |
+| `prompts/reviewer.md` | The rules for the reviewer and the form of its answer. |
 | `src/build-spec.mts` | The build of one spec: the arguments, the conditions of the start and the output. |
-| `src/build-ticket.mts` | The build of one ticket: the work branch, the builder, gate 1 and the repairs. |
+| `src/build-ticket.mts` | The build of one ticket: the work branch, the builder, gate 1, the order of the gates and the repairs. |
 | `src/config.mts` | Reads the name of the repository and the login of the developer from `.claude/workflow/config.md`. |
 | `src/gates.mts` | The gates 2 and 3: the protected files and the tests. |
 | `src/git.mts` | The adapter for git. Each command of git that the main file runs outside the sandbox goes through it. Sandcastle runs its own commands. |
 | `src/github.mts` | The adapter for GitHub, with `gh api`. Each later call of GitHub goes through it. |
 | `src/issue-text.mts` | Reads the sections of an issue: the line `Build: Sandcastle`, the release impact, the blockers and the protected files. It also reads the round of a machine comment. |
 | `src/lock.mts` | The lock of a spec. |
+| `src/merge-ticket.mts` | The merge of a ticket: the push, the issues for the findings, the pull request and its text. |
 | `src/names.mts` | The names of the branches. |
 | `src/program.mts` | Runs a program with an argument list, without a shell. |
-| `src/prompt.mts` | Puts the prompt of the builder together. |
+| `src/prompt.mts` | Puts the prompts of the builder and of the reviewer together. |
 | `src/refusal.mts` | The error for a problem that the developer can repair. |
 | `src/report.mts` | Checks the report file of the builder. |
-| `src/safe-text.mts` | The function `safeText`. Each text for GitHub goes through it, except a fixed text of the main file. |
-| `src/sandbox.mts` | The sandbox, the builder with its deny list, the check of `.env` and the test of the Keychain. |
+| `src/review.mts` | Gate 4: it starts the reviewer and checks its answer. |
+| `src/safe-text.mts` | The function `safeText`, and `safeTitle` for a title. Each text for GitHub goes through it, except a fixed text of the main file. |
+| `src/sandbox.mts` | The sandbox, the two agents with their deny lists, the check of `.env` and the test of the Keychain. |
 | `src/select-ticket.mts` | Decides which ticket is next. |
 | `src/spec-branch.mts` | Creates the spec branch and the changelog fragment. |
 | `src/start.mts` | The start: it compares GitHub with the state file. |
 | `src/state-file.mts` | Reads and writes the state file. |
-| `src/ticket-steps.mts` | The changes of the label and the status: build, merged, sent back, stopped. |
+| `src/ticket-steps.mts` | The changes of the label and the status: build, merged, sent back, stopped. The step "merged" also merges the pull request, checks the commit and deletes the work branch. |
 | `tests/*.test.mts` | The tests of `src/`. `github.test.mts` also tests `src/program.mts`. `package.test.mts` tests `src/config.mts`, the package, the ignored files, the step of `tools/check.sh` and Sandcastle with a fake agent. |
 | `tests/fakes/` | `FakeGit` and `FakeGitHub` have the interfaces of the adapters. `claude`, `npm`, `npx`, `uv` and `security` are fake programs for the sandbox. |
 | `tests/build-world.mts` | A spec with two tickets on the fakes, and a loop with a builder that always succeeds. |
@@ -173,7 +195,7 @@ finds the round on GitHub and in the local work branches. These facts are lost:
 | `package.json`, `package-lock.json` | The packages, each with an exact version. |
 | `tsconfig.json` | The settings of the type check. |
 | `.env.example` | The name of the variable that `.env` needs for a build. |
-| `.gitignore` | The local files of a build: the token, the folders of Sandcastle, the state files, the report files, the result files and the lock files. |
+| `.gitignore` | The local files of a build: the token, the folders of Sandcastle, the state files, the report files, the answer files, the result files and the lock files. |
 
 ## Checks
 

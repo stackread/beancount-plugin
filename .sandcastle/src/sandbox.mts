@@ -10,8 +10,11 @@ import { Refusal } from './refusal.mts';
 export type SandboxProvider = Parameters<typeof createSandbox>[0]['sandbox'];
 
 export const BUILDER_MODEL = 'opus';
+export const REVIEWER_MODEL = 'opus';
 const TOKEN = 'CLAUDE_CODE_OAUTH_TOKEN';
 const MINUTE = 60_000;
+/** An agent without output for this time has a failed run. */
+export const IDLE_SECONDS = 20 * 60;
 
 // Not a boundary: another spelling of a command passes. The missing GitHub token is the boundary.
 export const DENIED_TOOLS = ['WebFetch', 'WebSearch', 'Bash(git push)', 'Bash(git push *)', 'Bash(gh)', 'Bash(gh *)'];
@@ -26,9 +29,13 @@ export function createSeatbelt(): SandboxProvider {
   }
 }
 
-/** The builder. Its transcript stays in the sandbox. The log of Sandcastle has its output. */
-export const createBuilder = () =>
-  claudeCode(BUILDER_MODEL, { captureSessions: false, config: { permissions: { deny: DENIED_TOOLS } } });
+/** An agent. Its transcript stays in the sandbox. The log of Sandcastle has its output. */
+const createAgent = (model: string, deny: string[]) =>
+  claudeCode(model, { captureSessions: false, config: { permissions: { deny } } });
+
+export const createBuilder = () => createAgent(BUILDER_MODEL, DENIED_TOOLS);
+/** The reviewer repairs nothing, so it gets no tool that writes a file. */
+export const createReviewer = () => createAgent(REVIEWER_MODEL, [...DENIED_TOOLS, 'Edit', 'Write', 'NotebookEdit']);
 
 /**
  * Refuses when `.sandcastle/.env` has another variable than the token. Sandcastle gives each
@@ -73,6 +80,9 @@ export async function checkKeychain(root: string, provider: SandboxProvider): Pr
     throw new Refusal(`The test of the Keychain ended with the exit code ${code}, not with ${NOT_FOUND}. No agent starts.`);
   }
 }
+
+/** True when Sandcastle ended an agent that gave no output for `IDLE_SECONDS`. */
+export const isIdleTimeout = (error: unknown) => (error as { _tag?: unknown } | null)?._tag === 'AgentIdleTimeoutError';
 
 /** Creates the worktree on a new work branch and its sandbox, and installs the packages of the UI. */
 export const openSandbox = (root: string, provider: SandboxProvider, branch: string, base: string): Promise<Sandbox> =>

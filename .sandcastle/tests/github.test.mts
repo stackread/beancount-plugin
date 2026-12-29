@@ -64,7 +64,8 @@ const SHA = 'a'.repeat(40);
 
 test('each change is one call with its fields as plain values', async () => {
   const { github, calls } = adapter(
-    {}, {}, {}, {}, {}, { stdout: JSON.stringify({ commit: { sha: SHA } }) }, { stdout: '{"number":7}' }, {}, {},
+    {}, {}, {}, {}, {}, { stdout: JSON.stringify({ commit: { sha: SHA } }) }, { stdout: '{"number":7}' }, {}, { stdout: JSON.stringify({ sha: SHA, merged: true }) },
+    { stdout: '{"number":8}' },
   );
   await github.addLabel(5, 'a b');
   await github.removeLabel(5, 'a b');
@@ -74,7 +75,8 @@ test('each change is one call with its fields as plain values', async () => {
   assert.equal(await github.createFile('b', 'c/5.md', 'é\n', '@file'), SHA);
   assert.equal(await github.openPullRequest({ title: 't', body: '@/etc/passwd', head: 'h', base: 'b' }), 7);
   await github.closePullRequest(7);
-  await github.squashMerge(7, SHA, 't', 'm');
+  assert.equal(await github.squashMerge(7, SHA, 't', 'm'), SHA);
+  assert.equal(await github.createIssue({ title: 't', body: '@b', label: 'l' }), 8);
   assert.deepEqual(calls.map((call) => call.slice(3).join(' ')), [
     'POST repos/owner/repo/issues/5/labels -f labels[]=a b',
     'DELETE repos/owner/repo/issues/5/labels/a%20b',
@@ -85,6 +87,7 @@ test('each change is one call with its fields as plain values', async () => {
     'POST repos/owner/repo/pulls -f title=t -f body=@/etc/passwd -f head=h -f base=b',
     'PATCH repos/owner/repo/pulls/7 -f state=closed',
     `PUT repos/owner/repo/pulls/7/merge -f merge_method=squash -f sha=${SHA} -f commit_title=t -f commit_message=m`,
+    'POST repos/owner/repo/issues -f title=t -f body=@b -f labels[]=l',
   ]);
 });
 
@@ -114,9 +117,27 @@ test('branches, commits, files and comments are read', async () => {
   assert.deepEqual(await comments.github.readComments(5), [{ author: '', body: 'a\nb', createdAt: 'x' }]);
 });
 
+test('the open issues with a label are read without the pull requests', async () => {
+  const { github, calls } = adapter({ stdout: JSON.stringify([ISSUE, { ...ISSUE, number: 6, pull_request: {} }]) });
+  assert.deepEqual((await github.readOpenIssues('a b')).map(({ number }) => number), [5]);
+  assert.equal(calls[0]![2], 'repos/owner/repo/issues?state=open&labels=a%20b&per_page=100&page=1');
+});
+
+test('a commit is read with its author, its message and its check', async () => {
+  const commit = { message: 'm', verification: { verified: true } };
+  const { github, calls } = adapter({ stdout: JSON.stringify({ sha: SHA, author: { login: 'dev' }, commit }) });
+  assert.deepEqual(await github.readCommit(SHA), { sha: SHA, verified: true, author: 'dev', message: 'm' });
+  assert.equal(calls[0]![2], `repos/owner/repo/commits/${SHA}`);
+  // GitHub gives null or an empty object for an author without an account.
+  for (const author of [null, {}]) {
+    const unknown = adapter({ stdout: JSON.stringify({ sha: SHA, author, commit: { message: 'm', verification: null } }) });
+    assert.deepEqual(await unknown.github.readCommit(SHA), { sha: SHA, verified: false, author: '', message: 'm' });
+  }
+});
+
 test('a merged pull request is known, and one of a fork is left out', async () => {
   const pullRequest = (number: number, state: string, merged_at: string | null, repository: string | null) => ({
-    number, state, merged_at, head: { ref: 'h', sha: SHA, repo: repository && { full_name: repository } },
+    number, state, merged_at, merge_commit_sha: SHA, head: { ref: 'h', sha: SHA, repo: repository && { full_name: repository } },
   });
   const answer = { stdout: JSON.stringify([
     pullRequest(1, 'open', null, 'owner/repo'),
@@ -126,8 +147,8 @@ test('a merged pull request is known, and one of a fork is left out', async () =
     pullRequest(5, 'open', null, null),
   ]) };
   const { github, calls } = adapter(answer, answer);
-  assert.deepEqual((await github.readPullRequests('spec/5-x')).map(({ number, state }) => [number, state]), [
-    [1, 'open'], [2, 'closed'], [3, 'merged'],
+  assert.deepEqual((await github.readPullRequests('spec/5-x')).map(({ number, state, mergeSha }) => [number, state, mergeSha]), [
+    [1, 'open', null], [2, 'closed', null], [3, 'merged', SHA],
   ]);
   assert.equal(calls[0]![2], 'repos/owner/repo/pulls?state=all&base=spec%2F5-x&per_page=100&page=1');
   assert.equal(await github.hasOpenPullRequest('h', 'main'), true);

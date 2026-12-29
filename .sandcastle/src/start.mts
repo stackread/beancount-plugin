@@ -16,7 +16,7 @@ export interface StartDependencies {
   readonly github: GitHub;
   /** The folder of the state file and of the result file. */
   readonly folder: string;
-  /** The login of the developer. Only this login writes machine comments. */
+  /** The login of the developer: the author of the machine comments and of the squash commits. */
   readonly developer: string;
 }
 
@@ -82,8 +82,9 @@ async function compareTickets(
   spec: number,
   specBranch: string,
   state: StateFile,
-  { git, github }: StartDependencies,
+  dependencies: StartDependencies,
 ): Promise<void> {
+  const { git, github } = dependencies;
   const pullRequests = await github.readPullRequests(specBranch);
   const rebuild: Issue[] = [];
   const sentBack: number[] = [];
@@ -108,8 +109,9 @@ async function compareTickets(
     if (ready && last.step === 'stop') resetAfterAnswer(state, number);
 
     const ofRound = pullRequests.filter(({ head }) => isWorkOf(head, number) && readTicketBranch(head)?.round === state.state.round);
-    if (ofRound.some(({ state: found }) => found === 'merged')) {
-      if (!sendBackAgain && isInterruptedMerge(ticket, state)) await finishTicket(github, state, ticket);
+    const merged = ofRound.find(({ state: found }) => found === 'merged');
+    if (merged) {
+      if (!sendBackAgain && isInterruptedMerge(ticket, state)) await finishTicket(dependencies, state, ticket, merged);
       else if (ready) {
         sentBack.push(number);
         rebuild.push(ticket);
@@ -124,7 +126,7 @@ async function compareTickets(
       continue;
     }
     const passed = ofRound.find((pullRequest) => hasPassed(pullRequest, state, number));
-    if (passed) await finishTicket(github, state, ticket, passed);
+    if (passed) await finishTicket(dependencies, state, ticket, passed);
     else rebuild.push(ticket);
   }
   // A new round, because the branch of this round can have a merged pull request.

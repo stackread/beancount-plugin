@@ -1,5 +1,5 @@
-// The build of one spec. Today it makes the start of a build and builds the next ticket on a local work
-// branch (ticket #545).
+// The build of one spec. Today it makes the start of a build and brings the next ticket into the spec
+// branch (ticket #546).
 
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,7 @@ import { GitError, type Git } from './git.mts';
 import { GitHubError, type GitHub, type Issue } from './github.mts';
 import { selectsSandcastle } from './issue-text.mts';
 import { withLock } from './lock.mts';
+import { mergeTicket } from './merge-ticket.mts';
 import type { RunProgram } from './program.mts';
 import { Refusal } from './refusal.mts';
 import { checkKeychain, checkTokenFile, type SandboxProvider } from './sandbox.mts';
@@ -90,9 +91,10 @@ async function build(specNumber: number, dependencies: Dependencies): Promise<vo
     const reason = stripVTControlCharacters(result.reason).replace(/[^\P{C}\n\t]/gu, '');
     throw new Refusal(`Ticket #${next.number} stopped. ${reason}`);
   }
+  const number = await mergeTicket(spec, next, specBranch, result, state, dependencies);
   throw new Refusal(
-    `Ticket #${next.number} passed the gates 1 to 3: branch ${result.branch}, commit ${result.sha}. ` +
-      'The review and the push do not exist yet (ticket #546).',
+    `Ticket #${next.number} is in the spec branch: pull request #${number}. ` +
+      'The build of the next ticket does not exist yet (ticket #547).',
   );
 }
 

@@ -10,10 +10,11 @@ import { runProgram } from './src/program.mts';
 import { createSeatbelt } from './src/sandbox.mts';
 
 const root = resolve(import.meta.dirname, '..');
+const repository = readRepository(root);
 
 process.exitCode = await buildSpec(process.argv.slice(2), {
-  git: new GitCli(root),
-  github: new GitHubCli(readRepository(root)),
+  git: new GitCli(root, `https://github.com/${repository}.git`),
+  github: new GitHubCli(repository),
   root,
   folder: import.meta.dirname,
   developer: readDeveloper(root),

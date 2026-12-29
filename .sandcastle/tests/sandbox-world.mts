@@ -11,6 +11,7 @@ import type { SandboxProvider } from '../src/sandbox.mts';
 import { StateFile } from '../src/state-file.mts';
 import { DEVELOPER, SPEC, SPEC_BRANCH, specBody } from './build-world.mts';
 import { FakeGitHub } from './fakes/fake-github.mts';
+import type { ReviewFinding } from '../src/review.mts';
 import { git, temporaryFolder, temporaryRepository } from './temporary-repository.mts';
 
 const FAKES = join(import.meta.dirname, 'fakes');
@@ -41,6 +42,39 @@ export interface Run {
   readonly report?: Record<string, unknown> | string | null;
   readonly end?: string;
   readonly exit?: number;
+}
+
+export const FINDING: ReviewFinding = {
+  severity: 'must',
+  axis: 'spec',
+  file: 'a.txt',
+  line: 1,
+  rule: 'criterion 1',
+  problem: 'The text is wrong.',
+  repair: 'Write b.',
+};
+
+/** The last message of the fake reviewer. */
+export const answerOf = (findings: readonly ReviewFinding[], securityFinding: string | null = null) =>
+  `Done.\n<review-CODE>\n${JSON.stringify({ findings, securityFinding })}\n</review-CODE>`;
+
+/** The real git, and the fake GitHub sees each push. */
+class PushingGit extends GitCli {
+  readonly #origin: string;
+  readonly #github: FakeGitHub;
+
+  constructor(root: string, origin: string, github: FakeGitHub) {
+    super(root, origin);
+    this.#origin = origin;
+    this.#github = github;
+  }
+
+  override async push(sha: string, branch: string): Promise<void> {
+    // The fake GitHub deleted the branch only in its memory.
+    if (!this.#github.branches.has(branch)) git(this.#origin, 'update-ref', '-d', `refs/heads/${branch}`);
+    await super.push(sha, branch);
+    this.#github.receive(branch, sha);
+  }
 }
 
 export function createSandboxWorld(test: TestContext, body = '## Blocked by\n\n- none\n') {
@@ -109,9 +143,13 @@ export function createSandboxWorld(test: TestContext, body = '## Blocked by\n\n-
       writeFileSync(join(local, `${index + 1}.json`), JSON.stringify({ ...run, ...file }));
     });
   };
+  /** Sets what the fake reviewer does. A run without a plan has no finding. */
+  const planReview = (...runs: Pick<Run, 'sh' | 'end' | 'exit'>[]) => {
+    runs.forEach((run, index) => writeFileSync(join(local, `review-${index + 1}.json`), JSON.stringify(run)));
+  };
   const lines: string[] = [];
   const dependencies = {
-    git: new GitCli(root),
+    git: new PushingGit(root, origin, github),
     github,
     root,
     folder,
@@ -129,14 +167,16 @@ export function createSandboxWorld(test: TestContext, body = '## Blocked by\n\n-
     environments,
     merge,
     plan,
+    planReview,
     build: () => buildTicket(github.issue(SPEC), github.issue(11), state, dependencies),
-    /** What the fake builder got in a run. */
-    call: (number: number): { args: string[]; prompt: string } =>
+    /** What the fake builder got in a run, or the fake reviewer for "review-1". */
+    call: (number: number | string): { args: string[]; prompt: string } =>
       JSON.parse(readFileSync(join(local, `${number}-call.json`), 'utf8')),
-    wasCalled: (number: number) => existsSync(join(local, `${number}-call.json`)),
+    wasCalled: (number: number | string) => existsSync(join(local, `${number}-call.json`)),
     /** The state file as the next start reads it. */
     saved: () => StateFile.open(folder, SPEC)!,
     log: () => readFileSync(join(local, 'log'), 'utf8').trim().split('\n'),
+    answer: () => readFileSync(join(folder, 'review-11.json'), 'utf8'),
     report: () => join(folder, 'report-11.json'),
   };
 }

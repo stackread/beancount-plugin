@@ -41,6 +41,16 @@ export type ReportResult =
   | { readonly kind: 'blocked'; readonly question: string }
   | { readonly kind: 'invalid'; readonly problem: string };
 
+/** True when a text that is not JSON shows the field "securityFinding" with a value. */
+export const namesSecurityFinding = (text: string) => /"securityFinding"\s*:(?!\s*(?:null|""))/.test(text);
+
+/** True when the field "securityFinding" has a value, also a value of a wrong type. */
+export function hasSecurityFinding(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const { securityFinding } = value as Record<string, unknown>;
+  return ![undefined, null, false].includes(securityFinding as null) && String(securityFinding).trim() !== '';
+}
+
 /** Reads the text of a report file, or null when the builder wrote none. */
 export function readReport(content: string | null): ReportResult {
   if (content === null) return { kind: 'invalid', problem: 'The report file is missing.' };
@@ -49,14 +59,12 @@ export function readReport(content: string | null): ReportResult {
     value = JSON.parse(content);
   } catch {
     // A file that is too long arrives without its start. It can still show a security finding.
-    if (/"securityFinding"\s*:(?!\s*(?:null|""))/.test(content)) return { kind: 'security' };
+    if (namesSecurityFinding(content)) return { kind: 'security' };
     return { kind: 'invalid', problem: 'The report file is not JSON, or it is too long.' };
   }
   // These two fields count also when another field is wrong. Another try could lose them.
-  const { state, question, securityFinding } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
-  if (![undefined, null, false].includes(securityFinding as null) && String(securityFinding).trim() !== '') {
-    return { kind: 'security' };
-  }
+  if (hasSecurityFinding(value)) return { kind: 'security' };
+  const { state, question } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
   if (state === 'blocked') {
     return { kind: 'blocked', question: typeof question === 'string' && question.trim() ? question.trim() : 'no question in the report' };
   }
