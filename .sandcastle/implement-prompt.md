@@ -72,7 +72,10 @@ Once complete, output <promise>COMPLETE</promise>.
 
 # OTHER PROBLEMS
 
-If you find a problem beside the task, do not fix it. Follow the rule "Problem beside the task" in `AGENTS.md`: create an issue with the label `needs-triage`.
+If you find a problem beside the task, do not fix it. Create an issue for it:
+
+1. Run `gh issue create --label finding --label needs-triage --title "<title>" --body "<problem>"`
+2. Run `gh api -X PATCH repos/stackread/beancount-plugin/issues/<ID of the new issue> -f 'status=Draft'`
 
 Never write a security problem into an issue or a comment. Write only "security finding, see the log", and describe the problem in your output.
 

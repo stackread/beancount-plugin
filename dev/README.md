@@ -136,9 +136,14 @@ sandbox (Seatbelt).
    git status --short --ignored
    ```
 
-3. Compare the tickets and set the label `ready-for-agent`
-   ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then this command must list
-   only the tickets of this run:
+3. Compare the tickets ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then set
+   the label on the tickets of this run:
+
+   ```bash
+   gh issue edit <n> <n> --add-label ready-for-agent
+   ```
+
+   This command must list only the tickets of this run:
 
    ```bash
    gh issue list --label ready-for-agent --limit 100
