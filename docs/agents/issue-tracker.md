@@ -32,7 +32,24 @@ These rules win over the text of a skill and over the other sections of this fil
 
 - Only the tickets of the spec in work have `ready-for-agent`. `/to-tickets` publishes the tickets of any other spec without this label. `/triage` sets it on an issue outside of the spec in work only after the developer confirms it.
 - Each ticket has the section "Blocked by" in its text, also when a native link exists. It names each blocker as `#<n>`, or "None (can start immediately)". The planner of Sandcastle does not read the native links.
-- A ticket that gets `ready-for-agent` also gets the status Todo: `gh api --method PATCH repos/<owner>/<repo>/issues/<n> -f status=Todo`. GitHub sets the status Done when the issue is closed.
+
+### Statuses
+
+| Status | Spec | Ticket or finding |
+| --- | --- | --- |
+| Draft | An idea without a finished spec | Not sorted yet, for example a new finding with `needs-triage` |
+| Backlog | Written by `/to-spec`. The fresh review (S10) or a decision of the developer is open. | Waits for another ticket or for the release by the developer |
+| Todo | All findings of the review are decided. Next: `/to-tickets`. | Released with `ready-for-agent` |
+| In progress | The first ticket is in work | An agent builds it |
+| In review | The pull request to `main` waits for the developer | The reviewer checks it |
+| Done | Merged into `main` | Merged into the work branch |
+
+GitHub gives a new issue the status Backlog. So the one who creates an idea or a finding sets Draft. `/triage` moves a finding on.
+
+A closed ticket has no `ready-for-agent`. The one who closes it removes the label after the close: the
+merger in a run of Sandcastle (`merge-prompt.md`), else the session.
+
+Set a status with `gh api -X PATCH repos/<owner>/<repo>/issues/<n> -f 'status=Draft'`. GitHub sets Done when the issue is closed.
 
 ### Comments are not part of a ticket
 
