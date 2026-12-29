@@ -44,7 +44,9 @@
 #      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
 #      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
 #   5. Fragment of the branch: tools/check_branch.py fragment (spec #513, C2 and C16). It fails
-#      when the changelog fragments do not fit to the files that the branch changes.
+#      when the changelog fragments do not fit to the files that the branch changes. A fragment
+#      without a change in plugin/ or ui/ fails only in a pull request to main. Each other run
+#      prints a note.
 #   6. Content of a release PR: tools/check_branch.py release-pr (spec #513, C18). It fails when a
 #      release PR changes more than a release may change. In each other run, it passes and prints
 #      the reason.

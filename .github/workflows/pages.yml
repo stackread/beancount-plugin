@@ -1,12 +1,15 @@
 name: pages
 
-# Build the docs site (mkdocs.yml, the pages in docs/) on each pull request and push.
-# Deploy it to GitHub Pages only on a push to main. The Pages source "GitHub Actions" is a
-# setting of the repository (spec #19, Q20).
+# Build the docs site (mkdocs.yml, the pages in docs/) on each pull request to main and each push
+# to main (ADR 0562). Deploy it to GitHub Pages only on a push to main. The Pages source "GitHub
+# Actions" is a setting of the repository (spec #19, Q20). tests/test_workflows.py checks the
+# triggers.
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read

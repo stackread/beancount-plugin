@@ -7,6 +7,7 @@ Q10 of [ADR 0408](0408-switch-to-agent-dev-workflow.md) and one line of
 [ADR 0336](0336-workflow-review-parallel-specs-and-releases.md): see
 [Text of other ADRs that this ADR replaces](#text-of-other-adrs-that-this-adr-replaces).
 Spec [#512](https://github.com/stackread/beancount-plugin/issues/512), decision A3. Ticket #518.
+Detail 2 is changed by [ADR 0562](0562-ci-only-for-main.md): no `manual-` in the group of a run.
 
 ## Context
 
