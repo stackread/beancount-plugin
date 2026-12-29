@@ -102,17 +102,21 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 3. Start the builder with its prompt. The prompt has the rules of `prompts/builder.md`, the ticket,
    the spec and the comments of the developer on both.
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
-5. Check the gates 1 to 3 in the table. Check the objects in the local `.git` before gate 2
-   and before the review. Each object must have the content that its SHA names. A wrong object ends the
-   build. Before gate 3, make the worktree equal to the commit. The tests get an empty home folder. Only the
-   packages in `ui/node_modules/` stay, so the builder can change them. The CI of the pull request to
-   `main` runs the full check with new packages.
-6. Make the worktree equal to the commit again. Create an empty home folder for the reviewer.
-7. Start the reviewer in the same sandbox, with a new context. Its prompt has the rules of
-   `prompts/reviewer.md` and the same texts as the prompt of the builder. It also has the commit of the
-   spec branch where the work branch starts.
-8. Write the answer of the reviewer into `review-<ticket-n>.json`, and check gate 4.
-9. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
+5. Check gate 1 of the table.
+6. Check the objects in the local `.git`. Each object must have the content that its SHA names. A wrong
+   object ends the build.
+7. Check gate 2.
+8. Make the worktree equal to the commit. Create an empty home folder for the tests.
+9. Check gate 3.
+10. Do the steps 6 and 8 again for the reviewer, with a new home folder.
+11. Start the reviewer in the same sandbox, with a new context. Its prompt has the rules of
+    `prompts/reviewer.md` and the same texts as the prompt of the builder. It also has the commit of the
+    spec branch where the work branch starts.
+12. Write the answer of the reviewer into `review-<ticket-n>.json`, and check gate 4.
+13. Close the sandbox. This removes the worktree. A worktree with a file that is not in a commit stays.
+
+Step 8 keeps only the packages in `ui/node_modules/`, so the builder can change them. The CI of the pull
+request to `main` runs the full check with new packages.
 
 | Gate | It passes when | Without a pass |
 | --- | --- | --- |
