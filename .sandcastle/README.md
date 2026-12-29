@@ -104,9 +104,9 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 4. Copy the report file of the builder from the worktree to `report-<ticket-n>.json`.
 5. Check the gates 1 to 3 in the table. Check the objects in the local `.git` before gate 2
    and before the review. Each object must have the content that its SHA names. A wrong object ends the
-   build.
-6. Make the worktree equal to the commit. Only the packages in `ui/node_modules/` stay. Create an empty
-   home folder for the reviewer.
+   build. Before gate 3, make the worktree equal to the commit. Only the packages in `ui/node_modules/`
+   stay.
+6. Make the worktree equal to the commit again. Create an empty home folder for the reviewer.
 7. Start the reviewer in the same sandbox, with a new context. Its prompt has the rules of
    `prompts/reviewer.md` and the same texts as the prompt of the builder. It also has the commit of the
    spec branch where the work branch starts.
@@ -116,7 +116,7 @@ for a lost state file. The function `compareTickets` in `src/start.mts` applies 
 | Gate | It passes when | Without a pass |
 | --- | --- | --- |
 | 1. Report | The builder ended with the completion signal and a report file with each field. All its work is in commits on the work branch. No commit names an agent. | Back to the builder. A question of the builder or a security finding stops the ticket. |
-| 2. Protected files | The ticket changed no protected file, or its section "Protected files" names the file in backticks. | The ticket stops. |
+| 2. Protected files | The ticket changed no protected file (`src/gates.mts`), or its section "Protected files" names the file in backticks. | The ticket stops. |
 | 3. Tests | The tests that code selects pass in the sandbox. | Back to the builder. |
 | 4. Review | The reviewer gave an answer that code can read, without a "must" finding, and made no commit. | Back to the builder. A security finding stops the ticket. |
 

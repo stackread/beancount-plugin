@@ -20,7 +20,8 @@ report file.
 - Write the changelog entry into the fragment of the spec in `changelog.d/`. A ticket that changes no
   file in `plugin/` and no file in `ui/` needs no entry.
 - Do not change a protected file, except when the ticket names the file in its section "Protected
-  files". The protected files are: {{PROTECTED}}.
+  files". The protected files are: {{PROTECTED}}. These names are protected in each folder:
+  {{PROTECTED_NAMES}}.
 - Do not look at a page in a browser. When you change a page, write into `checkedPath` that nobody
   looked at it.
 

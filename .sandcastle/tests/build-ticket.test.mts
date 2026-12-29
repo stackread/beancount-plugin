@@ -177,6 +177,14 @@ test('gate 3 runs the tests in the sandbox and gives their output back', async (
   ]);
 });
 
+test('gate 3 tests the commit, not a file that the builder hides', async (t) => {
+  const w = createSandboxWorld(t);
+  const hide = 'git update-index --skip-worktree tests/test_b.py && echo good > tests/test_b.py';
+  w.plan({ sh: `${commit({ 'tests/test_b.py': 'FAIL' })} && ${hide}` }, { sh: commit({ 'tests/test_b.py': 'good' }) });
+  assert.equal((await w.build()).kind, 'passed');
+  assert.match(w.call(2).prompt, /Gate 3 failed:[^]*test_b\.py:1:FAIL/);
+});
+
 test('after three repairs, a failed gate stops the ticket', async (t) => {
   const w = createSandboxWorld(t);
   const bad = { sh: commit({ 'tests/test_b.py': 'FAIL' }) };

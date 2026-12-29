@@ -8,21 +8,23 @@ import { quote, runCommand } from './sandbox.mts';
 
 /** A name with "/" at its end is a folder. */
 export const PROTECTED = [
-  '.claude/',
   '.mcp.json',
   '.sandcastle/',
   '.github/',
-  'AGENTS.md',
-  'CLAUDE.md',
   'tools/check.sh',
   'tools/set_commit_author.sh',
 ];
+
+/** These names are protected in each folder: an agent reads such a file as its instructions. */
+export const PROTECTED_NAMES = ['.claude/', 'AGENTS.md', 'CLAUDE.md', 'CLAUDE.local.md'];
 
 // The file system of macOS does not separate "agents.md" from "AGENTS.md".
 const fold = (path: string) => path.normalize('NFC').toLowerCase();
 
 function isProtected(path: string): boolean {
   const name = fold(path);
+  const parts = name.split('/');
+  if (PROTECTED_NAMES.some((entry) => parts.includes(fold(entry).replace(/\/$/, '')))) return true;
   return PROTECTED.map(fold).some((entry) =>
     // A link or a file can also take the place of the folder.
     entry.endsWith('/') ? name.startsWith(entry) || name === entry.slice(0, -1) : name === entry,

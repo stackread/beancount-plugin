@@ -132,11 +132,11 @@ export async function readFromSandbox(sandbox: Sandbox, command: string): Promis
 }
 
 /**
- * Makes the worktree equal to the commit for the reviewer, and returns a new home folder. It writes each
+ * Makes the worktree equal to the commit before a gate, and returns a new home folder. It writes each
  * file again with a new index, because the index can hide a changed file. It deletes each other file,
  * also one that git ignores. Only the packages in ui/node_modules/ stay.
  */
-export async function prepareReview(sandbox: Sandbox, sha: string): Promise<string> {
+export async function resetWorktree(sandbox: Sandbox, sha: string): Promise<string> {
   const home = (await readFromSandbox(sandbox, 'mktemp -d')).trim();
   const variables = Object.entries(reviewerVariables(home)).map(([name, value]) => `export ${name}=${quote(value)}`);
   const commands = [

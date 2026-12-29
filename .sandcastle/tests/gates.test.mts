@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findProtectedChanges, PROTECTED, selectTests } from '../src/gates.mts';
+import { findProtectedChanges, PROTECTED, PROTECTED_NAMES, selectTests } from '../src/gates.mts';
 import { FakeGit } from './fakes/fake-git.mts';
 
 const change = (path: string, deleted = false) => ({ path, deleted });
@@ -10,10 +10,12 @@ test('gate 2 finds each protected path, also in another case, deleted, or in pla
   const hits = [
     '.claude/skills/x.md', '.claude', '.Claude/settings.json', '.mcp.json', '.sandcastle/main.mts',
     '.github/workflows/tests.yml', 'AGENTS.md', 'agents.md', 'CLAUDE.md', 'tools/check.sh', 'tools/set_commit_author.sh',
+    // An agent reads these files in each folder.
+    'docs/AGENTS.md', 'ui/claude.md', 'CLAUDE.local.md', 'ui/src/CLAUDE.local.md', 'ui/.claude/skills/x/SKILL.md', 'ui/.claude',
   ];
-  const others = ['docs/AGENTS.md', '.claudex', 'tools/check.shx', 'ui/.github/x', 'README.md'];
+  const others = ['.claudex', 'ui/CLAUDE.mdx', 'plugin/.mcp.json', 'tools/check.shx', 'ui/.github/x', 'README.md'];
   assert.deepEqual(findProtectedChanges([...hits, ...others].map((path) => change(path, true)), ''), hits);
-  assert.equal(PROTECTED.length, 8);
+  assert.equal(PROTECTED.length + PROTECTED_NAMES.length, 9);
 });
 
 test('only an exact name in the section "Protected files" gives the permission', () => {

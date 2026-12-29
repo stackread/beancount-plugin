@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { Git } from './git.mts';
 import { createReviewerPrompt, type TicketInput } from './prompt.mts';
 import { hasSecurityFinding, namesSecurityFinding } from './report.mts';
-import { createReviewer, IDLE_SECONDS, isIdleTimeout, prepareReview, readFromSandbox } from './sandbox.mts';
+import { createReviewer, IDLE_SECONDS, isIdleTimeout, readFromSandbox, resetWorktree } from './sandbox.mts';
 
 const text = z.string().trim().min(1).max(4000);
 
@@ -96,7 +96,7 @@ export async function runReview(sandbox: Sandbox, git: Git, input: ReviewInput):
   const { branch, sha, folder, ticket } = input;
   // Again after the tests: their code also runs in the sandbox.
   await git.checkObjects();
-  const home = await prepareReview(sandbox, sha);
+  const home = await resetWorktree(sandbox, sha);
   const { prompt, code } = createReviewerPrompt(input);
   let output: string;
   try {

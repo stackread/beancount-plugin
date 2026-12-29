@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PROTECTED } from './gates.mts';
+import { PROTECTED, PROTECTED_NAMES } from './gates.mts';
 import type { Comment, Issue } from './github.mts';
 import { isMachineText, withoutSection } from './issue-text.mts';
 import { reportPath } from './report.mts';
@@ -58,10 +58,13 @@ function describeTicket(code: string, { ticket, spec, ticketComments, specCommen
   ];
 }
 
+const listOf = (names: readonly string[]) => names.map((name) => `\`${name}\``).join(', ');
+
 export function createBuilderPrompt({ failure, ...input }: BuilderInput): string {
   const code = newCode();
   const rules = readRules('builder.md', {
-    PROTECTED: PROTECTED.map((name) => `\`${name}\``).join(', '),
+    PROTECTED: listOf(PROTECTED),
+    PROTECTED_NAMES: listOf(PROTECTED_NAMES),
     REPORT: reportPath(input.ticket.number),
     CODE: code,
   });
