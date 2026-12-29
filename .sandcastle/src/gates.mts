@@ -46,9 +46,9 @@ export interface Work {
 }
 
 /**
- * The commands of gate 3, or the problems with the names. The commands run the type check and the
- * tests that the change affects in the UI, each changed Python test file and each test file that the
- * report names.
+ * The commands of gate 3, or the problems with the names. For a change in the UI, the commands run the
+ * type check and the affected tests. They also run each changed Python test file and each test file
+ * that the report names.
  */
 export async function selectTests(
   git: Git,

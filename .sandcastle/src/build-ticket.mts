@@ -16,7 +16,7 @@ import type { StateFile } from './state-file.mts';
 import { startTicket, stopTicket } from './ticket-steps.mts';
 
 /** How often a gate gives the ticket back to the builder in one round. */
-export const MAX_TRIES = 3;
+export const MAX_REPAIRS = 3;
 const ITERATIONS = 3;
 const IDLE_SECONDS = 20 * 60;
 const COMPLETE = '<promise>COMPLETE</promise>';
@@ -92,14 +92,14 @@ async function runTries(sandbox: Sandbox, build: Build, dependencies: BuildDepen
   const specComments = await github.readComments(spec.number);
   for (let failure: string | null = null; ; ) {
     const { tries } = state.ticket(ticket.number);
-    print(`Ticket #${ticket.number}: the builder starts, try ${tries + 1} of ${MAX_TRIES + 1}.`);
+    print(`Ticket #${ticket.number}: the builder starts, try ${tries + 1} of ${MAX_REPAIRS + 1}.`);
     const prompt = createPrompt({ ticket, spec, ticketComments, specComments, developer, failure });
     const check = await runTry(sandbox, prompt, build, dependencies);
     if (check.kind === 'passed') return { ...check, branch };
     if (check.kind === 'stopped') return check;
     print(`Ticket #${ticket.number}: gate ${check.gate} failed.`);
-    if (tries >= MAX_TRIES) {
-      return { kind: 'stopped', reason: `Gate ${check.gate} failed after ${MAX_TRIES} repairs:\n${check.output}` };
+    if (tries >= MAX_REPAIRS) {
+      return { kind: 'stopped', reason: `Gate ${check.gate} failed after ${MAX_REPAIRS} repairs:\n${check.output}` };
     }
     state.changeTicket(ticket.number, { tries: tries + 1 });
     failure = `Gate ${check.gate} failed:\n${check.output}`;

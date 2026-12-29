@@ -38,7 +38,7 @@ add the other steps.
    ```
 
 The command needs a login of `gh`. Without `--dry-run`, it also needs macOS 14 or later and the
-program `claude`. It prints the spec, its open tickets, the status, the labels and
+programs `claude` and `uv`. It prints the spec, its open tickets, the status, the labels and
 the blockers of each ticket, and the next ticket.
 
 The command refuses to start in these cases:
@@ -65,6 +65,8 @@ Without `--dry-run`, it also refuses in these cases:
 - The computer has no Seatbelt, or the command already runs in a sandbox.
 - A program in the sandbox can find the login of `gh` in the Keychain, or this test gives no clear
   result.
+- No ticket is ready for the build. The command finds this only after the steps 1 to 7 of
+  [Steps of a start](#steps-of-a-start).
 
 | Exit code | Meaning |
 | --- | --- |
@@ -121,8 +123,8 @@ Gate 3 selects these tests:
 - Each test file that the report names, in `tests/` or `ui/src/`.
 
 The sandbox is Seatbelt with an open network. It gets one variable of the developer:
-`CLAUDE_CODE_OAUTH_TOKEN`. A deny list blocks `WebFetch`, `WebSearch`, `git push` and `gh`. The
-list is no boundary: another spelling of a command passes.
+`CLAUDE_CODE_OAUTH_TOKEN`. A deny list blocks some tools (row Q6 of
+[ADR 0514](../dev/adr/0514-build-with-sandcastle.md#roles-and-rights)). The list is no boundary: another spelling of a command passes.
 
 `logs/` has the output of the builder.
 
