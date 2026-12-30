@@ -711,7 +711,7 @@ def commit_proposal(
 
     `overrides` is a JSON object with the accounts you chose:
       {"payees": {"DE89370400440532013000": "Expenses:Groceries",
-                  "SALARY ACME LTD": "Income:Salary"},
+                  "SALARY EMPLOYER LTD": "Income:Salary"},
        "rows":   {"cb1:0123abcd4567ef89": "Expenses:Travel"}}
     Payee keys are the `payee` values the proposal listed: an IBAN when the
     statement has one, otherwise a name. One IBAN with several `names` (a
