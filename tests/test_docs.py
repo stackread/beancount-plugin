@@ -192,7 +192,8 @@ def test_each_command_has_a_page_and_each_page_a_command() -> None:
     assert not gaps, "Add or remove the page, or correct its title: " + "; ".join(gaps)
 
 
-# Ticket #628 adds the test for the real pages here: feature_gaps(COMMANDS, DOCS / "README.md", DOCS / "guides") == [].
+def test_each_command_is_on_a_feature_page_in_the_list() -> None:
+    assert feature_gaps(COMMANDS, DOCS / "README.md", DOCS / "guides") == []
 
 
 def test_each_mcp_tool_has_an_entry_and_each_entry_a_tool() -> None:
