@@ -22,8 +22,7 @@
 //   - buttons and links without an accessible name.
 // Exit code 0: no problem found. 1: a problem found. 2: the page did not load.
 //
-// The script does not replace the look: open the PNG and name at least one defect
-// (.claude/skills/feature-design/prototype.md, check step 2).
+// The script does not replace the look: open the PNG and name at least one defect.
 //
 // Playwright is a dev dependency of ui. Set-up: dev/README.md, section "Tests".
 

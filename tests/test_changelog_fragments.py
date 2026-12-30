@@ -136,7 +136,7 @@ def test_the_readme_names_the_format_of_spec_513() -> None:
     text = (FRAGMENTS / "README.md").read_text(encoding="utf-8")
     for words in ("<n>.md", "<GHSA-id>.md", "Impact: major", "Impact: minor", "Impact: patch",
                   "Breaking:", "Changes inside the plugin. Nothing that you see is different.",
-                  "changelog-entry.md"):
+                  "What the end user can do now."):
         assert words in text, f"changelog.d/README.md must name \"{words}\"."
 
 

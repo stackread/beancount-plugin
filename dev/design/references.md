@@ -2,7 +2,7 @@
 
 Results of earlier research: what other products do for the tasks of this plugin. Each entry has
 its source and the date when it was read. Write only facts from a source that you read. The
-workflow adds new entries in step 3 (`.claude/skills/feature-design/research.md`).
+research of a design adds new entries.
 
 The products in this catalog are examples. They are not the fixed sources of the workflow and not
 a model to copy. Each run selects the sources for its request.
