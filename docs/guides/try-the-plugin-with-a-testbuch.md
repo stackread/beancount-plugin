@@ -30,7 +30,7 @@ flat. The account names and texts of the Testbuch are German.
    | Command | What you see |
    | --- | --- |
    | [`/beancount:status`](../reference/commands/status.md) | The net worth and the recent changes of the Testbuch. |
-   | [`/beancount:report`](../reference/commands/report.md) | The Testbuch on a page in the browser. With `excel`: an Excel workbook. |
+   | [`/beancount:report`](../reference/commands/report.md) | The Testbuch on a page in the browser. |
    | [`/beancount:assess`](../reference/commands/assess.md) | Trends and gaps in the Testbuch. |
 
 7. Go back to your own book. Select the line that fits:

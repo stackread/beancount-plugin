@@ -1,6 +1,6 @@
 # MCP tools
 
-The MCP server of the plugin has 50 tools. Claude calls them for you. You select a command or
+The MCP server of the plugin has 51 tools. Claude calls them for you. You select a command or
 ask in your own words. You do not call a tool yourself.
 
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
@@ -58,7 +58,6 @@ While Claude runs a task of the page "Haushaltsbuch", the tools that change the 
 | Plan | [`active_plan`](#active_plan) | No |
 | Receipt import | [`stage_receipt`](#stage_receipt) | No. It stores the file outside the book. |
 | Receipt import | [`propose_receipt_transaction`](#propose_receipt_transaction) | No |
-| Report | [`generate_report`](#generate_report) | No. It writes a file to `<book>/reports/`. |
 | History | [`history`](#history) | No |
 | History | [`revert`](#revert) | Yes |
 | Browser page | [`open_ui`](#open_ui) | No |
@@ -1221,24 +1220,6 @@ the `open` entries of the book. Thus, it tells you now if an account is not open
 accept the currency of the receipt. Error: `line_items_json` is not a JSON array.
 
 Concept: [Proposal and preview](../learn.md#proposal-and-preview)
-
-## `generate_report`
-
-Makes an Excel workbook from the book and writes it to `<book>/reports/`. The workbook has the
-sheets Balance sheet, Income statement, Transactions and To check. For the report in the browser,
-see [`open_ui`](#open_ui).
-
-| Parameter | Meaning | Default |
-| --- | --- | --- |
-| `format` | `xlsx` (or `excel`). This is the only format. | `xlsx` |
-| `as_of` | The date of the balance sheet, `YYYY-MM-DD`. | Today |
-| `period_start` | The first day of the income statement, `YYYY-MM-DD`. | 1 January of the year of `as_of` |
-
-Returns the path of the file, for example `<book>/reports/report-latest.xlsx`. Error: a format
-that does not exist. For `html`, the message names `open_ui` and `xlsx`: the plugin does not make
-an HTML report any more.
-
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
 
 ## `history`
 

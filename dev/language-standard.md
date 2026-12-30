@@ -41,7 +41,7 @@ The standard has two parts:
 
 | Text | Audience | Language and style | Rules |
 | --- | --- | --- | --- |
-| UI text: report, workbook, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
+| UI text: report, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
 | Chat answers of Claude: after a command, after a tool, without a command | End user | The language of the end user's message, German (Austria) when it is not clear; German (Austria) on a page (CH-6). Voice and tone of this file. | Core rules, [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md), `text`, `numbers`, `messages` |
 | Messages of the MCP tools | Agent | English until spec #12 decides. Claude does not copy them into the chat (CH-7). | [Developer text](#developer-text) |
 | `description` in the front matter of a command (`plugin/commands/*.md`), which is UI text | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text`, [`docs`](language-standard/docs.md) |
