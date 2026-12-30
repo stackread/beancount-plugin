@@ -42,6 +42,7 @@ def test_each_page_shows_its_text_without_javascript(site) -> None:
         article = _text(html[html.index("<article"):html.index("</article>")])
         markdown = (site.docs / page).read_text(encoding="utf-8")
         lines = [" ".join(line.split()) for line in markdown.splitlines()]
-        plain = [line for line in lines if re.fullmatch(r"[A-Z][\w ,.:;()]+", line)]
+        # These lines look the same on the page: they have no sign that Markdown removes.
+        plain = [line for line in lines if re.fullmatch(r"[A-Z][^`*_\[\]<>|#\\]+", line)]
         assert plain, f"{page}: the test found no line without Markdown signs"
         assert [line for line in plain if line not in article] == [], page
