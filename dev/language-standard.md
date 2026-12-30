@@ -42,29 +42,21 @@ The standard has two parts:
 | Text | Audience | Language and style | Rules |
 | --- | --- | --- | --- |
 | UI text: report, workbook, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
-| Chat answers of Claude: after a command, after a tool, without a command (UI class K1) | End user | The language of the end user's message, German (Austria) when it is not clear; German (Austria) on a page (CH-6). Voice and tone of this file. | Core rules, [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md), `text`, `numbers`, `messages` |
+| Chat answers of Claude: after a command, after a tool, without a command | End user | The language of the end user's message, German (Austria) when it is not clear; German (Austria) on a page (CH-6). Voice and tone of this file. | Core rules, [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md), `text`, `numbers`, `messages` |
 | Messages of the MCP tools | Agent | English until spec #12 decides. Claude does not copy them into the chat (CH-7). | [Developer text](#developer-text) |
-| `description` in the front matter of a command (`plugin/commands/*.md`), UI class K1 | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text` |
-| Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: text for agents |
-| Documentation for end users: `README.md`, `plugin/README.md`, `docs/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, `write-docs`: end-user branch |
-| Documentation for developers: `dev/`, skills, ADRs, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), `write-docs`: developer branch |
+| `description` in the front matter of a command (`plugin/commands/*.md`), which is UI text | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text`, [`docs`](language-standard/docs.md) |
+| Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), the skill `writing-for-agents` |
+| Documentation for end users: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, [`docs`](language-standard/docs.md) |
+| Documentation for developers: `dev/`, `docs/agents/` (only the text of this repository: the text of its author stays), skills, ADRs, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), [Rules for the developer docs](README.md#rules-for-the-developer-docs). For a skill, `AGENTS.md` and `CLAUDE.md` also the skill `writing-for-agents`. |
 | Commit messages, PR descriptions, issues | Developer | English, ASD-STE100 | [Developer text](#developer-text) |
 | Replies and questions to the developer in the chat | Developer | The language of the developer's message, ASD-STE100 carried over to that language | [Developer text](#developer-text) |
 
-The skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) has the workflow and the rules for
-each kind of documentation.
+### End user
 
-### Target groups
-
-The end user of the plugin is in one of three target groups. Each group uses different words for
-the same thing of the book. The [glossary](language-standard/glossary.md) gives the term for each
-target group.
-
-| German name | English name | Who it is | What the book is for |
-| --- | --- | --- | --- |
-| Kleinunternehmen | small business | A sole trader or a small company that keeps its own books. | The book records the income and the expenses of the business for the accounts and the tax return. |
-| Private | private | A person or a household that keeps track of its own money. | The book records the money of the household: income, expenses, accounts and budgets. |
-| Projektmanager | project manager | A person who is responsible for the budget of a project. | The book records the costs and the income of a project against its budget. |
+The end user of the plugin is a person or a household that keeps track of its own money. The
+book records the money of the household: income, expenses, accounts and budgets. Its German term
+is "Haushaltsbuch". The [glossary](language-standard/glossary.md) gives the German term for each
+thing of the book.
 
 ## Voice and tone
 
@@ -109,7 +101,7 @@ load no module.
 | **CR-3** | Do not use the words of W-22 to W-34, Latin abbreviations or exclamation marks. Do not write "erfolgreich", "bitte", "einfach". | W-22 to W-34, L-9, L-20 |
 | **CR-5** | An error message tells the problem, the cause if it helps, and what the user can do. Select the error pattern by the type of error. | E-1 to E-4, E-12 to E-14 |
 | **CR-6** | Write amounts as "1.234,56 €", negative values with "−" (U+2212), dates as "07.12.2026". Use one shared format function. | F-1, F-2, F-8, F-13 |
-| **CR-12** | A tooltip has fewer than 40 words. Do not put a definition into a title. | H-5, H-6a |
+| **CR-12** | A tooltip has fewer than 40 words. Do not put a definition into a title or a panel header. One sentence under a page title and the subtitle of a metric card are allowed. | H-5, H-6a |
 
 ## Anti-patterns
 
@@ -121,7 +113,7 @@ These patterns show that the standard was not applied. Each one is a finding in 
 | **AP-6** | The account path as label: "Expenses:Food:Groceries". | The short name: "Lebensmittel". | F-12 |
 | **AP-7** | Two formats of amounts on one page: "€ 1.234" and "1.234 €". | One shared format function. | F-1, F-13, V-11 |
 | **AP-9** | English text or title case in the German UI: "Total Balance", "Neue Buchung Anlegen". | "Saldo", "Buchung anlegen". The term "Forecast" is no finding (L-1). | L-1, L-3 |
-| **AP-11** | A definition in the panel header. | A short title and a question-mark icon with a tooltip. | H-6a |
+| **AP-11** | A definition in a title or a panel header. The subtitle of a metric card (C-22) is no finding. | A short title and a question-mark icon with a tooltip. | H-4, H-6a |
 
 ## Budget
 
@@ -149,14 +141,24 @@ They follow ASD-STE100. For a reply in a language other than English, apply them
 
 ## Load matrix
 
-Always read this file. Then load the modules that the task needs. The UI classes K0 to K3 are in
-[`classify.md`](../.claude/skills/develop/classify.md).
+Always read this file. Then load the modules that the task needs. The load matrix of the design
+standard uses the same kinds of change. Take the first kind that fits:
+
+| Kind of change | Meaning |
+| --- | --- |
+| New view | A new page, a new view or a new top-level tab |
+| New element | An element in an existing view: a panel, a chart, a table, a column, a control, a dialog, a step of a flow |
+| Text only | Only UI text changes: a chat answer, a message, a title |
+| Nothing visible | None of these. Example: a faster parser that keeps all messages. Load no module for UI text and no module of the design standard. A change of the end-user docs loads only `docs`. |
+
+A function with logic and UI has the kind of its largest visible part.
 
 | Module | Sections | Rules | Load for |
 | --- | --- | --- | --- |
-| [`text.md`](language-standard/text.md) | 1 to 5 | V, T, L, W, A | Each task of class K1, K2 or K3 |
-| [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also class K1. |
-| [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also class K1. |
-| [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax |
-| [`glossary.md`](language-standard/glossary.md) | Terms of the target groups, words of the tools | — | Each task that writes UI text with a term of the glossary |
-| [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | All | CH | Each task of class K1, and each text that Claude writes for the end user |
+| [`text.md`](language-standard/text.md) | 1 to 5 | V, T, L, W, A | Each new view, each new element and each change of text only |
+| [`numbers.md`](language-standard/numbers.md) | 17 | F | Amounts, numbers, dates, account names. Also for a change of text only. |
+| [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also for a change of text only. |
+| [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax. Each table, chart and metric with a special term (H-4b). Each text line under a chart, a table, a grid or a tree. |
+| [`glossary.md`](language-standard/glossary.md) | Terms of the book, words of the tools | — | Each task that writes UI text with a term of the glossary |
+| [`docs.md`](language-standard/docs.md) | Documentation for end users, templates of its pages | — | Each change of the end-user docs: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, the issue forms. Each `description` of a command. |
+| [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | All | CH | Each change of text only, and each text that Claude writes for the end user |

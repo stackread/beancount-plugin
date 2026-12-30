@@ -6,7 +6,7 @@ same way. The section numbers and rule identifiers are the same as in the origin
 
 ## 16. Implementation in this repository
 
-The prototypes and [`plugin/ui/`](../../plugin/ui/README.md) use React with the component library EUI and the chart library
+The prototypes and [`ui/`](../../ui/README.md) use React with the component library EUI and the chart library
 Elastic Charts.
 
 - **IM-1** Read the EUI page of each component before you design, plan, build or review with it.
@@ -61,7 +61,7 @@ Elastic Charts.
   Not custom CSS: the `style` prop of the Elastic Charts spec components (`LineAnnotation`,
   `RectAnnotation`, `LineSeries`, `BarSeries`, `AreaSeries`) and the `theme` of `Settings`. They
   are the chart API (D-2). Also not custom CSS: the `?inline` imports of the theme files of
-  `@elastic/charts` in `plugin/ui/src/chart/ChartStyles.tsx`.
+  `@elastic/charts` in `ui/src/chart/ChartStyles.tsx`.
 
   Do not use a raw CSS grid (`display: grid`) for a layout. Use `EuiFlexGrid` with `columns`, or
   `EuiFlexGroup` with `wrap`.
@@ -70,7 +70,7 @@ Elastic Charts.
 
 ### Props of the charts over time
 
-`TimeChart` (`plugin/ui/src/chart/TimeChart.tsx`, PT-12) sets these props of Elastic Charts for
+`TimeChart` (`ui/src/chart/TimeChart.tsx`, PT-12) sets these props of Elastic Charts for
 each chart over time. A caller does not set them again.
 
 | Rule | Elastic Charts props |

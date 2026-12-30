@@ -5,161 +5,506 @@ The docs for end users are in [`docs/`](../docs/README.md).
 
 ## Development workflow
 
-Each change goes through the workflow `develop`
-([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
-pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
-agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
-spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
-one ticket, one session, one PR to `main`.
-
-The workflow is the package
-[`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow). Its README
-describes the skills, the phases and the scripts. This repository holds a read-only copy of
-version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, ADR
-[0408](adr/0408-switch-to-agent-dev-workflow.md)):
-
-| Path | Content |
-| --- | --- |
-| `.claude/skills/` | The 8 skills of the package. |
-| [`.claude/skills/develop/rules.md`](../.claude/skills/develop/rules.md) | The rules of the workflow: branch names, merges, commits, issues and PRs, findings. |
-| [`.claude/workflow/config.md`](../.claude/workflow/config.md) | The facts of this repository for the skills. Only this file of the copy changes in this repository. |
-| `.claude/workflow/scripts/` | `update.sh`, `session-facts.sh`, `frontier.mjs`, `check.mjs`. |
-| `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
-| `.claude/settings.json` | The `SessionStart` hook: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
-
-The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
-A gap of the workflow itself is a `finding` issue in `stackread/agent-dev-workflow`, not in this
-repository.
-
-### Update the workflow
-
-Do not change a copied file by hand. `node .claude/workflow/scripts/check.mjs` (step "Workflow
-copy" of `tools/check.sh`) fails on each changed or missing file. An update is a fast-lane change:
-
-1. Clone the package: `git clone https://github.com/stackread/agent-dev-workflow <folder>`.
-2. Run `bash .claude/workflow/scripts/update.sh v<version> --from <folder>`.
-3. Read the changelog entries that the script prints. Write them into the PR. For a MAJOR version,
-   write the migration steps into the PR.
-4. Add each new key of the package config to `.claude/workflow/config.md`.
-5. Run `tools/check.sh`.
-
-`update.sh` keeps `.github/workflows/release.yml`: this repository adapted its copy.
-
-### Skills and standards
-
-| Item | Use it for |
-| --- | --- |
-| Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the merge into `main`. |
-| Skill [`grilling`](../.claude/skills/grilling/SKILL.md) | The questions to the developer about the open decisions of a request. |
-| Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
-| Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
-| Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
-| Skill [`release`](../.claude/skills/release/SKILL.md) | A version release ([Make a release](#make-a-release)). |
-| Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
-| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow in the package repository. |
-| [`design-standard.md`](design-standard.md) | Design rules. |
-| [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
-| [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
-
-To call a skill, type its slash command in the chat, for example `/develop`. Write the request
-after the command. The steps of each phase are in
-[`develop`](../.claude/skills/develop/SKILL.md).
+The developer plans each change with the skills of Matt Pocock in
+[`.claude/skills/`](../.claude/skills/). Sandcastle or the skill `/implement` builds it. The reasons are in
+the ADRs [0515](adr/0515-skills-and-sandcastle.md) and [0585](adr/0585-copy-of-the-skills.md).
 
 | Situation | Call |
 | --- | --- |
-| Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
-| Get questions about a plan | `/grilling <plan>` |
-| Start the design phase directly when you know the class (K1 to K3) | `/feature-design <request>` |
-| Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
-| Work in the review comments (phase C) | In the coordinator session: `Arbeite die Review-Kommentare von PR #<n> ein` |
-| Approve the spec PR (phase C) | In the coordinator session: `approved` |
-| Fix a finding | In a new session: `/develop fix finding #<n>`. Approve its PR in that session: `approved` |
-| Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
-| Review a diff | `/review <branch or PR>` |
-| Make a version release | `/release` or `/release <version>` |
-| Clean up sessions, branches and issues | `/sweep` |
-| Collect the gaps of a finished spec | `/retro <spec-n>` |
+| Plan a new change | `/grill-with-docs <request>`, then `/to-spec` |
+| Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
+| Review a spec | [Review of a spec before its tickets](../AGENTS.md#review-of-a-spec-before-its-tickets) |
+| Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
+| Build a spec | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Build one ticket, or a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
+| Sort the findings | `/triage` |
+| Review a diff | `/code-review <base>` |
+| Collect improvements after a session | `/retro` |
 
-An agent with skill support also starts each skill without the slash command when the request
-matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
-Only the developer starts `release`, `sweep` and `retro`.
+The picture shows the way from an idea to the merge into `main`. The table in the picture explains the marks
+S1 to S10, Q1, R1 and R2.
+
+![Flow: the developer plans with the skills, Sandcastle builds, reviews and merges the tickets in rounds, and the developer reviews the pull request to main](sandcastle-flow.png)
+
+The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
+[`docs/agents/`](../docs/agents/). The standards for all changes are the
+[design standard](design-standard.md) and the [language standard](language-standard.md).
+
+Each PR to `main` gets a merge commit
+([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
+fragment, the same session makes the release directly after the merge
+([Make a release](#make-a-release)).
+
+`.claude/settings.json` has one `SessionStart` hook. At each start, resume, compaction and clear of a
+session, it runs [`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision
+A7):
+
+- In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
+  writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
+  and the address are the line "Commit author" of [`AGENTS.md`](../AGENTS.md#way-of-working).
+- On the computer of the developer, the script changes nothing.
+- The rules for the agent and for the commits of a cloud session are in [`AGENTS.md`](../AGENTS.md#way-of-working).
+
+The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills), point
+"Problem beside the task", and in its section [Security findings](../AGENTS.md#security-findings).
+
+### Set up
+
+| Part | Where | What you do |
+| --- | --- | --- |
+| Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
+| Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
+| Tools for the development | your computer | [Install for development](#install-for-development) |
+| Sandcastle | [`.sandcastle/`](../.sandcastle/) | Only for the build of a spec: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+
+When the plugin `mattpocock-skills` is installed too, Claude Code shows each skill two times. Turn the
+plugin off for the work in this repository.
+
+**Update the skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
+[`skills-lock.json`](../skills-lock.json) names the source and the commit of each skill. The author adds
+and changes skills often, so do this as a small change of its own:
+
+1. Run the update in the root directory:
+
+   ```bash
+   npx skills@latest update --project --yes --no-telemetry
+   ```
+
+2. Read the diff. A skill runs with all rights of the agent.
+3. Compare the templates in `.claude/skills/setup-matt-pocock-skills/` with `docs/agents/`.
+4. Run `tools/check.sh`, and open the pull request.
+
+### Merge a small change
+
+A small change is one ticket without a spec, or the fix of a finding. It needs a spec instead in each
+of these cases: it needs more than one session or a design decision, it adds a new view or a new
+element ([kinds of change](language-standard.md#load-matrix)), or it touches an area of an open spec.
+
+Before step 1, the issue exists and the developer approved it. For a ticket, write its text into a
+file outside the repository and create it:
+`gh api repos/stackread/beancount-plugin/issues -f title='<title>' -F body=@<file> -f 'labels[]=ticket'`.
+
+The agent commits on a work branch. The rule and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
+reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of
+a ticket. For the fix of a finding, use `finding` and `finding-work`.
+
+1. Create the branch from `main` without a commit: `git fetch origin main`, then
+   `git push origin origin/main:refs/heads/ticket/<n>-<slug>`.
+2. Create the work branch: `git fetch origin ticket/<n>-<slug>`, then
+   `git checkout -B ticket-work/<n>-<slug> origin/ticket/<n>-<slug>`. Build, check and review the
+   change there with `/implement`. A change in `plugin/` or `ui/` needs a
+   [changelog fragment](../changelog.d/README.md). Run `tools/check.sh`: it must pass. Push it:
+   `git push -u origin ticket-work/<n>-<slug>`.
+3. Open a PR from the work branch into `ticket/<n>-<slug>`. Write its text into a file outside the
+   repository first:
+   `gh api repos/stackread/beancount-plugin/pulls -f title='<title>' -f head=ticket-work/<n>-<slug> -f base=ticket/<n>-<slug> -F body=@<file>`.
+   No CI run starts for it ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
+   `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`. GitHub
+   deletes the work branch.
+4. Open the PR from `ticket/<n>-<slug>` to `main`:
+   `gh api repos/stackread/beancount-plugin/pulls -f title='<title>' -f head=ticket/<n>-<slug> -f base=main -F body=@<file>`.
+   Its body starts with `Closes #<n>`. Give the developer the URL.
+5. For a repair after this, do steps 2 and 3 again.
+6. Merge the PR with [the steps of a release](#before-the-merge), from step 1.
+
+#### Bring `main` into the branch
+
+Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
+`gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
+`git fetch origin <branch>` and check it out: `git checkout -B <branch> origin/<branch>`.
+
+With a conflict, the call fails. A squash merge cannot resolve it, because it does not record `main`
+as a parent. For a spec branch, stop and ask the developer. For a branch `ticket/*` or `finding/*`,
+make the branch again from the new `main`:
+
+1. Create the work branch from `origin/ticket/<n>-<slug>`, as in step 2. Run
+   `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push. In
+   `plugin/mcp/beancount_mcp/webui/`, take the side of `main`: the release builds the page again.
+2. Delete the branch: `git push origin --delete ticket/<n>-<slug>`. GitHub closes its PR.
+3. Do steps 1, 3 and 4 again. The new PR names the closed PR.
+
+### Build a spec with Sandcastle
+
+[Sandcastle](https://www.aihero.dev/sandcastle) builds the tickets of one spec in rounds, in
+sandboxes on the computer of the developer. The rules for the session that prepares and ends the
+build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The picture in
+[Development workflow](#development-workflow) shows the flow with the own decisions. The next picture shows
+what happens after an error. The own decisions do not change it.
+
+![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)
+
+The files are in [`.sandcastle/`](../.sandcastle/). They are the template
+`parallel-planner-with-review` of Sandcastle with the own decisions of
+[spec #515](https://github.com/stackread/beancount-plugin/issues/515). This command shows the own
+decisions. Commit `f39b53b` has the unchanged template:
+
+```bash
+git diff f39b53b -- .sandcastle
+```
+
+A change of an own decision updates the pictures in the same pull request. An edit of
+`.sandcastle/main.mts` needs the approval of the developer.
+
+**Set up, one time.** The developer does these steps. Sandcastle needs macOS 14 or later for the
+sandbox (Seatbelt).
+
+1. Make a separate clone for Sandcastle. Keep no real book data in it.
+2. Log in to the GitHub CLI with `gh auth login`. The main file sets the status In progress with
+   this login, outside the sandbox.
+3. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) for the
+   agents. Select only the repository `stackread/beancount-plugin`, the permissions Issues (read and
+   write) and Metadata (read), and a short lifetime.
+4. Copy `.sandcastle/.env.example` to `.sandcastle/.env`. Write the token into `GH_TOKEN`, and the
+   token of `claude setup-token` into `CLAUDE_CODE_OAUTH_TOKEN`. Git ignores the file.
+
+**Start a build.** Do these steps in the clone before each start.
+
+1. Run `git fetch origin`. Check out the work branch `spec-work/<n>-<slug>`. Sandcastle merges the tickets into the branch
+   that is checked out.
+2. Read the changes that an earlier build made to the files that run on your computer. `<commit>` is
+   the commit of the last check. For the first check, it is `origin/spec/<n>-<slug>`.
+
+   ```bash
+   git diff <commit> -- .sandcastle .claude .github tools '*package.json' '*package-lock.json' '*.npmrc'
+   ```
+
+   Then list the files that are not in git. Remove each file that you do not know.
+
+   ```bash
+   git status --short --ignored
+   ```
+
+3. Check and compare the tickets ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then set
+   the label on the tickets of this run:
+
+   ```bash
+   gh issue edit <n> <n> --add-label ready-for-agent --remove-label needs-info
+   ```
+
+   This command must list only the tickets of this run:
+
+   ```bash
+   gh issue list --label ready-for-agent --limit 100
+   ```
+
+4. Install the packages of Sandcastle:
+
+   ```bash
+   npm --prefix .sandcastle ci
+   ```
+
+   Install the packages of `ui`. The merger runs the tests of `ui` in the clone.
+
+   ```bash
+   npm --prefix ui ci
+   ```
+
+5. Start the build in the root directory of the clone:
+
+   ```bash
+   .sandcastle/node_modules/.bin/tsx .sandcastle/main.mts
+   ```
+
+   Do not use `npx tsx`, which the comment in `main.mts` names. It does not find the fixed version in
+   `.sandcastle/node_modules`.
+
+The build ends when no ticket is left that is not blocked, or after 10 rounds. After an error, repair
+the cause and start again with step 1. Then continue with step 3 of
+[`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
+
+### Rules for the developer docs
+
+These rules apply to the documentation for developers of the
+[table of audiences](language-standard.md#audiences). The rules for the language are in the section
+[Developer text](language-standard.md#developer-text).
+
+- Each fact has exactly one home. Each other place that needs the fact links to the home, with at
+  most one line of summary.
+- Update each document that the change makes wrong. Each command, path, name and number in a changed
+  document exists and is spelled as in the code.
+- When a change adds a file or a folder that a developer must know, add one line to the
+  [structure of the repository](#structure-of-the-repository).
+- A diagram uses the names of its source of truth. A diagram of a part that is not built says
+  "Planned" and names the spec.
+- After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
+  Commit both files.
+- Show each diagram as a picture in the section that explains it. A link alone is not enough. Its text must be
+  readable at the width of a GitHub page (about 880 px).
+- Do not use the identifier of a removed rule of a standard again.
+- A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
+  decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
+  line. When the new ADR replaces the old one, write the old approach into its section "Considered
+  Options". Then delete the old file. A line in an old ADR that points to the newer ADR is allowed.
 
 ## Make a release
 
 A release brings the changes on `main` to the end user. Claude Code keeps an installed plugin on
-its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Only the
-developer starts a release (spec #336, decision Q13). A release of a version is not the release
-of tickets in step 5 of `develop`.
+its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Each merge into
+`main` that brings a changelog fragment gets a release, directly after the merge. One approval of
+the developer covers the merge and its release (spec #513, ADR
+[0513](adr/0513-release-with-each-merge.md)).
 
-[`tools/release.py`](../tools/release.py) writes the changelog and the version in the working
-tree. Its docstring tells what it does and when it stops. The workflow
+This section is the only source of the release steps
+([`AGENTS.md`](../AGENTS.md#release-with-each-merge)).
+
+- **Which merge gets a release:** a merge of a branch with a fragment. Each change of a file in
+  `plugin/` or `ui/` has one
+  ([Which change has a fragment](../changelog.d/README.md#which-change-has-a-fragment)).
+- **Who writes the line `Impact:`:** the session of the spec, or the session of a change without
+  a spec ([Line `Impact:`](../changelog.d/README.md#line-impact)). The line sets the level of the
+  release ([Levels](../changelog.d/README.md#levels)).
+- **The agent of the release:** the session that merges the PR into `main`. It is the session
+  of the spec or of the small change. In the steps, "the agent" is this session.
+- **The developer asks for a release:** the same steps apply. A session with a PR that is not merged
+  starts at step 1. Each other session starts at [A release that is open](#a-release-that-is-open).
+- **The developer names a version:** this is for version 1.0.0 only. The approval then names this version. In steps
+  4.1, 6.3 and 7.2, `--next-version` must pass, but do not compare its version. Step 7.6 runs
+  `uv run --project plugin python tools/release.py <version>`.
+
+[`tools/release.py`](../tools/release.py) calculates the version and writes the changelog and the
+version in the working tree. Its docstring tells what it does and when it stops. The workflow
 [`release.yml`](../.github/workflows/release.yml) creates the tag and the GitHub release after the
-merge (spec #408, decision Q4). A cloud session cannot create a tag (#380).
+merge of the release PR. A cloud session cannot create a tag (HTTP 403, #380).
 
-Each spec has the line "Release impact" (none, patch, minor or major). "major" is a change that
-breaks a book or a workflow of the end user. "minor" is a new feature. "patch" is a repair or a
-small change.
+The agent does not commit on `release/<version>`. It commits on the work branch
+`release-work/<version>`. So GitHub makes each commit that the release puts on `main`, and shows it
+as verified (ADR 0513, C8).
 
-The skill [`release`](../.claude/skills/release/SKILL.md) is the home of the procedure. It reads
-the facts of [`.claude/workflow/config.md`](../.claude/workflow/config.md), section "Release".
-These steps give the commands of this repository for each step of the skill.
+### Before the merge
 
-1. The developer types `/release` or `/release <version>` in a session.
-2. The agent proposes the version:
+1. **Agent: check that no release is open.**
+   1. Run `git fetch origin main`.
+   2. Run `git ls-tree --name-only origin/main changelog.d/`. It must print only
+      `changelog.d/README.md`.
+   3. If it prints a fragment, do not merge. Follow
+      [A release that is open](#a-release-that-is-open).
+2. **Agent: bring `main` into the branch and run the checks.**
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
-      example in a cloud session, run `git fetch --unshallow origin main` first.
-   2. Find the last tag: `git describe --tags --abbrev=0 origin/main`, for example `v0.3.0`.
-   3. List the merge commits since the tag:
-      `git log --merges --first-parent --oneline v<last version>..origin/main`.
-   4. For each merged spec (branch `spec/<spec-n>-<slug>` or "Merge spec #<spec-n>"), read the
-      line "Release impact":
-      `gh api repos/b0r1sp/beancount-plugin/issues/<spec-n> --jq .body | grep "Release impact"`.
-      A spec without the line counts as "minor" when its changelog entries have "Added", else as
-      "patch". For another merge (`fix/…`, `docs/…`, `chore/…`), read its PR: a change that the
-      end user can see counts as "patch", another change as "none".
-   5. List the finding PRs since the tag. A finding PR is a squash commit, not a merge commit:
-      `git log --no-merges --first-parent --oneline v<last version>..origin/main`. Read the PR
-      of each one in the same way as a `fix/…` merge.
-   6. Propose the version from the highest impact. Before 1.0, "major" and "minor" raise Y of
-      `X.Y.Z`, and "patch" raises Z. From 1.0, "major" raises X.
-   7. Show the list of specs and finding PRs with their impact and the proposed version. The
-      developer confirms the version.
-3. The agent prepares the release PR:
-   1. Create the branch from the newest `main`: `git fetch origin main`, then
-      `git checkout -b release/<version> origin/main`.
-   2. Run `uv run --project plugin python tools/release.py <version>`. The date is today;
-      `--date YYYY-MM-DD` sets another date. The script prints the section of the new version
-      with absolute links to the docs site.
-   3. Build the shipped page: `npm --prefix plugin/ui ci`, then
-      `npm --prefix plugin/ui run build:page`.
-   4. Run `tools/check.sh --page`. It must pass.
-   5. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must
-      be in the commit. Commit all changes with the message "Release <version>", with the
-      commit rules of [`AGENTS.md`](../AGENTS.md). Push the branch.
-   6. Open a PR from `release/<version>` to `main` with the title "Release <version>". The body
-      holds the printed section of step 3.2, or the output of
+      example in a cloud session, run `git fetch --unshallow origin main --tags` instead.
+   2. If `git log --oneline HEAD..origin/main` prints a commit, bring `main` into the branch:
+      follow [Bring `main` into the branch](#bring-main-into-the-branch).
+   3. Run `tools/check.sh`. It must pass.
+3. **Agent: run the checks of the release PR now.** So a problem shows before the merge.
+   1. Start the workflow `tests` by hand on the pushed branch. Only such a run and a release PR
+      have the macOS jobs ([Tests](#tests)):
+      `gh api -X POST repos/stackread/beancount-plugin/actions/workflows/tests.yml/dispatches -f ref=<branch>`.
+   2. Read the run:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=<branch>&event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0] | [.id, .head_sha, .status, .conclusion] | @tsv'`.
+      The run can appear some seconds later. Its `head_sha` must be the newest commit of the
+      branch. Read it again until `status` is `completed`.
+   3. Read the two macOS jobs of the run:
+      `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | select(.name | endswith("(macos-latest)")) | [.name, .status, .conclusion] | @tsv'`.
+      Each `conclusion` must be `success`. For `cancelled`, follow
+      [A cancelled macOS job](#a-cancelled-macos-job). For another value, repair the cause on the
+      branch and start again at step 2.
+   4. Build the shipped page: `npm --prefix ui ci`, then `npm --prefix ui run build:page`. Without
+      this build, `--page` fails on each branch that changes `ui/`.
+   5. Run `tools/check.sh --part ui --page --page-run`. It must pass. `--page-run` needs Chromium
+      ([Tests](#tests)). Run only the part `ui`: the part `python` fails while the working tree
+      holds the new build. It passed in step 2.
+   6. Discard the build: `git checkout -- plugin/mcp/beancount_mcp/webui`, then
+      `git clean -f plugin/mcp/beancount_mcp/webui`. Only the release commits it.
+4. **Agent: get the version and list the open findings.**
+   1. Run `uv run --project plugin python tools/release.py --next-version`. It prints the version.
+   2. List each security finding of the session with the result of its probe
+      ([`AGENTS.md`](../AGENTS.md#security-findings)). Write the list only in the session.
+   3. List each finding of the code review that is not repaired, with the reason.
+5. **Agent: ask for the one approval. Developer: answer in the session.** The question names the
+   PR, the version, each security finding and each open review finding. Example of the answer: "approved: merge spec PR #n
+   and release 0.6.0". A GitHub comment is not an approval.
+
+   A branch without a fragment gets no release. For it, steps 3, 4.1, 6.3 and 7 to 14 do not run,
+   and the question names no version.
+6. **Agent: check again and merge.**
+   1. Do step 1 again. If a release is open now, stop.
+   2. If `main` moved, do step 2 again. A merge without a conflict keeps the approval. After a
+      conflict that you resolved by hand, or after another change on the branch, ask for the
+      approval again.
+   3. Do step 4.1 again. If the version is not the approved version, stop and ask again.
+   4. Read the newest commit of the PR and its merge state. The base must be `main`, and
+      `mergeable` must be `true`:
+      `gh api repos/stackread/beancount-plugin/pulls/<pr> --jq '[.head.sha, .base.ref, .mergeable, .mergeable_state] | @tsv'`.
+      Then read its CI. Each `conclusion` must be `success`. Only the job `deploy` of `pages.yml` has
+      `skipped`:
+      `gh api repos/stackread/beancount-plugin/commits/<head sha>/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'`.
+   5. Merge with a merge commit:
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`.
+
+### After the merge
+
+Do the release directly after the merge. Each other step of the work, for example the deletion of the
+old branches, comes after step 14 of this list.
+
+7. **Agent: prepare the release on the work branch.**
+   1. Do step 2.1 again.
+   2. Run `git checkout --detach origin/main`. Then run
+      `uv run --project plugin python tools/release.py --next-version`. If the version is not the
+      approved version, stop and ask again.
+   3. Look for old branches of this version:
+      `git ls-remote --heads origin release/<version> release-work/<version>`. For each one, list
+      its open PRs:
+      `gh api 'repos/stackread/beancount-plugin/pulls?state=open&head=stackread:<branch>' --jq '.[] | [.number, .base.ref, .title] | @tsv'`.
+      Without an open PR, delete the branch: `git push origin --delete <branch>`. With an open PR,
+      follow [A release that is open](#a-release-that-is-open).
+   4. Create the release branch without a commit:
+      `git push origin origin/main:refs/heads/release/<version>`.
+   5. Create the work branch from the same commit: `git fetch origin release/<version>`, then
+      `git checkout -B release-work/<version> origin/release/<version>`.
+   6. Run `uv run --project plugin python tools/release.py`. It checks the tag of the current
+      version first. The date is today; `--date YYYY-MM-DD` sets another date.
+
+      If the script stops because of the tag, run the command that its message names. Then run the
+      script again. If it stops again, stop and tell the developer the message. The developer
+      creates or repairs the tag by hand, on the commit that set the version.
+8. **Agent: build the page and open the release PR.**
+   1. Build the shipped page: `npm --prefix ui ci`, then `npm --prefix ui run build:page`.
+   2. Run `tools/check.sh --page --page-run`. It must pass.
+   3. Run `git status --short --ignored`. The shipped page `plugin/mcp/beancount_mcp/webui/` must be
+      in the commit. This includes a new file `assets/<name>.js.gz` and the removal of a script that
+      the build does not write any more.
+   4. Commit all changes with the message "Release <version>" and the commit rules of
+      [`AGENTS.md`](../AGENTS.md). Push: `git push -u origin release-work/<version>`.
+   5. Write the text of the release into a file outside the repository. The text is the output of
       `uv run --project plugin python tools/release.py --notes <version>`.
-4. After the approval of the developer in the session, the agent publishes the release:
-   1. Merge with a merge commit:
-      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
-      answer holds the SHA of the merge commit.
-   2. The push to `main` starts the workflow `release.yml`. It creates the tag and the GitHub
-      release. Wait for its run on the merge commit until `status` is `completed`:
-      `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | .id, .status, .conclusion'`.
-   3. If `conclusion` is not `success`, read the log of the failed job:
-      `gh api repos/stackread/beancount-plugin/actions/runs/<id>/jobs --jq '.jobs[] | .name, .conclusion, .html_url'`.
-      Tell the developer the cause and the URL of the run. Stop the release here.
-   4. Tell the developer the URL of the release:
-      `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`.
-5. The end user selects "Check for updates"
-   ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
+   6. Open the PR from the work branch into the release branch:
+      `gh api repos/stackread/beancount-plugin/pulls -f title='Release <version>' -f head=release-work/<version> -f base=release/<version> -F body=@<file>`.
+   7. No CI run starts for this PR ([Tests](#tests)): the CI of the release PR runs the full check
+      in step 9. Squash-merge it:
+      `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`.
+      GitHub writes the commit "Release <version> (#<pr>)" and deletes the work branch.
+   8. Open the release PR:
+      `gh api repos/stackread/beancount-plugin/pulls -f title='Release <version>' -f head=release/<version> -f base=main -F body=@<file>`.
+9. **Agent: wait for the CI of the release PR.** Each job must pass, also the step "Content of a
+   release PR" ([Checks of a branch](#checks-of-a-branch)) and the two macOS jobs. The macOS jobs are
+   not required status checks of `main`, so GitHub does not block a merge without them.
+   1. Read the run:
+      `gh api "repos/stackread/beancount-plugin/actions/workflows/tests.yml/runs?branch=release/<version>&event=pull_request&per_page=1" --jq '.workflow_runs[0] | [.id, .head_sha, .status, .conclusion] | @tsv'`.
+      Its `head_sha` must be the newest commit of `release/<version>`. Wait until `status` is
+      `completed`.
+   2. Read each job:
+      `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | [.name, .status, .conclusion] | @tsv'`.
+      The list must hold the two macOS jobs, and each `conclusion` must be `success`. For a macOS
+      job with `cancelled`, follow [A cancelled macOS job](#a-cancelled-macos-job). For another
+      failure, follow [A release that fails](#a-release-that-fails).
+   3. If `main` moved, do step 1.2 again. When `main` holds a fragment that `release/<version>` did
+      not take, start again with steps 5 to 8 of [A security advisory](#a-security-advisory).
+      Otherwise bring `main` into the release branch with the call "update branch" of GitHub for the
+      release PR ([Bring `main` into the branch](#bring-main-into-the-branch)). Then do step 9
+      again. If the call fails because of a conflict, close the release PR and delete its branch
+      ([A release that is open](#a-release-that-is-open), step 3). Then start again at step 7.
+10. **Agent: list each security finding since step 4.** With such a finding, stop and ask the
+    developer.
+11. **Agent: merge the release PR with a merge commit.** It needs no second approval:
+    `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`. The
+    answer holds the SHA of the merge commit.
+12. **Agent: wait for the workflow `release.yml`.**
+    1. Read its run on the merge commit until `status` is `completed`:
+       `gh api "repos/stackread/beancount-plugin/actions/workflows/release.yml/runs?head_sha=<SHA of the merge commit>" --jq '.workflow_runs[0] | [.id, .status, .conclusion, .html_url] | @tsv'`.
+    2. If `conclusion` is not `success`, read the failed job:
+       `gh api repos/stackread/beancount-plugin/actions/runs/<run id>/jobs --jq '.jobs[] | [.name, .conclusion, .html_url] | @tsv'`.
+    3. For a temporary cause, for example a network error, run the job again with the
+       command of [A cancelled macOS job](#a-cancelled-macos-job).
+    4. If it fails again, or the cause is in the merge commit, stop. Tell the developer the cause
+       and the URL of the run. **Developer:** create the missing tag by hand.
+13. **Agent: check the tag and the GitHub release.**
+    1. Run `git ls-remote --tags origin "v<version>^{}"`. It must print the SHA of the merge commit.
+    2. Run `gh api repos/stackread/beancount-plugin/releases/tags/v<version> --jq .html_url`. It
+       must print the URL of the GitHub release.
+14. **Agent: tell the developer the URL of the GitHub release.** The end user then selects "Check
+    for updates" ([Get a new version](../docs/quick-start/claude-desktop.md#get-a-new-version)).
+
+### A cancelled macOS job
+
+GitHub cancels a macOS job when no hosted runner takes it.
+
+1. **Agent:** wait until the run is completed. Then run the job again:
+   `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`. If the
+   call fails, ask the developer to start the re-run.
+2. **Agent:** read the jobs again with the command of step 3.3.
+3. **Agent:** after 3 re-runs without a result, stop and ask the developer.
+
+### A release that fails
+
+These steps apply when a step from 7 to 11 fails. The release files are the two version files,
+`docs/changelog.md`, `changelog.d/` and `plugin/mcp/beancount_mcp/webui/`.
+
+- **The repair is inside the release files.** **Agent:** repair it on the work branch.
+  1. If GitHub deleted the work branch, create it again: `git fetch origin release/<version>`, then
+     `git checkout -B release-work/<version> origin/release/<version>`.
+  2. Repair the failure ([Checks of a branch](#checks-of-a-branch) has the repairs). Do steps 8.2 to
+     8.7 again. The release PR takes the new commit. Continue at step 9.
+- **The repair needs another file.**
+  1. **Agent:** stop. Tell the developer the failure and the repair.
+  2. **Developer:** approve the repair PR in the session.
+  3. **Agent:** close each open PR of the release and delete its branch, as in step 3 of
+     [A release that is open](#a-release-that-is-open).
+  4. **Agent:** make the repair PR to `main` with
+     [the steps of a small change](#merge-a-small-change). It changes or adds a fragment when
+     [`changelog.d/README.md`](../changelog.d/README.md#which-change-has-a-fragment) asks for one.
+     Steps 2 to 6 apply to it. Step 1 does not stop it: it is the repair of the open release.
+  5. **Agent:** after its merge, start again at step 7. If the version differs, ask again.
+
+### A release that is open
+
+A release is open from the merge of a fragment into `main` until its tag exists. The same steps
+apply when the developer merged a PR with a fragment on GitHub, without a session.
+
+A session finds the state with three facts:
+
+| Fact | Command |
+| --- | --- |
+| A fragment on `main` | `git fetch origin main`, then `git ls-tree --name-only origin/main changelog.d/`. Each file except `README.md` is a fragment. |
+| An open release PR | `gh api 'repos/stackread/beancount-plugin/pulls?state=open&per_page=100' --jq '.[] \| select(.head.ref \| startswith("release/")) \| [.number, .head.ref, .title] \| @tsv'` |
+| The tag of the version on `main` | `git show origin/main:plugin/.claude-plugin/plugin.json \| grep '"version"'`, then `git ls-remote --tags origin v<version>`. No output: the tag is missing. |
+
+| State | Next step |
+| --- | --- |
+| No fragment, and the tag exists | No release is open. |
+| No fragment, and the tag is missing | The release PR is merged, but `release.yml` did not finish. Tell the developer. Continue at step 12, with the merge commit of the release PR. |
+| A fragment | Do the steps below. |
+
+1. **Agent:** tell the developer the three facts and the version of
+   `uv run --project plugin python tools/release.py --next-version`. Run it after
+   `git checkout --detach origin/main`. Do not merge your own PR.
+2. **Developer:** tell whether another session makes this release. If one does, the agent waits
+   until that release has its tag. Otherwise, approve the release in this session, with the version.
+3. **Agent:** if a release PR is open, close it:
+   `gh api -X PATCH repos/stackread/beancount-plugin/pulls/<pr> -f state=closed`. Delete its branch:
+   `git push origin --delete release/<version>`. Do the same for an open PR from
+   `release-work/<version>` and for that branch.
+4. **Agent:** finish the release from step 7. Then continue with your own PR at step 1.
+
+### A security advisory
+
+A confidential security fix comes from the private fork of a security advisory
+([`AGENTS.md`](../AGENTS.md#security-findings)).
+
+1. **Session of the fix:** write the fragment `changelog.d/<GHSA-id>.md`
+   ([`changelog.d/README.md`](../changelog.d/README.md)). No CI runs in a private fork, so run
+   `tools/check.sh` yourself.
+2. **Developer:** merge the advisory on GitHub. An agent cannot do this. The developer can merge it
+   at each time, also while a release is open.
+3. **Developer:** tell a session to release the advisory. This session is the agent of the release.
+4. **Agent:** run `git fetch origin main`, then
+   `git ls-tree --name-only origin/main changelog.d/`. It must print the fragment. If it does not,
+   add the fragment with a repair PR ([A release that fails](#a-release-that-fails)).
+5. **Agent:** close each open PR of a release and delete its branch, as in step 3 of
+   [A release that is open](#a-release-that-is-open). The new release takes all fragments.
+6. **Agent:** run `git checkout --detach origin/main`. Then do step 3 of the release with the
+   branch `main`. A push to `main` has no macOS job and no check of the page. For a failure, follow
+   [A release that fails](#a-release-that-fails): a repair needs a repair PR.
+7. **Agent:** do step 4 of the release. Ask the developer for the approval, with the version.
+   **Developer:** answer in the session.
+8. **Agent:** continue at step 7 of the release.
+9. **Developer:** after the release, publish the advisory. Give the released version as the patched
+   version.
 
 ## Architecture
 
 The end user has two equal entry points: Claude in the chat and the browser page of
-[`plugin/ui`](../plugin/ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
+[`ui`](../ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
 on the computer of the end user. Beancount checks each write. The decisions are in
-[spec #71](https://github.com/b0r1sp/beancount-plugin/issues/71).
+[spec #71](https://github.com/stackread/beancount-plugin/issues/71).
 [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
 I4 and the layers of the code.
 
@@ -176,6 +521,35 @@ builds the part.
 | [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
 | [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
 | [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
+| [Skills and Sandcastle: the flow](sandcastle-flow.png) ([source](sandcastle-flow.html)) | The way from an idea to the merge into `main` with the skills and Sandcastle. A table gives the own decisions and their places. | Spec #515 |
+| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
+
+The two pictures of Sandcastle are in [Development workflow](#development-workflow) and in
+[Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The other diagrams follow here.
+
+### Components and interfaces
+
+![Components: Claude and the browser page use the same MCP process through the interfaces I1 to I4](architecture-interfaces.png)
+
+### Sequence: open the page and read the book
+
+![Sequence: the command opens the page, the browser gets a session cookie, and the page reads the book with the MCP tools](sequence-open-and-read.png)
+
+### Sequence: a change in the chat
+
+![Sequence: Claude writes a change after a yes, and the page loads its data again](sequence-change-in-chat.png)
+
+### Sequence: write from the browser
+
+This part is planned. The table above has its state.
+
+![Sequence: a click in the page writes one commit, and a toast offers the undo](sequence-write-from-browser.png)
+
+### Sequence: an action that needs Claude
+
+This part is built in part. The table above has its state.
+
+![Sequence: the page stores a task, and Claude runs it in the chat](sequence-claude-task.png)
 
 ## Install for development
 
@@ -224,12 +598,12 @@ a paste of many lines as one slash command, and the install fails.
    /beancount:onboarding
    ```
 
-   Select „Eigene Umsatzlisten übernehmen“, a target group and „Anderen Ordner angeben“. Give a
+   Select „Eigene Umsatzlisten übernehmen“. Give a
    directory that is not the directory of your real book, for example `/tmp/testbook`.
 
 To install the published version instead of the clone, use the full HTTPS URL in step 2:
-`/plugin marketplace add https://github.com/b0r1sp/beancount-plugin.git`. Do not use the short
-form `b0r1sp/beancount-plugin`. The short form can use SSH, and SSH needs a key.
+`/plugin marketplace add https://github.com/stackread/beancount-plugin.git`. Do not use the short
+form `stackread/beancount-plugin`. The short form can use SSH, and SSH needs a key.
 
 If the server does not start:
 
@@ -256,21 +630,24 @@ BEANCOUNT_BOOK=/tmp/testbook uv run beancount-mcp
 
 ### Open the page "Haushaltsbuch" from a clone
 
-The tool `open_ui` serves the built page of `plugin/ui` to the browser, from the same process
+The tool `open_ui` serves the built page of `ui` to the browser, from the same process
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)). The code is in
 `plugin/mcp/beancount_mcp/webui.py`.
 
 1. To see the page of `main`, build nothing: git holds the built page in
-   `plugin/mcp/beancount_mcp/webui/`. To see a change of `plugin/ui/src/`, run `npm ci` and
-   `npm run build:page` in `plugin/ui`. Commit the result only in a release
-   ([The shipped page](../plugin/ui/README.md#the-shipped-page)).
+   `plugin/mcp/beancount_mcp/webui/`. To see a change of `ui/src/`, run `npm ci` and
+   `npm run build:page` in `ui`. Commit the result only in a release
+   ([The shipped page](../ui/README.md#the-shipped-page)).
 2. Start an MCP client on the clone, for example Claude Code with `--plugin-dir`
    ([Install for development](#install-for-development)).
 3. Ask the client to call `open_ui`. The browser opens the page.
 
 `open_ui` uses the first directory that has an `index.html`: `plugin/mcp/beancount_mcp/webui/`
-(the package data), then `plugin/ui/dist/` (the result of `npm run build`). After a new build,
+(the package data), then `ui/dist/` (the result of `npm run build`). After a new build,
 load the page again. The process does not need a restart.
+
+The shipped page holds each script as a gzip file
+([The shipped page](../ui/README.md#the-shipped-page)).
 
 To get the address without a browser, set
 [`BEANCOUNT_UI_NO_BROWSER`](../docs/reference/environment.md#beancount_ui_no_browser). The tests in
@@ -287,11 +664,28 @@ returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/t
 3. A request that is not GET, HEAD or OPTIONS has the XSRF value in the header `X-XSRF-Token`.
    So each tool call needs it: a tool call is a POST. The URL with a token sets the value as the
    cookie `beancount_ui_xsrf_<port>`. This cookie is not `HttpOnly`: `callTool()` of
-   `plugin/ui/src/api/client.ts` reads it and sends the header. The endpoint compares the header
+   `ui/src/api/client.ts` reads it and sends the header. The endpoint compares the header
    with its own value, not with the cookie.
 4. The MCP SDK checks `Host` and `Origin` of each request to `/mcp`.
 
 A request that fails check 2 or 3 gets 403. The page shows this as the error kind `refused`.
+
+Each response of the endpoint has the headers of `SECURITY_HEADERS` in `webui.py`, also a
+refusal (ticket #433). The middleware `_Gate` adds them in one place:
+
+- `Content-Security-Policy` with `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop a
+  different site from showing the page in a frame.
+- The policy allows scripts only from the address of the endpoint, and tool calls only to that
+  address. It allows
+  inline styles, because EUI and Emotion add style elements. It allows `data:` images for the
+  styles of EUI.
+- `X-Content-Type-Options: nosniff` stops the browser from guessing the type of a file.
+
+If the page loads a script, style, image, font or connection from a new source, add the source to
+`CONTENT_SECURITY_POLICY` in `webui.py`. Then check the page:
+
+1. Open the page in Chromium.
+2. Read the console for a refusal of the policy.
 
 Most tools of the list read only. To add a tool that writes:
 
@@ -304,10 +698,17 @@ Most tools of the list read only. To add a tool that writes:
    with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
    `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
    or an undo in the page.
-3. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+3. A tool that changes the files of the book gets the mark `@_book_write(problem=...)`, as
+   `_page_revert` does. A tool that changes no file of the book goes into `ALLOWED_DURING_TASK`.
+   The rule is in [Working state of a book](#working-state-of-a-book).
+4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
-4. In the page, add a method to `DataSource` and call it with `useBookWrite()`
-   ([Data of the book](../plugin/ui/README.md#data-of-the-book)).
+5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+   ([Data of the book](../ui/README.md#data-of-the-book)).
+
+The page can need less than the tool of the chat. Then give the page a narrower function with
+the same name. Example: `_page_revert` of `server.py` has the name `revert`. It reverts only the
+commit of an approval and the commit of the revert of an approval (ticket #435).
 
 The first tool that writes is `request_claude_task`. It changes the working state (`.plugin/`),
 not the entries of the book. One exception: a book without the ignore rule for `.plugin/` gets one commit that adds the rule to `.gitignore`. A new
@@ -329,37 +730,63 @@ of the group `test`):
 uv run --project plugin --group test pytest tests -n auto
 ```
 
-To run all checks (tests, UI standards checker, build and tests of `plugin/ui`, build of the
-docs site), use:
+To run all checks (tests, UI standards checker, build and tests of `ui`, build of the
+docs site, checks of a branch), use:
 
 ```bash
 tools/check.sh
 ```
 
-`tools/check.sh` runs two parts at the same time: `python` (pytest, docs site) and `ui` (build
-and tests of `plugin/ui`, with `--page` also the check of the shipped page). In the part `ui`,
-the build and the tests also run at the same time. The logs come after both parts end. The summary
-gives the seconds of each step. Each test suite prints its 10 slowest tests, so that you can see a
-new slow test. Flags:
+`tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
+pytest, the docs site, the size of the plugin and the two
+[checks of a branch](#checks-of-a-branch). The part `ui`
+has the build, the size of the page and the tests of `ui`, and the steps of the flags `--page`
+and `--page-run`. In the part `ui`, the tests run at the same time as the build and the size of
+the page. The logs come after both parts end. The summary
+gives the seconds of each step, then the two sizes of the [size limits](#size-limits). Each test
+suite prints its 10 slowest tests, so that you can see a new slow test. Flags:
 
 - `--part python` or `--part ui` runs only one part.
 - `--serial` runs the parts and the steps one after the other, with direct output. Use it for
   debugging.
+- `--page-run` also opens each page of a fresh build of the page in the part `ui` (see below).
+- `--base <ref>` sets the base of the [checks of a branch](#checks-of-a-branch). The default is
+  `origin/main`.
 
-The part `ui` runs `npm ci` in `plugin/ui` when `node_modules` is missing or does not match
+The part `ui` runs `npm ci` in `ui` when `node_modules` is missing or does not match
 `package-lock.json`, and prints the reason. After each `npm ci`, it writes the SHA-256 of
-`package-lock.json` into `plugin/ui/node_modules/.check-lock-sha256`. It compares this hash, not
+`package-lock.json` into `ui/node_modules/.check-lock-sha256`. It compares this hash, not
 the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 When both parts run at the same time, this install runs before the parts start, with direct output.
 
 `tools/check.sh --help` lists the steps and all flags.
 
-GitHub Actions runs `tools/check.sh` for each pull request and each push to `main` or `spec/**`,
-in two jobs at the same time: `python` (`--part python`) and `ui` (`--part ui`). Both jobs run on
-Ubuntu, and also on macOS for a push to `main` and a pull request to `main`. A new run on the same
-branch or pull request cancels the older run, except on `main`
-([ADR 0016](adr/0016-ci-macos-only-for-main.md), [ADR 0021](adr/0021-faster-tests.md),
-[ADR 0359](adr/0359-vitest-5-and-ui-on-macos.md)).
+Only these events start the workflow `tests` of GitHub Actions
+([ADR 0562](adr/0562-ci-only-for-main.md)):
+
+- A pull request with the target `main`.
+- A push to `main`.
+- A run that the developer or an agent starts by hand, on each branch.
+
+A pull request into another branch and a push to another branch start no run. Run
+`tools/check.sh` yourself before you merge such a pull request.
+
+Each run has two jobs at the same time: `python` (`tools/check.sh --part python`) and `ui`
+(`tools/check.sh --part ui`). A new run of the same pull request cancels the older run. A new run
+by hand cancels the older run by hand on the same branch. No run on `main` is cancelled
+([ADR 0021](adr/0021-faster-tests.md)).
+
+Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
+([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):
+
+- A pull request whose head branch starts with `release/`.
+- A run that the developer or an agent starts by hand.
+
+Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status checks of `main`.
+`tests/test_ci_matrix.py` checks the expression of the matrix in both jobs.
+
+To verify a repair of a macOS failure on a branch, start a run by hand. It has the
+macOS jobs. The commands are in [Make a release](#before-the-merge), steps 3.1 to 3.3.
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
@@ -368,10 +795,10 @@ or deletes the directory at that time fails at random. git 2.56 on macOS wrote
 `.git/objects/maintenance.lock` during a copy (`tests/test_git_history.py`, helper `run_git`).
 
 `tools/check.sh --look <url>` also renders a page and looks for defects with `tools/ui_look.mjs`.
-The script needs Playwright and its Chromium. Playwright is a dev dependency of `plugin/ui`, with
+The script needs Playwright and its Chromium. Playwright is a dev dependency of `ui`, with
 an exact version. To run the look step:
 
-1. Install Playwright and Chromium in `plugin/ui`. Do this once on each computer, and again after
+1. Install Playwright and Chromium in `ui`. Do this once on each computer, and again after
    a change of the version of Playwright:
 
    ```bash
@@ -379,7 +806,7 @@ an exact version. To run the look step:
    npx playwright install chromium
    ```
 
-2. Start the page with `npm run dev` in `plugin/ui`.
+2. Start the page with `npm run dev` in `ui`.
 3. Run the check with the URL of the page, for example:
 
    ```bash
@@ -389,34 +816,59 @@ an exact version. To run the look step:
 4. Open the screenshot. `tools/check.sh` prints its path.
 
 GitHub Actions does not run the look step,
-because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
+because it needs a running page.
 
-`tests/test_ui_look.py` uses the same Chromium. When the Playwright of `plugin/ui` cannot start
+`tests/test_ui_look.py` uses the same Chromium. When the Playwright of `ui` cannot start
 its Chromium, pytest skips these tests and gives the error of the start. A cloud session of Claude
 Code sets `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`. When this folder has no Chromium build of
-the Playwright of `plugin/ui`, the tests skip. Step 1 installs that build and its headless shell
+the Playwright of `ui`, the tests skip. Step 1 installs that build and its headless shell
 into `/opt/pw-browsers`.
 
 `tools/check.sh --page` also checks that the shipped page in `plugin/mcp/beancount_mcp/webui/` is
-not older than its sources in `plugin/ui/`. Only the release builds and commits the page. So
+the build of its sources in `ui/`: the hash of the sources, then a comparison with a fresh
+build. Only the release builds and commits the page. So
 GitHub Actions uses `--page` only for a pull request from `release/*`. The rules and the
-repair are in [`plugin/ui/README.md`](../plugin/ui/README.md#the-shipped-page).
+repair are in [`ui/README.md`](../ui/README.md#the-shipped-page).
 `tests/test_shipped_page.py` checks the directory that git holds: its files are package data, and
 `open_ui` serves them.
+
+`tools/check.sh --page-run` also opens each page of a fresh build of the page in Chromium
+(`tools/check_page_run.mjs`, ticket #490). On each page it also opens the states that only a click
+shows, for example a popover and a flyout (ticket #492). No other check opens the built page in a
+browser. Use the flag after each change of the build of the page. Examples: a change of
+`vite.config.ts`, a change of a dependency of `ui`, a new EUI component or a new icon
+([The icons of the page](../ui/README.md#the-icons-of-the-page)).
+
+```bash
+tools/check.sh --part ui --page-run
+```
+
+- The comment block at the top of `tools/check_page_run.mjs` is the home of the details: each
+  case that fails, and what the step needs.
+- Install Playwright and its Chromium first: step 1 of the look step above.
+- To open the pages of a build that exists, give its folder:
+  `node tools/check_page_run.mjs <folder>`.
+- GitHub Actions uses `--page-run` only for a pull request from `release/*`, together with
+  `--page`. Only in this case, the job `ui` installs uv and Chromium.
+
+`tests/test_check_page_run.py` runs the script on made-up page builds. Without uv or the Chromium
+of the Playwright of `ui`, pytest skips the tests that open a page.
 
 Two checks keep the layers of the browser page apart
 ([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
 
-- `tools/gen_ui_types.py --check` fails when `plugin/ui/src/api/types.gen.ts` is older than the
+- `tools/gen_ui_types.py --check` fails when `ui/src/api/types.gen.ts` is older than the
   schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
   `tools/check.sh`. After a change of such a tool, write the file again:
   `uv run --project plugin python tools/gen_ui_types.py`.
-- `plugin/ui/src/layers.test.ts` fails when a file of `plugin/ui/src/` outside `src/api/` calls
+- `ui/src/layers.test.ts` fails when a file of `ui/src/` outside `src/api/` calls
   `fetch(`, or a file outside `src/api/` and `src/data/` calls `callTool(`. `npm test` in
-  `plugin/ui` runs it. The layers are in
-  [`plugin/ui/README.md`](../plugin/ui/README.md#data-of-the-book).
+  `ui` runs it. The layers are in
+  [`ui/README.md`](../ui/README.md#data-of-the-book). The test also fails when a
+  module of the page build imports the demo data
+  ([The shipped page](../ui/README.md#the-shipped-page)).
 
-`npm test` in `plugin/ui` must print no warning "not wrapped in act(...)". The warning shows that
+`npm test` in `ui` must print no warning "not wrapped in act(...)". The warning shows that
 a state changed outside `act`, for example after the last step of the test. EUI changes its state
 in timers and in `MutationObserver` callbacks, and `BookDataProvider` changes its state after each
 answer of the source. Wait for this work in the test:
@@ -468,13 +920,32 @@ Community files:
 - The first element of each form is the notice that the repository is public.
 - `config.yml` turns off blank issues and links to the private security report.
 
-The test needs PyYAML from the dependency group `docs`. `tools/check.sh` runs it in the step
-"Docs site".
+`tests/test_workflows.py` checks the CI workflows in `.github/workflows/`:
 
-`tests/test_design_docs.py` checks the relative links of the workflow files of this repository
-(standards, catalogs, ADRs, `AGENTS.md`, `CLAUDE.md`, `.claude/workflow/config.md`), without
-anchors. It does not check the copied skills: the package checks them, and the step "Workflow
-copy" of `tools/check.sh` checks the copy.
+- In a job without a `git push` step, each `actions/checkout` step sets
+  `persist-credentials: false`. So the checkout does not keep the GitHub token in `.git/config`.
+- A job with a `git push` step can keep the token. Its checkout step must set
+  `persist-credentials: true`. Today this is the job `release` of `release.yml`. It pushes the
+  tag of a release.
+- The job `python` of `tests.yml` fetches the base before it runs `tools/check.sh`, and passes
+  the base with `--base` ([Checks of a branch](#checks-of-a-branch)). No `run` of the job holds
+  a `${{ }}` expression.
+- The triggers of `tests.yml` and `pages.yml` start a run only for what goes to `main`, and
+  `tests.yml` also has the start by hand.
+- The job `deploy` of `pages.yml` runs only on a push to `main`.
+
+`tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
+`docs`. `tools/check.sh` runs them in the step "Docs site".
+
+`tests/test_design_docs.py` checks the relative links of the standards, the catalogs, the ADRs,
+`AGENTS.md` and `CLAUDE.md`, without anchors.
+
+`tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
+used before spec #515. Its docstring lists the places that keep the old names.
+
+`tests/test_repository_name.py` checks each file that git tracks for the three old names of the
+repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
+lists the three places that keep one.
 
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
@@ -488,10 +959,106 @@ uv run --project plugin --group test python tools/generate_bank_austria_fixture.
 
 The tests use only made-up and synthetic data. Never put real bank data in the repository.
 
+### Checks of a branch
+
+The part `python` of `tools/check.sh` has two steps that compare the branch with its base (spec
+#513, decisions C2, C16 and C18). Both steps run
+[`tools/check_branch.py`](../tools/check_branch.py). Its docstring is the home of each case.
+`tests/test_check_branch.py` runs both steps on made-up git repositories.
+
+- **Fragment of the branch** (`branch fragment` in the summary) checks the rule of
+  [`changelog.d/README.md`](../changelog.d/README.md#which-change-has-a-fragment).
+- **Content of a release PR** (`release PR` in the summary) checks that a release PR changes only
+  what a release may change.
+
+Each pull request to `main` gets exactly one of the two checks. From `release/*`, it is "Content of
+a release PR". From each other branch, also `release-work/*`, it is "Fragment of the branch".
+
+The base:
+
+| Run | Base |
+| --- | --- |
+| The CI for a pull request | The base branch of the pull request: `main` |
+| A run of the CI that is started by hand | `main` |
+| Outside the CI | `origin/main`, or the ref of `--base`. For a ticket branch of a spec, name the spec branch: `tools/check.sh --base origin/<spec branch>`. |
+
+Without the base, a step fails in the CI and passes outside the CI. A cloud session has a
+shallow clone without the base. To run the steps there, fetch the base first:
+
+```bash
+git fetch --unshallow origin "+refs/heads/main:refs/remotes/origin/main"
+```
+
+The repair of each failure of the step "Fragment of the branch":
+
+| Message | Repair |
+| --- | --- |
+| "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the session of the spec adds it to the spec branch: tell that session. |
+| "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. Only a pull request to `main` fails. Each other run prints a note, because a spec branch has its fragment before its first change of such a file. |
+| "The pull request from release-work/… has the target main" | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
+| "The branch changes the shipped page" | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
+| "`tools/release.py --next-version` stops" | Repair what the message of the tool names, for example the line `Impact:` of a fragment. |
+| "the check cannot find the base", in the CI | Read the log of the step "Fetch the base of the branch" of the job `python`. When the fetch failed for a temporary cause, run the job again. |
+
+The repair of each failure of the step "Content of a release PR":
+
+| Message | Repair |
+| --- | --- |
+| A version file "differs from the base in more than the value of the version", or the two versions differ | Restore both version files, `docs/changelog.md` and `changelog.d/` together from `main`. Then run the release command again. |
+| "the version … is not higher than the version … of the base" | Run the release command. It raises the version. |
+| A version file or `docs/changelog.md` "is missing in the base or in the release PR", or "the version line is missing" | Restore both version files, `docs/changelog.md` and `changelog.d/` together from `main`. Then run the release command again. |
+| A file of `changelog.d/` "is new or changed", or `changelog.d/README.md` changed | Restore a changed file from `main`. Delete a file that `main` does not have. A release only deletes fragments. |
+| `docs/changelog.md`: "a line of the base is gone or changed", "a new line is outside the section", "the heading "## Unreleased" is missing", "the section … is not directly under "## Unreleased"", or "the file has no new line" | Restore both version files, `docs/changelog.md` and `changelog.d/` together from `main`. Then run the release command again. |
+| A version file or `docs/changelog.md`: "the file mode changed" | Set the mode of `main` again: `git update-index --chmod=-x <file>`. |
+| "a release does not change this file" | Take the change out of the release PR. A change of another file needs its own PR ([Make a release](#make-a-release)). |
+| "the check cannot find the base" | The same repair as for the step "Fragment of the branch". |
+
+### Size limits
+
+The marketplace copies the folder `plugin/` to the computer of the end user. Two limits keep it
+small (spec #455, Q12 and Q13,
+[ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). `tools/check.sh` checks both in each run,
+without a flag. 1 MB is 1,000,000 bytes.
+
+| Limit | What the step measures | Part and step of `tools/check.sh` |
+| --- | --- | --- |
+| 1.0 MB | All files of a fresh build of the page (`vite build --mode page` into a temporary folder), and 65 bytes for `sources.sha256`. The step does not measure `plugin/mcp/beancount_mcp/webui/`: only the release commits it. | `ui`, "page size" |
+| 1.5 MB | The files of `plugin/` that git tracks (`git ls-files plugin`), without `plugin/mcp/beancount_mcp/webui/`, with their size in the working tree. | `python`, "plugin size" |
+
+- The script is `tools/check_size.mjs`. Its constant `LIMITS` is the home of the two numbers. Its
+  comment block has the usage.
+- On a pass, the summary of `tools/check.sh` has one line for each limit: the size, the limit and
+  the percentage. Read the lines after a change that adds a dependency or a file to `plugin/`.
+- On a failure, the message tells the size, the limit and the 5 largest files. For the page, it
+  also tells the 5 largest packages of the bundle, with the bytes of their code before the
+  minifier and gzip (`ui/scripts/pagePackages.mjs`).
+- The steps write nothing into `webui/`. The steps of `--page` and `--page-run` use the build of
+  the step "page size", so one run builds the page one time (`tools/page_build.mjs`).
+- `tests/test_check_size.py` runs the script on made-up page builds and made-up repositories.
+
+When a step fails, make the page or the plugin smaller:
+
+1. Read the largest files and the largest packages in the message.
+2. Remove the cause. Examples: a new dependency of `ui`, a part of a package that no page uses
+   ([Parts that the page build leaves out](../ui/README.md#parts-that-the-page-build-leaves-out)),
+   a data file in `plugin/` that belongs into `tests/` or `dev/`.
+3. Run `tools/check.sh` again.
+
+Only a spec raises a limit:
+
+1. The spec writes the new number and the reason into its section "Decisions".
+2. A ticket of the spec changes the number in these three places, and in no other place:
+   - `LIMITS` of `tools/check_size.mjs`,
+   - the table of this section,
+   - the numbers of the tests in `tests/test_check_size.py`.
+3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
+
+Do not raise a limit in a ticket, the fix of a finding or a release to make the check pass.
+
 ## Docs site
 
 The end-user docs in `docs/` are a website on GitHub Pages:
-<https://b0r1sp.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
+<https://stackread.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
 The dependency group `docs` in `plugin/pyproject.toml` installs MkDocs Material. Users do not get
 this group.
 
@@ -503,7 +1070,10 @@ uv run --project plugin --group docs mkdocs serve
 
 Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
 
-The strict build fails for a page that is not in `nav` of `mkdocs.yml`
+The site leaves out `docs/agents/` (`exclude_docs` in `mkdocs.yml`): it holds the settings of the
+skills in `.claude/skills/`, not a page for end users.
+
+The strict build fails for each other page that is not in `nav` of `mkdocs.yml`
 ([Rules of this repository for `docs/`](#rules-of-this-repository-for-docs)).
 
 The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on
@@ -515,67 +1085,54 @@ the site:
 Checks:
 
 - `tools/check.sh`, step "Docs site", runs `mkdocs build --strict` into `site/` and
-  `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` fails the step.
+  `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` (except
+  `docs/agents/`) fails the step.
   Git ignores `site/`.
-- The workflow `.github/workflows/pages.yml` builds the site for each pull request and each push.
+- The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and
+  each push to `main`.
 
 Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
 Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
 
 ### Rules of this repository for `docs/`
 
-The skill `write-docs` holds the general rules for end-user docs
-([`end-user.md`](../.claude/skills/write-docs/end-user.md)). These are the facts and the rules of
+The general rules for end-user docs are in the module
+[`docs.md`](language-standard/docs.md) of the language standard. These are the facts and the rules of
 this repository (spec #408, Q5):
 
 - The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
   **Code** tab), also from the phone through Dispatch. The mode has one quick start. Do not write
   a quick start for Claude Code in a terminal: its install is for developers and lives in
   [Install for development](#install-for-development).
-- The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
-  Guides, Reference (the commands only), "Advanced: how the plugin works", Changelog. Add the
-  section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
-  Reference pages for the MCP tools and the environment variables go into "Advanced: how the
-  plugin works".
-- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`.
-- In `docs/`, write relative links only to files of `docs/`. For a file outside `docs/`, write its
-  GitHub URL.
-- Reference has one entry for each item:
+- The [advanced parts](language-standard/docs.md#structure-of-the-end-user-docs-folder) have these
+  names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
+  environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
+  guide needs a terminal.
+- `docs/agents/` is not a part of the site and has no entry in `nav` of `mkdocs.yml`.
 
-  | Item | Source of truth | Entry |
-  | --- | --- | --- |
-  | Command `/beancount:<name>` | `plugin/commands/<name>.md` | A page in `docs/reference/commands/` |
-  | MCP tool | The tools in `plugin/mcp/beancount_mcp/server.py` | `docs/reference/mcp-tools.md` |
-  | Environment variable `BEANCOUNT_*` | The code that reads the variable | `docs/reference/environment.md` |
+## Testbuch
 
-  The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names
-  an item that does not exist.
-
-## Testbücher
-
-A Testbuch is a book with test data for one target group (spec #48). The Testbücher are package
-data of the MCP server, one directory for each target group in
-`plugin/mcp/beancount_mcp/demo/<target group>/`. Each directory has the file layout of a new book
-(`main.beancount`, `accounts.beancount`, `transactions.beancount`, `prices.beancount`,
-`rules.beancount`).
-
-| Target group | Directory | Source |
-| --- | --- | --- |
-| Kleinunternehmen | `small-business` | `tools/generate_demo_book.py`, fixed seed |
+The Testbuch is a book with the test data of a made-up household in Austria (spec #48,
+[ADR 0048](adr/0048-synthetic-private-testbuch.md)). The plugin serves only private households,
+so there is one Testbuch. It is package data of the MCP server in
+`plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
+`accounts.beancount`, `transactions.beancount`, `prices.beancount`, `rules.beancount`). The
+generator `tools/generate_demo_book.py` makes it with the seed 54. The tool `create_demo_book`
+copies it to `~/.beancount/testbuch` by default.
 
 To make the Testbuch again after a change of the generator, use this command in the root
 directory of the repository:
 
 ```bash
-uv run --project plugin python tools/generate_demo_book.py small-business
+uv run --project plugin python tools/generate_demo_book.py
 ```
 
 Commit the generator and the new files together. Do not edit the generated files.
 
 Rules:
 
-- The tests use the Testbücher. Do not make a second set of test books.
-- `tests/test_demo_books.py` checks each directory in `demo/`: `bean-check` passes, the period is
+- The tests use the Testbuch. Do not make a second set of test books.
+- `tests/test_demo_books.py` checks the Testbuch in `demo/`: `bean-check` passes, the period is
   Jänner 2025 to November 2026, the account names are German, the package data of
   `plugin/pyproject.toml` includes the files, no payee and no narration names a month or a year (see below).
   It also checks that the output of the generator is equal to the committed files.
@@ -585,7 +1142,7 @@ Rules:
   text would name another month or year (Q40, Q41).
 
 To read a Testbuch in the page "Haushaltsbuch", set `BEANCOUNT_BOOK` to the absolute path of
-`plugin/mcp/beancount_mcp/demo/small-business` ([Start the server](#start-the-server)). Then
+`plugin/mcp/beancount_mcp/demo` ([Start the server](#start-the-server)). Then
 follow the steps in [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone):
 the client calls `open_ui`.
 
@@ -625,6 +1182,25 @@ Rules for a new kind of file:
   `working_state_version` then changes its value: it reads the inode, the time and the size of
   each file in `.plugin/`, and it skips each name that starts with a dot.
 
+While a task for Claude runs, the tools that change the files of the book refuse (ticket #436).
+`tasks.running_task` finds the running task: the state `rechnet`, a draft that exists, and a
+start less than `RUN_LIMIT` (30 minutes) ago. The start is the time of the task file:
+`start_task` writes the file one time, when the task goes to `rechnet`. Do not write the file of
+a running task again, or the time limit starts again.
+
+A new MCP tool that changes the files of the book gets the mark `@_book_write()` of `server.py`,
+under `@mcp.tool`. When the messages of the tool are German, give the German problem line of the
+tool: `@_book_write(problem=...)` (E-12). A write tool that changes no file of the book goes into
+`ALLOWED_DURING_TASK` of `tests/test_no_writes_during_task.py`, with its reason. The test
+`test_each_write_tool_that_changes_the_book_refuses_during_a_task` fails for a write tool that
+has neither.
+
+One tool writes the book during a task: `set_debt_data`. The skill `debt-plan` calls it in the
+task of the answer "Werte speichern", after the end user confirmed its preview on the page
+(`plugin/commands/inbox.md`). So its mark has the parameter `confirmed`
+(`_debt_data_confirmed`, `debts.previewed_before`). During a task, the tool writes only when a
+preview from before the task has the same account and values.
+
 ## Debt plan
 
 The tool `plan_debt_payoff` calculates the goal "pay off debts by a date". The arithmetic is in
@@ -634,7 +1210,11 @@ the debts, the rounding and the limits.
 
 ## Test data from a real book
 
-`tools/anonymize_book.py` makes an anonymized copy of a Beancount book, for a Testbuch. Run it
+No Testbuch comes from this tool any more: the generator makes the Testbuch
+([ADR 0048](adr/0048-synthetic-private-testbuch.md)). Do not copy its output into
+`plugin/mcp/beancount_mcp/demo/`. Finding #416 decides about the tool.
+
+`tools/anonymize_book.py` makes an anonymized copy of a Beancount book. Run it
 on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
 folder in a git repository that git does not ignore.
 
@@ -652,8 +1232,7 @@ Beancount.
 1. Read `tmp/anonymized/review.txt`. It lists each kept word and each replaced value.
 2. If a kept word is a name, add it to `"replace"` in `tmp/names.json`. Run the tool again with
    `--names tmp/names.json --seed <n>`. The first line of `review.txt` gives the seed.
-3. Copy only the four `.beancount` files into `plugin/mcp/beancount_mcp/demo/<target group>/`
-   (see [Testbücher](#testbücher)). Do not commit `review.txt`: it contains real names.
+3. Do not commit `review.txt`: it contains real names.
 
 `tests/fixtures/book_private/` is a synthetic input for the tests of the tool only. It has fake
 names, IBANs and metadata, which a Testbuch must not have. It is not a Testbuch.
@@ -687,40 +1266,56 @@ plugin/.mcp.json                  starts the server with `uv run`
 plugin/pyproject.toml             Python package (beancount-mcp)
 plugin/mcp/beancount_mcp/         the MCP server
 plugin/mcp/beancount_mcp/webui.py the HTTP entry point of the server for the page in the browser
-plugin/mcp/beancount_mcp/webui/   the shipped page: the build of plugin/ui in git (plugin/ui/README.md, "The shipped page")
+plugin/mcp/beancount_mcp/webui/   the shipped page: the build of ui in git (ui/README.md, "The shipped page")
 plugin/mcp/beancount_mcp/reportbook.py the book of the report: the tool report_book and tools/export_report_ui.py
-plugin/mcp/beancount_mcp/demo/    Testbücher, one directory for each target group
+plugin/mcp/beancount_mcp/demo/    the Testbuch (package data)
 plugin/mcp/beancount_importers/   bank importers (Bank Austria), also as beangulp importers
 plugin/commands/                  slash commands
 plugin/skills/                    the skills beancount-accounting, beancount-voice and debt-plan
-plugin/ui/                        the app "Haushaltsbuch", reusable EUI components and their catalog page (plugin/ui/README.md)
+ui/                               the source of the page: the app "Haushaltsbuch", reusable EUI components and their
+                                  catalog page (ui/README.md). It is outside plugin/, so an installation does not
+                                  hold it (dev/adr/0455-ui-source-outside-the-plugin.md)
 tests/                            tests and synthetic test data (tests/fixtures/)
 tools/                            anonymizer for books, Testbuch generator, acceptance test for real exports,
-                                  gen_ui_types.py (the TypeScript types of plugin/ui from the MCP tools),
+                                  gen_ui_types.py (the TypeScript types of ui from the MCP tools),
                                   export_report_ui.py (a command that writes the result of reportbook.py as a
-                                  local book for `npm run dev` of plugin/ui, see plugin/ui/README.md,
+                                  local book for `npm run dev` of ui, see ui/README.md,
                                   "Show a local book"),
                                   UI standard checks, check.sh (all checks of the CI; --page checks the shipped
-                                  page), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  page), check_page_build.mjs (compares the shipped page with a fresh build,
+                                  for check.sh --page), check_page_run.mjs and page_run_server.py (open each
+                                  page of a fresh build with a Testbuch, for check.sh --page-run),
+                                  check_size.mjs (the size limits of the built page and of plugin/, see "Size
+                                  limits"), page_build.mjs (the build of the page into a temporary folder, for
+                                  check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
+                                  check_branch.py (the changelog fragment of a branch and the content of a
+                                  release PR, for check.sh, see "Checks of a branch"),
+                                  set_commit_author.sh (sets the commit author in a cloud session, see
+                                  "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-changelog.d/                      changelog fragments, one for each spec, until the release (changelog.d/README.md)
-.github/workflows/                CI: tests.yml (jobs python and ui of tools/check.sh, ui with --page for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
+docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
+.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
+skills-lock.json                  source and commit of each copied skill
+.sandcastle/                      Sandcastle: main.mts (the build), the prompts of the agents and CODING_STANDARDS.md
+                                  (see "Build a spec with Sandcastle")
+changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
+.github/workflows/                CI for what goes to main: tests.yml (also by hand; jobs python and ui of tools/check.sh, python with the base of the branch, ui with --page and --page-run for a pull request from release/*), pages.yml (docs site), release.yml (tag and GitHub release of a release)
 .github/ISSUE_TEMPLATE/           issue forms: bug.yml, feature.yml, config.yml
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
-dev/language-standard.md          language standard for all text, modules in dev/language-standard/
-dev/design/                       pattern catalog and research references of the design workflow
+dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md: the end-user docs,
+                                  with the templates in docs-templates/)
+dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
-.claude/skills/                   the 8 skills of the package agent-dev-workflow (read-only copy, see "Development workflow")
-.claude/workflow/                 config.md (the facts of this repository), the scripts, VERSION and checksums of the package
-.claude/settings.json             permissions and the SessionStart hook of the workflow
+dev/sandcastle-*.html             sources of the two pictures of the skills and Sandcastle (dev/sandcastle-*.png)
+.claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
 ```

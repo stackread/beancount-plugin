@@ -1,71 +1,111 @@
 name: tests
 
-# A push to main or to a spec branch starts a run. Other branches run through their PR: a push
-# to a branch with an open PR would otherwise start two runs.
+# Only what goes to main starts a run (ADR 0562): a pull request with the target main, and a push to
+# main. A pull request into another branch and a push to another branch start no run. The developer
+# or an agent can also start a run by hand on each branch (workflow_dispatch). Such a run has the
+# macOS jobs (ADR 0512). tests/test_workflows.py checks these triggers.
 on:
   push:
-    branches: [main, 'spec/**']
+    branches: [main]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
 
 # A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
 # request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
 # run. A run on main is never cancelled: each run on main has its own group (its run ID), because
-# GitHub cancels a pending run when a newer run joins the same group.
+# GitHub cancels a pending run when a newer run joins the same group. A run that the developer
+# or an agent starts by hand has the ref of its branch, refs/heads/<branch>. So it does not cancel
+# the run of a pull request from this branch, and that run does not cancel it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
-# Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow) and ui (build and tests of plugin/ui). The two jobs run at the same time.
+# tools/check.sh is the same command that a developer or an agent runs before a merge.
+# Each job runs one part of it (ADR 0021): python (pytest, docs site, size of the
+# plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests
+# of ui). The two jobs run at the same time.
 jobs:
   python:
     strategy:
       fail-fast: false
       matrix:
-        # macOS runs only for a push to main and a pull request to main. GitHub has few hosted
-        # macOS runners: when many runs wait, GitHub cancels a macOS job after about 15 minutes
-        # without a runner ("The job was not acquired by Runner of type hosted"). Ubuntu runs
-        # for each run (ADR 0016).
-        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # macOS runs only for a pull request from a branch release/* and for a run that the
+        # developer or an agent starts by hand (ADR 0512). Ubuntu runs for each run. GitHub has
+        # few hosted macOS runners: when many runs wait, GitHub cancels a macOS job after about
+        # 15 minutes without a runner ("The job was not acquired by Runner of type hosted"). A
+        # release needs the macOS run: a hosted runner is a fresh machine, as the machine of an
+        # end user.
+        os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
+      # No step of this job pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       - uses: astral-sh/setup-uv@v6
-      # tests/test_shipped_page.py runs plugin/ui/scripts/page-hash.mjs with Node.js. The copy
-      # check runs .claude/workflow/scripts/check.mjs with Node.js.
+      # tests/test_shipped_page.py runs ui/scripts/page-hash.mjs with Node.js.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Steps 4 and 5 of tools/check.sh compare the branch with its base (spec #513, decisions C2,
+      # C16 and C18). The base is the base branch of a pull request, or main for a run by hand.
+      # The checkout is shallow and has no base commit. So this step fetches the base branch and the full history
+      # of both, to find their shared commit. The repository is public: the fetch needs no
+      # token. A run on main has no such check and no fetch. The name of the base goes through
+      # the environment, not into the text of the command.
+      - name: Fetch the base of the branch
+        if: github.ref != 'refs/heads/main'
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: git fetch --no-tags --unshallow origin "+refs/heads/${BASE}:refs/remotes/origin/${BASE}"
       - name: Run the part python
-        run: tools/check.sh --part python
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+        run: tools/check.sh --part python --base "origin/${BASE}"
 
   ui:
     strategy:
       fail-fast: false
       matrix:
-        # The same rule as the job python (ADR 0016): macOS only for a push to main and a pull
-        # request to main. Vitest 3 stopped on macOS with 'Timeout calling "onTaskUpdate"'
-        # (ADR 0021); Vitest 5 has no such timeout, so macOS runs again (ADR 0359).
-        os: ${{ fromJSON((github.ref == 'refs/heads/main' || github.base_ref == 'main') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # The same rule as the job python (ADR 0512): macOS only for a pull request from a branch
+        # release/* and for a run that the developer or an agent starts by hand. Vitest 3 stopped
+        # on macOS with 'Timeout calling "onTaskUpdate"' (ADR 0021); Vitest 5 has no such
+        # timeout, so the job ui runs on macOS too (ADR 0359).
+        os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.
     timeout-minutes: 30
     steps:
+      # No step of this job pushes. So the checkout does not keep the GitHub token in .git/config.
       - uses: actions/checkout@v4
-      # plugin/ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
+        with:
+          persist-credentials: false
+      # ui needs Node.js for its build and its tests (Vite, Vitest). The npm cache keeps
       # the downloaded packages between runs. Its key is the hash of the lock file.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: plugin/ui/package-lock.json
+          cache-dependency-path: ui/package-lock.json
       # Only the release builds and commits the shipped page (plugin/mcp/beancount_mcp/webui/).
       # So only a pull request from a branch release/* also checks that the page is not older
-      # than its sources (--page). Each other pull request and each push runs without --page.
+      # than its sources (--page). For the same pull request, the job also opens each page of a
+      # fresh build in Chromium (--page-run). Each other pull request and each push runs without the two flags.
+      # --page-run needs uv for the server of the page (tools/page_run_server.py) and the
+      # Chromium of the Playwright of ui. The job installs both only in this case. The
+      # install of Chromium needs node_modules, so it runs npm ci. tools/check.sh then runs npm ci
+      # one more time: node_modules has no hash of package-lock.json.
+      - uses: astral-sh/setup-uv@v6
+        if: startsWith(github.head_ref, 'release/')
+      - name: Install Chromium for the run of the built page
+        if: startsWith(github.head_ref, 'release/')
+        run: |
+          npm --prefix ui ci
+          npm --prefix ui exec -- playwright install --with-deps chromium
       - name: Run the part ui
-        run: tools/check.sh --part ui ${{ startsWith(github.head_ref, 'release/') && '--page' || '' }}
+        run: tools/check.sh --part ui ${{ startsWith(github.head_ref, 'release/') && '--page --page-run' || '' }}

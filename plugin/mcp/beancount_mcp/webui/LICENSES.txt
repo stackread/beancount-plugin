@@ -1,7 +1,7 @@
 Licences of the packages in this page
 
 The files in assets/ contain code of the npm packages below. `npm run build:page` in
-plugin/ui writes this file (plugin/ui/scripts/pageLicenses.mjs). Do not change it by hand.
+ui writes this file (ui/scripts/pageLicenses.mjs). Do not change it by hand.
 
 ------------------------------------------------------------------------------
 

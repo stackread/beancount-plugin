@@ -66,6 +66,8 @@ from .ledger import LedgerError
 
 import beancount_importers
 from beancount_importers.common import ImporterError as BankImporterError
+from beancount_importers.common import is_currency
+from beancount.core.account import is_valid as _is_beancount_account
 
 # The date an account opened BY AN IMPORT is opened on.
 #
@@ -175,7 +177,6 @@ _OWN_ACCOUNT_WORDS = ("auftragskonto", "own account", "eigenes konto", "account 
 _IBAN_WORDS = ("iban", "kontonummer", "gegenkonto", "account number")
 _IBAN_RE = re.compile(r"^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$")
 
-_CURRENCY_CODE_RE = re.compile(r"^[A-Z][A-Z0-9._'-]{1,22}$")
 _AMOUNT_STRIP_RE = re.compile(r"[^\d,.\-+()]")
 
 # Existing keys are read back out of the ledger TEXT rather than out of BQL.
@@ -198,6 +199,23 @@ _STMTTRN_RE = re.compile(r"<STMTTRN>(.*?)</STMTTRN>", re.S | re.I)
 _OFX_TAG_RE = re.compile(r"<([A-Z0-9.]+)>([^<]*)", re.I)
 
 
+_ROOT_ACCOUNTS = ("Assets", "Liabilities", "Equity", "Income", "Expenses")
+
+
+def is_account(name: str) -> bool:
+    """True for a whole account name of a book, for example ``Assets:Bank:Giro``.
+
+    The syntax of Beancount (letters with umlauts are allowed), under one of the
+    five root accounts. A name goes into the text of the book: a line break or a
+    space in it would add a directive.
+    """
+    return (
+        isinstance(name, str)
+        and bool(_is_beancount_account(name))
+        and name.split(":", 1)[0] in _ROOT_ACCOUNTS
+    )
+
+
 # --------------------------------------------------------------- data shapes --
 @dataclass
 class Proposal:
@@ -218,6 +236,19 @@ class Proposal:
     counterparty_iban: str = ""
 
     def to_beancount(self) -> str:
+        # The last guard before the text goes into the book: a stored proposal
+        # is read again from disk at the commit.
+        for name in (self.account, self.counter_account):
+            if not is_account(name):
+                raise ImporterError(
+                    f"Row {self.source_row}: {name[:60]!r} is not an account name, for "
+                    "example Expenses:Food. Nothing was written."
+                )
+        if not is_currency(self.currency):
+            raise ImporterError(
+                f"Row {self.source_row}: {self.currency[:40]!r} is not a currency code, for "
+                "example EUR. Nothing was written."
+            )
         if self.payee:
             head = f'{self.date} {self.flag} "{_quote(self.payee)}" "{_quote(self.narration)}"'
         else:
@@ -840,7 +871,7 @@ def _parse_csv(text: str, account: str, options: dict) -> tuple[list[_Row], dict
         currency_col = next(
             (i for i in range(table.width)
              if _header_match(table.label(i), _CURRENCY_WORDS)
-             and all(_CURRENCY_CODE_RE.match((v or "").strip().upper())
+             and all(is_currency((v or "").strip().upper())
                      for v in table.column(i) if (v or "").strip())),
             None,
         )
@@ -1558,7 +1589,7 @@ def _parse_ofx(text: str, account: str, options: dict) -> tuple[list[_Row], dict
             date=iso,
             description=" / ".join(parts),
             amount=flip * amount,
-            currency=(fields.get("CURSYM", "") or default_currency).upper(),
+            currency=(fields.get("CURSYM", "").strip() or default_currency).upper(),
             external_id=fields.get("FITID", "").strip(),
         ))
 
@@ -1630,7 +1661,7 @@ def account_currencies(book_text: str) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {}
     for account, currencies in _OPEN_RE.findall(book_text or ""):
         codes = [c.strip() for c in (currencies or "").replace(",", " ").split()]
-        out[account] = [c for c in codes if _CURRENCY_CODE_RE.match(c)]
+        out[account] = [c for c in codes if is_currency(c)]
     return out
 
 
@@ -1707,8 +1738,8 @@ def _fmt(amount: Decimal) -> str:
     return "0.00" if text in ("-0.00", "-0") else text
 
 
-def _quote(text: str) -> str:
-    """Make a narration safe to sit inside a beancount string literal.
+def _clean(text: str) -> str:
+    """A narration or a payee as the proposal shows it: one line, no ``"``.
 
     Double quotes become single ones and control characters go: a merchant name
     with a stray ``"`` in it would otherwise close the string early and produce a
@@ -1716,6 +1747,16 @@ def _quote(text: str) -> str:
     """
     cleaned = "".join(ch if ch.isprintable() else " " for ch in (text or ""))
     return " ".join(cleaned.replace('"', "'").split())
+
+
+def _quote(text: str) -> str:
+    """The inside of a beancount string literal for ``text``.
+
+    Beancount reads ``\\`` as one backslash and ``\\"`` as a quote. So each
+    backslash is doubled: a backslash at the end would otherwise escape the
+    closing quote, and the string would end at the next ``"`` in the file.
+    """
+    return _clean(text).replace("\\", "\\\\")
 
 
 # ------------------------------------------------------------ loud failure --
@@ -1853,10 +1894,17 @@ def propose(
             "a bank export are all one side of that account and nothing in the "
             "file says which one it is."
         )
-    if not re.match(r"^(Assets|Liabilities|Equity|Income|Expenses):", account):
+    if not is_account(account):
         raise ImporterError(
-            f"{account!r} is not a beancount account name. It must start with "
-            f"Assets:, Liabilities:, Equity:, Income: or Expenses:."
+            f"{account[:60]!r} is not a beancount account name. It must start with "
+            f"Assets:, Liabilities:, Equity:, Income: or Expenses:, and each part after a "
+            f"colon starts with a capital letter or a digit, for example Assets:Bank:Giro."
+        )
+    counter_account = (counter_account or "").strip()
+    if counter_account and not is_account(counter_account):
+        raise ImporterError(
+            f"counter_account={counter_account[:60]!r} is not a beancount account name, for "
+            "example Expenses:Food. Nothing was proposed."
         )
 
     columns = _coerce_columns(columns)
@@ -1890,6 +1938,11 @@ def propose(
     pinned = opens.get(account, [])
     if currency:
         resolved_currency, currency_source = currency.strip().upper(), "argument"
+        if not is_currency(resolved_currency):
+            raise ImporterError(
+                f"currency={currency[:40]!r} is not a currency code. Pass a code like "
+                "currency='EUR'. Nothing was proposed."
+            )
     elif all(r.currency for r in rows):
         resolved_currency, currency_source = "", "the file's own currency column"
     elif len(pinned) == 1:
@@ -1905,6 +1958,17 @@ def propose(
     for row in rows:
         if not row.currency:
             row.currency = resolved_currency
+    # Each currency goes into the text of the book: from the file (a currency
+    # column, columns=, OFX CURSYM, a bank export) or from the argument.
+    wrong_currency = [r for r in rows if not is_currency(r.currency)]
+    if wrong_currency:
+        first = wrong_currency[0]
+        raise ImporterError(
+            f"Row {first.source_row}: {first.currency[:40]!r} is not a currency code, for "
+            f"example EUR ({len(wrong_currency)} row(s) in all). If the column is not the "
+            "currency, pass columns= without 'currency', or pass currency='EUR'. "
+            "Nothing was proposed."
+        )
     if pinned:
         wrong = sorted({r.currency for r in rows if r.currency not in pinned})
         if wrong:
@@ -1937,7 +2001,7 @@ def propose(
         if key in known:
             duplicates.append({
                 "import_id": key, "date": row.date, "amount": _fmt(row.amount),
-                "narration": _quote(row.description), "source_row": row.source_row,
+                "narration": _clean(row.description), "source_row": row.source_row,
                 "reason": "this exact row is already in the book, keyed by its "
                           "import-id metadata",
             })
@@ -1955,7 +2019,7 @@ def propose(
         proposals.append(Proposal(
             date=row.date,
             flag="!" if ambiguities else "*",
-            narration=_quote(row.description),
+            narration=_clean(row.description),
             amount=_fmt(row.amount),
             currency=row.currency,
             account=account,
@@ -1963,7 +2027,7 @@ def propose(
             import_id=key,
             source_row=row.source_row,
             ambiguities=ambiguities,
-            payee=_quote(row.counterparty),
+            payee=_clean(row.counterparty),
             counterparty_iban=row.counterparty_iban,
         ))
 

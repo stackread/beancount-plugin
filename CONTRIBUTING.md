@@ -1,12 +1,12 @@
 # Contributing
 
 This file tells an outside developer how to propose a change and what happens then. The docs for
-end users are on the [docs site](https://b0r1sp.github.io/beancount-plugin/).
+end users are on the [docs site](https://stackread.github.io/beancount-plugin/).
 
 ## Propose a change
 
-1. Open an issue first. Use the form [Bug report](https://github.com/b0r1sp/beancount-plugin/issues/new?template=bug.yml)
-   or [Feature request](https://github.com/b0r1sp/beancount-plugin/issues/new?template=feature.yml).
+1. Open an issue first. Use the form [Bug report](https://github.com/stackread/beancount-plugin/issues/new?template=bug.yml)
+   or [Feature request](https://github.com/stackread/beancount-plugin/issues/new?template=feature.yml).
 2. Wait for the triage. The maintainer reads the issue and decides if the change comes into the
    plugin.
 3. Open a pull request only for an issue that the maintainer accepted. Name the issue in the pull
@@ -18,10 +18,17 @@ A security weakness does not go into an issue. Read [`SECURITY.md`](SECURITY.md)
 
 ## What happens after the triage
 
-The maintainer starts the workflow `develop` for the issue.
+The maintainer builds the change, or accepts your pull request for the issue. The steps are in
+[Development workflow](dev/README.md#development-workflow).
 
-- The steps of the workflow: [Development workflow](dev/README.md#development-workflow).
-- The sections of a pull request: [`.claude/skills/develop/templates/pr.md`](.claude/skills/develop/templates/pr.md).
+## Set up
+
+1. Clone the repository. The skills for the work with Claude Code come with it, in `.claude/skills/`. You
+   install nothing for them.
+2. Install the tools for the development ([Install for development](dev/README.md#install-for-development)).
+3. Read how a change is planned and built ([Development workflow](dev/README.md#development-workflow)).
+
+Sandcastle builds large changes on the computer of the maintainer. You do not need it for a pull request.
 
 ## Rules for each change
 

@@ -12,13 +12,17 @@ The page is a temporary directory with a small index.html. No test opens a brows
 from __future__ import annotations
 
 import asyncio
+import gzip
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import httpx
 import pytest
@@ -72,9 +76,9 @@ def page(tmp_path) -> Path:
 
 @pytest.fixture
 def testbuch(server, isolated_home) -> Path:
-    """The Testbuch small-business as the current book."""
+    """The Testbuch as the current book."""
     target = isolated_home / "testbuch"
-    server._create_demo_book("small-business", str(target))
+    server._create_demo_book(str(target))
     return target
 
 
@@ -92,7 +96,14 @@ def call(name: str, arguments: dict | None = None, request_id: int = 1) -> dict:
 
 
 def serve(tools, page: Path, scenario, clock=None):
-    """Run `scenario(ui, client)` against a started endpoint. The client keeps no cookie."""
+    """Run `scenario(ui, client)` against a started endpoint.
+
+    The client starts without a cookie. It does not follow a redirect. It keeps each cookie
+    that a response sets, also the cookies of the redirect of a token. It sends these cookies
+    with each later request without a header `Cookie` of its own. A request without the
+    session cookie comes before the first token, uses a client of its own, or sends an empty
+    header `Cookie`.
+    """
     async def main():
         ui = webui.WebUi(tools, page, **({"clock": clock} if clock else {}))
         await ui.start()
@@ -128,7 +139,8 @@ def test_a_url_with_a_token_gives_a_redirect_and_the_session_cookie(page):
         first = await client.get(url)
         assert first.status_code == 303
         assert first.headers["location"] == "/"  # the address has no token after the redirect
-        set_cookie = first.headers["set-cookie"]
+        # The first Set-Cookie is the session cookie. headers["set-cookie"] joins all of them.
+        set_cookie = first.headers.get_list("set-cookie")[0]
         assert set_cookie.startswith(f"beancount_ui_{ui.port}=")
         assert "HttpOnly" in set_cookie and "SameSite=strict" in set_cookie
         cookie = {"Cookie": f"{ui.cookie_name}={first.cookies[ui.cookie_name]}"}
@@ -236,7 +248,9 @@ def test_a_failed_start_is_an_error_and_does_not_end_the_process(page):
 def test_a_foreign_host_gets_421(page):
     async def scenario(ui, client):
         cookie = await session_cookie(ui, client)
-        for host in ("attacker.example", f"localhost:{ui.port}", "127.0.0.1"):
+        for host in ("attacker.example", f"localhost:{ui.port}", "127.0.0.1",
+                     f"127.0.0.1:{ui.port + 1}", f"{ui.host}.attacker.example",
+                     f"attacker.{ui.host}"):
             response = await client.get("/", headers={**cookie, "Host": host})
             assert response.status_code == 421, host
             assert response.text == "Diese Adresse gehört nicht zu dieser Seite."
@@ -256,23 +270,247 @@ def test_post_mcp_without_the_cookie_gets_403_with_a_short_body(server, testbuch
     serve(server.HTTP_TOOLS, page, scenario)
 
 
+def foreign_origins(ui: webui.WebUi) -> list[str]:
+    """Origins that are near the origin of the endpoint, but not the same."""
+    return [
+        "http://attacker.example",
+        "null",
+        f"http://localhost:{ui.port}",  # the same computer, another host name
+        f"http://127.0.0.1:{ui.port + 1}",  # another port
+        f"https://{ui.host}",  # another scheme
+        f"http://{ui.host}.attacker.example",  # a longer host name
+        "http://127.0.0.1",  # no port
+    ]
+
+
 def test_post_mcp_with_a_foreign_origin_gets_403(server, testbuch, page):
     async def scenario(ui, client):
         cookie = await session_cookie(ui, client)
         headers = {**MCP_HEADERS, **cookie}
-        foreign = await client.post(
-            "/mcp", json=call("book_version"),
-            headers={**headers, "Origin": "http://attacker.example"})
-        assert foreign.status_code == 403
-        assert "structuredContent" not in foreign.text
-        other_port = await client.post(
-            "/mcp", json=call("book_version"),
-            headers={**headers, "Origin": f"http://127.0.0.1:{ui.port + 1}"})
-        assert other_port.status_code == 403
+        for origin in foreign_origins(ui):
+            foreign = await client.post(
+                "/mcp", json=call("book_version"), headers={**headers, "Origin": origin})
+            assert foreign.status_code == 403, origin
+            assert "structuredContent" not in foreign.text
         own = await client.post(
             "/mcp", json=call("book_version"), headers={**headers, "Origin": ui.origin})
         assert own.status_code == 200
     serve(server.HTTP_TOOLS, page, scenario)
+
+
+def test_a_cors_preflight_from_another_origin_is_refused(server, testbuch, page):
+    """The endpoint allows no preflight, so a page of another site cannot send the XSRF header."""
+    async def scenario(ui, client):
+        preflight = {
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": f"content-type, {webui.XSRF_HEADER.lower()}",
+        }
+        # A browser sends a preflight without cookies. The test also sends it with the cookie.
+        cookie = await session_cookie(ui, client)
+        responses = []
+        for origin in foreign_origins(ui):
+            for path in ("/mcp", "/"):
+                for headers in ({"Cookie": ""}, cookie):
+                    response = await client.options(
+                        path, headers={**preflight, **headers, "Origin": origin})
+                    responses.append((origin, path, response))
+        return responses
+    for origin, path, response in serve(server.HTTP_TOOLS, page, scenario):
+        assert response.status_code >= 400, (origin, path, response.status_code)
+        allowed = [name for name in response.headers
+                   if name.startswith("access-control-allow-")]
+        assert allowed == [], (origin, path, allowed)
+
+
+@pytest.mark.parametrize("path", [
+    "/../secret.txt", "/%2e%2e/secret.txt", "/..%2fsecret.txt", "/assets/../../secret.txt",
+    "/link.txt",
+    # The address of a script: the server looks for `<name>.js.gz` (ticket #494).
+    "/../secret.js", "/%2e%2e/secret.js", "/assets/../../secret.js", "/link.js",
+])
+def test_a_file_request_stays_in_the_folder_of_the_page(page, path):
+    """A request with `..` or a link to a file outside the folder gets no file of the folder above."""
+    (page.parent / "secret.txt").write_text("geheim", encoding="utf-8")
+    (page.parent / "secret.js.gz").write_text("geheim", encoding="utf-8")
+    (page / "assets").mkdir()
+    (page / "link.txt").symlink_to(page.parent / "secret.txt")
+    (page / "link.js.gz").symlink_to(page.parent / "secret.js.gz")
+
+    async def raw_get(ui, target: str, cookie: str) -> bytes:
+        # httpx removes `..` from a path. The test writes the request line itself.
+        reader, writer = await asyncio.open_connection(webui.HOST, ui.port)
+        writer.write(f"GET {target} HTTP/1.1\r\nHost: {ui.host}\r\nCookie: {cookie}\r\n"
+                     "Connection: close\r\n\r\n".encode())
+        await writer.drain()
+        answer = await reader.read()
+        writer.close()
+        await writer.wait_closed()
+        return answer
+
+    async def scenario(ui, client):
+        response = await client.get(ui.new_url())
+        cookie = f"{ui.cookie_name}={response.cookies[ui.cookie_name]}"
+        page_answer = await raw_get(ui, "/index.html", cookie)
+        return page_answer, await raw_get(ui, path, cookie)
+    page_answer, answer = serve([], page, scenario)
+    assert page_answer.startswith(b"HTTP/1.1 200") and b"Testseite" in page_answer
+    assert answer.startswith(b"HTTP/1.1 404"), answer[:40]
+    assert b"geheim" not in answer
+
+
+def test_each_response_has_the_headers_that_stop_framing_and_type_guessing(server, testbuch, page):
+    """The page, a file, a tool call, the redirect of a token, a 403, a 421, and a 404 (#433)."""
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js").write_text("console.log(1)", encoding="utf-8")
+
+    async def scenario(ui, client):
+        answers = {"redirect": await client.get(ui.new_url())}
+        cookie = {"Cookie": f"{ui.cookie_name}={answers['redirect'].cookies[ui.cookie_name]}",
+                  webui.XSRF_HEADER: answers["redirect"].cookies[ui.xsrf_cookie_name]}
+        answers["page"] = await client.get("/", headers=cookie)
+        answers["file"] = await client.get("/assets/index.js", headers=cookie)
+        answers["tool"] = await client.post(
+            "/mcp", json=call("book_version"), headers={**MCP_HEADERS, **cookie})
+        answers["missing file"] = await client.get("/assets/none.js", headers=cookie)
+        answers["403 page"] = await client.get("/", headers={"Cookie": ""})
+        answers["403 text"] = await client.post(
+            "/mcp", json=call("book_version"), headers={**MCP_HEADERS, "Cookie": ""})
+        answers["421"] = await client.get("/", headers={**cookie, "Host": "attacker.example"})
+        return answers
+    answers = serve(server.HTTP_TOOLS, page, scenario)
+    codes = {name: response.status_code for name, response in answers.items()}
+    assert codes == {"redirect": 303, "page": 200, "file": 200, "tool": 200, "missing file": 404,
+                     "403 page": 403, "403 text": 403, "421": 421}
+    for name, response in answers.items():
+        policy = response.headers.get("content-security-policy", "")
+        assert "frame-ancestors 'none'" in policy, name
+        assert "default-src 'self'" in policy, name
+        assert response.headers.get("x-frame-options") == "DENY", name
+        assert response.headers.get("x-content-type-options") == "nosniff", name
+        assert len(response.headers.get_list("content-security-policy")) == 1, name
+
+
+# ------------------------------------------------- the scripts of the page as gzip files ---
+SCRIPT = "console.log('Jänner');\n" * 40
+
+
+async def get_with_session(ui, client, paths, headers=None) -> dict:
+    """GET each path with the session cookie. httpx does not unpack: the test sees the bytes."""
+    first = await client.get(ui.new_url())
+    cookie = {"Cookie": f"{ui.cookie_name}={first.cookies[ui.cookie_name]}"}
+    answers = {}
+    for path in paths:
+        request = client.build_request("GET", path, headers={**cookie, **(headers or {})})
+        response = await client.send(request, stream=True)
+        raw = b"".join([chunk async for chunk in response.aiter_raw()])
+        await response.aclose()
+        answers[path] = (response, raw)
+    return answers
+
+
+@pytest.mark.parametrize("accept_encoding", ["gzip, deflate, br", "identity", None])
+def test_a_script_of_a_page_with_gzip_files_comes_as_gzip(page, accept_encoding):
+    """The layout of a fresh page build: only `assets/<name>.js.gz` (ticket #494)."""
+    packed = gzip.compress(SCRIPT.encode(), mtime=0)
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js.gz").write_bytes(packed)
+    # The server does not read Accept-Encoding: each browser that runs the page accepts gzip.
+    headers = {"Accept-Encoding": accept_encoding} if accept_encoding else {}
+
+    async def scenario(ui, client):
+        if accept_encoding is None:
+            del client.headers["Accept-Encoding"]
+        return await get_with_session(ui, client, ["/assets/index.js", "/"], headers)
+    answers = serve([], page, scenario)
+    response, raw = answers["/assets/index.js"]
+    assert response.status_code == 200
+    assert response.headers["content-encoding"] == "gzip"
+    assert response.headers["content-type"] == "text/javascript; charset=utf-8"
+    assert response.headers["cache-control"] == "no-cache"
+    assert response.headers["content-length"] == str(len(packed))
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert "default-src 'self'" in response.headers["content-security-policy"]
+    assert raw == packed
+    assert gzip.decompress(raw).decode() == SCRIPT
+    # index.html stays a plain file.
+    home, home_raw = answers["/"]
+    assert "content-encoding" not in home.headers and home_raw == PAGE.encode()
+
+
+def test_a_stored_script_of_a_page_with_gzip_files_is_not_sent_again(page):
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js.gz").write_bytes(gzip.compress(SCRIPT.encode(), mtime=0))
+
+    async def scenario(ui, client):
+        first = (await get_with_session(ui, client, ["/assets/index.js"]))["/assets/index.js"][0]
+        again = await client.get("/assets/index.js", headers={"If-None-Match": first.headers["etag"]})
+        return again
+    again = serve([], page, scenario)
+    assert again.status_code == 304 and again.content == b""
+    assert again.headers["cache-control"] == "no-cache"
+
+
+def test_a_script_of_a_page_without_gzip_files_comes_as_a_plain_file(page):
+    """The layout of the shipped page of release 0.4.0 and of `npm run build`: `assets/<name>.js`."""
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js").write_text(SCRIPT, encoding="utf-8")
+
+    async def scenario(ui, client):
+        return await get_with_session(ui, client, ["/assets/index.js"])
+    response, raw = serve([], page, scenario)["/assets/index.js"]
+    assert response.status_code == 200
+    assert "content-encoding" not in response.headers
+    assert "javascript" in response.headers["content-type"]
+    assert response.headers["cache-control"] == "no-cache"
+    assert raw == SCRIPT.encode()
+
+
+def test_the_address_of_a_gzip_file_is_an_unknown_address(page):
+    """Only the address that index.html names gives the script. Other files have no gzip file."""
+    (page / "assets").mkdir()
+    (page / "assets" / "index.js.gz").write_bytes(gzip.compress(SCRIPT.encode(), mtime=0))
+    (page / "assets" / "notes.txt.gz").write_bytes(gzip.compress(b"notes", mtime=0))
+    paths = ["/assets/none.js", "/assets/index.js.gz", "/assets/INDEX.JS.GZ", "/assets/index.js.gz.gz",
+             "/assets/notes.txt", "/assets/index"]
+
+    async def scenario(ui, client):
+        return await get_with_session(ui, client, paths)
+    answers = serve([], page, scenario)
+    unknown, unknown_raw = answers["/assets/none.js"]
+    assert unknown.status_code == 404
+    for path in paths:
+        response, raw = answers[path]
+        # The same answer as for a file that does not exist.
+        assert (response.status_code, raw) == (404, unknown_raw), path
+        assert "content-encoding" not in response.headers, path
+        assert response.headers["x-content-type-options"] == "nosniff", path
+
+
+def test_the_policy_allows_no_script_of_another_source():
+    directives = dict(part.split(" ", 1) for part in webui.CONTENT_SECURITY_POLICY.split("; "))
+    assert directives["script-src"] == "'self'"
+    assert directives["connect-src"] == "'self'"
+    assert directives["object-src"] == "'none'"
+    assert directives["frame-ancestors"] == "'none'"
+
+
+def test_the_endpoint_listens_only_on_127_0_0_1(page):
+    async def scenario(ui, client):
+        address = ui._socket.getsockname()[0]
+        other = None
+        if sys.platform.startswith("linux"):
+            # Linux answers each address of 127.0.0.0/8. A socket on 0.0.0.0 accepts 127.0.0.2.
+            try:
+                _, writer = await asyncio.open_connection("127.0.0.2", ui.port)
+                writer.close()
+                other = "connected"
+            except OSError:
+                other = "refused"
+        return address, other
+    address, other = serve([], page, scenario)
+    assert webui.HOST == "127.0.0.1"
+    assert address == "127.0.0.1"
+    assert other in (None, "refused")
 
 
 # ------------------------------------------------------------------ tools over HTTP ---
@@ -338,7 +576,7 @@ def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
         refused = await client.post(
             "/mcp", headers=headers,
             json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
-                                   "account": "Expenses:Wareneinkauf"}))
+                                   "account": "Expenses:Nahrung:Lebensmittel-Drogerie"}))
         return listed.json()["result"]["tools"], refused.json()
     before = gitbook.head(testbuch), server.list_rules()
     tools, refused = serve(server.HTTP_TOOLS, page, scenario)
@@ -375,7 +613,8 @@ def test_the_redirect_of_a_token_sets_the_xsrf_cookie_for_the_script_of_the_page
         xsrf = cookies[ui.xsrf_cookie_name]
         assert ui.xsrf_cookie_name == f"beancount_ui_xsrf_{ui.port}"
         assert "HttpOnly" not in xsrf and "SameSite=strict" in xsrf and "Path=/" in xsrf
-        assert "HttpOnly" in cookies[ui.cookie_name]
+        session = cookies[ui.cookie_name]
+        assert "HttpOnly" in session and "SameSite=strict" in session and "Path=/" in session
         # The two values are different: the XSRF value does not give the session.
         assert first.cookies[ui.xsrf_cookie_name] != first.cookies[ui.cookie_name]
         again = await client.get(ui.new_url())  # a second tab gets the same value
@@ -421,7 +660,7 @@ def test_a_write_with_a_foreign_origin_is_refused_and_stores_no_task(server, tes
         headers = {**MCP_HEADERS, **await session_cookie(ui, client)}
         # The page on a different port of 127.0.0.1 can read the XSRF cookie: browsers share the
         # cookies of a host between ports. It sends the right value, and its Origin refuses it.
-        for origin in ("http://attacker.example", f"http://127.0.0.1:{ui.port + 1}", "null"):
+        for origin in foreign_origins(ui):
             answer = await client.post("/mcp", json=write, headers={**headers, "Origin": origin})
             assert answer.status_code == 403, origin
             assert "structuredContent" not in answer.text
@@ -474,7 +713,12 @@ def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(serve
         written = await tool("approve_plan", {"draft_id": draft_id, "preview_id": preview["preview_id"]})
         active = await tool("active_plan", {})
         drafts = await tool("list_plan_drafts", {})
-        await tool("revert", {"commit": active["plan"]["commit"]})
+        undone = await tool("revert", {"commit": active["plan"]["commit"]})
+        # The toast of the undo has "Rückgängig machen": it reverts the revert (ticket #435).
+        await tool("revert", {"commit": undone["commit"]})
+        again = await tool("active_plan", {})
+        assert again["plan"]["name"] == "Weniger ausgeben"
+        await tool("revert", {"commit": again["plan"]["commit"]})
         after_undo = await tool("active_plan", {})
         other = server.request_claude_task("plan", GOAL).draft_id
         before_delete = gitbook.head(testbuch)
@@ -493,6 +737,44 @@ def test_the_page_approves_a_draft_undoes_the_approval_and_deletes_a_draft(serve
     # The delete of a draft changes only the working state: no new commit.
     assert gitbook.head(testbuch) == before_delete
     assert server.list_plan_drafts().drafts == []
+
+
+def test_the_page_reverts_only_an_approval_and_the_chat_reverts_each_commit(
+        server, testbuch, page):
+    """Ticket #435: the call of `revert` from the page refuses a commit that is no approval."""
+    server.open_accounts("2020-01-01 open Expenses:Probe")
+    other = gitbook.head(testbuch)[:7]
+    files = {p.name: p.read_text() for p in testbuch.glob("*.beancount")}
+
+    async def scenario(ui, client):
+        headers = {**MCP_HEADERS, **await session_cookie(ui, client), "Origin": ui.origin}
+        answers = []
+        for commit in (other, "HEAD", "nothere"):
+            answer = await client.post(
+                "/mcp", json=call("revert", {"commit": commit}), headers=headers)
+            assert answer.status_code == 200
+            answers.append(answer.json()["result"])
+        return answers
+
+    refused, head, unknown = serve(server.HTTP_TOOLS, page, scenario)
+    for result in (refused, head, unknown):
+        assert result["isError"] and "structuredContent" not in result
+    text = refused["content"][0]["text"]
+    assert text.endswith(
+        f"Nicht rückgängig gemacht. Der gespeicherte Stand {other} ist keine Freigabe eines Plans. "
+        "Hier machst du nur eine Freigabe rückgängig. "
+        f"Andere Änderungen machst du im Chat mit /beancount:undo {other} rückgängig.")
+    assert "Traceback" not in text
+    assert unknown["content"][0]["text"].endswith(
+        "Nicht rückgängig gemacht. Das Haushaltsbuch hat keinen gespeicherten Stand nothere. "
+        "Lade die Seite neu und versuch es noch einmal.")
+    # The book does not change.
+    assert gitbook.head(testbuch)[:7] == other and gitbook.is_clean(testbuch)
+    assert {p.name: p.read_text() for p in testbuch.glob("*.beancount")} == files
+    # The tool `revert` of the chat keeps its behaviour.
+    done = server.revert(other)
+    assert done.reverted == other and gitbook.head(testbuch)[:7] == done.commit != other
+    assert "Expenses:Probe" not in (testbuch / "accounts.beancount").read_text()
 
 
 # --------------------------------------------------------------------- book_version ---
@@ -558,7 +840,8 @@ def test_open_ui_without_a_built_page_tells_the_cause(server, testbuch, tmp_path
         open_ui(server)
 
 
-def test_open_ui_opens_the_browser_with_its_own_url(server, testbuch, page, monkeypatch):
+def test_open_ui_opens_the_browser_and_gives_no_url(server, testbuch, page, monkeypatch):
+    """The browser gets the only URL that works. The result has no URL."""
     monkeypatch.setattr(webui, "PACKAGE_PAGE", page)
     opened: list[str] = []
     monkeypatch.setattr(server, "_open_in_browser", lambda url: opened.append(url) or True)
@@ -566,14 +849,79 @@ def test_open_ui_opens_the_browser_with_its_own_url(server, testbuch, page, monk
     async def scenario(result):
         async with httpx.AsyncClient(timeout=10) as client:
             again = await server.open_ui()  # a second call uses the running endpoint
-            assert urlsplit(again.url).port == urlsplit(result.url).port
+            assert again.opened is True and again.url is None
+            assert urlsplit(opened[1]).port == urlsplit(opened[0]).port
             return [(await client.get(url)).status_code
-                    for url in (opened[0], result.url, result.url, again.url)]
+                    for url in (opened[0], opened[0], opened[1])]
     result, codes = open_ui(server, scenario)
-    assert result.opened is True
-    assert result.url.startswith("http://127.0.0.1:") and "/?token=" in result.url
-    assert len(set(opened + [result.url])) == 3  # each URL has its own token
-    assert codes == [303, 303, 403, 303]
+    assert result.opened is True and result.url is None
+    assert opened[0].startswith("http://127.0.0.1:") and "/?token=" in opened[0]
+    assert opened[0] != opened[1]  # each URL has its own token
+    assert codes == [303, 403, 303]
+
+
+def page_url(start: str) -> str:
+    """The URL with the token in the start file at the address `start` (a file URL)."""
+    text = Path(url2pathname(urlsplit(start).path)).read_text(encoding="utf-8")
+    match = re.search(r'content="0;url=([^"]+)"', text)
+    assert match, text
+    return html.unescape(match.group(1))
+
+
+def test_no_process_gets_the_token_in_its_arguments(server, tmp_path, monkeypatch):
+    """Each user of the computer can read the arguments of a process. The token is not in them.
+
+    The helper and the browser get the address of a start file. Only the user can read the
+    file, and it forwards the browser to the URL with the token.
+    """
+    script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
+    script.write_text(FAKE_BROWSER, encoding="utf-8")
+    monkeypatch.setenv("BROWSER", f"{sys.executable} {script} {opened} %s")
+    started: list[list[str]] = []
+    real_popen = subprocess.Popen
+
+    def popen(args, *more, **options):
+        started.append([str(arg) for arg in args])
+        return real_popen(args, *more, **options)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    url = "http://127.0.0.1:9/?token=the-token-of-the-test&x=<1>"
+    try:
+        assert server._open_in_browser(url) is True
+        browser_argument = opened.read_text(encoding="utf-8")
+        assert browser_argument.startswith("file://")
+        assert "the-token-of-the-test" not in browser_argument
+        assert len(started) == 1
+        assert not [arg for arg in started[0] if "the-token-of-the-test" in arg]
+        assert page_url(browser_argument) == url
+        start = Path(url2pathname(urlsplit(browser_argument).path))
+        if os.name != "nt":
+            assert start.stat().st_mode & 0o777 == 0o600
+    finally:
+        server._remove_start_files()
+    assert not start.exists()
+
+
+def test_a_start_file_goes_when_the_browser_does_not_open(server, monkeypatch):
+    given: list[str] = []
+    monkeypatch.setattr(server, "_start_browser", lambda address: bool(given.append(address)))
+    assert server._open_in_browser("http://127.0.0.1:9/?token=t") is False
+    assert not Path(url2pathname(urlsplit(given[0]).path)).exists()
+    assert server._start_files == []
+
+
+def test_a_start_file_goes_after_the_life_of_its_token(server, monkeypatch):
+    monkeypatch.setattr(server, "_start_browser", lambda address: True)
+    clock = [1000.0]
+    monkeypatch.setattr(server.time, "monotonic", lambda: clock[0])
+    try:
+        server._open_in_browser("http://127.0.0.1:9/?token=first")
+        (_, first), = server._start_files
+        clock[0] += webui.TOKEN_SECONDS
+        server._open_in_browser("http://127.0.0.1:9/?token=second")
+        assert not first.exists()
+        assert len(server._start_files) == 1
+    finally:
+        server._remove_start_files()
 
 
 def test_open_ui_does_not_open_the_browser_when_the_variable_is_set(
@@ -677,7 +1025,7 @@ def stdio(page, isolated_home):
 
 
 def make_testbuch(stdio: Stdio, home: Path) -> None:
-    stdio.tool("create_demo_book", {"target_group": "small-business", "path": str(home / "book")})
+    stdio.tool("create_demo_book", {"path": str(home / "book")})
 
 
 def test_open_ui_over_stdio_serves_the_page(stdio, isolated_home):
@@ -711,11 +1059,11 @@ def test_stdio_works_before_and_after_http_and_stdout_has_only_json_rpc(stdio, i
         refused = browser.post(
             origin + "/mcp", headers=headers,
             json=call("add_rule", {"kind": "payee", "pattern": "BILLA",
-                                   "account": "Expenses:Wareneinkauf"}))
+                                   "account": "Expenses:Nahrung:Lebensmittel-Drogerie"}))
         assert "error" in refused.json() or refused.json()["result"]["isError"]
         # A change over stdio shows in the next call over HTTP.
-        stdio.tool("add_rule", {"kind": "payee", "pattern": "Lieferant",
-                                "account": "Expenses:Wareneinkauf"})
+        stdio.tool("add_rule", {"kind": "payee", "pattern": "Supermarkt",
+                                "account": "Expenses:Nahrung:Lebensmittel-Drogerie"})
         after_http = browser.post(origin + "/mcp", json=call("book_version"), headers=headers)
     after = stdio.tool("book_version")["structuredContent"]
     assert after == after_http.json()["result"]["structuredContent"]
@@ -765,9 +1113,8 @@ def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
     try:
         make_testbuch(stdio, isolated_home)
         result = stdio.tool("open_ui")["structuredContent"]
-        assert result["opened"] is True
-        browser_url = opened.read_text(encoding="utf-8")
-        assert browser_url != result["url"]
+        assert result["opened"] is True and result.get("url") is None
+        browser_url = page_url(opened.read_text(encoding="utf-8"))
         assert httpx.get(browser_url, timeout=10).status_code == 303
         stdio.tool("book_version")
         code, rest, stderr = stdio.close()
@@ -778,3 +1125,45 @@ def test_a_browser_that_prints_does_not_write_to_the_stdout_of_the_server(
     for line in stdio.lines + rest.splitlines():
         assert json.loads(line)["jsonrpc"] == "2.0", line
     assert "browser" not in stderr
+
+
+def test_the_token_of_the_browser_is_not_on_stdout_or_stderr(page, isolated_home, tmp_path):
+    """The browser opened: the URL that it opens is not on stdout or stderr."""
+    script, opened = tmp_path / "browser.py", tmp_path / "opened-url"
+    script.write_text(FAKE_BROWSER, encoding="utf-8")
+    stdio = Stdio(page, {"BROWSER": f"{sys.executable} {script} {opened} %s"})
+    try:
+        make_testbuch(stdio, isolated_home)
+        result = stdio.tool("open_ui")
+        assert result["structuredContent"].get("url") is None
+        browser_url = page_url(opened.read_text(encoding="utf-8"))
+        token = urlsplit(browser_url).query.partition("token=")[2]
+        assert token
+        with httpx.Client(timeout=10) as browser:  # the token is used, as a browser does
+            assert browser.get(browser_url).status_code == 303
+        stdio.tool("book_version")
+        code, rest, stderr = stdio.close()
+    finally:
+        stdio.process.kill()
+        stdio.process.wait()
+    assert code == 0
+    stdout = stdio.lines + rest.splitlines()
+    assert not [line for line in stdout if token in line]
+    assert token not in stderr
+    # The server deletes its start file when it stops.
+    assert not Path(url2pathname(urlsplit(opened.read_text(encoding="utf-8")).path)).exists()
+
+
+def test_the_token_of_the_result_is_only_in_the_answer(stdio, isolated_home):
+    """The browser did not open: the token of the result is only in the answer to open_ui."""
+    make_testbuch(stdio, isolated_home)
+    result = stdio.tool("open_ui")
+    url = result["structuredContent"]["url"]
+    token = urlsplit(url).query.partition("token=")[2]
+    assert token
+    stdio.tool("book_version")
+    code, rest, stderr = stdio.close()
+    assert code == 0
+    stdout = stdio.lines + rest.splitlines()
+    assert [json.loads(line)["result"] for line in stdout if token in line] == [result]
+    assert token not in stderr

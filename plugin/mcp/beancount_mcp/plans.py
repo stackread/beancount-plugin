@@ -32,6 +32,7 @@ from .debt_plan import MONTH_NAMES as MONTHS
 from .debt_plan import (
     Booking, DebtPath, complete_months, format_amount, format_month, short_name, usual_month,
 )
+from . import filemodes
 from .ledger import WORKING_STATE_DIR, Ledger, LedgerError
 
 PLANS_DIR = "plans"
@@ -164,6 +165,7 @@ def _read(path: Path) -> PlanDraft:
 
 def _write(path: Path, draft: PlanDraft) -> None:
     """Replace the file in one step, so a stopped write leaves the old draft."""
+    filemodes.private_umask()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
     try:

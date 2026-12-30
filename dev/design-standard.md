@@ -2,9 +2,9 @@
 
 This standard is mandatory. It applies to the design of every prototype and every view of this
 repository: controls, layout, tables, charts, states, flows and error prevention. The text in a
-view follows the [language standard](language-standard.md). Most tasks of UI class K2 and K3
-need both standards (see
-[`.claude/skills/develop/classify.md`](../.claude/skills/develop/classify.md)).
+view follows the [language standard](language-standard.md). Most new views and new
+elements need both standards (see the
+[kinds of change](language-standard.md#load-matrix)).
 
 The reader is an agent (Claude, Codex or a similar tool) or a person. The text uses ASD-STE100
 (Simplified Technical English).
@@ -119,13 +119,13 @@ and a detail view. The budget for text (BU-9 to BU-11) is in the
 
 ## Load matrix
 
-Always read this file. Then load the modules that the task needs. The UI classes K0 to K3 are in
-[`classify.md`](../.claude/skills/develop/classify.md). Load the modules of the language standard
-from its own load matrix.
+Always read this file. Then load the modules that the task needs. The kinds of
+change are in the [language standard](language-standard.md#load-matrix). Load the modules of the
+language standard from its own load matrix.
 
 | Module | Sections | Rules | Load for |
 | --- | --- | --- | --- |
-| [`pages.md`](design-standard/pages.md) | 11, 12, 13, 20 | B, S, TB, PG | Class K3, each table, each button group, each page header, each heading |
+| [`pages.md`](design-standard/pages.md) | 11, 12, 13, 20 | B, S, TB, PG | Each new view, each table, each button group, each page header, each heading |
 | [`charts.md`](design-standard/charts.md) | 9, 10 | D, C | Each chart, metric or sparkline |
 | [`flows.md`](design-standard/flows.md) | 18, 19 | ST, FL | Empty states, loading, toasts, confirmations, flows with steps, periods, filters |
 | [`prevention.md`](design-standard/prevention.md) | 7 | P | Input, import, forms, checks |
@@ -139,7 +139,7 @@ Typical combinations (modules of the language standard in brackets):
 
 | Task | Modules |
 | --- | --- |
-| A message of a command or an MCP tool (K1) | none (`text`, `numbers`, `messages`) |
+| A message of a command or an MCP tool (text only) | none (`text`, `numbers`, `messages`) |
 | A new import flow | `prevention`, `flows`, `pages`, `implementation`, `components` (`text`, `numbers`, `messages`, `help`) |
 | A result list of data checks | `prevention`, `flows`, `pages`, `status`, `implementation`, `components` (`text`, `numbers`, `messages`) |
-| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components`, `components-charts` (`text`, `numbers`) |
+| An overview page of an account | `charts`, `pages`, `flows`, `implementation`, `components`, `components-charts` (`text`, `numbers`, `help`) |

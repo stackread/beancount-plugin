@@ -13,11 +13,16 @@ The book is a directory on this machine, chosen in this order:
 from __future__ import annotations
 
 import asyncio
+import functools
+import html
+import inspect
 import json
 import os
 import subprocess
 import sys
 import sysconfig
+import tempfile
+import time
 from datetime import date
 from pathlib import Path
 
@@ -28,7 +33,7 @@ from .ledger import Ledger, LedgerError
 from . import approval, assessment, bookinfo, charts, demo_books, instructions, plans, proposals, receipts, reportbook, reporting, rules
 from . import account_balances as account_balances_book
 from . import debt_plan, debt_plan_book, debts, folder_scan, folder_sort, schedules, tasks
-from . import transactions
+from . import filemodes, transactions
 from . import webui
 
 BOOK_ENV = "BEANCOUNT_BOOK"
@@ -92,6 +97,7 @@ def _read_config() -> dict:
 
 def _write_config(data: dict) -> None:
     target = config_path()
+    filemodes.private_umask()
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -153,6 +159,39 @@ def _require(ledger: Ledger) -> Ledger:
             f"(or the /beancount:onboarding command)."
         )
     return ledger
+
+
+def _book_write(*, problem: str = "", confirmed=None):
+    """Mark a tool that changes the files of the book (ticket #436).
+
+    While a task of the page runs, the tool refuses and changes nothing
+    (`tasks.refuse_book_writes`). The tools of the task and the tools of the
+    working state stay allowed. `problem`: the German problem line of a tool
+    whose messages are German (E-12). Empty: the message is English.
+    tests/test_no_writes_during_task.py fails for a write tool without this
+    mark that is not on its list of exceptions.
+
+    `confirmed(ledger, started, arguments)`: True lets this call write during a
+    task, because the user confirmed it on the page before the task started.
+    `started` is the start of the task, `arguments` the arguments of the call.
+    Only `set_debt_data` has it.
+    """
+    def mark(fn):
+        signature = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        def tool(*args, **kwargs):
+            ledger = _book()
+            running = tasks.running_task(ledger) if ledger.exists() else None
+            if running is not None:
+                arguments = signature.bind(*args, **kwargs).arguments
+                if confirmed is None or not confirmed(ledger, running[2], arguments):
+                    raise tasks.refusal(*running[:2], problem)
+            return fn(*args, **kwargs)
+
+        tool.refuses_during_task = True
+        return tool
+    return mark
 
 
 # --------------------------------------------------------------- lifecycle ---
@@ -218,6 +257,9 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
     `set_book_location` does), so every other tool uses the new book. Without
     it, the book goes in the current location (see `book_location`).
 
+    `name` is one line. The tool refuses a name with `"`, `\\`, a line break,
+    a tab or another control character. Then it creates nothing.
+
     Safe to call once per book; errors if a book already exists at the location.
     """
     target = _normalise_location(path) if path.strip() else None
@@ -236,37 +278,33 @@ def create_book(name: str = "My Books", currency: str = "USD", path: str = "") -
 
 
 @mcp.tool(**_tool("Create a Testbuch", 'write', destructive=False, idempotent=False))
-def create_demo_book(target_group: str, path: str = "") -> str:
-    """Create a Testbuch: a book with realistic example data of a target group.
+def create_demo_book(path: str = "") -> str:
+    """Create the Testbuch: a book with realistic example data of a household.
 
-    target_group: "small-business" (Kleinunternehmen). The error message names
-    each target group that has a Testbuch. path: the full path of an empty or
-    new directory; default ~/.beancount/demo-<target_group>. The directory must
-    not be inside the user's current book, and the book not inside it.
+    path: the full path of an empty or new directory; default
+    ~/.beancount/testbuch. The directory must not be inside the user's
+    current book, and the book not inside it.
 
     The dates move by whole months, so that the last transaction is in the last
     full month before today. The tool makes one git commit and saves the
     directory as the book location (as `set_book_location` does), so every
     other tool uses the Testbuch next. It never changes the user's own book.
     """
-    return _create_demo_book(target_group, path)
+    return _create_demo_book(path)
 
 
-def _create_demo_book(target_group: str, path: str = "", today: date | None = None) -> str:
+def _create_demo_book(path: str = "", today: date | None = None) -> str:
     """`create_demo_book` with a fixed `today` for the tests."""
-    target_group = target_group.strip()
     target = (
         _normalise_location(path) if path.strip()
-        else demo_books.default_path(target_group)
+        else demo_books.default_path()
     )
-    book = demo_books.create(
-        target_group, target, default_book_path(), today or date.today()
-    )
+    book = demo_books.create(target, default_book_path(), today or date.today())
     config = _read_config()
     config[CONFIG_KEY] = str(book.root)
     _write_config(config)
     lines = [
-        f"Created the Testbuch {target_group} at {book.root} [commit {book.commit}].",
+        f"Created the Testbuch at {book.root} [commit {book.commit}].",
         f"It has {book.transactions} transactions from {book.first:%Y-%m} to "
         f"{book.last:%Y-%m}.",
         f"Saved as the book location in {config_path()}. Every tool uses the "
@@ -332,6 +370,7 @@ def set_user_name(name: str) -> str:
 
 # ---------------------------------------------------------------- writes -----
 @mcp.tool(**_tool("Record transactions", 'write', destructive=False, idempotent=False))
+@_book_write()
 def add_transactions(beancount_text: str) -> str:
     """Append one or more transactions (raw Beancount syntax) to the book.
 
@@ -348,6 +387,7 @@ def add_transactions(beancount_text: str) -> str:
 
 
 @mcp.tool(**_tool("Open accounts", 'write', destructive=False, idempotent=False))
+@_book_write()
 def open_accounts(beancount_text: str) -> str:
     """Add account `open` (or close/commodity) directives to the book.
 
@@ -362,6 +402,7 @@ def open_accounts(beancount_text: str) -> str:
 
 
 @mcp.tool(**_tool("Write ledger entries", 'write', destructive=False, idempotent=False))
+@_book_write()
 def add_directives(beancount_text: str, message: str = "Update ledger via AI") -> str:
     """Append arbitrary Beancount directives (auto-routed by kind) and commit.
 
@@ -384,28 +425,20 @@ def list_accounts() -> str:
 
 
 @mcp.tool(**_tool("Starter chart of accounts", 'read', destructive=False, idempotent=True))
-def starter_chart(
-    language: str = "de-AT", currency: str = "EUR", target_group: str = ""
-) -> str:
-    """A starter chart of accounts, as `open` directives.
+def starter_chart(language: str = "de-AT", currency: str = "EUR") -> str:
+    """A starter chart of accounts for a household, as `open` directives.
 
-    target_group: "small-business" (Einnahmen-Ausgaben-Rechnung with the
-    Kleinunternehmerregelung, German names) or "private" (the de-AT household
-    chart). "project-manager" has no chart yet and is refused. When
-    target_group is set, language is not used. language: the household chart
-    without a target group, "de-AT" (German names, Austrian terms) or "en".
-    currency: the book's currency; bank, card and loan accounts are pinned to
-    it, category accounts are not. Accounts already open in the book are left
-    out. Nothing is written: show the chart to the user, remove what they do
-    not want, and open the rest with open_accounts.
+    language: "de-AT" (German names, Austrian terms; the chart of the
+    Testbuch) or "en". currency: the book's currency; bank, card and loan
+    accounts are pinned to it, category accounts are not. Accounts already
+    open in the book are left out. Nothing is written: show the chart to the
+    user, remove what they do not want, and open the rest with open_accounts.
     """
     ledger = _book()
     opened: set[str] = set()
     if ledger.exists():
         opened = rules._opened(rules._load_entries(ledger.main))
     try:
-        if target_group:
-            return charts.render_for_target_group(target_group, currency, skip=opened)
         return charts.render(language, currency, skip=opened)
     except ValueError as exc:
         raise LedgerError(str(exc)) from None
@@ -422,6 +455,10 @@ def run_query(bql: str) -> str:
     """Run a Beancount Query Language (BQL) query and return CSV-style rows.
 
     Example: `SELECT account, sum(position) WHERE account ~ 'Expenses' GROUP BY account`
+
+    Give ONE statement that starts with SELECT, BALANCES, JOURNAL or PRINT.
+    The tool refuses a command of the bean-query shell (".output", "run"),
+    a text that starts with "-", and a second statement after ";".
     """
     rows = _require(_book()).query(bql)
     if not rows:
@@ -527,6 +564,7 @@ def propose_sort(path: str, account_names: dict[str, str] | None = None) -> fold
 
 
 @mcp.tool(**_tool("Sort the files of a folder", 'write', destructive=False, idempotent=False))
+@_book_write()
 def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
     """Move the files of a proposal of `propose_sort` into their folders.
 
@@ -548,6 +586,7 @@ def sort_files(path: str, proposal_id: str) -> folder_sort.SortResult:
 
 
 @mcp.tool(**_tool("Undo the sort of a folder", 'write', destructive=True, idempotent=False))
+@_book_write()
 def undo_sort(path: str) -> folder_sort.UndoResult:
     """Move the files of the last sort of `sort_files` back to their old places.
 
@@ -664,6 +703,7 @@ def propose_transactions(
 
 
 @mcp.tool(**_tool("Write a proposed import", 'write', destructive=False, idempotent=True))
+@_book_write()
 def commit_proposal(
     proposal_id: str, overrides: str = "", open_new_accounts: bool = False, remember: bool = False,
 ) -> str:
@@ -718,6 +758,7 @@ def list_rules() -> rules.RuleList:
 
 
 @mcp.tool(**_tool("Add a categorisation rule", 'write', destructive=False, idempotent=True))
+@_book_write()
 def add_rule(kind: str, pattern: str, account: str) -> str:
     """Add a rule that puts imported rows on `account`, and commit it.
 
@@ -733,6 +774,7 @@ def add_rule(kind: str, pattern: str, account: str) -> str:
 
 
 @mcp.tool(**_tool("Remove a categorisation rule", 'write', destructive=True, idempotent=False))
+@_book_write()
 def remove_rule(kind: str, pattern: str) -> str:
     """Remove the rule with this kind and pattern from rules.beancount, and
     commit. A rule written elsewhere in the book is named, not removed."""
@@ -795,10 +837,22 @@ def account_balances() -> account_balances_book.AccountBalances:
     return account_balances_book.list_balances(_require(_book()))
 
 
+def _debt_data_confirmed(ledger: Ledger, started: float, arguments: dict) -> bool:
+    """During a task: the first call writes nothing. The second call writes only
+    values that had the same preview before the task started (ticket #436).
+
+    The skill debt-plan shows the preview on the page and writes the values in
+    the task of the answer "Werte speichern".
+    """
+    proposal_id = str(arguments.get("proposal_id", "")).strip()
+    return not proposal_id or debts.previewed_before(ledger.root, proposal_id, started)
+
+
 # Not destructive: a new value replaces the old one, as `add_rule` replaces a
 # rule, and `revert` brings the old value back. Not idempotent: each first call
 # makes a new preview, and a preview is written one time only.
 @mcp.tool(**_tool("Set the data of a debt", 'write', destructive=False, idempotent=False))
+@_book_write(problem=debts.UNCHANGED, confirmed=_debt_data_confirmed)
 def set_debt_data(
     account: str = "", interest_rate: str = "", minimum_payment: str = "", proposal_id: str = "",
 ) -> str:
@@ -818,6 +872,11 @@ def set_debt_data(
     ONE commit. `revert` with that commit removes the values again.
 
     A value outside its range is refused, and the message names the range.
+
+    While a task of the page runs, the second call writes only when a preview
+    from before the task has the same account and values: the user confirmed
+    that preview on the page. The `proposal_id` can come from a new preview in
+    the task.
     """
     book = _require(_book())
     if proposal_id.strip():
@@ -974,6 +1033,7 @@ def delete_plan_draft(draft_id: str) -> plans.DeletedDraft:
 
 # ------------------------------------------------------------------- plan ----
 @mcp.tool(**_tool("Approve a plan draft", 'write', destructive=True, idempotent=False))
+@_book_write(problem=approval._NOT_APPROVED)
 def approve_plan(draft_id: str, preview_id: str = "") -> approval.PlanApproval:
     """Approve a draft of a plan (Freigabe): its proposal becomes the budget of the book.
 
@@ -1043,6 +1103,7 @@ def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "
             "For the report in the browser, call the tool open_ui."
         )
     out_dir = ledger.root / "reports"
+    filemodes.private_umask()
     out_dir.mkdir(exist_ok=True)
     stamp = (as_of or "latest").replace(":", "-")
     path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
@@ -1071,10 +1132,12 @@ def stage_receipt(
     document for the entry it becomes, and an entry whose evidence was thrown
     away is a promise we cannot keep two years from now.
 
-    Give it EITHER `file_path` (a photo or PDF on this machine) OR
+    Give it EITHER `file_path` (the FULL path of a photo or PDF on this machine,
+    for example `~/Downloads/receipt.jpg`) OR
     `content_base64` (the raw bytes, base64-encoded). `declared_name` is recorded in the
     reply for your convenience and is used for NOTHING else — never for the
-    file type, never for where the bytes are stored.
+    file type, never for where the bytes are stored. The tool refuses a relative
+    path and a hidden file or folder below the home folder.
 
     Returns JSON with the bucket key and the content hash. Pass both to
     `propose_receipt_transaction`. Then read the image yourself: this tool does
@@ -1201,11 +1264,30 @@ def history(limit: int = 20) -> str:
 
 
 @mcp.tool(**_tool("Undo a change", 'write', destructive=True, idempotent=False))
+@_book_write()
 def revert(commit: str) -> webui.Reverted:
     """Revert a specific commit (undo a change), creating a new commit."""
     res = _require(_book()).revert(commit)
     return webui.Reverted(reverted=commit, commit=res.commit,
                           message=f"Reverted {commit} → {res.commit}")
+
+
+@_book_write(problem=approval._NOT_UNDONE)
+def _page_revert(commit: str) -> webui.Reverted:
+    """Undo the approval of a plan: revert the commit of the approval, or of the revert
+    of an approval, creating a new commit. The browser page calls this tool. It refuses
+    every other commit and changes nothing then."""
+    book = _require(_book())
+    sha = approval.approval_to_undo(book, commit)
+    # The full hash: the same commit that the check read, also when HEAD moves.
+    res = book.revert(sha)
+    return webui.Reverted(reverted=commit, commit=res.commit,
+                          message=f"Reverted {commit} → {res.commit}")
+
+
+# The page calls this tool with the name "revert" (ticket #435). The tool `revert` of the
+# chat keeps its behaviour: it reverts each commit.
+_page_revert.__name__ = _page_revert.__qualname__ = "revert"
 
 
 # ------------------------------------------------------- tasks for Claude ----
@@ -1253,6 +1335,11 @@ def start_claude_task(task_id: str) -> tasks.ClaudeTask:
     `ask_plan_question` or `save_plan_proposal`. A task that is done is refused.
     If the chat of the draft already has your answer after the message of the
     task, do not answer again: call `complete_claude_task`.
+
+    While the task runs, the tools that change the book refuse, for example
+    `add_transactions`. `set_debt_data` stays open for the skill debt-plan.
+    The task runs until `complete_claude_task`, until the user deletes its
+    draft, or for at most 30 minutes after its start.
     """
     return tasks.start_task(_require(_book()), task_id)
 
@@ -1308,7 +1395,7 @@ def working_state_version() -> tasks.WorkingStateVersion:
 
 # ---------------------------------------------- the page in the browser -----
 #
-# The page "Haushaltsbuch" (plugin/ui) runs in the browser of this computer. It
+# The page "Haushaltsbuch" (ui) runs in the browser of this computer. It
 # calls the tools of HTTP_TOOLS over the HTTP entry point of this process
 # (webui.py, ADR 0011). A tool for the page returns a Pydantic model: the model
 # is the contract with the page.
@@ -1425,8 +1512,10 @@ HTTP_TOOLS = [
     list_claude_tasks, request_claude_task,
     # The numbers of today next to the proposal of a draft (ticket #191).
     usual_month, list_debts, account_balances,
-    # The approval of a draft, its undo and the delete of a draft (ticket #192).
-    approve_plan, revert, delete_plan_draft,
+    # The approval of a draft, its undo and the delete of a draft (ticket #192). The
+    # undo is _page_revert under the name "revert": it reverts only an approval or
+    # the revert of an approval (ticket #435).
+    approve_plan, _page_revert, delete_plan_draft,
 ]
 # request_claude_task changes the working state (`.plugin/`), not the entries
 # of the book. A book without the ignore rule for `.plugin/` gets one commit
@@ -1435,12 +1524,62 @@ HTTP_TOOLS = [
 # the page of a draft is the preview of approve_plan; delete_plan_draft follows
 # a confirmation dialog; revert is the action "Rückgängig machen" or
 # "Freigabe rückgängig machen" of an approval, and its commit comes from
-# approve_plan or active_plan.
-HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, revert, delete_plan_draft]
+# approve_plan or active_plan. The toast after the undo reverts the revert. The
+# tool of the page refuses every other commit (ticket #435).
+HTTP_WRITE_TOOLS = [request_claude_task, approve_plan, _page_revert, delete_plan_draft]
 
 
-_OPEN_BROWSER = "import sys, webbrowser; sys.exit(0 if webbrowser.open(sys.argv[1]) else 1)"
+# The helper reads the URL from stdin, then gives the browser command an empty
+# stdin (os.devnull), as before.
+_OPEN_BROWSER = (
+    "import os, sys, webbrowser; url = sys.stdin.readline().strip(); "
+    "null = os.open(os.devnull, os.O_RDONLY); os.dup2(null, 0); os.close(null); "
+    "sys.exit(0 if url and webbrowser.open(url) else 1)"
+)
 BROWSER_SECONDS = 10
+
+# The start file forwards the browser to the URL with the token. The link is for
+# a browser that does not follow the refresh.
+_START_PAGE = (
+    '<!doctype html>\n<meta charset="utf-8">\n<meta name="referrer" content="no-referrer">\n'
+    '<meta http-equiv="refresh" content="0;url={url}">\n<title>Haushaltsbuch</title>\n'
+    '<p><a href="{url}">Haushaltsbuch öffnen</a></p>\n'
+)
+_START_PREFIX = "beancount-page-"
+_start_files: list[tuple[float, Path]] = []
+
+
+def _write_start_file(url: str) -> Path:
+    """A file that forwards the browser to `url`. Only the user can read it.
+
+    The browser command gets the path of this file, not `url`: each user of the
+    computer can read the arguments of a process (for example in
+    /proc/<pid>/cmdline), and `url` has a token for the page. ``mkstemp`` makes
+    the file with the mode 0600 and a random name.
+    """
+    _remove_start_files(older_than=webui.TOKEN_SECONDS)
+    handle, name = tempfile.mkstemp(prefix=_START_PREFIX, suffix=".html")
+    with os.fdopen(handle, "w", encoding="utf-8") as fh:
+        fh.write(_START_PAGE.format(url=html.escape(url, quote=True)))
+    path = Path(name)
+    _start_files.append((time.monotonic(), path))
+    return path
+
+
+def _remove_start_files(older_than: float = 0) -> None:
+    """Delete the start files of this process that are older than `older_than` seconds.
+
+    A start file is no use after the life of its token. The server deletes all
+    of them when it stops.
+    """
+    now = time.monotonic()
+    keep = []
+    for made, path in _start_files:
+        if now - made >= older_than:
+            path.unlink(missing_ok=True)
+        else:
+            keep.append((made, path))
+    _start_files[:] = keep
 
 
 def _open_in_browser(url: str) -> bool:
@@ -1450,13 +1589,35 @@ def _open_in_browser(url: str) -> bool:
     process: a browser command inherits stdout, and stdout is the stdio
     transport. A browser command that does not return (a browser in the
     terminal, or BROWSER without "&") keeps the helper alive: it counts as started.
+
+    No process gets `url` in its arguments. The helper and the browser get the
+    address of a start file (`_write_start_file`), and the helper reads it on
+    stdin.
     """
     try:
+        path = _write_start_file(url)
+    except OSError:
+        return False
+    opened = _start_browser(path.as_uri())
+    if not opened:
+        path.unlink(missing_ok=True)
+        _start_files[:] = [entry for entry in _start_files if entry[1] != path]
+    return opened
+
+
+def _start_browser(address: str) -> bool:
+    """Give `address` to the helper process. True when the browser started."""
+    try:
         helper = subprocess.Popen(
-            [sys.executable, "-c", _OPEN_BROWSER, url], stdin=subprocess.DEVNULL,
+            [sys.executable, "-c", _OPEN_BROWSER], stdin=subprocess.PIPE,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
         return False
+    try:
+        helper.stdin.write(address.encode("utf-8") + b"\n")
+        helper.stdin.close()
+    except OSError:  # the helper ended before it read the address
+        pass
     try:
         return helper.wait(BROWSER_SECONDS) == 0
     except subprocess.TimeoutExpired:
@@ -1472,7 +1633,7 @@ async def open_ui() -> webui.OpenUi:
     section "Plan", the user can also approve a draft, undo the approval and
     delete a draft. The page asks the user before each of these changes.
 
-    `opened` true: the page is open. Tell the user that. Do not give the URL.
+    `opened` true: the page is open. Tell the user that. The result has no URL.
     `opened` false: the browser did not open. Give the user `url` to open.
     `url` works one time, for 10 minutes, on this computer only. For a new URL,
     call this tool again.
@@ -1483,17 +1644,18 @@ async def open_ui() -> webui.OpenUi:
         raise LedgerError(
             f"The page is not built: no index.html in {webui.PACKAGE_PAGE} or in "
             f"{webui.CLONE_PAGE}. In a clone, run `npm ci` and `npm run build` in "
-            f"plugin/ui. In an installed plugin, update the plugin."
+            f"ui. In an installed plugin, update the plugin."
         )
     ui = await webui.start(HTTP_TOOLS, directory)
-    opened = False
     if not os.environ.get(NO_BROWSER_ENV, "").strip():
         # The browser gets its own URL: a token works one time.
         browser_url = ui.new_url()
-        opened = await asyncio.to_thread(_open_in_browser, browser_url)
-        if not opened:
-            ui.discard_url(browser_url)
-    return webui.OpenUi(opened=opened, url=ui.new_url())
+        if await asyncio.to_thread(_open_in_browser, browser_url):
+            # The page is open. A second URL that works would only be one more
+            # token in the chat, so the result has none.
+            return webui.OpenUi(opened=True, url=None)
+        ui.discard_url(browser_url)
+    return webui.OpenUi(opened=False, url=ui.new_url())
 
 
 # ------------------------------------------------- how to keep the books ----
@@ -1539,10 +1701,29 @@ async def _serve() -> None:
         await mcp.run_stdio_async()
     finally:
         await webui.stop()
+        _remove_start_files()
+
+
+def _make_files_private() -> None:
+    """Folders 0700 and files 0600 for this process, and for the files of earlier versions.
+
+    The repair covers ``~/.beancount`` (settings, receipts, the default book and
+    the Testbuch) and the book at its chosen place. It changes a chosen
+    directory only when it holds a book (``main.beancount``).
+    """
+    filemodes.private_umask()
+    filemodes.repair(config_path().parent)
+    try:
+        root = default_book_path()
+    except LedgerError:  # an unreadable config.json; the tools name the cause
+        return
+    if (root / "main.beancount").is_file():
+        filemodes.repair(root)
 
 
 def main() -> None:
     _put_scripts_on_path()
+    _make_files_private()
     asyncio.run(_serve())
 
 

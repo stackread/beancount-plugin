@@ -4,9 +4,8 @@ This file is a module of the language standard. Read the core rules in
 [`dev/language-standard.md`](../language-standard.md) first. The rules in this module are mandatory in the
 same way. The section numbers and rule identifiers are the same as in the original single file.
 
-Sources: the decision in [ADR 0001](../adr/0001-design-workflow.md), the format functions of the
-report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.md` (branch
-`feature/plan-forecast`).
+Sources: the decision in [ADR 0002](../adr/0002-dev-folder-examples-amount-format.md) and the format functions of
+the report UI (`ui/src/format.ts`).
 
 ## 17. Numbers, amounts and dates
 
@@ -24,7 +23,7 @@ report UI (`plugin/ui/src/format.ts`) and `docs/research/plan-forecast-variance.
 - **F-4** For a difference (plan against actual, change from the last period), always show the
   sign: "+120 €", "−80 €", "±0 €".
   - Exception: a remaining amount is not a difference. "Übrig" (budget minus spent, see the
-    [glossary](glossary.md#terms-of-the-target-groups)) has no "+": "62 €", "0 €". A value below
+    [glossary](glossary.md#terms)) has no "+": "62 €", "0 €". A value below
     zero keeps the minus sign (F-2): "−80 €".
 - **F-5** Use the minimum number of decimal places (D-16):
   - Transactions, balances and tables with exact values: 2 decimal places.

@@ -1,11 +1,11 @@
 {
   "name": "beancount",
   "description": "Bookkeeping in the Claude desktop app: a local, git-backed Beancount book. Claude imports statements and receipts. Beancount checks each entry. The book opens in the browser. Reports as Excel.",
-  "version": "0.4.0",
+  "version": "0.5.3",
   "author": {
     "name": "b0r1sp"
   },
-  "repository": "https://github.com/b0r1sp/beancount-plugin",
+  "repository": "https://github.com/stackread/beancount-plugin",
   "license": "MIT",
   "keywords": [
     "accounting",

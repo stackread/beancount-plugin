@@ -2,6 +2,8 @@
 
 Status: accepted, 2026-12-12
 
+Since [ADR 0455](0455-ui-source-outside-the-plugin.md) the UI source is in `ui/`.
+
 ## Context
 
 The app "Haushaltsbuch" of `plugin/ui` ([ADR 0073](0073-report-in-plugin-ui.md)) shows demo data,

@@ -38,12 +38,12 @@
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "resume|compact",
+        "matcher": "startup|resume|compact|clear",
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/workflow/scripts/session-facts.sh",
-            "timeout": 5
+            "command": "bash \"$CLAUDE_PROJECT_DIR\"/tools/set_commit_author.sh",
+            "timeout": 10
           }
         ]
       }

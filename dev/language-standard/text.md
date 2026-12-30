@@ -54,16 +54,16 @@ The voice is the character of the UI text. It is the same in all products.
 
   > Womit beginnst du?
   >
-  > 1. Testbuch „Private" ansehen (empfohlen)
+  > 1. Testbuch ansehen (empfohlen)
   > 2. Eigenes Haushaltsbuch anlegen
 
   Without a recommendation:
 
-  > Für wen ist das Buch?
+  > Von welchem Konto soll ich die Umsatzliste zuerst übernehmen?
   >
-  > 1. Kleinunternehmen
-  > 2. Private
-  > 3. Projektmanager
+  > 1. Girokonto
+  > 2. Kreditkarte
+  > 3. Sparkonto
 
 - **V-17** When a page shows a question of Claude (V-16,
   [PT-14](../design/patterns.md#pt-14-chat-with-claude-in-a-page)), show the numbered list and
@@ -77,8 +77,9 @@ The voice is the character of the UI text. It is the same in all products.
     result of Claude tells that it is a proposal.
   - Tell the limit of the content as hint text of the field where the user gives the task
     (H-16). The limit names the data that the content uses, what the content is not, and what
-    the user must check. Example: "Der Plan rechnet mit den Zahlen deines Haushaltsbuchs. Er ist keine
-    Finanzberatung. Prüf die Beträge vor der Freigabe."
+    the user must check. The hint text has 2 sentences at maximum. Example: "Der Plan rechnet mit
+    den Zahlen deines Haushaltsbuchs und ist keine Finanzberatung. Prüf die Beträge vor der
+    Freigabe."
   - Amounts come from a tool of the plugin that calculates and checks them. Do not let Claude
     write an amount in free text.
   - Keep the messages of the user and of Claude as the history of the content.
@@ -104,7 +105,7 @@ The tone changes with the situation. Select one of the four tones for each text.
   them. This repository: German (Austria). Example: "Jänner", not "Januar".
   - Exception: a chat answer of Claude is in the language of the end user's message (CH-6).
     Text that a page of the app shows stays German (Austria).
-  - Exception: the term "Forecast" of the [glossary](glossary.md#terms-of-the-target-groups) is
+  - Exception: the term "Forecast" of the [glossary](glossary.md#terms) is
     English in the German UI. Use it for the page, the menu label, each tab and each UI text that
     names a forecast, and for the address `#budget/forecast`. Do not use a German word for it
     (V-11). The developer decided this in spec #132 (V25, V27 of

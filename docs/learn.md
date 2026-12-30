@@ -58,7 +58,7 @@ The accounts have five kinds. The first part of the name gives the kind:
 
 The list of accounts is the **chart of accounts**. An account must be open before a transaction
 can use it. [`/beancount:onboarding`](reference/commands/onboarding.md) offers a starter chart of
-accounts for your target group, with German (Austria) account names.
+accounts for a household, with German (Austria) account names.
 
 <details>
 <summary>More about the notation</summary>
@@ -144,7 +144,7 @@ save an entry that Beancount rejects.
 The plugin does not send data to a server. The book stays on your computer. Claude sees only the
 data that it reads for you, for example a statement summary or the answer to a question.
 
-The [README](https://github.com/b0r1sp/beancount-plugin#readme) shows this flow in the architecture image.
+The [README](https://github.com/stackread/beancount-plugin#readme) shows this flow in the architecture image.
 
 Next: before Claude writes an entry, you see a
 [proposal](#proposal-and-preview).
@@ -288,11 +288,16 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
 | A copy of each approved proposal, for the chart of the page "Aktiver Plan" | `<book>/.plugin/approved/`, one file for each approval. The history does not save these files. |
 | Tasks for Claude: the messages that you wrote on a draft | `<book>/.plugin/tasks/`, one file for each task. The history does not save these files. |
-| A Testbuch | Default: `~/.beancount/demo-<target group>`, for example `~/.beancount/demo-small-business`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
+| A Testbuch | Default: `~/.beancount/testbuch`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
 | Your bank files after a sort | `<book>/Umsatzlisten/<account>/<year>/` and `<book>/Belege/`. The history does not save these files. See [`sort_files`](reference/mcp-tools.md#sort_files). |
 | The record of a sort (each move, for the undo) | `<book>/sortierung.json`. The history saves this file. See [`undo_sort`](reference/mcp-tools.md#undo_sort). |
 | The saved folder of the book and your name | `~/.beancount/config.json` |
 | Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
+
+Only your user account can read these folders and files. On macOS and Linux, the plugin creates
+each folder with the mode `0700` and each file with the mode `0600`. Other users of the computer
+cannot read your money data. When the plugin starts, it also sets these modes for the folder
+`~/.beancount` and for the folder of the book, with all files in them.
 
 `~` is your home folder, for example `/Users/<you>` on macOS. A folder with a name that starts
 with a dot, such as `.beancount` or `.git`, is **hidden**. Finder and Explorer do not show it.

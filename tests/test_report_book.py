@@ -1,4 +1,4 @@
-"""beancount_mcp/reportbook.py: the book of the report for the page "Bericht" of plugin/ui.
+"""beancount_mcp/reportbook.py: the book of the report for the page "Bericht" of ui.
 
 The tool `report_book` and the command tools/export_report_ui.py call `reportbook.build()`.
 The books are in tests/report_books.py.
@@ -590,9 +590,9 @@ def current_book(tmp_path, monkeypatch):
 
 
 def test_report_book_on_the_testbuch_names_the_account_and_a_year_with_transactions(server, isolated_home):
-    server._create_demo_book("small-business", str(isolated_home / "testbuch"))
+    server._create_demo_book(str(isolated_home / "testbuch"))
     book = server.report_book()
-    assert book.account == "Assets:Bank:Geschaeftskonto"
+    assert book.account == "Assets:Bank:Giro"
     assert book.transactions
     assert {item.date[:4] for item in book.transactions} == {str(book.year)}
     assert dt.date.fromisoformat(book.today).year == book.year
@@ -620,8 +620,8 @@ def test_report_book_tells_the_cause_of_each_error(server, current_book, isolate
 
 
 def test_the_contract_fixture_of_the_page_is_the_result_of_the_tool(write_book):
-    """plugin/ui/src/test/report_book.json: the page reads it in localBook.test.ts (one contract)."""
-    fixture = Path(__file__).resolve().parents[1] / "plugin" / "ui" / "src" / "test" / "report_book.json"
+    """ui/src/test/report_book.json: the page reads it in localBook.test.ts (one contract)."""
+    fixture = Path(__file__).resolve().parents[1] / "ui" / "src" / "test" / "report_book.json"
     book = reportbook.build(write_book(contract_book()), year=CONTRACT_YEAR, current=CONTRACT_CURRENT).book
     assert json.loads(fixture.read_text(encoding="utf-8")) == book.model_dump(), (
         "Run: uv run --project plugin python tests/report_books.py")

@@ -1,10 +1,12 @@
 # ADR 0016: CI on macOS only for main, and no second run for a branch with a PR
 
 Status: accepted, 2026-12-16. Changes the consequence about the CI in
-[ADR 0006](0006-spec-branch-and-coordinator.md#consequences): the CI no longer runs on each push.
+ADR 0006 (now [ADR 0515](0515-skills-and-sandcastle.md)): the CI no longer runs on each push.
 Spec [#265](https://github.com/b0r1sp/beancount-plugin/issues/265).
 Amended by [ADR 0021](0021-faster-tests.md): Vitest no longer runs on macOS. The job `pytest` is
 now two jobs, `python` and `ui`.
+Q2 is replaced by [ADR 0512](0512-ci-macos-only-for-a-release.md): macOS runs only for a release.
+Q3 is replaced by [ADR 0562](0562-ci-only-for-main.md): a push to `spec/**` starts no run.
 
 ## Context
 

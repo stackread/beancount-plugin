@@ -1,6 +1,6 @@
 # ADR 0002: Developer docs in dev/, requests and sources as examples, amount format confirmed
 
-Status: accepted, 2026-12-07
+Status: accepted, 2026-12-07. [ADR 0515](0515-skills-and-sandcastle.md) replaced ADR 0001.
 
 ## Context
 
@@ -63,5 +63,5 @@ again which side leads: the prototype or the rules.
 
 ## Sources
 
-- ADR 0001, `dev/adr/0001-design-workflow.md`.
+- ADR 0001, replaced by [ADR 0515](0515-skills-and-sandcastle.md).
 - Review of the developer in the session of 2026-12-07.

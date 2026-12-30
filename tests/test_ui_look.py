@@ -1,8 +1,8 @@
 """Adversarial tests for tools/ui_look.mjs (render and look).
 
-The tests need Node, and Playwright with its Chromium in plugin/ui (dev/README.md, section "Tests").
-Without them they are skipped; the workflow then writes "automatisch geprüft, nicht visuell geprüft"
-into the review.
+The tests need Node, and Playwright with its Chromium in ui (dev/README.md, section "Tests").
+Without them they are skipped; the agent then writes "automatisch geprüft, nicht visuell geprüft"
+into the pull request.
 """
 
 from __future__ import annotations
@@ -41,15 +41,15 @@ def _real_browsers(monkeypatch):
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", BROWSERS)
 
 
-# The probe loads the Playwright of plugin/ui by its path. A plain require('playwright') also finds a
-# global Playwright through NODE_PATH. tools/check.sh can run npm ci in plugin/ui at the same time
+# The probe loads the Playwright of ui by its path. A plain require('playwright') also finds a
+# global Playwright through NODE_PATH. tools/check.sh can run npm ci in ui at the same time
 # as pytest. Then the probe found the global Playwright of another build and passed, and the tests
-# failed later with the Playwright of plugin/ui.
-PLAYWRIGHT = (ROOT / "plugin" / "ui" / "node_modules" / "playwright").as_posix()
+# failed later with the Playwright of ui.
+PLAYWRIGHT = (ROOT / "ui" / "node_modules" / "playwright").as_posix()
 
 
 def _chromium_start_error(browsers: str) -> str | None:
-    """Why the Playwright of plugin/ui cannot start its Chromium from the folder `browsers`, or None.
+    """Why the Playwright of ui cannot start its Chromium from the folder `browsers`, or None.
 
     The probe starts Chromium as tools/ui_look.mjs does. A check of the file at `executablePath()`
     is not enough: the headless start uses the separate headless shell. A folder with the full
@@ -62,7 +62,7 @@ def _chromium_start_error(browsers: str) -> str | None:
         probe = subprocess.run(
             ["node", "-e", f"require('{PLAYWRIGHT}').chromium.launch().then((b) => b.close(), (e) => {{"
              " console.error(e.message.split('\\n')[0]); process.exit(1); })"],
-            cwd=ROOT / "plugin" / "ui", capture_output=True, text=True, timeout=60,
+            cwd=ROOT / "ui", capture_output=True, text=True, timeout=60,
             env={**os.environ, "PLAYWRIGHT_BROWSERS_PATH": browsers})
     except subprocess.TimeoutExpired:
         return "the start of Chromium took more than 60 s"
@@ -79,7 +79,7 @@ def _chromium_starts(browsers: str) -> bool:
 _START_ERROR = _chromium_start_error(BROWSERS)
 pytestmark = pytest.mark.skipif(
     _START_ERROR is not None,
-    reason=f"Chromium of the Playwright of plugin/ui does not start: {_START_ERROR} "
+    reason=f"Chromium of the Playwright of ui does not start: {_START_ERROR} "
            "(dev/README.md, section \"Tests\")")
 
 CLEAN = """<!doctype html><html lang="de"><body>

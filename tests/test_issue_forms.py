@@ -8,7 +8,7 @@ Rules:
 
 - each file is valid YAML;
 - each form sets exactly one label, `bug` or `enhancement`, never `spec`, `ticket` or
-  `ready-for-agent` (the labels of the workflow develop);
+  `ready-for-agent` (labels that only the developer or an agent sets);
 - the first element of each form is the privacy notice: the repository is public;
 - config.yml turns off blank issues and links to the private security report.
 
@@ -26,7 +26,7 @@ yaml = pytest.importorskip("yaml", reason="needs PyYAML (dependency group docs):
 ROOT = Path(__file__).resolve().parent.parent
 FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"
 FORM_LABELS = {"bug.yml": "bug", "feature.yml": "enhancement"}
-SECURITY_REPORT = "https://github.com/b0r1sp/beancount-plugin/security/advisories/new"
+SECURITY_REPORT = "https://github.com/stackread/beancount-plugin/security/advisories/new"
 
 
 def form_gaps(form: dict, label: str) -> list[str]:

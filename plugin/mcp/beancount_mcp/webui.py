@@ -5,6 +5,9 @@ process and the same event loop: an HTTP server on a free port of 127.0.0.1. It 
 of the page at `/` and the MCP tools of an allowlist at `/mcp` (Streamable HTTP: one POST for
 each call, one JSON answer).
 
+The shipped page holds each script as a gzip file. `_PageFiles` sends it with
+`Content-Encoding: gzip` (spec #455, Q7). The server compresses no other answer.
+
 Protection:
 
 - Each request needs the header `Host` of this endpoint. A different host gets 421.
@@ -19,6 +22,7 @@ Protection:
   endpoint allows no preflight. A page on 127.0.0.1 at a different port can read the cookie
   (see the last item), but the check of `Origin` refuses its request.
 - The name of each cookie has the port: the browser shares the cookies of 127.0.0.1 between ports.
+- Each response has the headers of `SECURITY_HEADERS`.
 
 Nothing here writes to stdout: stdout is the stdio transport. uvicorn runs without an access log
 and without its log configuration.
@@ -30,6 +34,7 @@ import hashlib
 import os
 import secrets
 import socket
+import stat
 import time
 from pathlib import Path
 from typing import Callable, Iterable
@@ -39,23 +44,52 @@ from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from starlette.responses import (
+    FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response)
 from starlette.routing import Mount
 from starlette.staticfiles import StaticFiles
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 HOST = "127.0.0.1"
 TOKEN_SECONDS = 600
 STOP_SECONDS = 3
-# The header of a request with the XSRF value. plugin/ui/src/api/client.ts sends it.
+# The header of a request with the XSRF value. ui/src/api/client.ts sends it.
 XSRF_HEADER = "X-XSRF-Token"
 # A method that changes nothing needs no XSRF value (RFC 9110, safe methods).
 _SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
-# The shipped page as package data (`npm run build:page` in plugin/ui writes it, git holds it),
+# The headers of each HTTP response (ticket #433). No other site can show this page in a frame.
+# The browser does not guess the type of a file. Each directive of the policy allows only the
+# sources that the shipped page needs. The page needs its own scripts and the tool calls to the
+# address of the endpoint. EUI and Emotion add style elements ('unsafe-inline'). The styles of EUI
+# use data: images.
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+))
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+}
+
+# The shipped page as package data (`npm run build:page` in ui writes it, git holds it),
 # else the build output of `npm run build` in a clone.
 PACKAGE_PAGE = Path(__file__).resolve().parent / "webui"
-CLONE_PAGE = Path(__file__).resolve().parents[2] / "ui" / "dist"
+CLONE_PAGE = Path(__file__).resolve().parents[3] / "ui" / "dist"
+# The shipped page holds `assets/<name>.js.gz` for the address `assets/<name>.js` (`_PageFiles`).
+_SCRIPT_SUFFIX = ".js"
+_GZIP_SUFFIX = ".gz"
+_SCRIPT_TYPE = "text/javascript; charset=utf-8"
 
 # Folders and files of the book directory that are not a part of the book's version: the history,
 # the written reports and the load cache of Beancount (a read writes it).
@@ -105,9 +139,10 @@ class OpenUi(BaseModel):
     """The result of the tool `open_ui`."""
 
     opened: bool = Field(description="True when the browser of this computer opened the page.")
-    url: str = Field(
-        description="A URL of the page with its own token. It works one time, for 10 minutes, "
-                    "on this computer.")
+    url: str | None = Field(
+        default=None,
+        description="Only when `opened` is false: a URL of the page with its own token. It works "
+                    "one time, for 10 minutes, on this computer.")
 
 
 class Reverted(BaseModel):
@@ -166,11 +201,39 @@ class _PageFiles(StaticFiles):
 
     The file names of the shipped page have no hash: a new build changes the same files. Without
     this header, the browser can use a stored file of an old build.
+
+    The shipped page holds each script only as a gzip file: `assets/<name>.js.gz`
+    (ui/scripts/pageGzip.mjs; spec #455, Q7). index.html names `assets/<name>.js`. The
+    answer to that address has the bytes of the gzip file and `Content-Encoding: gzip`, so the
+    browser unpacks them. The server does not read `Accept-Encoding` and does not unpack. The
+    reason: each browser that runs the page accepts gzip.
+
+    The server sends a script without a gzip file as a plain file. Two page folders have this
+    layout: the shipped page of a release before the gzip files, and the build of
+    `npm run build` (`CLONE_PAGE`). The address of a gzip file itself gives 404, as an address without a file
+    does.
     """
 
-    def file_response(self, *args, **kwargs) -> Response:
-        response = super().file_response(*args, **kwargs)
+    def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
+        if path.lower().endswith(_SCRIPT_SUFFIX + _GZIP_SUFFIX):
+            return "", None
+        if path.endswith(_SCRIPT_SUFFIX):
+            # The lookup of the parent class refuses a path outside the folder of the page.
+            full_path, stat_result = super().lookup_path(path + _GZIP_SUFFIX)
+            if stat_result is not None and stat.S_ISREG(stat_result.st_mode):
+                return full_path, stat_result
+        return super().lookup_path(path)
+
+    def file_response(self, full_path, *args, **kwargs) -> Response:
+        response = super().file_response(full_path, *args, **kwargs)
         response.headers["Cache-Control"] = "no-cache"
+        # Only `lookup_path` gives a path with this end. An answer 304 has no content.
+        if (str(full_path).endswith(_SCRIPT_SUFFIX + _GZIP_SUFFIX)
+                and isinstance(response, FileResponse)):
+            response.headers["Content-Encoding"] = "gzip"
+            # The type of the script, not of the gzip file. The table of types of the operating
+            # system does not decide it.
+            response.headers["Content-Type"] = _SCRIPT_TYPE
         return response
 
 
@@ -327,7 +390,11 @@ class WebUi:
 
 
 class _Gate:
-    """ASGI middleware: a request passes only when `WebUi.refusal` gives None."""
+    """ASGI middleware: a request passes only when `WebUi.refusal` gives None.
+
+    Each HTTP response gets the headers of `SECURITY_HEADERS`: the page, its files, the tools,
+    the redirect of a token, and each refusal.
+    """
 
     def __init__(self, app: ASGIApp, ui: WebUi) -> None:
         self.app = app
@@ -337,8 +404,13 @@ class _Gate:
         if scope["type"] == "lifespan":
             await self.app(scope, receive, send)
         elif scope["type"] == "http":
+            async def send_with_headers(message: Message) -> None:
+                if message["type"] == "http.response.start":
+                    MutableHeaders(scope=message).update(SECURITY_HEADERS)
+                await send(message)
+
             refusal = self.ui.refusal(Request(scope))
-            await (refusal or self.app)(scope, receive, send)
+            await (refusal or self.app)(scope, receive, send_with_headers)
         else:  # the page uses no WebSocket
             await send({"type": "websocket.close", "code": 1008})
 

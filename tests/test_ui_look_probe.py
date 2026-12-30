@@ -1,7 +1,7 @@
 """The skip probe of tests/test_ui_look.py (finding #385).
 
 The tests of tests/test_ui_look.py must skip, not fail, when Chromium of Playwright does not start.
-These tests need Node and the package playwright in plugin/ui, but no browser.
+These tests need Node and the package playwright in ui, but no browser.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import pytest
 
 from test_ui_look import PLAYWRIGHT, ROOT, _chromium_starts
 
-UI = ROOT / "plugin" / "ui"
+UI = ROOT / "ui"
 
 
 def _playwright_module() -> bool:
