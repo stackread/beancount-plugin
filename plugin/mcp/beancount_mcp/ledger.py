@@ -685,7 +685,8 @@ def _held_note(held: list[str], moved: set[str]) -> str:
 # column. Decimal columns (number, cost_number, getprice) were never rounded.
 #
 # Nothing here touches the book: this is the text the model reads. The figures of
-# `book_status` (reporting.py) never went through this path: they are Decimals.
+# `book_status` (reporting.py) never went through this path: reporting.py calculates
+# them with `Decimal`, and its `collect` returns them as floats.
 
 # Postings columns that hold a price or an amount computed from one.
 _RATE_COLUMNS = frozenset({"price", "weight"})

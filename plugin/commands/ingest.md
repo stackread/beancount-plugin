@@ -7,7 +7,7 @@ Ingest the data referenced by `$ARGUMENTS` into the user's Beancount book.
 
 `$ARGUMENTS` may be a file path (CSV, OFX/QFX, a bank export such as the Bank Austria `.xls`, PDF,
 an image of a receipt), a directory of such
-files, or a plain-language description ("I got paid $4000, spent $200 on software"). If it's empty,
+files, or a plain-language description ("I got paid $4000, spent $200 on groceries"). If it's empty,
 ask the user what to import.
 
 ## CSV, OFX, QFX and bank exports go through the importer, not through you

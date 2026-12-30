@@ -54,8 +54,9 @@ Paying a credit card (transfer between two of your accounts, no income/expense):
 ## Flags
 
 - `*` = cleared/confirmed. Use for anything you're sure about.
-- `!` = pending/needs review. Use when a category is a guess or a match is uncertain — this surfaces
-  it in the page Haushaltsbuch and in reports instead of silently guessing wrong.
+- `!` = pending/needs review. Use when a category is a guess or a match is uncertain.
+  The page Haushaltsbuch shows it with the status "Offen" in "Journal" and in the entries of
+  "Kontenplan".
 
 ## Opening accounts
 

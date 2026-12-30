@@ -196,7 +196,8 @@ account `Expenses:Food:Groceries`, with the source `rule`.
 You can also ask Claude in your own words, for example "show my rules", "remove the rule for
 BILLA" or "put each payment to PAYPAL Spotify on `Expenses:Communication:Subscriptions`".
 
-Next: each new rule is a change of the book, and [the history records it](#git-history-and-undo).
+Next: some payments are not an expense, because
+[the money comes back to you](#money-that-comes-back-to-you).
 
 <details markdown="1">
 <summary>Details for the curious</summary>
@@ -205,6 +206,26 @@ The kinds of rules and their priority are in the section "Advanced: how the plug
 [`add_rule`](reference/mcp-tools.md#add_rule).
 
 </details>
+
+## Money that comes back to you
+
+You lend a friend 50 EUR, or you pay for a train ticket that your employer pays back. If the book
+counts this money as an expense, your expenses are too high. You also cannot see who still owes you
+money.
+
+The plugin puts this money on an account of the kind `Assets`: you still have it, but a different
+person holds it. The amount on this account is the **open amount**. When the money comes back, it
+goes to the same account, and the open amount goes to zero. It is not an income.
+
+For example, you write "I lent a friend 50 euro". Claude proposes an account for this friend and the
+entry. After you agree, the account shows 50 EUR. Later, a bank statement has a row with 50 EUR from
+your friend. Claude matches the row to the open amount, and the account shows 0 EUR.
+
+If your friend pays back only a part, or if the match is not clear, Claude asks you. Claude can also
+write a friendly reminder. You send it yourself: Claude contacts nobody.
+
+Next: each entry and each new rule is a change of the book, and
+[the history records it](#git-history-and-undo).
 
 ## Git history and undo
 

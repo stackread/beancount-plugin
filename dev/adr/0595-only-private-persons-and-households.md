@@ -7,10 +7,13 @@ Status: accepted, 2026-12-30. Replaces ADR 0005 and ADR 0048 (deleted). Replaces
 ## Context
 
 ADR 0005 (spec #48) planned a Testbuch and a starter chart for each of three target groups: private
-persons, small businesses and project managers. ADR 0048 limited the plugin to private households on
-2026-12-20. A reader had to combine both ADRs to find the decision in force. Remains of the two removed
-groups were still in the plugin, for example a rule for customer invoices and an Excel workbook with a
-balance sheet and an income statement. No public text told who the plugin is for.
+persons, small businesses and project managers. Version 0.4.0 had both parts for small businesses. The
+parts for project managers were only planned. ADR 0048 limited the plugin to private households on
+2026-12-20, and version 0.5.0 removed the parts for small businesses.
+
+A reader had to combine both ADRs to find the decision in force. Texts and functions for a business were
+still in the plugin. Examples are a rule for customer invoices and an Excel workbook with a balance
+sheet and an income statement. No public text told who the plugin is for.
 
 ## Decision
 
@@ -31,7 +34,8 @@ balance sheet and an income statement. No public text told who the plugin is for
 
 ## Considered Options
 
-- **Three target groups** (ADR 0005). We planned this and dropped it. Each group adds a Testbuch, a
+- **Three target groups** (ADR 0005). We had the part for small businesses in version 0.4.0 and dropped
+  it in 0.5.0. We planned the part for project managers and dropped it. Each group adds a Testbuch, a
   chart, a question in the chat and a column in the glossary. The two other groups had no user.
 - **A parameter for the target group with one value.** Not selected: it is a question without a choice.
 - **The anonymized book of the developer as the Testbuch** (ADR 0005). We planned this and dropped it.

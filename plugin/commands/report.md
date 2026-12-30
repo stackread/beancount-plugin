@@ -25,8 +25,10 @@ example `html`. Arguments: `$ARGUMENTS`
      `SELECT account, sum(convert(position, '<currency>', <date>)) AS amount FROM CLOSE ON <day after> CLEAR WHERE account ~ '^(Assets|Liabilities|Equity)' GROUP BY account ORDER BY account`
    - Income statement of a period: use this query. An income is negative in the result.
      `SELECT account, sum(convert(position, '<currency>', date)) AS amount WHERE account ~ '^(Income|Expenses)' AND date >= <first day> AND date <= <last day> GROUP BY account ORDER BY account`
-   - For the total of each part, write `root(account, 1) AS part` in place of `account`, with
-     `GROUP BY part` and without `ORDER BY`.
+   - For the total of each part, write `root(account, 1) AS part` in place of `account`. Use
+     `GROUP BY part` and no `ORDER BY`.
+   - The balance sheet uses the rate of its date, the income statement the rate of each entry. Tell
+     the user this only when the two results differ because of it.
    - `balances` gives the balances without a date and does not convert.
    - When an amount has no price in the currency of the book, name it with its currency. Say that
      it is in no total.
