@@ -56,7 +56,8 @@ spec branch, it stays In progress without a label. When the pull request to `mai
 The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the label
 `ticket`, the status Todo and without `ready-for-agent`. The label `ticket` stays, also after the close. `ready-for-agent` comes when the build starts: the session that prepares the build
 (R7) sets it on the tickets of this run, after the comparison of R4. For a ticket built by hand, the
-session sets it at its start. Exception: while a run of Sandcastle is active, do not set it, because the run
+session sets it at its start. Exception: while a run of Sandcastle is active, or while a spec waits for its
+[local session](https://github.com/stackread/beancount-plugin/blob/main/dev/README.md#start-the-build-from-a-cloud-session), do not set it, because the run
 would build this ticket too. The status In progress is then enough.
 
 The status says how far a ticket is. The label says who acts next, and only when they can act now:

@@ -16,8 +16,9 @@ a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastl
 | Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
 | Review a spec | [Review of a spec before its tickets](../AGENTS.md#review-of-a-spec-before-its-tickets) |
 | Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
-| Build a spec by hand, in a session that stays open | `/implement-spec <spec-n>` ([rules](../AGENTS.md#build-a-spec-with-implement-spec)) |
-| Build a spec without the developer, on a Mac | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Build a spec in the session where you start it, in the cloud or on a computer | `/implement-spec <spec-n>` ([rules](../AGENTS.md#build-a-spec-with-implement-spec)) |
+| Build a spec on a Mac, with a sandbox and a review for each ticket | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Start this build on the Mac from the cloud session of the spec | [Start the build from a cloud session](#start-the-build-from-a-cloud-session) |
 | Build a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
 | Sort the findings | `/triage` |
 | Review a diff | `/code-review <base>` |
@@ -58,7 +59,7 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
-| Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec without the developer: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec on a Mac: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 
 When the plugin `mattpocock-skills` is installed too, Claude Code shows each skill two times. Turn the
 plugin off for the work in this repository.
@@ -214,6 +215,71 @@ sandbox (Seatbelt).
 The build ends when no ticket is left that is not blocked, or after 10 rounds. After an error, repair
 the cause and start again with step 1. Then continue with step 3 of
 [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
+
+#### Start the build from a cloud session
+
+The cloud session of the spec cannot start a program on your Mac. A local session does it. The two sessions are
+partners: the local session is not a subagent of the cloud session. They use GitHub to tell each other what
+happens. **Not tested yet:** the first large spec tests these steps.
+
+![Build loop: the cloud session writes the build into the spec, the local session sees it, starts Sandcastle, pushes the result and reports, and the cloud session checks it and opens the pull requests](sandcastle-build-loop.png)
+
+**You, one time for each spec:**
+
+1. Do "Set up, one time" and step 1 of "Start a build" in the clone.
+2. Open a local session in the clone. Name it `Build #<n>: <title>`.
+3. Type this prompt:
+
+   ```text
+   /loop 10m Do the steps "The local session, at each look" in dev/README.md for spec #<n>.
+   ```
+
+4. Allow the commands of the first build when Claude Code asks. Keep the Mac awake and the session open.
+5. When the spec is merged, tell the session to cancel the loop.
+
+**The cloud session, for each build:**
+
+1. Do steps 1 and 2 of [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), but set no label yet.
+2. Show the developer the changes to the files that run on the Mac: the first command of step 2 of "Start a build",
+   with `AGENTS.md CLAUDE.md dev/README.md` added. Wait for their yes.
+3. Write this section into the text of the spec. Add 1 to the number for each new build:
+
+   ```markdown
+   ## Build
+
+   - Build: 1
+   - Session: <title of the cloud session>
+   - Work branch: spec-work/<n>-<slug>
+   - Commit: <full SHA of the last commit of the work branch>
+   - Tickets: #<n>, #<n>
+   ```
+
+4. Then set `ready-for-agent` on these tickets. This is the signal.
+5. After the report, read the tickets and the work branch, and run `tools/check.sh`. For a ticket with `needs-info`,
+   ask the developer, write the answer into the text of the ticket, and start the next build with step 1. When all
+   tickets are closed, continue with step 3 of [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
+
+**The local session, at each look:**
+
+1. Read the section "Build" in the text of the spec. Stop this look when a run is active, when the section is
+   missing, or when `b0r1sp` already wrote the comment "Build <number> started" or "Build <number> ended" on the spec.
+2. Compare the open issues that have `ready-for-agent` with the line "Tickets". When they differ, stop this look.
+3. Fetch the work branch and check it out. Its last commit must be the line "Commit". `git status --short --ignored`
+   must list no unknown file. When one of them is wrong, start nothing and do only the report of step 6.
+4. Write the comment "Build <number> started" on the spec. Do not name the computer. The comment stops a second
+   start.
+5. Do steps 4 and 5 of "Start a build". Run the build in the background.
+6. When the run ends, push the work branch. Write the comment "Build <number> ended" on the spec: the closed tickets,
+   the tickets with `needs-info` and the error, if there is one. Then send the same text as a message to the session
+   in the line "Session". Do not start the same build again.
+
+The limits:
+
+- The build starts up to 10 minutes after the signal. Each look uses a small part of your usage.
+- A closed session or a sleeping Mac starts nothing. A loop ends after 30 days.
+- The cloud session cannot answer the local session without Remote Control. It does not need to: the next build is
+  the answer.
+- When the message does not arrive, tell the cloud session to read the comment on the spec.
 
 ### Rules for the developer docs
 
@@ -526,8 +592,9 @@ builds the part.
 | [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
 | [Skills and Sandcastle: the flow](sandcastle-flow.png) ([source](sandcastle-flow.html)) | The way from an idea to the merge into `main` with the skills and Sandcastle. A table gives the own decisions and their places. | Spec #515 |
 | [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
+| [Sandcastle: the build loop](sandcastle-build-loop.png) ([source](sandcastle-build-loop.html)) | How the cloud session of a spec and the local session tell each other what happens. | Ticket #591. Not tested yet |
 
-The two pictures of Sandcastle are in [Development workflow](#development-workflow) and in
+The three pictures of Sandcastle are in [Development workflow](#development-workflow) and in
 [Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The other diagrams follow here.
 
 ### Components and interfaces
@@ -1319,6 +1386,6 @@ dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
-dev/sandcastle-*.html             sources of the two pictures of the skills and Sandcastle (dev/sandcastle-*.png)
+dev/sandcastle-*.html             sources of the three pictures of the skills and Sandcastle (dev/sandcastle-*.png)
 .claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
 ```
