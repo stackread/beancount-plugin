@@ -38,8 +38,7 @@ One entry for each command that you type in the chat:
   take them into your own book, or look at a Testbuch, then open the app.
 - [`/beancount:location`](reference/commands/location.md): show or set the folder of the book.
 - [`/beancount:ingest`](reference/commands/ingest.md): import a statement, a receipt or a text.
-- [`/beancount:report`](reference/commands/report.md): open the book in the browser, or make an
-  Excel workbook.
+- [`/beancount:report`](reference/commands/report.md): open the book in the browser.
 - [`/beancount:status`](reference/commands/status.md): show the net worth and the recent changes.
 - [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
@@ -49,7 +48,7 @@ One entry for each command that you type in the chat:
 
 These pages are for the curious. You do not need them to keep your book.
 
-- [MCP tools](reference/mcp-tools.md): the 50 tools that Claude calls for you.
+- [MCP tools](reference/mcp-tools.md): the 51 tools that Claude calls for you.
 - [Environment variables](reference/environment.md): `BEANCOUNT_BOOK`,
   `BEANCOUNT_UI_NO_BROWSER` and `BEANCOUNT_DISABLE_LOAD_CACHE`.
 

@@ -1,43 +1,38 @@
 ---
-description: Open the report of the book in the browser, or make an Excel workbook with the balance sheet and the income statement.
-argument-hint: "[excel] [as-of date YYYY-MM-DD] [period start YYYY-MM-DD]"
+description: Open the report of the book in the browser.
 ---
 
-Show the report of the user's Beancount book. Arguments: `$ARGUMENTS`
-(first token = `excel` or `xlsx` for the Excel workbook, else the page in the browser; the next
-tokens apply only to the workbook: second token = optional as-of date `YYYY-MM-DD`, default
-today; third token = optional first day of the income statement `YYYY-MM-DD`, default 1 January
-of the as-of year).
+Open the report of the user's Beancount book in the browser. Each argument opens the page too, for
+example `html`. Arguments: `$ARGUMENTS`
 
 1. Call `book_status`. If there is no book, tell the user to run `/beancount:onboarding`. If the
    book is empty, tell the user to import data with `/beancount:ingest`. In both cases, stop.
 
-2. Select the branch from the first token:
-   - `excel` or `xlsx`: go to step 4 (the Excel workbook).
-   - No argument, or each other first token (for example `html`): go to step 3 (the page in
-     the browser). The plugin makes no HTML file any more. The page replaces it.
-
-3. **The page in the browser.** Call `open_ui`. Answer in German with these exact sentences.
-   `<Name>` is the name of the book from `book_status`. `<URL>` is `url` from the result.
+2. Call `open_ui`. Answer in German with these exact sentences. `<Name>` is the name of the book
+   from `book_status`. `<URL>` is `url` from the result.
+   - The first argument is `excel` or `xlsx`, in upper or lower case: start the answer with "Den
+     Bericht als Excel-Datei gibt es nicht mehr." Then continue with the sentences for `opened`.
    - `opened` is true: "Die Seite ist im Browser offen. Sie zeigt das Buch <Name> und bleibt
      aktuell, solange die Claude-App läuft." Do not give the URL.
    - `opened` is false: "Der Browser hat sich nicht geöffnet. Öffne diese Adresse: <URL>" Then:
      "Die Seite zeigt das Buch <Name> und bleibt aktuell, solange die Claude-App läuft."
-   - The page has no balance sheet and no income statement. If the user wants them, offer the
-     Excel workbook: `/beancount:report excel`.
-   Then stop. Do not do step 4.
 
-4. **The Excel workbook.** Call
-   `generate_report(format="xlsx", as_of=<date or "">, period_start=<date or "">)`.
-   - Give the user the exact path that the tool returns.
-   - Tell them that the workbook has four sheets: Balance sheet, Income statement, Transactions,
-     and To check (the entries flagged `!`, waiting for an answer).
-   - The income statement covers the period only (year to date unless a start was given). The
-     balance sheet is cumulative. It carries the profit of the earlier years as an Equity row
-     "Retained earnings (before <period start>)". An amount with no price into the currency of
-     the book is listed as "not converted" and is in no total. If there are such amounts, name
-     them.
-   - Give the net worth and the net income of the period from `book_status`.
+3. The page has no balance sheet and no income statement. When the user asks for one of them, give
+   the figures in the chat. Read them with `run_query` or `balances`:
+   - Balance sheet of a date: use this query. `<currency>` is the currency of the book, `<date>` is
+     the date and `<day after>` is the next day. `Equity:Earnings:Current` is the result of all
+     income and expenses up to the date.
+     `SELECT account, sum(convert(position, '<currency>', <date>)) AS amount FROM CLOSE ON <day after> CLEAR WHERE account ~ '^(Assets|Liabilities|Equity)' GROUP BY account ORDER BY account`
+   - Income statement of a period: use this query. An income is negative in the result.
+     `SELECT account, sum(convert(position, '<currency>', date)) AS amount WHERE account ~ '^(Income|Expenses)' AND date >= <first day> AND date <= <last day> GROUP BY account ORDER BY account`
+   - For the total of each part, write `root(account, 1) AS part` in place of `account`, with
+     `GROUP BY part` and without `ORDER BY`.
+   - `balances` gives the balances without a date and does not convert.
+   - When an amount has no price in the currency of the book, name it with its currency. Say that
+     it is in no total.
+
+The plugin makes no Excel file and no HTML file. Do not delete a file in the folder `reports/` of
+the book: it can hold workbooks of earlier versions.
 
 Take each number from the tools. Do not calculate a number yourself.
 
