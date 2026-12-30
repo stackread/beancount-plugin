@@ -1,10 +1,10 @@
 # ADR 0513: A release with each merge, with the version from the changelog fragment
 
 Status: accepted, 2026-12-28. Replaces Q13 (start and version of a release) of
-[ADR 0336](0336-workflow-review-parallel-specs-and-releases.md). Also replaces its rejected
+ADR 0336 (now [ADR 0515](0515-skills-and-sandcastle.md)). Also replaces its rejected
 alternative "A release with each spec merge, and a version from the commit". Replaces the squash merge into `main`
 of a fast-lane PR and of a finding PR: step F4 of `develop`, and decision 1 (Q1) of
-[ADR 0378](0378-findings-beside-main-work.md).
+ADR 0378 (now also ADR 0515).
 Spec [#513](https://github.com/stackread/beancount-plugin/issues/513). Tickets #535, #536 and #537.
 
 ## Context
@@ -102,5 +102,5 @@ The identifiers are those of spec #513. The developer decided them on 2026-12-28
 
 - Spec #513, sections "Decisions", "Facts behind the decisions" and "Review". Roadmap #497. Findings
   #523 and #506. Specs #512, #515, #529 and #530.
-- [ADR 0336](0336-workflow-review-parallel-specs-and-releases.md),
+- ADR 0336 (now [ADR 0515](0515-skills-and-sandcastle.md)),
   [ADR 0512](0512-ci-macos-only-for-a-release.md).

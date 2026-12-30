@@ -82,7 +82,7 @@ def test_the_docs_site_is_deployed_only_on_a_push_to_main() -> None:
 
 
 def test_the_job_python_fetches_the_base_and_passes_it_to_the_check() -> None:
-    """Steps 5 and 6 of tools/check.sh need the base commit (spec #513, ticket #536). The name of
+    """Steps 4 and 5 of tools/check.sh need the base commit (spec #513, ticket #536). The name of
     the base branch comes through the environment: a `${{ }}` expression in the text of a
     command would put the name into the shell."""
     workflow = yaml.safe_load((WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))

@@ -18,10 +18,8 @@ A security weakness does not go into an issue. Read [`SECURITY.md`](SECURITY.md)
 
 ## What happens after the triage
 
-The maintainer starts the workflow `develop` for the issue.
-
-- The steps of the workflow: [Development workflow](dev/README.md#development-workflow).
-- The sections of a pull request: [`.claude/skills/develop/templates/pr.md`](.claude/skills/develop/templates/pr.md).
+The maintainer builds the change, or accepts your pull request for the issue. The steps are in
+[Development workflow](dev/README.md#development-workflow).
 
 ## Rules for each change
 

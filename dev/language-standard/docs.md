@@ -246,9 +246,9 @@ Matt Pocock (MIT licence):
   version 1.3.2. The adapted text is from the branch `main`, commit `adadb05` of 2026-11-30.
   This repository takes only its structure, its terms and its checks, because it is in progress.
 
-The text came into this file from the skill `write-docs` of the package
-`stackread/agent-dev-workflow` (MIT licence). The adapted text is the version to use in this
-repository. The licence of the originals:
+The text came into this file from
+the package `stackread/agent-dev-workflow` (MIT licence). The adapted text is the version to use in
+this repository. The licence of the originals:
 
 ```
 MIT License

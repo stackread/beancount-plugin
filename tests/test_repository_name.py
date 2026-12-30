@@ -4,11 +4,10 @@ The repository is stackread/beancount-plugin, and the docs site is
 https://stackread.github.io/beancount-plugin/ (decision A1). Three old names must not come back.
 This file builds each old name from two parts, so that it does not hold one itself.
 
-Four places keep an old name (decision A2):
+Three places keep an old name (decision A2):
 
 - the ADRs in dev/adr/;
 - the released sections of docs/changelog.md;
-- the copy of the workflow package in .claude/skills/;
 - the shipped page in plugin/mcp/beancount_mcp/webui/.
 
 The login of the commit author alone is not an old name.
@@ -34,7 +33,7 @@ OLD_NAMES = {
     f"stackread-io/{REPO}": NEW_REPO,
     f"{OLD_OWNER}.github.io": NEW_SITE,
 }
-KEPT_FOLDERS = ("dev/adr/", ".claude/skills/", "plugin/mcp/beancount_mcp/webui/")
+KEPT_FOLDERS = ("dev/adr/", "plugin/mcp/beancount_mcp/webui/")
 CHANGELOG = "docs/changelog.md"
 # The heading of a released section of the changelog, for example "## 0.5.1 - 2026-12-28".
 RELEASED = re.compile(r"^## \d", re.M)
