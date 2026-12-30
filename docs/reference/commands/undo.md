@@ -28,14 +28,16 @@ Claude shows you the latest changes and asks which one you mean. If you know the
 The plugin takes the change back and lets Beancount check your book. If something is wrong, the plugin puts everything
 back, and your book is as it was before the undo.
 
-This is what an undo covers:
+One undo takes back one whole change:
 
-| You undo | What happens |
-| --- | --- |
-| An import | All its entries go away at once, and the accounts and categories that it created. Rules that you saved with it stay: they're a change of their own. |
-| An entry, a new account, a rule or an approved plan | This one change goes away. The draft of the plan doesn't come back. |
-| An older change | This works only if no newer change is at the same place in the files of your book. Two entries in a row are usually at the same place. Undo the newer changes first, the newest one first. |
-| An undo | The change is back. |
+- **An import:** all its entries go away at once, and the accounts and categories that it created. Rules that you saved
+  with it stay, because they're a change of their own.
+- **An approved plan:** your old budget is back, but not the draft of the plan.
+- **An undo:** the change that you took back is in your book again.
+
+An older change often needs more than one undo. The feature page has the list of
+[what you can undo](../../guides/undo-a-change.md#what-you-can-undo) and the way to
+[an older change](../../guides/undo-a-change.md#undo-an-older-change).
 
 ## The undo of a sort
 
