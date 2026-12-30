@@ -19,7 +19,7 @@ Four more labels of this repo are not triage roles:
 | Label     | Meaning                                                                  |
 | --------- | ------------------------------------------------------------------------ |
 | `spec`    | A spec. It never has `ready-for-agent` (see `docs/agents/issue-tracker.md`) |
-| `ticket`  | A ticket of a spec. `/to-tickets` sets it. It stays, also after the close |
+| `ticket`  | A ticket of a spec, or of a small change. `/to-tickets` sets it for a spec. It stays, also after the close |
 | `roadmap` | A roadmap: the specs of one goal and the state of each. It is not a spec, and it never has `ready-for-agent` |
 | `finding` | A problem beside the task. A new finding also has `needs-triage`. `/triage` removes only `needs-triage` |
 

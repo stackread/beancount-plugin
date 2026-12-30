@@ -141,18 +141,24 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
 
 1. Create the spec branch and its work branch ([names](#release-with-each-merge)). When the line
    "Release impact" of the spec names a level, create the
-   [changelog fragment](changelog.d/README.md#line-impact) with this level.
+   [changelog fragment](changelog.d/README.md#line-impact) with this level. Commit it on the work
+   branch. Push both branches, so that the separate clone can fetch them.
 2. Before each start, check each open ticket against the commits on `main` since the spec was created.
    Tell the developer each ticket that is out of date. Then the developer compares the tickets of
    this run with the tickets that they approved. After that, the session sets `ready-for-agent` on the
    tickets of this run, and no other ticket has this label. The developer uses a GitHub token with a short lifetime for the agents.
 3. After the build, push the work branch. Open a pull request from it into the spec branch and
-   squash-merge it. Then open the pull request from the spec branch to `main`.
+   squash-merge it. Then open the pull request from the spec branch to `main`. Its body starts with
+   `Closes #<n>` for the spec and for each finding that the spec took over. When another pull request of
+   the spec follows, write `Part of #<spec>` for the spec.
+   For a repair or a new round after the squash merge, delete the old work branch and the branches
+   `sandcastle/issue-*`, also in the clone. Create a new work branch from the newest spec branch.
 4. Open each page that the build changed, and look at it.
 5. Merge into `main` after the approval of the developer in the session.
 6. Delete the spec branch, the work branch, the branches `sandcastle/issue-*` and their worktrees.
    Keep a branch with an open pull request, with a commit that is not merged, or with a change without
-   a commit in its worktree. Tell the developer about it.
+   a commit in its worktree. After a squash merge, git calls a branch "not merged". It counts as merged
+   when its last commit is the head commit of the merged pull request. Tell the developer about it.
 
 ## Way of working
 
