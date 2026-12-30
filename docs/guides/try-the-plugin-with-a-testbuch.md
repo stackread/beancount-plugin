@@ -8,7 +8,7 @@ flat. The account names and texts of the Testbuch are German.
 
 - Learn: [The book](../learn.md#the-book) and
   [Location of your data](../learn.md#location-of-your-data).
-- The plugin is installed. See the [quick start](../quick-start/claude-desktop.md).
+- The plugin is installed. See [Get started](../quick-start/claude-desktop.md).
 - You do not need your own book. If you have one, it does not change. The Testbuch gets its own
   folder.
 

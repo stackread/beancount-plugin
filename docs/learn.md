@@ -266,8 +266,8 @@ it. Thus, the plugin works in these places:
 The plugin also shows the book in the browser of the same computer. See
 [The page in the browser](#the-page-in-the-browser).
 
-The plugin is tested only in the Claude desktop app. The steps to install it are in the
-[quick start](quick-start/claude-desktop.md).
+The plugin is tested only in the Claude desktop app. The steps to install it are in
+[Get started](quick-start/claude-desktop.md).
 
 Next: [what the plugin installs](#what-the-plugin-installs) on your computer.
 

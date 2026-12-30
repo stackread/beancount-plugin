@@ -609,14 +609,14 @@ This part is built in part. The table above has its state.
 ## Install for development
 
 You want to run the plugin from your clone in Claude Code, to test a change before a release. The
-install for end users is in the
-[quick start for the desktop app](../docs/quick-start/claude-desktop.md).
+install for end users is in
+[Get started](../docs/quick-start/claude-desktop.md).
 
 Before you start:
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) in a terminal or an IDE.
-- uv. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in the quick
-  start. The plugin needs no git program: it keeps the history of a book with the package
+- uv. See [Install uv](../docs/quick-start/claude-desktop.md#install-uv) in "Get
+  started". The plugin needs no git program: it keeps the history of a book with the package
   `dulwich`. You need git only to work on this repository.
 - A clone of this repository.
 

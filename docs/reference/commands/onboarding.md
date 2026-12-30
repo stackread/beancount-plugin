@@ -15,7 +15,7 @@ different folder, use [`/beancount:location`](location.md).
 
 ## Prerequisites
 
-- The plugin is installed. See the [quick start](../../quick-start/claude-desktop.md).
+- The plugin is installed. See [Get started](../../quick-start/claude-desktop.md).
 
 ## The route
 
