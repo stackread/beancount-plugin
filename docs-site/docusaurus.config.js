@@ -12,6 +12,7 @@
 // npm cannot install it. The site has no live code examples, so it does not need the patch.
 // Remove the entry when `npm install` works without it after an update of the theme.
 
+const redirects = require('./redirects.json');
 const describePage = require('./plugins/describePage');
 const restoreTextDirectives = require('./plugins/restoreTextDirectives');
 const searchWithIntroductions = require('./plugins/searchWithIntroductions');
@@ -57,6 +58,12 @@ module.exports = {
 
   plugins: [
     './plugins/siteLicenses',
+    // The redirects of redirects.json: old address -> new address. Each one keeps the anchor of the
+    // old link. dev/README.md, section "Keep the old addresses", describes them.
+    [
+      '@docusaurus/plugin-client-redirects',
+      { redirects: Object.entries(redirects).map(([from, to]) => ({ from, to })) },
+    ],
     // The search: the build makes the index, and the browser searches in it. No search service gets
     // the terms. Without `indexBaseUrl`, the index leaves out the start page.
     // Without `disableVersioning`, each result shows the name of the docs version, "Next".

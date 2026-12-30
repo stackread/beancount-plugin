@@ -69,6 +69,7 @@ its licence notice. The build writes it
 | Package | Licence | Project |
 | --- | --- | --- |
 | `@docusaurus/core` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-client-redirects` | MIT | <https://github.com/facebook/docusaurus> |
 | `@docusaurus/plugin-content-docs` | MIT | <https://github.com/facebook/docusaurus> |
 | `@docusaurus/plugin-content-pages` | MIT | <https://github.com/facebook/docusaurus> |
 | `@docusaurus/plugin-sitemap` | MIT | <https://github.com/facebook/docusaurus> |

@@ -12,7 +12,8 @@ EDIT = "https://github.com/stackread/beancount-plugin/edit/main/"
 
 def test_each_page_of_docs_has_its_address_and_no_other_page_exists(site) -> None:
     assert address("reference/commands/assess.md") == "reference/commands/assess/"
-    assert site.addresses() == {address(page) for page in site.pages()}
+    redirects = {old.removeprefix("/") for old in site.redirects()}
+    assert site.addresses() == {address(page) for page in site.pages()} | redirects
 
 
 def test_each_page_has_the_anchors_of_github(site) -> None:

@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 SOURCE = ROOT / "docs-site"
 # Files of docs-site/ that a small build does not take over: what npm and Docusaurus write, and
-# the navigation, which names the pages of the real docs.
-NOT_COPIED = ("node_modules", "build", ".docusaurus", "navigation.json")
+# the navigation and the redirects, which name the pages of the real docs.
+NOT_COPIED = ("node_modules", "build", ".docusaurus", "navigation.json", "redirects.json")
 
 
 def address(page: str) -> str:
@@ -36,9 +36,13 @@ class Site:
         return sorted(name for name in names if not name.startswith("agents/"))
 
     def addresses(self) -> set[str]:
-        """The address of each page of the build."""
+        """The address of each page of the build, also of the page that each redirect gets."""
         folders = (p.parent.relative_to(self.built).as_posix() for p in self.built.rglob("index.html"))
         return {"" if folder == "." else f"{folder}/" for folder in folders}
+
+    def redirects(self) -> dict[str, str]:
+        """The redirects of the site: old address -> new address, each with a "/" at its start."""
+        return json.loads((self.built.parent / "redirects.json").read_text(encoding="utf-8"))
 
     def html(self, page: str) -> str:
         return (self.built / address(page) / "index.html").read_text(encoding="utf-8")
@@ -60,7 +64,8 @@ class SmallBuild(Site):
     output: str
 
 
-def build_small_site(folder: Path, pages: dict[str, str], without: tuple[str, ...] = ()) -> SmallBuild:
+def build_small_site(folder: Path, pages: dict[str, str], without: tuple[str, ...] = (),
+                     redirects: dict[str, str] | None = None) -> SmallBuild:
     """Build made-up pages (name -> text) with the configuration and the overrides of docs-site/.
 
     The copy of docs-site/ is beside the folder docs/, as in the repository. It shares only the
@@ -68,6 +73,7 @@ def build_small_site(folder: Path, pages: dict[str, str], without: tuple[str, ..
     different docs folders with one webpack cache fail without a defect.
 
     without: files of docs-site/ that the copy does not have.
+    redirects: the content of its redirects.json. The default is no redirect.
     """
     copy, docs = folder / "docs-site", folder / "docs"
     shutil.copytree(SOURCE, copy, ignore=lambda path, _names: NOT_COPIED if Path(path) == SOURCE else ())
@@ -80,6 +86,7 @@ def build_small_site(folder: Path, pages: dict[str, str], without: tuple[str, ..
     site = Site(docs, copy / "build")
     navigation = {"docs": [name.removesuffix(".md") for name in site.pages()]}
     (copy / "navigation.json").write_text(json.dumps(navigation), encoding="utf-8")
+    (copy / "redirects.json").write_text(json.dumps(redirects or {}), encoding="utf-8")
     result = subprocess.run(
         ["node", str(SOURCE / "node_modules/@docusaurus/core/bin/docusaurus.mjs"), "build", "--no-minify"],
         cwd=copy, capture_output=True, text=True, check=False,
