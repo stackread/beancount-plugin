@@ -25,7 +25,6 @@ else the licence classifier. The project link is the source repository, else `Ho
 | `starlette` | BSD-3-Clause | <https://github.com/Kludex/starlette> |
 | `beancount` | GPL-2.0-only | <https://github.com/beancount/beancount> |
 | `beanquery` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beanquery> |
-| `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |
 | `beangulp` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beangulp> |
 | `xlrd` | BSD | <http://www.python-excel.org/> |
 | `dulwich` | Apache-2.0 OR GPL-2.0-or-later | <https://github.com/dulwich/dulwich> |
@@ -54,21 +53,140 @@ writes it ([The shipped page](ui/README.md#the-shipped-page)).
 | `moment` | MIT | <https://github.com/moment/moment> |
 | `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
 
+## Fonts of the diagrams
+
+`npm ci` in `ui` also installs these two fonts, as dev dependencies. Only
+[`tools/render_diagram.mjs`](tools/render_diagram.mjs) uses them, to draw the text in the PNG of a
+diagram. The repository, the shipped page and the plugin contain no font file. Each installed package
+keeps its licence notice in its file `LICENSE`.
+
+| Package | Font | Licence | Project |
+| --- | --- | --- | --- |
+| `@fontsource/inter` | Inter, © 2020 The Inter Project Authors | OFL-1.1 | <https://github.com/rsms/inter> |
+| `@fontsource/roboto-mono` | Roboto Mono, © 2015 The Roboto Mono Project Authors | OFL-1.1 | <https://github.com/googlefonts/robotomono> |
+
+## Packages of the docs site
+
+`npm ci` installs these packages from the npm registry into `docs-site/node_modules`. The table
+lists each entry of `dependencies` in [`docs-site/package.json`](docs-site/package.json).
+`tests/docs_site/test_site_licences.py` compares both. The notice of the `@elastic` packages is
+`LICENSE.txt`, as for the [packages of ui](#packages-of-ui).
+
+The scripts and styles of the docs site contain code of these packages and of the packages that they
+need. The site publishes the file `LICENSES.txt`, and the footer of each page links to it. The file
+lists each package with code in the scripts and styles, with its version, its licence and the text of
+its licence notice. The build writes it
+([Docs site](dev/README.md#docs-site)).
+
+| Package | Licence | Project |
+| --- | --- | --- |
+| `@docusaurus/core` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-client-redirects` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-content-docs` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-content-pages` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-sitemap` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-svgr` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/theme-classic` | MIT | <https://github.com/facebook/docusaurus> |
+| `@elastic/charts` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/elastic-charts> |
+| `@elastic/eui` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@elastic/eui-docusaurus-preset` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@elastic/eui-docusaurus-theme` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@emotion/css` | MIT | <https://github.com/emotion-js/emotion> |
+| `@emotion/react` | MIT | <https://github.com/emotion-js/emotion> |
+| `docusaurus-lunr-search` | MIT | <https://github.com/lelouch77/docusaurus-lunr-search> |
+| `mdast-util-from-markdown` | MIT | <https://github.com/syntax-tree/mdast-util-from-markdown> |
+| `mdast-util-to-string` | MIT | <https://github.com/syntax-tree/mdast-util-to-string> |
+| `null-loader` | MIT | <https://github.com/webpack-contrib/null-loader> |
+| `react` | MIT | <https://github.com/facebook/react> |
+| `react-dom` | MIT | <https://github.com/facebook/react> |
+
+The package `inline-style-parser` 0.1.1 contains no licence notice. Its README names the notice of the
+project [`css`](https://github.com/reworkcss/css/blob/v2.2.4/LICENSE) 2.2.4 (MIT licence). The
+folder `docs-site/plugins/notices/` holds an unchanged copy of this notice for `LICENSES.txt`.
+
+The package `@elastic/eui-docusaurus-theme` contains a copy of the styles of
+[Infima](https://github.com/facebookincubator/infima/blob/v0.2.0-alpha.45/LICENSE) (MIT licence) and
+does not name its notice. The same folder holds an unchanged copy of the notice for `LICENSES.txt`.
+
+The package `docusaurus-lunr-search` contains styles with the copyright line of an early version of
+[Docusaurus](https://github.com/facebook/docusaurus/blob/v2.0.0-alpha.36/LICENSE) (MIT licence) and does
+not contain the licence that they name. The same folder holds an unchanged copy of the notice of
+version 2.0.0-alpha.36, which has this copyright line, for `LICENSES.txt`.
+
 ## Copied skills
 
-The folder `.claude/skills/` holds unchanged copies of 27 skills from the repository
-[`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT licence).
+The folder `.claude/skills/` holds unchanged copies of 27 skills and two own skills. The copies are
+from the repository [`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt
+Pocock (MIT licence).
 [`skills-lock.json`](skills-lock.json) names the commit of each one. The licence notice is in
 [`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
 
 ## Adapted texts
 
-The module [`dev/language-standard/docs.md`](dev/language-standard/docs.md) and the templates in
-`dev/language-standard/docs-templates/` adapt text from the repository
+The skill [`write-user-docs`](.claude/skills/write-user-docs/SKILL.md) with its templates in
+`.claude/skills/write-user-docs/templates/` and the skill
+[`write-dev-docs`](.claude/skills/write-dev-docs/SKILL.md) adapt text from the repository
 [`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT licence):
 `.agents/writing-docs.md` and `skills/in-progress/perfect-docs/`. The source and the licence notice
-are in its section
-["Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+are in [`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+
+The same two skills also adapt parts of the skill
+[`technical-writer`](https://github.com/curiositech/some_claude_skills/blob/f3688811a5be25896a1522bb3161532728d2db30/.claude/skills/technical-writer/SKILL.md)
+by Erich Owens (MIT licence), commit `f368881`: the four types of pages, the needs at the start, all steps,
+tested examples, the help for problems and current pictures. Its licence notice:
+
+```
+MIT License
+
+Copyright (c) 2025 Erich Owens
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The style guide of the diagrams, [`dev/diagram-style.md`](dev/diagram-style.md), is a changed copy of
+`skills/diagram-design/references/style-guide.md` of the plugin
+[`diagram-design`](https://github.com/cathrynlavery/diagram-design), version 2.6, by Cathryn Lavery (MIT
+licence). The repository contains no code of the plugin. Its licence notice:
+
+```
+MIT License
+
+Copyright (c) 2025 Cathryn Lavery
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 The files in `docs/agents/` adapt the templates of the skill `setup-matt-pocock-skills`
 (`skills/engineering/setup-matt-pocock-skills/`, version 1.3.2) of the same repository and the same

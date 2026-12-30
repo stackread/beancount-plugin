@@ -37,6 +37,9 @@ VOICE_SKILL = ROOT / "plugin" / "skills" / "beancount-voice" / "SKILL.md"
 # Size limits in bytes. A core that grows is read less carefully; move details into a module.
 SIZE_LIMITS = {VOICE_SKILL: 20_000, **{core: 16_000 for core, _ in STANDARDS.values()}}
 MODULE_LIMIT = 20_000
+# This file keeps only links and the licence notice of its source. Its rules are in the skill
+# write-user-docs, which the load matrix names in its place (spec #598).
+MOVED_MODULE = "docs.md"
 
 PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU|IM|CH"
 DEFINITION = re.compile(r"^(?:- |\| )\*\*((?:" + PREFIXES + r")-\d+[a-z]?)\*\*", re.M)
@@ -131,7 +134,8 @@ def test_adr_numbers_are_unique() -> None:
     duplicates = duplicate_adr_numbers(ADR_DIR)
     assert not duplicates, (
         f"ADR numbers used by more than one file in dev/adr/: {duplicates}. Give the ADR of your "
-        "spec the number of its spec issue, with 4 digits, and change each link to it.")
+        "spec the number of its spec issue, with 4 digits, and change each link to it. A second "
+        "decision of one spec gets the number of its ticket.")
 
 
 @pytest.mark.parametrize("name, pattern", [("patterns.md", PATTERN_DEF), ("references.md", REF_DEF)])
@@ -193,7 +197,7 @@ def test_load_matrix_lists_each_module(kind: str) -> None:
     matrix = core.read_text(encoding="utf-8").split("## Load matrix", 1)
     assert len(matrix) == 2, f"{_rel(core)} needs the section \"## Load matrix\"."
     listed = set(re.findall(r"\]\(" + folder.name + r"/([\w-]+\.md)\)", matrix[1]))
-    present = {p.name for p in _modules(kind)}
+    present = {p.name for p in _modules(kind)} - {MOVED_MODULE}
     assert listed == present, (f"Load matrix of {_rel(core)} and module files differ. Only in the "
                                f"matrix: {listed - present}; only on disk: {present - listed}.")
 
@@ -281,6 +285,12 @@ def test_load_matrix_lists_the_glossary() -> None:
         "The load matrix of dev/language-standard.md must have a row for glossary.md.")
 
 
+def test_load_matrix_names_the_skill_for_the_end_user_docs() -> None:
+    matrix = STANDARDS["language"][0].read_text(encoding="utf-8").split("## Load matrix", 1)[1]
+    assert "](../.claude/skills/write-user-docs/SKILL.md)" in matrix, (
+        "The load matrix of dev/language-standard.md must name the skill write-user-docs.")
+
+
 def test_voice_skill_is_a_module_of_the_language_standard() -> None:
     core = STANDARDS["language"][0].read_text(encoding="utf-8")
     matrix = core.split("## Load matrix", 1)[1]
@@ -306,8 +316,8 @@ def test_voice_skill_repeats_the_words_of_the_tools() -> None:
 
 def test_agents_md_points_to_the_standards_and_the_skills() -> None:
     text = AGENTS_MD.read_text(encoding="utf-8")
-    for needle in ("mattpocock-skills", "Sandcastle", "dev/language-standard/docs.md",
-                   "dev/design-standard.md", "dev/language-standard.md",
+    for needle in ("mattpocock-skills", "Sandcastle", ".claude/skills/write-user-docs/SKILL.md",
+                   ".claude/skills/write-dev-docs/SKILL.md", "dev/design-standard.md", "dev/language-standard.md",
                    "tools/check_ui_standard.py", "tools/check.sh"):
         assert needle in text, f"AGENTS.md must mention {needle}, so that each session finds it."
 
@@ -337,7 +347,6 @@ def test_agents_md_has_the_rules_for_pull_requests() -> None:
         (f"select(.user.login == \"{login.group(1)}\")",
          "the --jq filter that keeps only the PR comments of the developer"),
         ("only in a cloud session", "the rule that a PR from a fork runs only in a cloud session"),
-        ("dev/adr/0425-harden-tools-page-ci.md", "the ADR of the two rules"),
     ):
         assert needle in text, f"AGENTS.md must name {needle}: {why} (spec #425)."
 

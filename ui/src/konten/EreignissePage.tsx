@@ -20,7 +20,7 @@
 // accessible name, and the text tells the type), CR-13 and HS-7 (the badge "Testbuch" has the
 // default color), AP-15 (no fixed value of a color or a space), E-15 (the state of a page without
 // data keeps the page header).
-// The page reads the book only through the data layer (ADR 0011, layer L6): `useBookData` with the
+// The page reads the book only through the data layer (src/data/): `useBookData` with the
 // loader of the report.
 import { useMemo, useState } from 'react';
 import {

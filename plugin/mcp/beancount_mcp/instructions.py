@@ -25,6 +25,8 @@ PROMPT_DESCRIPTION = (
 # Sent to every client at `initialize` (the MCP `instructions` field), so it is
 # what an assistant sees even when it never opens the prompt or the resource.
 # Short on purpose: some clients put it in every turn's context.
+# It only names the skill beancount-voice. It is not verified that this text
+# reaches the model in Cowork, so each command also points to the skill.
 SERVER_INSTRUCTIONS = (
     "This server keeps one person's double-entry books (Beancount) in a local "
     "directory. Every write is "

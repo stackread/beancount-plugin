@@ -1,9 +1,10 @@
-"""The HTTP entry point of the MCP server for the page "Haushaltsbuch" (ADR 0011, layer L3).
+"""The HTTP entry point of the MCP server for the page "Haushaltsbuch" (ADR 0011).
 
 The MCP process serves Claude over stdio. This module adds a second entry point in the same
 process and the same event loop: an HTTP server on a free port of 127.0.0.1. It serves the files
 of the page at `/` and the MCP tools of an allowlist at `/mcp` (Streamable HTTP: one POST for
-each call, one JSON answer).
+each call, one JSON answer). One tool call runs at a time, so the page waits while Claude runs a
+long tool.
 
 The shipped page holds each script as a gzip file. `_PageFiles` sends it with
 `Content-Encoding: gzip` (spec #455, Q7). The server compresses no other answer.
@@ -14,10 +15,10 @@ Protection:
 - A URL of `new_url()` has a token. The token works one time, for `TOKEN_SECONDS`. The endpoint
   answers it with a redirect and a session cookie. Each other request needs the cookie.
 - The MCP SDK checks `Host` and `Origin` of each request to `/mcp`.
-- Each request that is not GET, HEAD or OPTIONS needs the XSRF value in the header `XSRF_HEADER`
-  (ADR 0011, Q7 and Q25; ADR 0013). So each call of a tool needs it, and a tool that writes can be
-  in the allowlist. The redirect of a token sets the value as a second cookie that the script of
-  the page can read. The endpoint compares the header with its own value, not with the cookie.
+- Each request that is not GET, HEAD or OPTIONS needs the XSRF value in the header `XSRF_HEADER`.
+  So each call of a tool needs it, and a tool that writes can be in the allowlist. The redirect
+  of a token sets the value as a second cookie that the script of the page can read. The endpoint
+  compares the header with its own value, not with the cookie.
   A page of a different site cannot send a custom header without a CORS preflight, and this
   endpoint allows no preflight. A page on 127.0.0.1 at a different port can read the cookie
   (see the last item), but the check of `Origin` refuses its request.
@@ -92,7 +93,7 @@ _GZIP_SUFFIX = ".gz"
 _SCRIPT_TYPE = "text/javascript; charset=utf-8"
 
 # Folders and files of the book directory that are not a part of the book's version: the history,
-# the written reports and the load cache of Beancount (a read writes it).
+# the workbooks of earlier versions in reports/ and the load cache of Beancount (a read writes it).
 _NOT_IN_VERSION = (".git", "reports")
 _CACHE_SUFFIX = ".picklecache"
 

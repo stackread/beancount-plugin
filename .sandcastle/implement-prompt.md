@@ -24,6 +24,11 @@ Explore the repo and fill your context window with relevant information that wil
 
 Pay extra attention to test files that touch the relevant parts of the code.
 
+Before you change a document, read the skill for its reader and follow it:
+
+- End users (`README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, the issue forms): `.claude/skills/write-user-docs/SKILL.md`
+- Developers and agents (`dev/`, ADRs, the other Markdown files at the root): `.claude/skills/write-dev-docs/SKILL.md`
+
 # QUESTIONS
 
 If you need an answer from the developer, ask before your first commit:

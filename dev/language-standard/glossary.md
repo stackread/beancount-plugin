@@ -28,9 +28,6 @@ for the accounts under `Assets` or `Liabilities`, "Kategorien" for the accounts 
 or `Income`. In a compound word and in the name of the menu section, "Konto" is each account of
 the book: "Kontenplan", "Konto eröffnet", "Kontonotiz", "Konten".
 
-<!-- The old anchor keeps the link of the accepted ADR 0135 working. -->
-<a id="terms-of-the-target-groups"></a>
-
 ## Terms
 
 The column "Term (Beancount)" names the thing in the book. The column "Term (German)" gives the

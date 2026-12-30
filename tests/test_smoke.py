@@ -5,6 +5,7 @@ unnoticed. All data here is made up.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -43,6 +44,16 @@ def test_create_book_at_default_location(server, isolated_home):
 def test_relative_location_is_refused(server):
     with pytest.raises(Exception, match="not a full path"):
         server.set_book_location("relative/dir")
+
+
+def test_create_book_keeps_an_existing_rules_file(server, tmp_path):
+    rules = tmp_path / "with-rules" / "rules.beancount"
+    rules.parent.mkdir()
+    rules.write_text("; my rules\n")
+    with pytest.raises(Exception, match=r"rules\.beancount.*overwrite"):
+        server.create_book("Test", "EUR", str(rules.parent))
+    assert rules.read_text() == "; my rules\n"
+    assert not (rules.parent / "main.beancount").exists()
 
 
 def test_create_book_refuses_to_overwrite(server, tmp_path):
@@ -113,3 +124,9 @@ def test_commit_writes_payee_and_iban_and_reimport_finds_duplicates(book):
     again = _propose(book)
     assert again["counts"]["skipped_as_already_imported"] == 4
     assert again["counts"]["proposed"] == 0
+
+
+# ----------------------------------------------------------- removed tools ---
+def test_the_tool_of_the_workbook_is_gone(server):
+    names = {tool.name for tool in asyncio.run(server.mcp.list_tools())}
+    assert "book_status" in names and "generate_report" not in names

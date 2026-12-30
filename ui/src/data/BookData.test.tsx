@@ -50,7 +50,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('BookDataProvider and useBookData (ADR 0011, layer L5, HS-10)', () => {
+describe('BookDataProvider and useBookData (HS-10)', () => {
   it('gives "loading" for the first load, then the data', async () => {
     const source = new FakeSource();
     renderProbe(source);
@@ -261,7 +261,7 @@ function renderDrafts(source: FakeSource, { inFrame = false, withRules = true } 
 
 const drafts = () => screen.getAllByTestId('drafts').map((item) => item.textContent);
 
-describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () => {
+describe('useWorkingData: the working state of the book (ADR 0183, HS-10)', () => {
   it('reads the version of the working state with each call of bookVersion', async () => {
     const source = new FakeSource();
     renderDrafts(source);
@@ -367,7 +367,7 @@ describe('useWorkingData: the working state of the book (ADR 0013, HS-10)', () =
   });
 });
 
-describe('useBookWrite (a write of a page, ADR 0013)', () => {
+describe('useBookWrite (a write of a page)', () => {
   let write: (text: string, draftId?: string) => Promise<WriteResult<ClaudeTask>>;
 
   function Writer() {

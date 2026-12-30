@@ -108,8 +108,7 @@ The tone changes with the situation. Select one of the four tones for each text.
   - Exception: the term "Forecast" of the [glossary](glossary.md#terms) is
     English in the German UI. Use it for the page, the menu label, each tab and each UI text that
     names a forecast, and for the address `#budget/forecast`. Do not use a German word for it
-    (V-11). The developer decided this in spec #132 (V25, V27 of
-    [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)). A review does not
+    (V-11). The developer decided this in spec #132 (V25, V27). A review does not
     report this word as a finding for CR-1, L-1 or AP-9. No other English word has this exception.
 - **L-2** For English UI text, use American English: "organize", "analyze", "color", "behavior",
   "license", "catalog", "dialog".
@@ -144,6 +143,12 @@ The tone changes with the situation. Select one of the four tones for each text.
   `/beancount:onboarding` an." Incorrect: "Schreib im Chat: /beancount:onboarding".
 - **L-13** In English, use contractions when they make the text easier to read: "didn't",
   "can't". In German, use the forms that people usually speak, if they are correct in writing.
+
+### Description of a command
+
+- **L-23** The `description` in the front matter of a command file (`plugin/commands/*.md`) is UI text:
+  the end user sees it in the list of commands. Write one sentence that tells what the command does,
+  with a verb first. Its page in `docs/reference/commands/` is the home of the details.
 
 ### Simple language
 

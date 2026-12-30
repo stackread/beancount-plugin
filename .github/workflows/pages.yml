@@ -1,9 +1,10 @@
 name: pages
 
-# Build the docs site (mkdocs.yml, the pages in docs/) on each pull request to main and each push
-# to main (ADR 0562). Deploy it to GitHub Pages only on a push to main. The Pages source "GitHub
+# Build the docs site (docs-site/, the pages in docs/) on each pull request to main and each push
+# to main. A pull request into another branch starts no run, because the pull request to main
+# repeats the build. Deploy it to GitHub Pages only on a push to main. The Pages source "GitHub
 # Actions" is a setting of the repository (spec #19, Q20). tests/test_workflows.py checks the
-# triggers.
+# triggers and the rights.
 
 on:
   push:
@@ -27,16 +28,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v6
-      # --strict fails on a broken link or anchor. tools/check.sh runs the same build.
+      # The npm cache keeps the downloaded packages between runs. Its key is the hash of the lock file.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      # This job runs the code of the npm packages, so it has only the right to read. The install uses
+      # the lock file and runs no install scripts.
+      - name: Install the packages of the docs site
+        run: npm --prefix docs-site ci --ignore-scripts
+      # The build fails on a broken link or anchor. tools/check.sh runs the same build.
       - name: Build the docs site
-        run: uv run --project plugin --group docs mkdocs build --strict --site-dir site
-        env:
-          NO_MKDOCS_2_WARNING: "1"
+        run: npm --prefix docs-site run build
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: docs-site/build
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

@@ -5,8 +5,10 @@ of prototypes and views, the chat answers and messages of the plugin, the docume
 skills, the ADRs, the commit messages and the replies to the developer. The design of a view
 follows the [design standard](design-standard.md).
 
-The reader is an agent (Claude, Codex or a similar tool) or a person. The text uses ASD-STE100
-(Simplified Technical English).
+The style depends on the reader. The text for developers and agents, also this standard, uses ASD-STE100
+(Simplified Technical English). The UI text has the voice and tone of this standard. The docs for end
+users have a style of their own, in plain and friendly English: the skill
+[`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md).
 
 The standard has two parts:
 
@@ -15,9 +17,13 @@ The standard has two parts:
   Always read all of this file.
 - **The modules** in [`dev/language-standard/`](language-standard/). Each module has the full
   text of a group of rules, or a reference such as the glossary. Load the modules that the load matrix names for the task.
-  One module is outside this folder: the skill
-  [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) of the plugin, with the rules
-  CH-1 to CH-9 for the voice of Claude. Its full text is the reference.
+  Three parts are skills outside this folder. Their full text is the reference:
+  - [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) of the plugin, with the rules
+    CH-1 to CH-9 for the voice of Claude,
+  - [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), for the docs for end users,
+  - [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md), for the docs for developers.
+
+  An agent that does not load skills reads these files through their path.
 
 ## 0. How to use this standard
 
@@ -41,13 +47,13 @@ The standard has two parts:
 
 | Text | Audience | Language and style | Rules |
 | --- | --- | --- | --- |
-| UI text: report, workbook, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
+| UI text: report, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
 | Chat answers of Claude: after a command, after a tool, without a command | End user | The language of the end user's message, German (Austria) when it is not clear; German (Austria) on a page (CH-6). Voice and tone of this file. | Core rules, [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md), `text`, `numbers`, `messages` |
 | Messages of the MCP tools | Agent | English until spec #12 decides. Claude does not copy them into the chat (CH-7). | [Developer text](#developer-text) |
-| `description` in the front matter of a command (`plugin/commands/*.md`), which is UI text | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text`, [`docs`](language-standard/docs.md) |
+| `description` in the front matter of a command (`plugin/commands/*.md`), which is UI text | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, [`text`](language-standard/text.md) with L-23 |
 | Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), the skill `writing-for-agents` |
-| Documentation for end users: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, [`docs`](language-standard/docs.md) |
-| Documentation for developers: `dev/`, `docs/agents/` (only the text of this repository: the text of its author stays), skills, ADRs, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), [Rules for the developer docs](README.md#rules-for-the-developer-docs). For a skill, `AGENTS.md` and `CLAUDE.md` also the skill `writing-for-agents`. |
+| Documentation for end users: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English, plain and friendly. The feature first, then the steps. | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md) |
+| Documentation for developers: `dev/`, `docs/agents/` (only the text of this repository: the text of its author stays), skills, ADRs, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md). For a skill, `AGENTS.md` and `CLAUDE.md` also the skill `writing-for-agents`. |
 | Commit messages, PR descriptions, issues | Developer | English, ASD-STE100 | [Developer text](#developer-text) |
 | Replies and questions to the developer in the chat | Developer | The language of the developer's message, ASD-STE100 carried over to that language | [Developer text](#developer-text) |
 
@@ -126,8 +132,10 @@ These patterns show that the standard was not applied. Each one is a finding in 
 
 ## Developer text
 
-These rules apply to all text for developers and agents, and to the replies to the developer.
-They follow ASD-STE100. For a reply in a language other than English, apply them to that language.
+These rules apply to all text for developers and agents, and to the replies to the developer. They do
+not apply to the docs for end users.
+They follow ASD-STE100. They are in this file and not in a skill, because each agent reads this file.
+For a reply in a language other than English, apply them to that language.
 
 1. Write short sentences: instructions at most 20 words, descriptions at most 25 words.
 2. Write one idea per sentence.
@@ -149,7 +157,7 @@ standard uses the same kinds of change. Take the first kind that fits:
 | New view | A new page, a new view or a new top-level tab |
 | New element | An element in an existing view: a panel, a chart, a table, a column, a control, a dialog, a step of a flow |
 | Text only | Only UI text changes: a chat answer, a message, a title |
-| Nothing visible | None of these. Example: a faster parser that keeps all messages. Load no module for UI text and no module of the design standard. A change of the end-user docs loads only `docs`. |
+| Nothing visible | None of these. Example: a faster parser that keeps all messages. Load no module for UI text and no module of the design standard. A change of the end-user docs loads only the skill `write-user-docs`. |
 
 A function with logic and UI has the kind of its largest visible part.
 
@@ -160,5 +168,5 @@ A function with logic and UI has the kind of its largest visible part.
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also for a change of text only. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax. Each table, chart and metric with a special term (H-4b). Each text line under a chart, a table, a grid or a tree. |
 | [`glossary.md`](language-standard/glossary.md) | Terms of the book, words of the tools | — | Each task that writes UI text with a term of the glossary |
-| [`docs.md`](language-standard/docs.md) | Documentation for end users, templates of its pages | — | Each change of the end-user docs: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, the issue forms. Each `description` of a command. |
+| [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md) | All | — | Each change of the end-user docs: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, the issue forms |
 | [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | All | CH | Each change of text only, and each text that Claude writes for the end user |

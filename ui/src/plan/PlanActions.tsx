@@ -1,4 +1,4 @@
-// The writes of the pages of "Plan" (spec #134, ticket #192, ADR 0013): approve a draft, undo an
+// The writes of the pages of "Plan" (spec #134, ticket #192): approve a draft, undo an
 // approval, delete a draft.
 // EUI pages (read December 2026, CR-15, IM-1): containers/modal/ (EuiConfirmModal: a title as a
 // question with context, a body with the consequence, the confirm button names the action,

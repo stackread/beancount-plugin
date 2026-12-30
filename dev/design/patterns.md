@@ -33,22 +33,18 @@ The design of each new view and each new element uses this catalog.
 | PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
 
 PT-7 to PT-14 are reusable components in the package [`ui/`](../../ui/README.md)
-(spec #41, [ADR 0041](../adr/0041-eui-component-library.md); PT-12 and PT-13: spec #73,
-[ADR 0073](../adr/0073-report-in-plugin-ui.md)). PT-7 to PT-13 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
-([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
+(spec #41; PT-12 and PT-13: spec #73).
+PT-7 to PT-13 are built. The lists of PT-2, PT-4,
+PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it.
+Its chat component, the read part of
 its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
 the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
-the forecast mode (spec #132,
-[ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
-PT-17 and PT-18 come from spec #133
-([ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Both are built.
-PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen"
-([ADR 0135](../adr/0135-key-figures-page.md)). The component, the row of the period, the row of
-the running month and the row "Ausblick" are built.
-Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19
-([ADR 0450](../adr/0450-tooltip-at-each-term.md)). The change is built.
+the forecast mode (spec #132).
+PT-17 and PT-18 come from spec #133. Both are built.
+PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen". The component,
+the row of the period, the row of the running month and the row "Ausblick" are built.
+Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19. The change is built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -211,10 +207,9 @@ filters, statuses and actions.
   metric row and `ListTable`. `ListTable` has, from top to bottom:
   1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
      the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
-     `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34,
-     [ADR 0009](../adr/0009-list-query-syntax.md)). Under the field, the button "Suchsyntax
-     anzeigen" opens the syntax reference in a push flyout (H-21). `ListPage` and the tabs of the
-     page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
+     `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34). Under the field,
+     the button "Suchsyntax anzeigen" opens the syntax reference in a push flyout (H-21).
+     `ListPage` and the tabs of the page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
      `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
      [`ui/README.md`](../../ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
@@ -234,8 +229,7 @@ filters, statuses and actions.
   The toolbar and the count line are one shared part: `TableToolbar`, `useTableSearch` and
   `TableCount` in `ui/src/list/TableToolbar.tsx`. `ListTable` uses them. A table without
   `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
-  table of a page or a tab has this toolbar (TB-13,
-  [ADR 0247](../adr/0247-table-toolbar.md)). The steps are in
+  table of a page or a tab has this toolbar (TB-13). The steps are in
   [`ui/README.md`](../../ui/README.md#search-on-a-page-without-listtable).
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
@@ -249,13 +243,12 @@ filters, statuses and actions.
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
-  has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1
-  ([ADR 0041](../adr/0041-eui-component-library.md)). Does a delete give a toast with "Rückgängig
-  machen" (the book can undo it) or a confirmation (FL-1, FL-2)?
+  has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1.
+  Does a delete give a toast with "Rückgängig machen" (the book can undo it) or a confirmation (FL-1, FL-2)?
 
 ## PT-11: App frame
 
-Spec #131 changed this pattern ([ADR 0010](../adr/0010-app-frame-one-header-five-sections.md)).
+Spec #131 changed this pattern.
 
 - **Structure:** one fixed `EuiHeader` with `theme="default"`: the header is white in the light
   mode and has a line below it. Then `EuiPageTemplate` with
@@ -273,8 +266,9 @@ Spec #131 changed this pattern ([ADR 0010](../adr/0010-app-frame-one-header-five
     help control of the app (H-12). It is an exception to H-15a: the developer asked for a link
     to the docs pages.
   - **Side menu:** `EuiSideNav` with section labels and links. A section label has an icon and
-    is not a link. Each link of each section is always visible. The current link has `isSelected`
-    and `aria-current="page"`: EUI marks it with more than a color (CR-4). The side menu has no visible heading: it has
+    is not a link. Each link of each section is always visible: with sections
+    that collapse, a page of a different section needs 2 clicks. The current link has `isSelected` and
+    `aria-current="page"`: EUI marks it with more than a color (CR-4). The side menu has no visible heading: it has
     `aria-label="Navigation"`, because the header shows the open book.
   - **Content:** the page header with the title (PG-1), then the page. A fully empty page shows
     only a centered empty state (ST-3). A sub-page has the link "Zurück zu (Seite)" above its
@@ -328,7 +322,7 @@ panel header, the axes, the legend and the accessible text are the same in each 
   D-33, D-35 to D-38, C-3, C-4), `numbers` (F-1 to F-5, F-9, F-13), `help` (H-4b for a special
   term of the legend, H-35 for the text line), `implementation` (CR-15, IM-1).
   The rollover: the tooltip shows the date and each series at that date, without a crosshair line
-  or band (D-38, [ADR 0272](../adr/0272-charts-over-time-use-lines-and-a-rollover.md)).
+  or band (D-38).
 - **Typical decisions:** Does a series need bars (C-4: a line by default, bars only with a
   reason)? Which value is projected and from which date? Does the chart need a band, or is a reference line enough? Which link
   goes into the header? Do not put a metric row into the panel: a page puts metrics into their own
@@ -344,7 +338,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
      that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
      filters; "Filter zurücksetzen"; "Spalten auswählen". The toolbar has no link "Begriffe": each
      column title with a special term has a question-mark icon with the definition in a tooltip
-     (H-4, H-4b, [ADR 0450](../adr/0450-tooltip-at-each-term.md)). The terms of the buttons that
+     (H-4, H-4b). The terms of the buttons that
      select the values have their tooltip at the column of the year sum. A grid without rows
      shows only the controls, without the search.
   2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
@@ -370,8 +364,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
   the note is its tooltip. No mark uses color alone (CR-4, A-10).
 - **Base:** `MonthGrid` in `ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
-  cuts amounts
-  ([ADR 0073](../adr/0073-report-in-plugin-ui.md), Q3b). Use it as
+  cuts amounts (PG-5). Not `ListTable`: its `EuiBasicTable` has no group rows. Use it as
   [`ui/README.md`](../../ui/README.md#use-monthgrid) tells. Use in the app:
   `ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
@@ -440,8 +433,7 @@ The page has no model. Each message is a task that Claude runs in the Claude des
 ## PT-15: Facts of one object
 
 A page that shows the facts of one object, for example the open book. The end user cannot change
-the facts in the app. The end user changes a group of facts in the chat, or not at all
-([ADR 0015](../adr/0015-settings-pages-read-only.md)).
+the facts in the app. The end user changes a group of facts in the chat, or not at all.
 
 - **Structure:** the page header (title and a description of one sentence, no primary action,
   PG-1, BU-4). Then one `EuiPanel` (`hasBorder`) for each group of facts, from top to bottom.
@@ -462,8 +454,8 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
   "07.12.2026, 18:42" in the time zone of the browser (F-8, F-16: no "Uhr" in a list). All dates of one list have the same format. A count and an amount come
   from `ui/src/format.ts` (F-1, F-13). A path stands in `EuiCode` with an `EuiCopy` icon
   button "Pfad kopieren" after it. The icon button has a tooltip with its accessible name (A-11).
-- **Not:** no read-only form fields: they look like inputs that the end user can change (ADR 0015,
-  variant B). No panel inside a panel. No metric row (AP-1).
+- **Not:** no read-only form fields: they look like inputs that the end user can change.
+  No panel inside a panel. No metric row (AP-1).
 - **Base:** none in `ui` yet. The page "Allgemein" of spec #136 builds the first one. Use
   `src/proto/settings/AllgemeinPage.tsx` of the UI source (variant A) on the branch
   `proto/2026-12-13-settings` as a reference only. Do not copy it. Model: the read-only tables of
@@ -477,8 +469,7 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
 
 An overview page for a period of whole months. It shows one row for each category, grouped by
 category group, with one set of amount columns for the period. The page has two modes: the actual
-state up to the last booked day, and a forecast that adds the amounts of the active plan
-([ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+state up to the last booked day, and a forecast that adds the amounts of the active plan.
 
 - **Structure:** from top to bottom:
   1. Page header: the title, one sentence that tells the last booked day, and the period control
@@ -501,12 +492,12 @@ state up to the last booked day, and a forecast that adds the amounts of the act
      a line is dashed and has its own name in the legend (D-37).
   5. Count line: "18 Kategorien in 4 Gruppen" (TB-2). No link "Begriffe anzeigen": each column
      title with a special term has a question-mark icon with the definition in a tooltip (H-4,
-     H-4b, [ADR 0450](../adr/0450-tooltip-at-each-term.md)).
+     H-4b).
   6. Two tables in one panel, with aligned columns. The first table has the income, with its own
      column titles (F-3). The second table has the expense groups and the footer row "Summe
      Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
-     only are an exception to PG-13, which asks for one grid with one footer row "Summe" (V3 of
-     ADR 0014): a sum of income and expenses has no meaning.
+     only are an exception to PG-13, which asks for one grid with one footer row "Summe": a sum of
+     income and expenses has no meaning.
   7. Group row: a button that collapses the group, the group name, the count of its categories
      "(5)", the sums of the group and the count of its categories over the budget, for example
      "2 über Budget". The button has `aria-expanded` and a label that names the action: "Gruppe
@@ -527,7 +518,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the two
     tables and the empty states. It reads its period from the hash
     (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
-  - `forecast.ts`: the model of the forecast against the active plan (V21, V22).
+  - `forecast.ts`: the model of the forecast against the active plan (V21, V22 of spec #132).
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
     the hash and the month fields of a period (FL-8). Use it as
     [`ui/README.md`](../../ui/README.md#use-periodcontrol) tells.
@@ -538,6 +529,9 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
   - The period, the search text and the collapsed groups are in the URL hash, for example
     `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…` (PG-3).
+  - The table has one set of amount columns for the period, not one set for each month: 12 months
+    then give 39 columns. It has one row for each category, not for each group: with one row for
+    each group, the search finds only groups.
   - The remaining amount ("Übrig" in the [glossary](../language-standard/glossary.md)) has no "+"
     (F-4).
   - A row rounds its amount to whole euros (F-5). A group sum and the footer add the rounded
@@ -584,9 +578,8 @@ one page: pagination cuts the groups apart (PG-13).
   `MonthGrid` (PT-13). `AccountToken` in `ui/src/tree/accountToken.tsx` has the one
   mapping of the account types to their tokens. The steps are in
   [Use TreeTable](../../ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
-  it. The first use in the app is the chart of accounts in `ui/src/konten/` (spec #133,
-  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Not `EuiTreeView`: a node has one
-  label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
+  it. The first use in the app is the chart of accounts in `ui/src/konten/` (spec #133).
+  Not `EuiTreeView`: a node has one label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
   F-6, F-11, F-13), `text` (A-10, A-11), `help` (H-4, H-4a, H-4b, H-35), `flows` (ST-1),
@@ -616,10 +609,9 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
   "Timeline of events" of [section 21](../design-standard/components.md#21-components-for-the-patterns-of-this-standard) (IM-1).
   An icon that carries a meaning has an accessible name, and the text of the item tells the same
   meaning (CR-4, A-10).
-- **Base:** `EreignissePage` in `ui/src/konten/EreignissePage.tsx` (spec #133,
-  [ADR 0019](../adr/0019-accounts-tree-journal-events.md)). Model: REF-B3. The EUI page of the
-  timeline points to `EuiCommentList` for logged actions (REF-E13): an event of the book is not
-  a logged action.
+- **Base:** `EreignissePage` in `ui/src/konten/EreignissePage.tsx` (spec #133).
+  Model: REF-B3. The EUI page of the timeline points to `EuiCommentList` for logged actions
+  (REF-E13): an event of the book is not a logged action.
 - **Rules:** `pages` (PG-1, PG-3, PG-9, TB-2, TB-7 to TB-9), `numbers` (F-8), `text` (A-10), `flows`
   (FL-9, ST-1 to ST-3), `implementation` (CR-15, IM-1).
 - **Typical decisions:** Can the list become long? Then use PT-10. Does the icon tell the type of
@@ -629,8 +621,7 @@ or that needs a search or more filters, uses PT-10 (TB-7 to TB-9).
 ## PT-19: Metric grid
 
 Rows of metric cards below the chart of an overview page (PT-1). Each card shows one key figure
-of the book. A click on a card opens the page that explains the number
-([ADR 0135](../adr/0135-key-figures-page.md)).
+of the book. A click on a card opens the page that explains the number.
 
 - **Structure:** below the chart that answers the primary goal (AP-1, B-3), one block for each
   row, from top to bottom:
@@ -640,7 +631,7 @@ of the book. A click on a card opens the page that explains the number
      legend of definitions: the link "Begriffe anzeigen" with a list icon at the right end of the
      line of the heading. It opens a popover with the title "Begriffe" and one definition for
      each term, in the order of the cards (H-25 to H-27). A card title takes no icon: the chart
-     library draws it ([ADR 0450](../adr/0450-tooltip-at-each-term.md)). A row without a special
+     library draws it. A row without a special
      term has no link.
   2. The cards of the row in one `EuiFlexGrid` with `gutterSize="m"`: 4 columns from the
      breakpoint `xl`, 2 below, 1 below `m` (C-28, C-29, BU-5: 4 cards in a row at maximum). No

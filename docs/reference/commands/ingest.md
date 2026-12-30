@@ -2,78 +2,98 @@
 
 ## What it does
 
-`/beancount:ingest` imports a statement, a receipt or a text description into the book as
-balanced transactions. The plugin reads a statement file itself: the rows do not go through
-Claude, and Claude does not type an amount.
+`/beancount:ingest` puts payments into your book: from a bank statement, from a receipt, or from a sentence that you
+write. The plugin itself reads a statement as a CSV, OFX or QFX file (file types for bank data), so Claude can't
+mix up an amount.
 
-## When to reach for it
+<a id="when-to-reach-for-it"></a>
 
-Type `/beancount:ingest <file or text>`, or give Claude a statement or a receipt. Use this for
-each new statement, receipt or payment that you want in the book. Without an argument, Claude
-asks what to import.
+## When to use it
 
-| Input | Path |
+Type `/beancount:ingest` with a file or a sentence, or just give Claude the statement or the receipt. Without either,
+Claude asks what you want to import. Use it for every new statement, receipt or payment.
+
+For a whole folder of statements that you want to sort too, use [`/beancount:onboarding`](onboarding.md).
+
+<a id="prerequisites"></a>
+
+## What you need
+
+- A book. [`/beancount:onboarding`](onboarding.md) creates it.
+- For a file: its full path, that is, its exact place on your computer. This is how you
+  [copy it](../../guides/import-a-bank-statement.md#copy-the-path-of-a-file).
+
+## What you can import
+
+| What you give | Who reads it | The steps |
+| --- | --- | --- |
+| A statement as a CSV, OFX or QFX file, or the „Umsatzliste“ (list of payments) of Bank Austria as an `.xls` file | The plugin | [Import a bank statement](../../guides/import-a-bank-statement.md) |
+| A photo or a PDF file of a receipt | Claude | [Add a receipt](../../guides/import-a-receipt.md) |
+| A sentence, for example "I paid 12.40 EUR at the bakery" | Claude | [Tell Claude about a payment](../../guides/record-a-payment-in-your-own-words.md) |
+| A statement as a PDF, QIF or JSON file | Claude. Check each entry, and import such a file only once: the plugin doesn't notice entries that it already has from it. | The same as for a sentence |
+
+Whatever you give, Claude shows you a preview first. Your book changes only after you agree.
+
+<a id="the-statement-import"></a>
+
+### A statement
+
+A statement goes into your book as one change, however many payments it has. The plugin skips each row that it already
+imported into the same account from the same type of file.
+
+The plugin suggests a category for each shop or person, and Claude tells you where it comes from:
+
+| Source | Meaning |
 | --- | --- |
-| CSV, OFX, QFX, Bank Austria "Umsatzliste" (`.xls`) | The statement import |
-| Photo or PDF of a receipt | The receipt import |
-| PDF statement, QIF, JSON, text such as "I paid 54.20 EUR for groceries" | Claude writes the transactions and shows them first |
+| Rule | You have a [rule](../../guides/let-the-plugin-remember-your-categories.md) for this shop. A rule comes first. |
+| Earlier payments | All earlier payments to this shop have this category. |
+| Not clear | Earlier payments have different categories, so the plugin suggests none. Claude asks you. |
+| None | The shop is new. Without your answer, the payment comes in without a category. |
 
-## Prerequisites
+If your statement has the bank account number (IBAN) of the other side, the plugin tells shops and people apart by this
+number. Their names are often spelled differently from month to month.
 
-- A book. Create it with [`/beancount:onboarding`](onboarding.md).
-- For a statement: the full path of the file, that is, its exact place on your computer. See
-  [Copy the path of a file](../../guides/import-a-bank-statement.md#copy-the-path-of-a-file). Claude
-  proposes the account of the statement, for example `Assets:Bank:Giro`.
+If you chose categories yourself, Claude asks once if it should save them as rules for the next imports.
 
-## The statement import
+<a id="the-receipt-import"></a>
 
-1. The plugin reads the file and makes a proposal. The proposal does not change the book. It
-   shows the counts, the date range, the column mapping, the flagged rows and each payee one
-   time.
-2. Each payee has a proposed account and its source: `rule`, `history`, `ambiguous` or `none`.
-   You check the accounts and select an account for the other payees.
-3. After you agree, the plugin writes the proposal as one change. Rows that are already in the
-   book are skipped.
-4. Claude asks one time whether to keep your accounts as rules for the next imports.
+### A receipt
 
-If the statement has an IBAN column, the plugin identifies each payee by the IBAN of the
-counterparty, not by the name.
-
-## The receipt import
-
-1. The plugin keeps the photo or the PDF file as evidence, outside the book.
-2. Claude reads the receipt. The plugin does no OCR.
-3. The plugin makes a proposed entry. A value that Claude is not sure of is flagged, not filled
-   in.
-4. Claude shows you the entry and asks about each flagged value. Then the plugin writes it.
+The plugin keeps a copy of the photo or the PDF file outside your book. If Claude isn't sure about a value, it doesn't
+fill it in but asks you. Without a readable date, the entry gets today's date and a mark that it's still to check.
 
 ## Common questions
 
-**Does the import copy the statement file into the book?**
+**Does the import copy my statement into the book?**
 
-No. The plugin reads the file in place, from its full path. Since version 0.3.0, the file stays
-where it is. See the [changelog](../../changelog.md).
+No. The plugin reads the file where it is, and the file stays there. In versions before 0.3.0, this was different. See
+the [changelog](../../changelog.md).
+
+**Can I change the category later?**
+
+No, the plugin can't change the category of an entry that's in your book. So choose the categories in the preview.
+[Let the plugin remember your categories](../../guides/let-the-plugin-remember-your-categories.md#if-something-goes-wrong)
+tells you what you can do when you notice it later.
 
 ## It's working if
 
-- Claude shows the id of the change, the number of new transactions and the number of skipped
-  rows.
-- [`/beancount:status`](status.md) shows the new change in the recent changes.
-- Rows that the file could not settle have the flag `!`. The page of
-  [`/beancount:report`](report.md) shows them as "Offen" in its list "Journal". The Excel
-  workbook lists them on the sheet To check.
+- Claude tells you how many entries are new, how many rows it skipped and how many entries still have no category.
+- [`/beancount:status`](status.md) shows the import in the latest changes.
+- In the app, „Journal“ (all entries) has the new entries. The ones that you still have to check are „Offen“ (open).
 
 ## Where it fits
 
-A step of a chain: [`/beancount:onboarding`](onboarding.md) once, then `/beancount:ingest` for each
-statement, then [`/beancount:report`](report.md) or [`/beancount:assess`](assess.md) to see the
-numbers. To undo an import, use [`/beancount:undo`](undo.md).
+The command that you use most: first [`/beancount:onboarding`](onboarding.md) once, then `/beancount:ingest` for each new
+statement, then [`/beancount:report`](report.md) or [`/beancount:assess`](assess.md) to see the result. If an import was
+wrong, take it back with [`/beancount:undo`](undo.md) before you import something else.
 
-Details for the curious (MCP tools):
-[`propose_transactions`](../mcp-tools.md#propose_transactions),
-[`commit_proposal`](../mcp-tools.md#commit_proposal),
+For the curious, the [MCP tools](../mcp-tools.md) behind it:
+[`propose_transactions`](../mcp-tools.md#propose_transactions), [`commit_proposal`](../mcp-tools.md#commit_proposal),
 [`stage_receipt`](../mcp-tools.md#stage_receipt),
-[`propose_receipt_transaction`](../mcp-tools.md#propose_receipt_transaction).
+[`propose_receipt_transaction`](../mcp-tools.md#propose_receipt_transaction),
+[`add_transactions`](../mcp-tools.md#add_transactions), [`open_accounts`](../mcp-tools.md#open_accounts),
+[`add_rule`](../mcp-tools.md#add_rule).
 
-Concepts: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm),
-[Proposal and preview](../../learn.md#proposal-and-preview).
+Feature: [Import a bank statement](../../guides/import-a-bank-statement.md). Concepts:
+[why the plugin reads the statement and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate),
+[the preview](../../learn.md#you-see-it-before-its-saved).

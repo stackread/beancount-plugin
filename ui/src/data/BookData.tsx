@@ -1,5 +1,5 @@
 // One provider and one hook give each page the data of the book, the states of the page and the
-// reload after a change of the book (ADR 0011, layer L5). No EUI component.
+// reload after a change of the book. No EUI component.
 // Rules: HS-10 (a page keeps its data current: it loads the data again without a click after a
 // change of the source, it keeps the last data when the source gives no answer, and the error
 // banner shows only while the page shows data), ST-4 (a skeleton only for the first load), ST-7
@@ -15,7 +15,7 @@
 //   each change of `version`. The provider keeps the last data of each key, also while no page
 //   uses the key. So a page that the end user opens again shows its data at once.
 // - `useWorkingData(key, load)` does the same for data of the working state of the book: the
-//   drafts of a plan (ADR 0013). It loads again after a change of the book or of the working
+//   drafts of a plan (ADR 0183). It loads again after a change of the book or of the working
 //   state. A change of the working state does not load the data of `useBookData` again.
 // - No answer: the provider keeps the data. A page with data shows it, and the banner shows.
 //   A page without data shows the error state, and the banner does not show.
@@ -43,7 +43,10 @@ import type { DataSource } from './DataSource';
 
 export type { ToolErrorKind } from '../api/client';
 
-/** The time between two calls of `bookVersion`, in milliseconds (ADR 0011, Q20). */
+/**
+ * The time between two calls of `bookVersion`, in milliseconds. The page asks the server if the
+ * book changed. A push from the server (server-sent events) needs an open connection and gives no advantage.
+ */
 export const POLL_MS = 5000;
 
 /** The state of the data of one page. */
@@ -351,7 +354,7 @@ export function useBookData<T>(
 }
 
 /**
- * The data of the working state of the book, for example the drafts of a plan (ADR 0013). The
+ * The data of the working state of the book, for example the drafts of a plan (ADR 0183). The
  * same states as `useBookData`. The data loads again after a change of the working state and
  * after a change of the book.
  *

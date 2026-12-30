@@ -1,4 +1,4 @@
-// The state of a search field with the search syntax (pattern PT-10, ADR 0009, spec #81): the
+// The state of a search field with the search syntax (pattern PT-10, spec #81): the
 // parsed text, the last query without an error and the error after a pause. ListTable and each
 // page with its own table (for example "Budget > Übersicht", spec #132) use it. No EUI component.
 // Rules: E-17 (the error shows at the field after a pause, not while the user types a clause),

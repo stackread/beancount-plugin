@@ -2,80 +2,78 @@
 
 ## What it does
 
-`/beancount:report` opens the page "Haushaltsbuch" with your book in the browser of your
-computer. With the argument `excel`, it makes an Excel workbook instead. The balance sheet and the
-income statement are only in the Excel workbook, not on the page.
+`/beancount:report` opens the app „Haushaltsbuch“ (household book) with your book in your browser. It doesn't make a file:
+no PDF, no Excel workbook. You look at your book in the app, and you change it in the chat.
 
-## When to reach for it
+<a id="when-to-reach-for-it"></a>
 
-Type `/beancount:report` to open the page, or `/beancount:report excel [as-of] [period-start]`
-to make the workbook. Use the page to browse the book. Use the workbook when you want a document
-of the numbers to print or keep. For a short answer in the chat, use
-[`/beancount:status`](status.md).
+## When to use it
 
-| Argument | Meaning | Default |
-| --- | --- | --- |
-| `excel` (or `xlsx`) | Make the Excel workbook. | Not set: open the page |
-| `as-of` | Workbook only: the date of the balance sheet, `YYYY-MM-DD` | Today |
-| `period-start` | Workbook only: the first day of the income statement, `YYYY-MM-DD` | 1 January of the year of `as-of` |
+Type `/beancount:report`, or ask Claude to open the app. Use it to see your spending by month and category, your
+accounts, or a single entry.
 
-## Prerequisites
+For a short answer in the chat, use [`/beancount:status`](status.md).
 
-- A book with transactions. Import them with [`/beancount:ingest`](ingest.md).
-- For the page: a browser on the computer that runs the Claude desktop app.
+<a id="prerequisites"></a>
 
-## The page
+## What you need
 
-The page has the budget overview "Übersicht", the key figures "Kennzahlen", the report
-"Jahresbericht", the accounts with their balances "Kontenplan", the list of all entries
-"Journal", the events "Ereignisse", the list "Regeln", the page "Allgemein" and the list
-"Daueraufträge" of your book. See
-[The page in the browser](../../learn.md#the-page-in-the-browser).
+- A book with entries. If it's still empty, Claude tells you to import something with [`/beancount:ingest`](ingest.md).
+- A browser on the computer on which the Claude desktop app runs.
 
-- The page reads the book. To change the book, use the chat. In the section "Plan", you can
-  write a message for Claude, approve a draft and undo the approval: see
-  [The page in the browser](../../learn.md#the-page-in-the-browser).
-- The page shows a change of the book after some seconds. You do not load it again.
-- The page works while the Claude desktop app runs. After that, it shows the message
-  "Die Verbindung zum Buch ist unterbrochen". Then type `/beancount:report` again.
-- If the browser does not open, Claude gives you an address to open. The address works one time,
-  for 10 minutes, on your computer only.
+<a id="the-page"></a>
 
-## The workbook
+## The app
 
-The workbook has four sheets: Balance sheet, Income statement, Transactions and To check. To
-check has the entries with the flag `!`.
+[See where your money goes](../../guides/see-where-your-money-goes.md) shows you every page of the app. This is good to
+know when you open it:
 
-The plugin writes the file to `<book>/reports/`. See
-[Location of your data](../../learn.md#location-of-your-data).
+- The app works as long as the Claude desktop app runs. After that, it says „Die Verbindung zum Buch ist unterbrochen“ (the
+  connection to the book is lost). Start the Claude desktop app and type `/beancount:report` again.
+- When you change something in the chat, the app shows it after a few seconds.
+- If no browser opens, Claude gives you [an address](../../guides/see-where-your-money-goes.md#if-something-goes-wrong).
 
-The income statement covers the period only, by default the year to date. The balance sheet is
-cumulative. It shows the profit of the earlier years as an Equity row "Retained earnings
-(before <period start>)". An amount without a price in the currency of the book is listed as
-"not converted". It is in no total.
+## The figures of a date or a period
+
+The app has no list of what you own and owe on a certain day, and no list of all your income and expenses for a period.
+Ask Claude in the chat:
+
+```text
+What did I own and owe on 31 December 2026?
+```
+
+```text
+What were my income and my expenses from January to March 2026?
+```
+
+Beancount calculates these figures from your book. An amount in another currency without an exchange rate isn't in the
+total, and Claude names it.
 
 ## Common questions
 
+**Where is the Excel workbook?**
+
+The plugin doesn't make one any more. If you add the word `excel` to the command, it opens the app too. Workbooks that you made with an earlier
+version are still in the folder `reports` of your book.
+
 **Where is the HTML report?**
 
-The plugin does not make an HTML file any more. `/beancount:report` opens the page in the browser
-instead. For the balance sheet and the income statement, type `/beancount:report excel`. An HTML
-file that you made before stays in `<book>/reports/`.
+The app has replaced it. HTML files that you made with an earlier version are still in the folder `reports` too.
 
 ## It's working if
 
-- The page: the browser shows the page "Haushaltsbuch", and Claude writes "Die Seite ist im
-  Browser offen" with the name of your book.
-- The workbook: Claude shows the path of the file, for example
-  `<book>/reports/report-latest.xlsx`, and gives the net worth and the net income of the period.
-- The net worth in the workbook is the same as in [`/beancount:status`](status.md).
+- Your browser shows the app, and Claude writes „Die Seite ist im Browser offen“ (the page is open in the browser) with
+  the name of your book.
 
 ## Where it fits
 
-A command for any time, usually after [`/beancount:ingest`](ingest.md). For the trends and the
-unusual entries, use [`/beancount:assess`](assess.md).
+A command for any time, usually after an import with [`/beancount:ingest`](ingest.md). To let Claude look for trends and
+unusual expenses, use [`/beancount:assess`](assess.md).
 
-Details for the curious (MCP tools): [`book_status`](../mcp-tools.md#book_status),
-[`open_ui`](../mcp-tools.md#open_ui), [`generate_report`](../mcp-tools.md#generate_report).
+For the curious, the [MCP tools](../mcp-tools.md) behind it:
+[`book_status`](../mcp-tools.md#book_status), [`open_ui`](../mcp-tools.md#open_ui),
+[`run_query`](../mcp-tools.md#run_query), [`balances`](../mcp-tools.md#balances).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+Features: [See where your money goes](../../guides/see-where-your-money-goes.md),
+[See your key figures](../../guides/see-the-key-figures-of-your-book.md). Concept:
+[why Beancount calculates and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate).

@@ -1,4 +1,4 @@
-// The HTTP implementation of the data layer (ADR 0011, layer L5). No EUI component.
+// The HTTP implementation of the data layer. No EUI component.
 // It reads the book of the MCP server on this computer. Each method is one tool of the allowlist
 // `HTTP_TOOLS`, except `approvePlan`, which calls `approve_plan` 2 times. The methods that write
 // (`sendMessage`, `approvePlan`, `revert`, `deleteDraft`) call the tools of `HTTP_WRITE_TOOLS`.

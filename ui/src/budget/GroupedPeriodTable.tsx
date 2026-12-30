@@ -1,5 +1,5 @@
 // GroupedPeriodTable: a table of rows by group with one set of amount columns for a period
-// (pattern PT-16, ADR 0014). A group row collapses its rows and shows the count and the sums. One
+// (pattern PT-16). A group row collapses its rows and shows the count and the sums. One
 // configuration object sets the content. Two tables with the same number of amount columns and
 // the same `statusColumn` have aligned columns.
 // EUI pages (read December 2026, CR-15, IM-1):

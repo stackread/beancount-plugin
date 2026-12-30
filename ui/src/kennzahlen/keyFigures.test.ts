@@ -662,7 +662,7 @@ describe('outlookCards (Q20, Q21, ticket #281)', () => {
     expect(card.href).toBe('#budget/forecast?von=2026-01&bis=2026-12');
   });
 
-  it('counts the booked amounts of the year when the plan budgets nothing (V22 of ADR 0014)', () => {
+  it('counts the booked amounts of the year when the plan budgets nothing (V22 of spec #132)', () => {
     const rows = periodRows(books(), YEAR);
     const sum = (kind: 'income' | 'expense') => rows.filter((row) => row.kind === kind).reduce((total, row) => total + row.booked, 0);
     expect(yearSurplus(books(), plan({ amounts: {} }), '2026-12')).toBe(sum('income') - sum('expense'));

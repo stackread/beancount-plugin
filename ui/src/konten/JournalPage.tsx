@@ -9,7 +9,7 @@
 // states), ST-4 (skeleton while the book loads), E-16 (error banner for a book that cannot be
 // read), PG-3 (the hash), spec #133 Q5 (types that show at first) and F4 (the UI only reads),
 // E-15 (the state of a page without data keeps the page header).
-// The page reads the book only through the data layer (ADR 0011, layer L6): `useBookData` with the
+// The page reads the book only through the data layer (src/data/): `useBookData` with the
 // loader of the report. The book of the tool `report_book` has the entries of all years.
 import { useCallback, useEffect, useMemo } from 'react';
 import { EuiPageTemplate } from '@elastic/eui';

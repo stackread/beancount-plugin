@@ -1,7 +1,7 @@
 """The schedules of the book as data: the result of the tool `list_schedules`.
 
-The browser page "Daueraufträge" (ui) reads this result (spec #136, Q9; ADR 0011,
-layer L2). The Pydantic model is the contract with the page: tools/gen_ui_types.py writes the
+The browser page "Daueraufträge" (ui) reads this result (spec #136, Q9).
+The Pydantic model is the contract with the page: tools/gen_ui_types.py writes the
 TypeScript types from it. Add a field for a new need. Do not change a field.
 
 The tool reads the schedules as the tool `report_book` reads them (`reportbook.build()`): the

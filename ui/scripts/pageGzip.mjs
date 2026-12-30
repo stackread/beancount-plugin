@@ -1,8 +1,9 @@
 // A Vite plugin for the shipped page (`npm run build:page`): it writes each JavaScript file of
 // assets/ as a gzip file (spec #455, Q7).
 //
-// Git holds the shipped page, and the JavaScript is the largest part of it. After the build wrote
-// its files, the plugin writes `assets/<name>.js.gz` for each `assets/<name>.js` and removes the
+// Git holds the shipped page, and the JavaScript is the largest part of it. The size on the disk of
+// the end user counts, so the server does not compress plain scripts for each answer.
+// After the build wrote its files, the plugin writes `assets/<name>.js.gz` for each `assets/<name>.js` and removes the
 // plain file. index.html still names `assets/<name>.js`: the server of the page answers that
 // address with the bytes of the gzip file and `Content-Encoding: gzip`
 // (plugin/mcp/beancount_mcp/webui.py, `_PageFiles`). The other files of the page stay plain.

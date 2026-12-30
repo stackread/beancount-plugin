@@ -1,4 +1,4 @@
-// AppFrame: the frame of each page (pattern PT-11, ADR 0010).
+// AppFrame: the frame of each page (pattern PT-11).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/layout/header/ (EuiHeader with position="fixed" and theme="default";
 //   EuiHeaderSectionItemButton for an icon button)
@@ -20,7 +20,7 @@
 // with rel="noreferrer"), L-22 (the slash command in code format inside the sentence), PG-12
 // (keyboard), PG-14 (display modes), A-12 (a toggle that names its action), AP-15 and B-7 (only
 // theme tokens), V-11 and the glossary ("Haushaltsbuch"), E-16 (the error banner of the app is at
-// the top of the page, above the page header: `banner`, ADR 0011).
+// the top of the page, above the page header: `banner`).
 // Display modes (PG-14): 2 toggles change the color mode and the high contrast mode. The label
 // of a toggle names the action, so it has no aria-pressed (A-12, header page: use isSelected only
 // when the text does not change between the states). The state comes from useEuiTheme().

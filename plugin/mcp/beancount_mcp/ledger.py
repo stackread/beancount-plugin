@@ -234,7 +234,7 @@ GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache", ".plugin
 
 # The working state of a book: drafts of a plan and other files of the plugin
 # that are not data of the book. The folder is in the book folder and outside
-# its history (ADR 0013).
+# its history (ADR 0183).
 WORKING_STATE_DIR = ".plugin"
 
 # One lock object per book root, shared by every Ledger instance in the process.
@@ -369,9 +369,8 @@ def _template() -> list[tuple[str, str, str]]:
     # Render zero-decimal currencies in whole units. Without this, the display
     # context infers a precision from the numbers it has seen — and the
     # rounding postings above are fractional by design (0.355 VND), so a VND
-    # book's balances would start rendering as 85963610.000 VND. reporting.py
-    # parses those rendered strings, so this is also what the xlsx report
-    # shows. `sum(number)` in BQL still returns the exact value.
+    # book's balances would start rendering as 85963610.000 VND.
+    # `sum(number)` in BQL still returns the exact value.
     rows += [("display_precision", c, "1") for c in ZERO_DECIMAL_CURRENCIES]
     return rows
 
@@ -685,8 +684,9 @@ def _held_note(held: list[str], moved: set[str]) -> str:
 # `3 HOOL {500.2345 USD}` — is a per-unit rate too, so it prints in full in any
 # column. Decimal columns (number, cost_number, getprice) were never rounded.
 #
-# Nothing here touches the book: this is the text the model reads. The report
-# (reporting.py) never went through this path; it reads Decimals directly.
+# Nothing here touches the book: this is the text the model reads. The figures of
+# `book_status` (reporting.py) never went through this path: reporting.py calculates
+# them with `Decimal`, and its `collect` returns them as floats.
 
 # Postings columns that hold a price or an amount computed from one.
 _RATE_COLUMNS = frozenset({"price", "weight"})
@@ -959,9 +959,10 @@ def _query_argv(main: str, bql: str) -> list[str]:
     """The command ``Ledger.query`` runs: ``_bean_query_child`` from THIS file.
 
     Loaded by path, not imported by package: this module imports nothing but
-    the standard library at the top, so it runs standalone. ``-P`` for the reason reporting.py gives: the
-    child starts in the BOOK directory, and a ``csv.py`` a user keeps there
-    must not run inside their query.
+    the standard library at the top, so it runs standalone.
+    ``-P`` for the reason that ``_child_argv`` in reporting.py gives: the child
+    starts in the BOOK directory, and a ``csv.py`` a user keeps there must not
+    run inside their query.
     """
     bootstrap = (
         "import sys, importlib.util as u; "
@@ -1014,7 +1015,7 @@ class Ledger:
         # The location is the user's choice, so it may already hold files.
         # Never overwrite one: refuse and name it instead.
         taken = [
-            f for f in (ACCOUNTS_FILE, TRANSACTIONS_FILE, PRICES_FILE, ".gitignore")
+            f for f in (ACCOUNTS_FILE, TRANSACTIONS_FILE, PRICES_FILE, RULES_FILE, ".gitignore")
             if (self.root / f).exists()
         ]
         if taken:

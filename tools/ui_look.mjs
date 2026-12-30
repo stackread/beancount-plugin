@@ -26,19 +26,7 @@
 //
 // Playwright is a dev dependency of ui. Set-up: dev/README.md, section "Tests".
 
-import { createRequire } from 'node:module';
-
-const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui (dev/README.md, section "Tests"). '
-  + 'If you cannot install it, write "automatisch geprüft, nicht visuell geprüft" into the pull request.';
-
-const require = createRequire(new URL('../ui/package.json', import.meta.url));
-let chromium;
-try {
-  ({ chromium } = require('playwright'));
-} catch {
-  console.error(`Playwright is not installed. ${SETUP}`);
-  process.exit(2);
-}
+import { startChromium } from './chromium.mjs';
 
 const [url, out, widthArg] = process.argv.slice(2);
 if (!url || !out) {
@@ -49,9 +37,10 @@ const width = Number(widthArg ?? 1440);
 
 let browser;
 try {
-  browser = await chromium.launch();
+  browser = await startChromium();
 } catch (err) {
-  console.error(`Chromium of Playwright does not start: ${err.message.split('\n')[0]}. ${SETUP}`);
+  console.error(`${err.message} If you cannot install it, write "automatisch geprüft, nicht visuell geprüft" `
+    + 'into the pull request.');
   process.exit(2);
 }
 const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });

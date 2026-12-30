@@ -5,6 +5,11 @@ it into its own directory, shifts every dated
 directive by whole months so that the last transaction is in the last full
 month before ``today`` (Q31), writes the ``.gitignore`` of a book and makes
 one git commit (Q30). The caller saves the location.
+
+The dates move, because the views of the current month are empty after some
+months with fixed dates. The Testbuch has its own directory, so the test data
+stays apart from the data of the end user. It has its own tool, so
+``create_book`` stays small and testable.
 """
 from __future__ import annotations
 

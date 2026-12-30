@@ -278,7 +278,7 @@ The run folder is not on `main`.
   search; light: breadcrumbs, one link). A side menu with a heading, groups with bold titles and
   the current link in blue. The title is a sentence with the value. A grid of facts (actual,
   expected, duration, status). A chart with a threshold band and a marker. A history panel.
-  Pattern PT-9. Model of PT-11 until ADR 0010 (REF-E9).
+  Pattern PT-9. Model of PT-11 until spec #131 (REF-E9).
 - **REF-E6 List page** (Cases). Page header with a secondary and a primary button, an optional
   row of 4 counts, a search field, filter buttons with counts, "Showing 3 of 3", "Columns", a
   table with check boxes, badges, status, severity and a "…" menu. Pattern PT-10.
@@ -323,8 +323,7 @@ The run folder is not on `main`.
 
 Source of REF-E18 to REF-E20: the EUI docs, EUI 124.0.0, read 2026-12-20 for spec #450 (run
 `2026-12-20-eui-help-patterns` on the branch `proto/2026-12-20-eui-help-patterns`). Sources of
-the help rules H-4 to H-6b, H-15 and H-25 to H-27
-([ADR 0450](../adr/0450-tooltip-at-each-term.md)).
+the help rules H-4 to H-6b, H-15 and H-25 to H-27.
 
 - **REF-E18 Help content** (`https://eui.elastic.co/docs/patterns/help-content/`). The page has 8
   mechanisms. H-1 to H-27 cover each one. The standard differs in 3 places:
@@ -333,8 +332,8 @@ the help rules H-4 to H-6b, H-15 and H-25 to H-27
   - H-6 is stricter than EUI about formatting in a tooltip.
 - **REF-E19 Tooltip** (`https://eui.elastic.co/docs/components/display/tooltip/`). The anchor of a
   tooltip must be focusable. Prefer `EuiToolTip` over the HTML `title` attribute. The page asks
-  to use `EuiIconTip` only as the last resort; this repository does not take over that sentence
-  (Q3 of ADR 0450).
+  to use `EuiIconTip` only as the last resort; this repository does not take over that sentence:
+  the tooltip at the term is the default for a definition (H-4).
 - **REF-E20 Flyout and the Escape key** (`https://eui.elastic.co/docs/components/containers/flyout/`).
   A push flyout does not close on Escape.
 
@@ -361,7 +360,7 @@ Source: `github.com/beancount/fava` at commit `9370388` and
 
 Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elastic/eui`, read
 2026-12-14 for spec #236. Sources of the scale of headings
-([ADR 0236](../adr/0236-heading-scale.md), PG-16 to PG-22).
+(PG-16 to PG-22).
 
 - **REF-E14 Headings of the docs pages**
   (`https://eui.elastic.co/docs/components/navigation/pagination/`). The docs pages use `EuiTitle`
@@ -488,8 +487,7 @@ Source: the source code on GitHub, read 2026-12-11 (run `dev/design/runs/2026-12
 
 ## MCP sampling
 
-Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13 (ticket #150,
-[ADR 0012](../adr/0012-mcp-sampling-in-the-claude-desktop-app.md)).
+Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13 (ticket #150).
 
 - **REF-S1 MCP specification, sampling** (`modelcontextprotocol.io/specification/<revision>/client/sampling`,
   revisions 2025-06-18, 2025-11-25 and 2026-07-28). A client that supports sampling must declare
@@ -511,18 +509,6 @@ Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13
 - **REF-S5 Issues of `anthropics/claude-code`.** #1785 "Support for MCP Sampling": open since
   2025-06-08, one answer of a collaborator on 2025-06-09 ("We're looking into this!"). #31893, a
   list of gaps to the specification with sampling: closed as "not planned" on 2026-04-04.
-- **REF-S6 Local servers in the Claude desktop app**
-  (`modelcontextprotocol.io/docs/develop/connect-local-servers`, docs version 2026-07-28;
-  `support.claude.com/en/articles/11175166`). The file `claude_desktop_config.json`, its paths on
-  macOS and Windows, the menu **Settings**, **Developer**, **Edit Config**, the logs `mcp.log` and
-  `mcp-server-<name>.log`. A Cowork session on the computer of the user can use these servers.
-  A second article (`support.claude.com/en/articles/15811196`) lists local MCP servers as
-  available to a Cowork session in the cloud while the desktop app is open and connected.
-- **REF-S7 MCP Python SDK** (`github.com/modelcontextprotocol/python-sdk`, tag `v1.30.0`,
-  `docs/server.md`, `src/mcp/server/session.py`, `src/mcp/shared/exceptions.py`). A tool sends the
-  request with `ctx.session.create_message(...)`. `ctx.session.client_params.capabilities.sampling`
-  is `None` without the capability. An error answer raises `McpError`. The client of the SDK
-  without a sampling callback answers "Sampling not supported".
 
 ## Enforcement of design rules: diagram-design
 
@@ -541,14 +527,14 @@ read 2026-12-07.
   lint with headless Chromium, docs sync. Each verifier has a test with cases that must and must
   not fail. A baseline exempts old examples.
 
-The decisions that this repository took from REF-D1 to REF-D4 are in
-[`dev/adr/0515-skills-and-sandcastle.md`](../adr/0515-skills-and-sandcastle.md).
+This repository took these parts from REF-D1 to REF-D4: the load matrices of the two standards,
+`tools/check_ui_standard.py`, `tools/ui_look.mjs` and `tests/test_design_docs.py`.
 
 ## Voice of a chat assistant
 
 Read on 2026-12-13 for spec #129, through a fetch tool that summarises pages. Check the exact
-wording on the page before you cite a quote. The decisions are in
-[`dev/adr/0018-voice-of-claude.md`](../adr/0018-voice-of-claude.md).
+wording on the page before you cite a quote. The rules are in the skill
+[`beancount-voice`](../../plugin/skills/beancount-voice/SKILL.md).
 
 - **REF-V2** Google conversation design, errors
   (`developers.google.com/assistant/conversation-design/errors`): when the user gives no usable
