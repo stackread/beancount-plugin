@@ -7,8 +7,8 @@ The docs for end users are in [`docs/`](../docs/README.md).
 
 The developer plans each change with the skills of Matt Pocock in
 [`.claude/skills/`](../.claude/skills/). `/implement-spec` or Sandcastle builds a spec, and `/implement` builds
-a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastle.md),
-[0585](adr/0585-copy-of-the-skills.md) and [0591](adr/0591-implement-spec-or-sandcastle.md).
+a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastle.md)
+and [0585](adr/0585-copy-of-the-skills.md).
 
 | Situation | Call |
 | --- | --- |
@@ -44,13 +44,15 @@ wants ([Repairs after a build](../AGENTS.md#repairs-after-a-build)). A larger re
 
 [![Finish: the work branch is squash-merged into the spec branch, and a pull request to main starts the full CI. The session checks the result. A critical problem or a wanted change goes to a repair on a new work branch. After the approval of the developer come the merge into main, the release and the clean-up](flow-finish.png)](flow-finish.png)
 
-The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
+The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). For all other points, the
+default of the author of the skills applies. Add an own rule only after a failure in a real run, or when the developer
+decides it. The settings of the skills are in
 [`docs/agents/`](../docs/agents/). The standards for all changes are the
 [design standard](design-standard.md) and the [language standard](language-standard.md).
 
 Each PR to `main` gets a merge commit
-([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
-fragment, the same session makes the release directly after the merge
+([`AGENTS.md`](../AGENTS.md#release-with-each-merge)), so that `main` keeps the history of
+each PR. When the merged branch has a changelog fragment, the same session makes the release directly after the merge
 ([Make a release](#make-a-release)).
 
 `.claude/settings.json` has one `SessionStart` hook. At each start, resume, compaction and clear of a
@@ -60,6 +62,9 @@ A7):
 - In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
   writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
   and the address are the line "Commit author" of [`AGENTS.md`](../AGENTS.md#way-of-working).
+- The reason: the container has the author "Claude", and no commit of this repository names Claude. So the
+  developer also rejected the committer "Claude" with the signature of the session. The cost: the commits
+  are not signed, and GitHub shows them as not verified.
 - On the computer of the developer, the script changes nothing.
 - The rules for the agent and for the commits of a cloud session are in [`AGENTS.md`](../AGENTS.md#way-of-working).
 
@@ -105,8 +110,9 @@ Before step 1, the issue exists and the developer approved it. For a ticket, wri
 file outside the repository and create it:
 `gh api repos/stackread/beancount-plugin/issues -f title='<title>' -F body=@<file> -f 'labels[]=ticket'`.
 
-The agent commits on a work branch. The rule and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
-reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of
+The agent commits on a work branch. The rule and the names of the branches are in
+[`AGENTS.md`](../AGENTS.md#release-with-each-merge). The reason: GitHub then makes each commit that the change puts on
+`main`, and shows it as verified. The commands show the names of
 a ticket. For the fix of a finding, use `finding` and `finding-work`.
 
 1. Create the branch from `main` without a commit: `git fetch origin main`, then
@@ -133,6 +139,9 @@ a ticket. For the fix of a finding, use `finding` and `finding-work`.
 Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
 `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
 `git fetch origin <branch>` and check it out: `git checkout -B <branch> origin/<branch>`.
+
+There is no merge queue: the ruleset of `main` asks for a branch that is up to date. We accept one risk: a merge
+without a conflict can drop a change, and no test finds it.
 
 With a conflict, the call fails. A squash merge cannot resolve it, because it does not record `main`
 as a parent. For a spec branch, stop and ask the developer. For a branch `ticket/*` or `finding/*`,
@@ -270,7 +279,8 @@ the cause and start again with step 1. Then continue with step 3 of
 
 The cloud session of the spec cannot start a program on your Mac. A local session does it. The two sessions are
 partners: the local session is not a subagent of the cloud session. They use GitHub to tell each other what
-happens. **Not tested yet:** the first large spec tests these steps.
+happens. The start does not use Remote Control, because the cloud session would then get access to the Mac.
+**Not tested yet:** the first large spec tests these steps.
 
 The picture shows only the exchange between the two sessions. The rounds inside Sandcastle are in the picture "Build" of
 [Development workflow](#development-workflow).
@@ -412,7 +422,7 @@ merge of the release PR. A cloud session cannot create a tag (HTTP 403, #380).
 
 The agent does not commit on `release/<version>`. It commits on the work branch
 `release-work/<version>`. So GitHub makes each commit that the release puts on `main`, and shows it
-as verified (ADR 0513, C8).
+as verified.
 
 ### Before the merge
 
@@ -559,7 +569,8 @@ old branches, comes after step 14 of this list.
 
 ### A cancelled macOS job
 
-GitHub cancels a macOS job when no hosted runner takes it.
+GitHub cancels a macOS job when no hosted runner takes it. No workflow starts such a job again: it would need
+write permission, and it would put more jobs into the same queue.
 
 1. **Agent:** wait until the run is completed. Then run the job again:
    `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`. If the
@@ -914,9 +925,11 @@ Most tools of the list read only. To add a tool that writes:
 3. A tool that changes the files of the book gets the mark `@_book_write(problem=...)`, as
    `_page_revert` does. A tool that changes no file of the book goes into `ALLOWED_DURING_TASK`.
    The rule is in [Working state of a book](#working-state-of-a-book).
-4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+4. A tool that refuses a call changes nothing. It returns one message without a stack trace, in the
+   language of its other messages ([Error messages](language-standard/messages.md)).
+5. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
-5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+6. In the page, add a method to `DataSource` and call it with `useBookWrite()`
    ([Data of the book](../ui/README.md#data-of-the-book)).
 
 The page can need less than the tool of the chat. Then give the page a narrower function with
@@ -979,20 +992,22 @@ site".
 
 `tools/check.sh --help` lists the steps and all flags.
 
-Only these events start the workflow `tests` of GitHub Actions
-([ADR 0562](adr/0562-ci-only-for-main.md)):
+Only these events start the workflow `tests` of GitHub Actions:
 
 - A pull request with the target `main`.
 - A push to `main`.
 - A run that the developer or an agent starts by hand, on each branch.
 
-A pull request into another branch and a push to another branch start no run. Run
-`tools/check.sh` yourself before you merge such a pull request.
+A pull request into another branch and a push to another branch start no run, because the pull request
+to `main` repeats the check. Run `tools/check.sh` yourself before you merge such a pull request. A failure
+that only the CI shows appears first in the pull request to `main`. To see it earlier, start a run by hand.
+
+GitHub starts no run when an open pull request gets the new target `main`. Push to its branch, or start a run by hand.
 
 Each run has two jobs at the same time: `python` (`tools/check.sh --part python`) and `ui`
 (`tools/check.sh --part ui`). A new run of the same pull request cancels the older run. A new run
-by hand cancels the older run by hand on the same branch. No run on `main` is cancelled
-([ADR 0021](adr/0021-faster-tests.md)).
+by hand cancels the older run by hand on the same branch. No run on `main` is cancelled.
+The CI has no filter for paths: each run does the full check.
 
 Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
 ([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):
@@ -1005,6 +1020,13 @@ Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status check
 
 To verify a repair of a macOS failure on a branch, start a run by hand. It has the
 macOS jobs. The commands are in [Make a release](#before-the-merge), steps 3.1 to 3.3.
+
+These options make the tests faster. Do not use them, because they make a test weaker or break it:
+
+- `defaultHidden: true` of Testing Library: the queries then also find elements that are hidden from a screen reader.
+- `pointerEventsCheck: Never` of user-event: a click then also works on an element that takes no click.
+- `--no-isolate` of Vitest: 45 of 82 test files failed with it.
+- A fake in place of `bean-check` in pytest: the tests must use the real write path of the book.
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in

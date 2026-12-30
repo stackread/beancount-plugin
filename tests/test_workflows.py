@@ -8,8 +8,9 @@ Rule: in a job without a `git push` step, each actions/checkout step sets
 Only a job with a `git push` step may keep the token (the tag step of release.yml). Its checkout
 step must set `persist-credentials: true`.
 
-Rule: only what goes to main starts the workflows tests and pages, and tests also starts by hand
-(dev/adr/0562-ci-only-for-main.md). The job `deploy` of pages runs only on a push to main.
+Rule: only what goes to main starts the workflows tests and pages, and tests also starts by hand.
+The pull request to main repeats the check of each other branch. The job `deploy` of pages runs only on
+a push to main.
 
 Rule: the job of pages that runs the npm packages of the docs site has no right to write. It installs
 them from the lock file, without their install scripts (spec #597).
@@ -48,7 +49,7 @@ def checkout_gaps(workflow: dict) -> list[str]:
     return gaps
 
 
-# The triggers of ADR 0562. The value of a trigger without a filter is None.
+# The only triggers of the two workflows. The value of a trigger without a filter is None.
 TO_MAIN = {"push": {"branches": ["main"]}, "pull_request": {"branches": ["main"]}}
 TRIGGERS = {"tests.yml": {**TO_MAIN, "workflow_dispatch": None}, "pages.yml": TO_MAIN}
 

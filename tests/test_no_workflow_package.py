@@ -4,7 +4,7 @@ The repository plans with the skills of Matt Pocock in .claude/skills/ and build
 The names grilling and retro are not forbidden: his skills have these names too (ADR 0585).
 The workflow develop and its package agent-dev-workflow are gone (ADR 0515). These checks fail when
 a file of the package comes back, when a text names a part of it, or when a text names the file of
-an ADR that ADR 0515 replaced.
+one of the ten deleted ADRs of the workflow.
 
 Three places keep the old names, because they record the past:
 
@@ -34,7 +34,7 @@ PACKAGE_NAME = re.compile(
     r"|frontier\.mjs|write-docs|feature-design|`/?develop\b|\b(skill|workflow) develop\b"
     r"|`/(release|sweep)\b|\bskill `(release|review|sweep)`")
 PACKAGE_LINK = re.compile(rf"\]\([^)\s]*\.claude/(workflow|skills/({SKILLS})\b)")
-# The ten ADRs that ADR 0515 replaced (spec #515, D9).
+# The ten deleted ADRs of the workflow (spec #515, D9).
 REPLACED_ADR = re.compile(
     r"0001-design-workflow|0003-develop-workflow-afk|0004-write-docs"
     r"|0006-spec-branch-and-coordinator|0008-coordinator-limits-idle-waits-old-specs"
@@ -74,8 +74,8 @@ def test_no_tracked_file_is_or_names_a_part_of_the_package() -> None:
     found = [message for name in names if name != THIS_FILE
              for message in leftovers(name, (ROOT / name).read_bytes().decode("utf-8", "replace"))]
     assert not found, (
-        "Leftovers of the workflow package. The new homes of its rules are in "
-        "dev/adr/0515-skills-and-sandcastle.md:\n" + "\n".join(found))
+        "Leftovers of the workflow package. The new homes of its rules are "
+        "AGENTS.md and dev/README.md, section \"Development workflow\":\n" + "\n".join(found))
 
 
 @pytest.mark.parametrize("name", [
@@ -109,7 +109,7 @@ def test_a_text_that_names_the_package_is_found(text: str) -> None:
     (".claude/skills/grilling/SKILL.md", "Run the skill `grilling`."),
     ("dev/README.md", "How to develop the product. Follow [Make a release](#make-a-release)."),
     ("dev/design/references.md", "`modelcontextprotocol.io/docs/develop/connect-local-servers`"),
-    ("dev/adr/0021-faster-tests.md", "One spec with one ticket for each lever, through `develop`."),
+    ("dev/adr/0513-release-with-each-merge.md", "One spec with one ticket for each lever, through `develop`."),
     LICENCE_NOTE,
 ])
 def test_other_text_and_the_history_pass(name: str, text: str) -> None:
@@ -121,7 +121,7 @@ def test_other_text_and_the_history_pass(name: str, text: str) -> None:
     "[ADR 0006](0006-spec-branch-and-coordinator.md)",
 ])
 def test_a_link_from_an_adr_that_stays_is_found(text: str) -> None:
-    assert len(leftovers("dev/adr/0021-faster-tests.md", text)) == 1
+    assert len(leftovers("dev/adr/0513-release-with-each-merge.md", text)) == 1
 
 
 def test_a_second_mention_in_the_licence_section_is_found() -> None:

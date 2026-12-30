@@ -10,7 +10,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
-The ADRs of this repo live in `dev/adr/`. Where a skill says `docs/adr/`, read and write `dev/adr/`. Never create `docs/adr/`. The number of an ADR is not sequential: it is the number of its spec issue with 4 digits, or of its issue or PR without a spec.
+The ADRs of this repo live in `dev/adr/`. Where a skill says `docs/adr/`, read and write `dev/adr/`. Never create `docs/adr/`. The number of an ADR is not sequential: it is the number of its spec issue with 4 digits, or of its issue or PR without a spec. So two parallel specs never take the same number.
 
 `dev/language-standard/glossary.md` is a separate table: the German terms of the UI. It is not the `GLOSSARY.md` of the skills.
 

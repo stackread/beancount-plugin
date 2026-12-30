@@ -134,7 +134,8 @@ These patterns show that the standard was not applied. Each one is a finding in 
 
 These rules apply to all text for developers and agents, and to the replies to the developer. They do
 not apply to the docs for end users.
-They follow ASD-STE100. For a reply in a language other than English, apply them to that language.
+They follow ASD-STE100. They are in this file and not in a skill, because each agent reads this file.
+For a reply in a language other than English, apply them to that language.
 
 1. Write short sentences: instructions at most 20 words, descriptions at most 25 words.
 2. Write one idea per sentence.

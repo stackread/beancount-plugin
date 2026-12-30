@@ -527,8 +527,8 @@ read 2026-12-07.
   lint with headless Chromium, docs sync. Each verifier has a test with cases that must and must
   not fail. A baseline exempts old examples.
 
-The decisions that this repository took from REF-D1 to REF-D4 are in
-[`dev/adr/0515-skills-and-sandcastle.md`](../adr/0515-skills-and-sandcastle.md).
+This repository took these parts from REF-D1 to REF-D4: the load matrices of the two standards,
+`tools/check_ui_standard.py`, `tools/ui_look.mjs` and `tests/test_design_docs.py`.
 
 ## Voice of a chat assistant
 
