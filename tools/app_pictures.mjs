@@ -55,6 +55,20 @@ const PICTURES = [
   // README: the spending of each month against the budget. It ends just below the panel of the chart.
   { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 680 },
     crop: { x: 0, y: 0, width: 768, height: 592 } },
+  // docs/guides/see-where-your-money-goes.md, step 2: the menu, the button of the period and the chart of „Übersicht“.
+  { name: 'app-overview', hash: '#budget/uebersicht', viewport: { width: 768, height: 860 },
+    crop: { x: 0, y: 0, width: 768, height: 781 } },
+  // docs/guides/see-where-your-money-goes.md, step 5: an account of „Kontenplan“ with its entries beside it, without
+  // the menu. The entries stand beside the accounts only in a window of 992 px or more.
+  { name: 'app-accounts', hash: '#konten/kontenplan', viewport: { width: 1100, height: 960 },
+    steps: async (page) => {
+      await page.locator('main').getByRole('link', { name: 'Giro', exact: true }).click();
+      await page.mouse.move(0, 0); // else the row under the pointer has a colour too
+    },
+    crop: { x: 256, y: 56, width: 836, height: 904 } },
+  // docs/guides/see-the-key-figures-of-your-book.md, step 2: the chart and the first cards of „Kennzahlen“.
+  { name: 'app-key-figures', hash: '#berichte/kennzahlen', viewport: { width: 768, height: 1000 },
+    crop: { x: 0, y: 0, width: 768, height: 909 } },
   // guides/let-the-plugin-remember-your-categories.md, "See your rules in the app": the list with RULES.
   { name: 'app-rules', hash: '#regeln', viewport: { width: 1080, height: 680 } },
 ];
