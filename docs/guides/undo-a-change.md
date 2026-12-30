@@ -8,6 +8,8 @@ It works best right away, while the change is still the newest one.
 ## What you need
 
 - A book with at least one change, for example an import or an entry.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough. Tell Claude about a made-up payment and
   undo it.
 
@@ -57,7 +59,7 @@ the mistake.
 | An older entry or import | Only when no newer entry or import came after it. |
 | An older [rule](let-the-plugin-remember-your-categories.md) | Only when no newer rule came after it. |
 | A new account or category | Only when no entry uses it and no account was added after it. |
-| The approval of a [plan](create-a-plan-to-pay-off-debts.md) | Yes, also when you added entries after it. You can do it [in the app](create-a-plan-to-pay-off-debts.md#after-the-approval) too. |
+| The approval of a [plan](create-a-plan-to-pay-off-debts.md) | Yes, also when you added entries after it, but only when you approved no newer plan after it. You can do it [in the app](create-a-plan-to-pay-off-debts.md#after-the-approval) too. |
 | The sort of your bank files | Yes, in its own way: [undo the sort](sort-your-bank-files.md#undo-the-sort). |
 | The first change, which made your book | No. |
 

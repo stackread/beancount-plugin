@@ -1,11 +1,11 @@
 # MCP tools
 
-The MCP server of the plugin has these tools. Claude calls them for you. You select a command or
-ask in your own words. You do not call a tool yourself.
+The MCP server of the plugin has these tools. You don't call them yourself: you type a command or ask in your own words,
+and Claude calls the right ones for you.
 
-Each tool that changes the book first checks the result with `bean-check`. If the check fails,
-the book does not change. If it passes, git records the change as a commit. Two tools write no
-Beancount file and need no check: [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Concept:
+Each tool that changes your book first checks the result with `bean-check`. If the check fails, your book doesn't change.
+If it passes, the plugin saves the change in the history (a git commit). Two tools write no Beancount file and don't need
+the check: [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Concept:
 [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate).
 
 While Claude runs a task of the app "Haushaltsbuch", the tools that change the book refuse. See

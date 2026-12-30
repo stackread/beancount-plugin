@@ -17,8 +17,9 @@ You don't need to know anything about bookkeeping, and you don't need a terminal
   [paid plans](https://claude.com/pricing).
 - **uv**, a small free helper program that starts the plugin. Claude installs it for you in the first part of the steps.
 - **An internet connection.** The plugin downloads the rest itself at its first start.
-- **A statement from your bank**, as a CSV, OFX or QFX file. You find it in your online banking, often under "Export"
-  or „Umsätze“ (payments). The „Umsatzliste“ (list of payments) of Bank Austria works too, as an `.xls` file.
+- **A statement from your bank**, as a CSV, OFX or QFX file (file types for bank data). You find it in your online banking,
+  often under "Export" or „Umsätze“ (payments). The „Umsatzliste“ (list of payments) of Bank Austria works too, as an
+  `.xls` file.
 
 No statement at hand? You can start with a [Testbuch](#look-around-with-a-testbuch), an example book with made-up data.
 
@@ -245,8 +246,8 @@ Buchungstext."
 
 **The browser doesn't open**
 
-Claude gives you an address. Open it in the browser of the same computer. It works once, for 10 minutes. For a new one,
-type [`/beancount:report`](../reference/commands/report.md).
+Claude gives you an address. Open it soon, in the browser of the same computer.
+[See where your money goes](../guides/see-where-your-money-goes.md#if-something-goes-wrong) tells you more about it.
 
 **You want your files back where they were**
 

@@ -10,6 +10,8 @@ cash and for everything else that's on no bank statement.
 ## What you need
 
 - **A book.** You don't have one yet? See [Get started](../quick-start/claude-desktop.md).
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps

@@ -1,7 +1,7 @@
 # Environment variables
 
-The plugin reads two environment variables and sets one variable of Beancount. You do not need
-them for normal use.
+Environment variables are settings of your computer. The plugin reads two of them and sets one variable of Beancount. You
+don't need them for normal use.
 
 ## `BEANCOUNT_BOOK`
 

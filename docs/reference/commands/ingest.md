@@ -3,7 +3,8 @@
 ## What it does
 
 `/beancount:ingest` puts payments into your book: from a bank statement, from a receipt, or from a sentence that you
-write. The plugin itself reads a CSV, OFX or QFX statement, so Claude can't mix up an amount.
+write. The plugin itself reads a statement as a CSV, OFX or QFX file (file types for bank data), so Claude can't
+mix up an amount.
 
 <a id="when-to-reach-for-it"></a>
 
@@ -71,8 +72,8 @@ the [changelog](../../changelog.md).
 **Can I change the category later?**
 
 No, the plugin can't change the category of an entry that's in your book. So choose the categories in the preview.
-[Import a bank statement](../../guides/import-a-bank-statement.md#if-something-goes-wrong) tells you what you can do when
-you notice it later.
+[Let the plugin remember your categories](../../guides/let-the-plugin-remember-your-categories.md#if-something-goes-wrong)
+tells you what you can do when you notice it later.
 
 ## It's working if
 

@@ -7,6 +7,8 @@ a report: where most of your money goes, what changed, which expenses stand out,
 
 - Your book with entries for at least one full month. The comparison of two months needs two full months, and the monthly
   average needs three.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough. It has almost two years of entries.
 
 ## Steps
@@ -19,14 +21,8 @@ a report: where most of your money goes, what changed, which expenses stand out,
 
    Is there something that you care about most? Add it: `/beancount:assess groceries`.
 2. Read the report. It starts with the first and the last day of your data, because everything in it is about this time.
-
-   | Part of the report | What it tells you |
-   | --- | --- |
-   | Where the money went | Your largest categories and their share of all expenses |
-   | What changed | The categories that went up or down the most between your last two full months |
-   | Monthly average | What you spend in an average month, from full months only |
-   | Worth a look | Expenses that are at least four times as high as usual in their category |
-   | Gaps | What's missing in your data, for example expenses without the name of a shop |
+   Then come your largest categories, what changed, your monthly average, unusual expenses, and what's missing.
+   [The report](../reference/commands/assess.md#the-report) explains each part.
 
 3. Ask about anything that surprises you, in the same chat:
 
@@ -56,14 +52,14 @@ There are two usual reasons:
 - **You have income or expenses in more than one currency.** The plugin doesn't add up different currencies. Then the shares
   of the categories are missing too.
 
-**An expense is under "Worth a look", but it's correct**
+**The report calls an expense unusual, but it's correct**
 
 That's fine. The report only says that the amount is unusually high for its category. A big family dinner shows up there
 too. You don't have to do anything.
 
 **I want to know which entries have no category**
 
-The part about the gaps doesn't count the entries that came from an import without a category. Ask for them:
+The part about what's missing doesn't count the entries that came from an import without a category. Ask for them:
 
 ```text
 Which entries have no category?

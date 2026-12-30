@@ -13,6 +13,8 @@ The plugin does this in two ways:
 ## What you need
 
 - Your book. If you don't have one yet, [Get started](../quick-start/claude-desktop.md) shows you how to make it.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps
@@ -81,7 +83,8 @@ the app can change the category of such an entry. You have two ways:
 
 For your bank, every shop that you pay through such a service looks the same. Make a rule for the booking text:
 *put payments with "Spotify" in the booking text into Abos-Mitgliedschaften*. This only works if your bank writes
-the name of the shop into the booking text.
+the name of the shop into the booking text. Are you in the middle of an import? Then ask Claude to read the file again
+before you say yes.
 
 **Claude can't save the rule because the category doesn't exist**
 

@@ -7,7 +7,10 @@ one sentence brings the files back.
 ## What you need
 
 - The plugin. To install it, follow [Get started](../quick-start/claude-desktop.md).
-- A folder only for your bank files, for example `Bank` in `Documents`. Claude looks at no more than 500 files at a time.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
+- A folder only for your bank files, for example `Bank` in `Documents`. It can have at most 500 files, and the
+  files in its sub-folders count too.
 - A book in the same folder. If there isn't one, Claude creates it before it sorts. Do you already have a book in a
   different folder? Put the files into that folder. Otherwise, you end up with two books.
 
@@ -41,14 +44,25 @@ Claude then goes on with your accounts and the import, as in
 [Get started](../quick-start/claude-desktop.md#import-your-first-bank-statement). You only wanted to sort? Answer „Ohne
 Kontenplan weitermachen“ (go on without the list of accounts), and skip each account that Claude wants to import.
 
-You have new files next month? Put them into the same folder, not into a sub-folder, and do the steps again. Your book
-stays.
+### Do it again each month
+
+Your book stays, and your new entries get their categories right away:
+
+1. Put the new files into the same folder, not into a sub-folder, and sort them as above.
+2. When Claude wants to import an account, leave it out, for example with „Girokonto auslassen“ (leave out the current
+   account). This import doesn't ask you for categories.
+3. Import each new statement from its new place with [`/beancount:ingest`](../reference/commands/ingest.md). This import
+   asks for the categories:
+
+   ```text
+   /beancount:ingest /Users/<you>/Documents/Bank/Umsatzlisten/Girokonto/2026/umsaetze-dezember.csv
+   ```
 
 ### What moves and what stays
 
 | File | What happens |
 | --- | --- |
-| A statement as a CSV, OFX or QFX file, or the `.xls` file of Bank Austria | It moves to `Umsatzlisten/<account>/<year>`. The year is that of the newest payment in the file. |
+| A statement as a CSV, OFX or QFX file (file types for bank data), or the `.xls` file of Bank Austria | It moves to `Umsatzlisten/<account>/<year>`. The year is that of the newest payment in the file. |
 | A PDF file or a picture, also a statement as a PDF | It moves to `Belege` (receipts and bills). |
 | Any other file, for example a different Excel file or a text file | It stays. |
 | A file that's already in a sub-folder | It stays. |
@@ -117,8 +131,11 @@ again, as a CSV file.
 
 **Claude doesn't want to sort your folder**
 
-It's your whole home folder or a whole drive, or it has more than 500 files. Move your bank files into a folder of
-their own and give Claude that one.
+- **It's your whole home folder or a whole drive.** Move your bank files into a folder of their own and give Claude that
+  one.
+- **It has more than 500 files.** The files that Claude sorted before count too. Move old ones out of the folder of your
+  book, for example `Umsatzlisten/Girokonto/2024`, into a different folder. Their entries stay in your book, but the undo
+  of the sort can't bring these files back.
 
 **Claude finds no sort to undo**
 

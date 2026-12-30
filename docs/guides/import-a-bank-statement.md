@@ -12,12 +12,14 @@ Claude suggests a category for each shop, and you check them. Nothing goes into 
 - **A statement from your bank as a file.** You find it in your online banking, often under "Export" or „Umsätze“
   (payments).
 
-  - **CSV, OFX or QFX:** the plugin reads it. Follow the steps below.
+  - **CSV, OFX or QFX** (file types for bank data): the plugin reads it. Follow the steps below.
   - **„Umsatzliste“ (list of payments) of Bank Austria, `.xls`:** the plugin reads it. See [Bank Austria](#bank-austria).
   - **PDF:** Claude reads it and shows you the entries. Check each one. Give Claude the same PDF only once, because the
     plugin doesn't notice entries that it already has from a PDF.
   - **Another Excel file:** the plugin can't read it. Download the statement as CSV.
 
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough. Tell Claude to put the statement on a
   new account: the balances of the made-up accounts are fixed and don't fit your payments.
 
@@ -113,14 +115,14 @@ again. If you import marked rows as they are, the app shows them as „Offen“ 
 
 **An entry has the wrong category or none, and it's already in your book**
 
-- The import is the newest change? Ask Claude: "Undo the last import, import the file again and ask me for the
-  categories." If you also saved rules after it, they can stay.
-- There are newer entries? The plugin often can't undo an older import then. Ask Claude for a correcting entry that
-  moves the amount to the right category. Your book then has both entries.
+The plugin can't change it there.
+[Let the plugin remember your categories](let-the-plugin-remember-your-categories.md#if-something-goes-wrong) shows the
+two ways out.
 
 **A payment is in the book twice**
 
-You probably told Claude about it before, in a sentence or with a receipt. The plugin doesn't always notice this.
+You probably told Claude about it before, in a sentence or with a receipt. The plugin doesn't notice this for a receipt,
+and not always for a sentence.
 Look for such payments in the preview:
 
 - The shop has only this payment on the statement? Tell Claude to leave it out, for example: "Skip the bookstore, I
@@ -130,9 +132,8 @@ Look for such payments in the preview:
 
 **All payments with PayPal or Klarna get the same category**
 
-On your statement, they all come from the same company, although you paid different shops. Before you say yes to the
-import, give Claude a rule with a word from the text of the payment, for example: "Put each payment with the text
-Spotify into subscriptions." Then ask Claude to read the file again.
+Don't say yes yet. First make a rule for the text of the payment:
+[Let the plugin remember your categories](let-the-plugin-remember-your-categories.md#if-something-goes-wrong) shows how.
 
 ## Related features
 

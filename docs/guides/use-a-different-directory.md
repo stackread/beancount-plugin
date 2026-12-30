@@ -13,6 +13,8 @@ folder that you synchronize. You can move it later, or change between two books.
 - The full path of the folder: its exact place on your computer, for example `/Users/<you>/Documents/Bank` or
   `C:\Users\<you>\Documents\Bank`. This is how you
   [copy it](import-a-bank-statement.md#copy-the-path-of-a-file).
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps
@@ -36,6 +38,9 @@ Claude shows the folder and tells you whether there's a book in it. In the app, 
 1. Send [`/beancount:onboarding`](../reference/commands/onboarding.md) and answer „Eigene Umsatzlisten übernehmen“
    (import your own bank statements).
 2. Claude asks for the folder with your bank files. Send its full path. Your book goes into the same folder.
+
+   Claude tells you what it found there. Nothing has changed yet. Then it asks you about the names of your accounts, the
+   sort and the import: [Get started](../quick-start/claude-desktop.md#import-your-first-bank-statement) shows each step.
 
 An empty folder works too. Claude then asks what to do. Answer „Haushaltsbuch ohne Umsatzlisten anlegen“ (create the
 book without bank statements).

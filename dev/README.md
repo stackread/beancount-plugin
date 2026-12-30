@@ -1508,6 +1508,8 @@ writes PNG files with 2 pixels for each px into `docs/images/`. A normal session
 
 - To add a picture, add one entry to the list `PICTURES` in the script: the name, the address of the
   page, the size of the window, and optional steps and crop. To make only one picture, give its name.
+- The Testbuch has no rules and no draft of a plan. When a picture needs them, add the field `rules`
+  or the field `draft` (the name of the draft) to its entry. This picture then has its own Testbuch.
 - To try a picture, write it into another folder with `--out <folder>`.
 - The script stops when `ui/src/data/local.json` exists (the export of a local book). It also stops when
   a page shows a path or a name of this computer.

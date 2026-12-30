@@ -31,7 +31,7 @@ know when you open it:
 - The app works as long as the Claude desktop app runs. After that, it says „Die Verbindung zum Buch ist unterbrochen“ (the
   connection to the book is lost). Start the Claude desktop app and type `/beancount:report` again.
 - When you change something in the chat, the app shows it after a few seconds.
-- If no browser opens, Claude gives you an address. It works once, for 10 minutes, and only on this computer.
+- If no browser opens, Claude gives you [an address](../../guides/see-where-your-money-goes.md#if-something-goes-wrong).
 
 ## The figures of a date or a period
 

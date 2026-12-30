@@ -5,14 +5,14 @@ Usage, from the root directory of the repository:
 
     uv run --project plugin python tools/page_run_server.py <folder of the built page>
         [--home <folder>] [--today <YYYY-MM-DD>] [--rule <kind> <pattern> <account>]
-        [--draft]
+        [--draft <name>]
 
 --home: use this empty folder as the home directory. The caller deletes it. --today: the day for
 the dates of the Testbuch. Its last transaction is in the last full month before this day. The
 default is the current day. The option does not change the clock of the server. --rule: add this
 categorisation rule to the Testbuch, which has none (`add_rule`). Repeat the option for more rules.
---draft: add the draft of a plan that pays the debts of the Testbuch in 2 years, as Claude stores it
-after a goal in the chat. Its dates come from --today.
+--draft: add a draft with this name: a plan that pays the debts of the Testbuch in 2 years, as Claude
+stores it after a goal in the chat. Its dates come from --today.
 
 The script makes a temporary home directory with a new Testbuch (`create_demo_book`). It starts
 the HTTP server of the page (`webui.start(HTTP_TOOLS, folder)`) for the folder. It prints one line
@@ -48,7 +48,7 @@ async def serve(page: Path) -> None:
         await webui.stop()
 
 
-def add_draft(today: date) -> None:
+def add_draft(name: str, today: date) -> None:
     """The draft of a debt plan for the Testbuch: the data of its 2 debts, then a calculated proposal.
 
     The functions behind `set_debt_data`, `plan_debt_payoff` and `save_plan_proposal`, with a fixed day.
@@ -70,7 +70,7 @@ def add_draft(today: date) -> None:
         f"{plan.message} Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 13,5\u00a0% den höchsten "
         "Zinssatz hat. Danach geht ihre Rate an den Kredit. Der Plan rechnet mit den Zahlen deines "
         "Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.",
-        name="Schuldenfrei in 2 Jahren", today=today, now=datetime.combine(today, time(9), timezone.utc))
+        name=name, today=today, now=datetime.combine(today, time(9), timezone.utc))
 
 
 def main(arguments: list[str]) -> int:
@@ -80,7 +80,7 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("--today", type=date.fromisoformat, help="the day for the dates of the Testbuch")
     parser.add_argument("--rule", nargs=3, action="append", default=[], metavar=("KIND", "PATTERN", "ACCOUNT"),
                         help="a categorisation rule for the Testbuch")
-    parser.add_argument("--draft", action="store_true", help="the draft of a debt plan for the Testbuch")
+    parser.add_argument("--draft", metavar="NAME", help="the name of a draft of a debt plan for the Testbuch")
     options = parser.parse_args(arguments)
     page = Path(options.page).resolve()
     if not (page / "index.html").is_file():
@@ -105,7 +105,7 @@ def main(arguments: list[str]) -> int:
         for rule in options.rule:
             server.add_rule(*rule)
         if options.draft:
-            add_draft(options.today or date.today())
+            add_draft(options.draft, options.today or date.today())
         try:
             asyncio.run(serve(page))
         except RuntimeError as error:

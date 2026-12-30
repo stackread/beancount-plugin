@@ -10,7 +10,9 @@ your own files stay as they are.
 
 ## What you need
 
-Nothing but the plugin. To install it, follow [Get started](../quick-start/claude-desktop.md).
+- The plugin. To install it, follow [Get started](../quick-start/claude-desktop.md).
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 
 ## Steps
 
@@ -68,7 +70,8 @@ You open the Testbuch in December 2026. Claude says that it has 1,110 entries, f
 ask how much the family spent on groceries in November. The answer is 782.88 EUR, in the category
 „Lebensmittel-Drogerie“ (groceries and drugstore).
 
-Then you send `/beancount:location default`, and Claude is back in your own book. It has no trace of the Testbuch.
+Before that, you wrote down the folder of your own book: `/Users/<you>/Documents/Bank`. So you send
+`/beancount:location /Users/<you>/Documents/Bank`, and Claude is back in your own book. It has no trace of the Testbuch.
 
 ## If something goes wrong
 

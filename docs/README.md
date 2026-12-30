@@ -24,9 +24,9 @@ You tell Claude in the chat what you want. The app „Haushaltsbuch“ (househol
   data, before you use your own.
 - [Sort your bank files, and undo it](guides/sort-your-bank-files.md): your statements go into one folder for each
   account and year, your receipts and bills into another.
-- [Import a bank statement](guides/import-a-bank-statement.md): all payments of a CSV, OFX or QFX file are in your
-  book, without typing. The „Umsatzliste“ (list of payments) of [Bank Austria](guides/import-a-bank-statement.md#bank-austria)
-  works too.
+- [Import a bank statement](guides/import-a-bank-statement.md): all payments of a CSV, OFX or QFX file (file types for
+  bank data) are in your book, without typing. The „Umsatzliste“ (list of payments) of
+  [Bank Austria](guides/import-a-bank-statement.md#bank-austria) works too.
 - [Add a receipt](guides/import-a-receipt.md): a photo or a PDF file becomes an entry in your book.
 - [Tell Claude about a payment](guides/record-a-payment-in-your-own-words.md): one sentence is enough, for example
   for cash at the bakery.
@@ -58,25 +58,25 @@ what Claude does, and where your data is. You don't need it for any task.
 
 One entry for each command that you type in the chat:
 
-- [`/beancount:onboarding`](reference/commands/onboarding.md): sort a folder of bank files and
-  take them into your own book, or look at a Testbuch, then open the app.
-- [`/beancount:location`](reference/commands/location.md): show or set the folder of the book.
-- [`/beancount:ingest`](reference/commands/ingest.md): import a statement, a receipt or a text.
-- [`/beancount:report`](reference/commands/report.md): open the book in the browser.
-- [`/beancount:status`](reference/commands/status.md): show the net worth and the recent changes.
-- [`/beancount:assess`](reference/commands/assess.md): examine the book for trends and gaps.
-- [`/beancount:undo`](reference/commands/undo.md): revert a change.
-- [`/beancount:inbox`](reference/commands/inbox.md): let Claude run the messages that you wrote on a draft of a plan.
+- [`/beancount:onboarding`](reference/commands/onboarding.md): start your own book from a folder of bank files, or look at a
+  Testbuch.
+- [`/beancount:location`](reference/commands/location.md): see where your book is, or choose a different folder.
+- [`/beancount:ingest`](reference/commands/ingest.md): put a statement, a receipt or a sentence into your book.
+- [`/beancount:report`](reference/commands/report.md): open the app with your book in your browser.
+- [`/beancount:status`](reference/commands/status.md): see your net worth and your latest changes, or ask a question.
+- [`/beancount:assess`](reference/commands/assess.md): get a report about what changed and what's missing.
+- [`/beancount:undo`](reference/commands/undo.md): undo a change, or the sort of your bank files.
+- [`/beancount:inbox`](reference/commands/inbox.md): let Claude answer what you wrote on a draft of a plan.
 
 <a id="advanced-how-the-plugin-works"></a>
 
 ## Advanced
 
-These pages are for the curious. You do not need them to keep your book.
+These pages are for the curious. You don't need them to keep your book.
 
-- [MCP tools](reference/mcp-tools.md): the tools that Claude calls for you.
-- [Environment variables](reference/environment.md): `BEANCOUNT_BOOK`,
-  `BEANCOUNT_UI_NO_BROWSER` and `BEANCOUNT_DISABLE_LOAD_CACHE`.
+- [MCP tools](reference/mcp-tools.md): the functions of the plugin that Claude uses for you.
+- [Environment variables](reference/environment.md): settings of your computer that change how the plugin works, for
+  example `BEANCOUNT_BOOK`.
 
 ## Changelog
 

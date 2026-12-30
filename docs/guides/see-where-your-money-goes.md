@@ -1,12 +1,14 @@
 # See where your money goes
 
-Where did last month's money go? The app „Haushaltsbuch“ (household book) shows it in your browser: your spending by
+Where does your money go each month? The app „Haushaltsbuch“ (household book) shows it in your browser: your spending by
 month and category, each account, each entry, and the payments that come back every month.
 
 ## What you need
 
 - A book with entries, for example from [a bank statement](import-a-bank-statement.md).
 - The Claude desktop app, open on the same computer. The app works only while it runs.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps
@@ -24,9 +26,15 @@ month and category, each account, each entry, and the payments that come back ev
    [![The page „Übersicht“: the menu on the left, the button with the period under the title, and a chart with one line for each group of categories](../images/app-overview.png)](../images/app-overview.png)
 
 3. Choose the months. Select the button with the period, for example „Jänner–November 2026“ (January to November).
-   Then select „Letzter Monat“ (last month). The tables now show only that month.
-4. See the whole year in one table. In the menu, select „Jahresbericht“ (yearly report). It has one row for each
-   category and one column for each month. The tabs show more:
+   „Dieser Monat“ (this month) is the month of your last entry. „Letzter Monat“ (last month) is the month before it.
+
+   The tables now show only the month that you chose. There's no chart for a single month.
+4. See the whole year. In the menu, select „Jahresbericht“ (yearly report). The chart compares what you spent in each
+   month with your budget.
+
+   [![The page „Jahresbericht“: a line chart with the spending of each month of a year, next to the budget](../images/app-yearly-report.png)](../images/app-yearly-report.png)
+
+   Below it, a table has one row for each category and one column for each month. The tabs show more:
 
    | Tab | What you see |
    | --- | --- |
@@ -79,7 +87,8 @@ in the list.
 | Page | What it shows | More about it |
 | --- | --- | --- |
 | „Kennzahlen“ (key figures) | If you spend less than you earn | [See your key figures](see-the-key-figures-of-your-book.md) |
-| „Forecast“, „Neuer Plan“ (new plan), „Aktiver Plan“ (active plan) | Your plan and what it means for the next months | [Plan to pay off debts](create-a-plan-to-pay-off-debts.md) |
+| „Forecast“, under „Budget“ | The next months of your plan. It needs an active plan, and it isn't the tab with the same name in „Jahresbericht“. | [Plan to pay off debts](create-a-plan-to-pay-off-debts.md#after-the-approval) |
+| „Neuer Plan“ (new plan), „Aktiver Plan“ (active plan) | How you make a plan, and the plan that is your budget now | [Plan to pay off debts](create-a-plan-to-pay-off-debts.md) |
 | „Ereignisse“ (events) | Dated facts that aren't payments, for example a move. Tell Claude in the chat to add one. | — |
 | „Regeln“ (rules) | Which category the plugin suggests for which payee | [Let the plugin remember your categories](let-the-plugin-remember-your-categories.md) |
 | „Allgemein“ (general) | The name, the folder and the size of your book, and its last change | [Choose the folder of your book](use-a-different-directory.md) |
@@ -92,10 +101,10 @@ change in the chat, the app shows the new numbers within a few seconds. Only you
 
 ## Example
 
-In the Testbuch, you choose „Letzter Monat“ on „Übersicht“ and see October 2026. The category
-„Lebensmittel-Drogerie“ (groceries) has 892 € spent, with a budget of 823 €. You want to know why. On „Kontenplan“,
-you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17 entries behind the 892 €: the
-supermarket, the farmers' market, the bakery. The months in your Testbuch can be different.
+You make a Testbuch in December 2026. Its last entry is from 30 November, so „Letzter Monat“ on „Übersicht“ is October.
+The category „Lebensmittel-Drogerie“ (groceries) has 892 € spent, with a budget of 823 €. You want to know why. On
+„Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17 entries behind the 892 €:
+the supermarket, the farmers' market, the bakery.
 
 ## If something goes wrong
 

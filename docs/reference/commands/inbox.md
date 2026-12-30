@@ -11,7 +11,7 @@ the chat: Claude puts it on the draft, and you read it there.
 
 Use it after you wrote a goal or an answer on a draft. You don't have to type it: the draft shows „Chat öffnen“ (open the
 chat), which opens the Claude desktop app with a prepared message. The command is in that message, and you only send it.
-„Nachricht kopieren“ (copy the message) copies it, so that you can paste it into a chat yourself.
+„Nachricht kopieren“ (copy the message) copies it, so that you can paste it into a Cowork task yourself.
 
 You'd rather make your plan in the chat? Then you don't need this command. Just tell Claude your goal.
 

@@ -141,6 +141,7 @@
 /guides/see-where-your-money-goes/#what-the-app-can-change
 /guides/see-where-your-money-goes/#what-you-need
 /guides/sort-your-bank-files/
+/guides/sort-your-bank-files/#do-it-again-each-month
 /guides/sort-your-bank-files/#example
 /guides/sort-your-bank-files/#if-something-goes-wrong
 /guides/sort-your-bank-files/#related-features

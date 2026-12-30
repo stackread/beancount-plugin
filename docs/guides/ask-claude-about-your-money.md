@@ -7,14 +7,15 @@ get the answer from your book. Claude looks the numbers up, and
 ## What you need
 
 - Your book with some entries, for example from an [imported bank statement](import-a-bank-statement.md).
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps
 
 ### Ask a question
 
-1. Open a chat in the Claude desktop app and type [`/beancount:status`](../reference/commands/status.md) with your
-   question:
+1. Type [`/beancount:status`](../reference/commands/status.md) with your question:
 
    ```text
    /beancount:status How much did I spend on groceries last month?
@@ -31,21 +32,14 @@ A question never changes your book.
 
 ### See how your book is doing
 
-1. Type the command without a question:
+Type the command without a question:
 
-   ```text
-   /beancount:status
-   ```
+```text
+/beancount:status
+```
 
-2. Claude shows you the current state of your book:
-
-   | What you see | What it means |
-   | --- | --- |
-   | Name, folder and currency | Which book Claude is using right now |
-   | Number of accounts | Your bank accounts, debts and categories together |
-   | Net worth | What you have minus what you owe |
-   | Net income | What came in minus what you spent, from 1 January to today |
-   | Latest changes | The last five changes to your book, for example an import |
+Claude shows you what you have minus what you owe, what came in minus what you spent this year, and the latest changes
+to your book. [The summary](../reference/commands/status.md#the-summary) explains each line.
 
 ## Example
 

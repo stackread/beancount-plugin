@@ -5,7 +5,7 @@ Coverage, both ways:
 - each command in plugin/commands/ has a page in docs/reference/commands/, and each page names a
   command that exists;
 - each command has a link from a feature page in docs/guides/ that is in the list "Features" of
-  docs/README.md (spec #599; only on made-up files until ticket #628);
+  docs/README.md (spec #599);
 - each command page has a link to a feature page in docs/guides/ or to "How it works" (docs/learn.md);
 - each MCP tool in server.py has an entry in docs/reference/mcp-tools.md, and each entry names a
   tool that exists; no page names the number of the tools;

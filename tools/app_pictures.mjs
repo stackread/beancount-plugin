@@ -41,6 +41,17 @@ import { startChromium } from './chromium.mjs';
 import { buildPage, ROOT, UI } from './page_build.mjs';
 import { startServer, stopServer } from './page_server.mjs';
 
+/** The rules for the picture app-rules: the Testbuch has none. The fields are those of the tool `add_rule`. */
+const RULES = [
+  { kind: 'payee', pattern: 'Bäckerei Exempel', account: 'Expenses:Nahrung:Lebensmittel-Drogerie' },
+  { kind: 'payee', pattern: 'Apotheke Beispiel', account: 'Expenses:Gesundheit' },
+  { kind: 'iban', pattern: 'AT61 1904 3002 3457 3201', account: 'Expenses:Wohnen:Energie:Strom' },
+  { kind: 'text', pattern: 'Streamingdienst', account: 'Expenses:Kommunikation:Abos-Mitgliedschaften' },
+];
+
+/** The name of the draft for the picture app-plan-draft, as the menu shows it. */
+const DRAFT = 'Schuldenfrei in 2 Jahren';
+
 /**
  * The pictures. The docs show a picture with at most about 688 px (docs site) or 880 px (GitHub).
  * So keep the width of the picture near 768 px: from this width on, the app shows its side menu.
@@ -50,11 +61,15 @@ import { startServer, stopServer } from './page_server.mjs';
  *   steps     optional: async (page) => …, clicks and inputs with the page of Playwright
  *   crop      optional: the part of the window, { x, y, width, height } in px or the CSS selector
  *             of one element. Without it, the picture is the full window.
- *   draft     optional: true for a Testbuch with the draft of a debt plan (page_run_server.py,
- *             --draft). The menu shows each draft, so these pictures have a Testbuch of their own.
+ *   rules     optional: categorisation rules for the Testbuch, [{ kind, pattern, account }]
+ *             (page_run_server.py, --rule).
+ *   draft     optional: the name of a draft of a debt plan for the Testbuch (page_run_server.py,
+ *             --draft). The menu shows each draft.
+ * The pictures with the same rules and the same draft share one Testbuch.
  */
 const PICTURES = [
-  // README: the spending of each month against the budget. It ends just below the panel of the chart.
+  // README, and docs/guides/see-where-your-money-goes.md, step 4: the spending of each month against the budget.
+  // It ends just below the panel of the chart.
   { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 680 },
     crop: { x: 0, y: 0, width: 768, height: 592 } },
   // docs/guides/see-where-your-money-goes.md, step 2: the menu, the button of the period and the chart of „Übersicht“.
@@ -72,22 +87,16 @@ const PICTURES = [
   { name: 'app-key-figures', hash: '#berichte/kennzahlen', viewport: { width: 768, height: 1000 },
     crop: { x: 0, y: 0, width: 768, height: 909 } },
   // guides/let-the-plugin-remember-your-categories.md, "See your rules in the app": the list with RULES.
-  { name: 'app-rules', hash: '#regeln', viewport: { width: 1080, height: 680 } },
+  { name: 'app-rules', hash: '#regeln', viewport: { width: 1080, height: 680 }, rules: RULES },
+  // docs/guides/create-a-plan-to-pay-off-debts.md, "Write to Claude in the app", step 1: the empty form „Neuer Plan“.
+  { name: 'app-new-plan', hash: '#plan/neu', viewport: { width: 768, height: 720 } },
   // docs/guides/create-a-plan-to-pay-off-debts.md, step 5: a draft with „Plan freigeben“ at the top, the proposal of
   // Claude and the field for a message.
-  { name: 'app-plan-draft', hash: '#plan/neu', viewport: { width: 1080, height: 1000 }, draft: true,
+  { name: 'app-plan-draft', hash: '#plan/neu', viewport: { width: 1080, height: 1000 }, draft: DRAFT,
     steps: async (page) => {
-      await page.getByRole('link', { name: 'Schuldenfrei in 2 Jahren' }).click();
+      await page.getByRole('link', { name: DRAFT }).click();
       await page.mouse.move(0, 0);
     } },
-];
-
-/** The rules for the picture app-rules: the Testbuch has none. No other picture shows them. */
-const RULES = [
-  ['payee', 'Bäckerei Exempel', 'Expenses:Nahrung:Lebensmittel-Drogerie'],
-  ['payee', 'Apotheke Beispiel', 'Expenses:Gesundheit'],
-  ['iban', 'AT61 1904 3002 3457 3201', 'Expenses:Wohnen:Energie:Strom'],
-  ['text', 'Streamingdienst', 'Expenses:Kommunikation:Abos-Mitgliedschaften'],
 ];
 
 const LOCAL_BOOK = join(UI, 'src', 'data', 'local.json');
@@ -198,6 +207,14 @@ async function takePicture(browser, { url, storageState, home, needsInter }, pic
   }
 }
 
+/** The arguments of page_run_server.py for the content of the Testbuch of a picture. */
+function testbuchArguments({ rules = [], draft }) {
+  return [
+    ...rules.flatMap(({ kind, pattern, account }) => ['--rule', kind, pattern, account]),
+    ...(draft ? ['--draft', draft] : []),
+  ];
+}
+
 async function makePictures(pictures, { out, built }) {
   if (existsSync(LOCAL_BOOK)) {
     throw new Stop(`${LOCAL_BOOK} exists. It is the export of a local book with real data. `
@@ -213,14 +230,15 @@ async function makePictures(pictures, { out, built }) {
     if (!built && !buildPage(folder)) throw new Stop('The script made no picture.');
     // Write the files only when each picture passed.
     const files = [];
-    for (const draft of [false, true]) {
-      const group = pictures.filter((picture) => Boolean(picture.draft) === draft);
-      if (group.length === 0) continue;
-      const home = join(temporary, draft ? 'home-draft' : 'home');
-      mkdirSync(home);
-      server = await startServer(folder, [
-        '--home', home, '--today', TESTBUCH_DAY, ...RULES.flatMap((rule) => ['--rule', ...rule]), ...(draft ? ['--draft'] : []),
-      ]).catch((error) => {
+    const groups = new Map(); // the pictures of each Testbuch
+    for (const picture of pictures) {
+      const key = JSON.stringify(testbuchArguments(picture));
+      groups.set(key, [...(groups.get(key) ?? []), picture]);
+    }
+    for (const [index, group] of [...groups.values()].entries()) {
+      const home = join(temporary, `testbuch-${index}`, 'home');
+      mkdirSync(home, { recursive: true });
+      server = await startServer(folder, ['--home', home, '--today', TESTBUCH_DAY, ...testbuchArguments(group[0])]).catch((error) => {
         throw new Stop(`The server of the page did not start (tools/page_run_server.py): ${error.message}. The script needs uv.`);
       });
       const session = { url: server.url, storageState: await signIn(browser, server.url), home, needsInter: !out };

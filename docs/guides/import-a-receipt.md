@@ -10,8 +10,10 @@ date and the total, you check them, and the plugin keeps a copy of the receipt.
 ## What you need
 
 - **A book.** You don't have one yet? See [Get started](../quick-start/claude-desktop.md).
-- **A photo or a PDF file of the receipt** on your computer. A photo can be a JPEG, PNG, WebP, HEIC or HEIF file, with
-  at most 10 MB.
+- **A photo or a PDF file of the receipt** on your computer, with at most 10 MB. A photo can be a JPEG, PNG,
+  WebP, HEIC or HEIF file.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps

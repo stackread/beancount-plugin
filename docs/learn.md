@@ -25,8 +25,8 @@ Claude, as in every chat with Claude:
 
 - **Your messages,** also the ones that you write for Claude in the app.
 - **The receipts and PDF statements** that you give to Claude.
-- **A summary of each bank file** that the plugin reads for you, for example a CSV file. It has the names and IBANs of the
-  shops and people, an example of the payment text, their totals, and the rows to check.
+- **A summary of each bank file** that the plugin reads for you, for example a CSV file (a file type for bank data). It has the names
+  and IBANs (bank account numbers) of the shops and people, an example of the payment text, their totals, and the rows to check.
 - **What the plugin finds in your folder** when you let it sort your bank files: the names of the files, the IBANs of your
   accounts and the period of each statement.
 - **The numbers or entries from your book** that answer your question.
@@ -55,7 +55,7 @@ plugin that Claude can use are called **MCP tools**. The [list of the MCP tools]
 
 They work by fixed rules: the same input always gives the same result. Claude does none of these steps:
 
-- **Read a bank file.** The plugin itself reads CSV, OFX and QFX files and the „Umsatzliste“ (list of payments) of Bank
+- **Read a bank file.** The plugin itself reads CSV, OFX and QFX files, all file types for bank data, and the „Umsatzliste“ (list of payments) of Bank
   Austria. Claude doesn't copy the rows, so it can't change an amount or a date.
 - **Check.** Beancount checks each change of your book. If an amount doesn't add up or an account doesn't exist, nothing
   is saved.

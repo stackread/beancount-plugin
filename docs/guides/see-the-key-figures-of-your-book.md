@@ -11,6 +11,8 @@ what you own minus what you owe, and how low your current account can fall in th
 
 - A book with entries, for example from [a bank statement](import-a-bank-statement.md). The chart needs at least 2 full
   months.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
 - Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps
@@ -26,19 +28,20 @@ what you own minus what you owe, and how low your current account can fall in th
    [![The page „Kennzahlen“: a chart with one line for the income and one line for the spending of each month, and below it the cards „Einnahmen“ and „Ausgaben“](../images/app-key-figures.png)](../images/app-key-figures.png)
 
 3. Compare the two lines of the chart: „Einnahmen“ (income) and „Ausgaben“ (spending). Point to a month to see its
-   amounts.
+   amounts. „Jahresbericht ansehen“ (see the yearly report) above the chart opens the page with each category.
 4. Read the cards below the chart. [What the cards mean](#what-the-cards-mean) explains each one.
 5. To see other months, select the button with the period, for example „Jänner–November 2026“ (January to November).
-   Then select for example „Letzter Monat“ (last month), or choose the first and the last month yourself.
+   „Dieser Monat“ (this month) is the month of your last entry, and „Letzter Monat“ (last month) is the month before it.
+   You can also choose the first and the last month yourself. There's no chart for a single month.
 6. To see what is behind a number, select its card. A card with an arrow in its corner opens the page with the details.
 
 <a id="result"></a>
 
-## What the cards mean
+### What the cards mean
 
 The cards are in three rows. The first row follows the period that you choose. The second row is about the month of
 your last entry. The app shows it only when your period has this month and at least one more. The third row,
-„Ausblick“ (outlook), looks ahead from your last entry. In the table, it has the name "Later".
+„Ausblick“ (outlook), looks ahead from your last entry.
 
 <a id="the-cards-of-the-period"></a>
 <a id="the-cards-of-the-running-month"></a>
@@ -54,10 +57,10 @@ your last entry. The app shows it only when your period has this month and at le
 | Month | „Unterschied zum Budget“ (difference to the budget) | How far the month will be above (+) or below (−) the budget of your plan. |
 | Month | „Ausgaben pro Monat“ (spending per month) | The average of the last 3 full months. |
 | Month | „Nettovermögen“ (net worth) | The money in all your accounts minus all your debts. |
-| Later | „Schuldenfrei in“ (free of debt in) | The months until your debts are paid, if you keep paying what you usually pay and add your usual surplus. |
-| Later | „Ziel des aktiven Plans“ (goal of your active plan) | How much of your plan is done: for a debt plan the part of the debts that you paid, for another plan the part of its months that is over. |
-| Later | „Erwarteter Überschuss bis Jahresende“ (expected surplus until the end of the year) | Income minus spending of the whole year: what is in your book, plus your plan for the rest. |
-| Later | „Tiefster Kontostand“ (lowest balance) | The lowest balance to expect in your current account in the next 6 months. |
+| „Ausblick“ | „Schuldenfrei in“ (free of debt in) | The months until your debts are paid, if you keep paying what you usually pay and add your usual surplus. |
+| „Ausblick“ | „Ziel des aktiven Plans“ (goal of your active plan) | How much of your plan is done: for a debt plan the part of the debts that you paid, for another plan the part of its months that is over. |
+| „Ausblick“ | „Erwarteter Überschuss bis Jahresende“ (expected surplus until the end of the year) | Income minus spending of the whole year: what is in your book, plus your plan for the rest. |
+| „Ausblick“ | „Tiefster Kontostand“ (lowest balance) | The lowest balance to expect in your current account in the next 6 months. |
 
 Income and spending count for one account: the bank account with the most entries. Money that you move from it to
 savings counts as spending, so a surplus near 0 can be good news. „Nettovermögen“ counts all accounts.

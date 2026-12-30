@@ -2,9 +2,11 @@
 
 <a id="use-the-plugin-from-your-phone"></a>
 
-**Nobody has tested this way with the plugin yet.** You're out and want to tell Claude about a payment. Claude has a
-feature for that, Remote Control: your phone shows a chat that runs on your computer, where your book is. The steps come
-from the [documentation of Anthropic](https://code.claude.com/docs/en/remote-control). Try them with a Testbuch first.
+You're out and want to tell Claude about a payment. Claude has a feature for that, Remote Control: your phone shows a chat
+that runs on your computer, where your book is.
+
+**Nobody has tested this way with the plugin yet.** The steps come from the
+[documentation of Anthropic](https://code.claude.com/docs/en/remote-control). Try them with a Testbuch first.
 
 You don't want to try it? [Without the phone](#without-the-phone) always works.
 
@@ -73,7 +75,7 @@ messages, Claude's answers and what the tools did. So the amounts and names in t
 <a id="what-you-can-do-now"></a>
 <a id="result"></a>
 
-## Without the phone
+### Without the phone
 
 Collect what you pay when you're out, and do the rest at your computer:
 
