@@ -1,7 +1,7 @@
-; Synthetic book for tests/test_anonymize_book.py. All names, IBANs and
-; amounts are made up. It has what a real book has and the anonymizer must
-; remove: names of persons, IBANs, metadata, comments, documents, notes,
-; links, tags, rules and plugins.
+; Synthetic book for tests/test_book_info.py and tests/test_report_book.py.
+; It is a book with metadata, notes and documents, which the Testbuch does
+; not have. All names, IBANs and amounts are made up. It is not a Testbuch:
+; dev/README.md, section "Testbuch".
 option "title" "Haushalt Max Muster"
 option "operating_currency" "EUR"
 plugin "beancount.plugins.auto_accounts"
