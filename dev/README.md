@@ -151,7 +151,23 @@ sandboxes on the computer of the developer. The rules for the session that prepa
 build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The pictures in
 [Development workflow](#development-workflow) show the flow. The next picture shows what happens after an error.
 
-![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)
+[![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)](sandcastle-errors.png)
+
+Sandcastle does not try a failed step again. `main.mts` catches an error of one ticket and continues with the other
+tickets. It does not catch an error of the planner or of the merger, so the program ends. Without the local session of
+[Start the build from a cloud session](#start-the-build-from-a-cloud-session), nobody gets a message about the end.
+
+| Error | What Sandcastle does | What stays |
+| --- | --- | --- |
+| Usage limit or network error of an agent | The agent fails at once. The next round can fail for the same reason. | The commits on the branch of the ticket |
+| An agent gives no output for 10 minutes | The agent fails. The option `idleTimeoutSeconds` in `main.mts` changes the time. | The commits on the branch of the ticket |
+| The install of the packages of `ui/` in a sandbox fails or takes more than 15 minutes | The ticket fails before its implementer starts. | The branch of the ticket |
+| The plan of the planner has a wrong form | The run ends. | All merged tickets |
+| The merger fails | The run ends. The next start plans each ticket that is still open again. | The branches of the tickets |
+| The process stops, or the computer starts again | The run ends. The next start removes the old locks in `.sandcastle/locks/`. | The branches, and the changes without a commit in `.sandcastle/worktrees/` |
+| Not sufficient memory or disk space | Sandcastle does not check this before the start. The step that needs it fails. | The same as for the error of this step |
+
+The log of each agent is in `.sandcastle/logs/`.
 
 The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 `parallel-planner-with-review` of Sandcastle with the own decisions of
@@ -256,7 +272,10 @@ The cloud session of the spec cannot start a program on your Mac. A local sessio
 partners: the local session is not a subagent of the cloud session. They use GitHub to tell each other what
 happens. **Not tested yet:** the first large spec tests these steps.
 
-![Build loop: the cloud session writes the build into the spec, the local session sees it, starts Sandcastle, pushes the result and reports, and the cloud session checks it and opens the pull requests](sandcastle-build-loop.png)
+The picture shows only the exchange between the two sessions. The rounds inside Sandcastle are in the picture "Build" of
+[Development workflow](#development-workflow).
+
+[![Build loop: the cloud session writes the build into the spec on GitHub and sets the label. The local session on the Mac looks every 10 minutes, runs Sandcastle, pushes the work branch and reports with a comment and a message. The cloud session checks the result and prepares the next build when a ticket is still open](sandcastle-build-loop.png)](sandcastle-build-loop.png)
 
 **You, one time for each spec:**
 
@@ -359,8 +378,7 @@ python3 <folder of the plugin>/scripts/verify-contrast.py --style-guide dev/diag
 - `tools/render_diagram.mjs` writes a PNG. `tests/test_render_diagram.py` runs it on made-up sources. Without the packages of
   `ui` or Chromium, pytest skips the tests that open a page.
 - `tools/check_diagrams.py` checks the width of the canvas, the size of each text and the size of the PNG.
-  `tests/test_check_diagrams.py` runs it on made-up sources. Its constant `REAL_DIAGRAMS` is empty until ticket #619: the old
-  diagrams do not have the new style yet.
+  `tests/test_check_diagrams.py` runs it on each `dev/*.html` and on made-up sources.
 
 ## Make a release
 
@@ -644,15 +662,15 @@ builds the part.
 | Diagram | Shows | State |
 | --- | --- | --- |
 | [Architecture](architecture-v4.png) ([source](architecture.html)) | The parts of the plugin and the flow of a request. | Spec #71 |
-| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): built in part (spec #134) |
-| [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
-| [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
-| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
-| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
+| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. | Spec #71. I3 (tasks for Claude): built for a message on a draft of a plan (spec #134). Planned: other kinds of tasks (spec #71, Q15) |
+| [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the app reads with the MCP tools over HTTP. | Spec #71 |
+| [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the app polls `book_version` and loads its data again. | Spec #71 |
+| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Spec #134, for the approval of a plan. Planned: the app writes entries and rules (spec #71, Q7) |
+| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The app stores a task, and Claude runs it in the chat with the login of the end user. | Spec #134, for a draft of a plan. Planned: other kinds of tasks, for example a receipt (spec #71, Q15) |
 | [Flow: plan](flow-plan.png) ([source](flow-plan.html)) | The way from a request to the tickets with the skills. | Specs #515 and #598 |
 | [Flow: build](flow-build.png) ([source](flow-build.html)) | The two ways to build the tickets: `/implement-spec` and Sandcastle. | Spec #515, ticket #591 |
 | [Flow: finish](flow-finish.png) ([source](flow-finish.html)) | The way from the work branch to the merge into `main`, with the repairs and the release. | Spec #515, ticket #591 |
-| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
+| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error. | Spec #515 |
 | [Sandcastle: the build loop](sandcastle-build-loop.png) ([source](sandcastle-build-loop.html)) | How the cloud session of a spec and the local session tell each other what happens. | Ticket #591. Not tested yet |
 
 The pictures of the flow and of Sandcastle are in [Development workflow](#development-workflow) and in
@@ -660,27 +678,68 @@ The pictures of the flow and of Sandcastle are in [Development workflow](#develo
 
 ### Components and interfaces
 
-![Components: Claude and the browser page use the same MCP process through the interfaces I1 to I4](architecture-interfaces.png)
+[![Components: the Claude desktop app over stdio and the app in the browser over HTTP call the same MCP tools of one process. Only the Claude desktop app holds the Claude login. The tools store the tasks for Claude and write the book through the ledger, with one commit for each change](architecture-interfaces.png)](architecture-interfaces.png)
+
+| Interface | Contract | Who calls it | Credentials |
+| --- | --- | --- | --- |
+| I1, MCP tools | The name, the arguments and the result of each tool of `beancount-mcp`. It is the one contract for both entry points. | The Claude desktop app over stdio. The app over HTTP on `127.0.0.1`, only the tools of `HTTP_TOOLS` in `server.py`. | stdio: none, because the process is a child process of the Claude desktop app. HTTP: a token for one use, then a session cookie and an XSRF value ([the order of the checks](#open-the-page-haushaltsbuch-from-a-clone)). |
+| I2, Claude login | The connection of the Claude desktop app to the Anthropic API | Only the Claude desktop app | The Claude login of the end user. The plugin never sees it. |
+| I3, tasks for Claude | Tools of I1 that store, list, start and complete a task. A task is a message of the end user on a draft of a plan. | The app stores and lists a task. Claude lists, starts and completes it, with the command `/beancount:inbox`. | The same as I1 |
+| I4, book | Each write takes the write lock, runs `bean-check` and makes one commit. Each undo is a `revert`. | Only the MCP tools, through `ledger.py` | None: local files |
 
 ### Sequence: open the page and read the book
 
-![Sequence: the command opens the page, the browser gets a session cookie, and the page reads the book with the MCP tools](sequence-open-and-read.png)
+The tool `open_ui` starts the HTTP endpoint on its first call. The server opens the browser with a token that works
+one time, and changes the token into a session cookie. When the browser opens, the token is not in the chat.
+
+[![Sequence: the end user types /beancount:report, and Claude calls open_ui over stdio. The MCP server opens the browser, and tells Claude that the page is open. The app sends the token over HTTP and gets a session cookie. It calls report_book over HTTP, the server reads the files of the book and sends the data, and the end user sees the page "Übersicht"](sequence-open-and-read.png)](sequence-open-and-read.png)
+
+The picture leaves out these steps:
+
+- The command first calls `book_status`. Without a book or with an empty book, it does not open the page.
+- When the browser does not open, `opened` is false. Then Claude gives the end user a URL with a new token.
+- With the cookie, the browser gets the files of the app. Then the app calls `book_version`, and after it the tools
+  that the page needs. `report_book` is the most important tool of the page "Übersicht".
 
 ### Sequence: a change in the chat
 
-![Sequence: Claude writes a change after a yes, and the page loads its data again](sequence-change-in-chat.png)
+Claude shows the change and waits for a yes. The app finds the change without a click.
+
+[![Sequence: the end user asks Claude for a rule. Claude shows the rule and asks, and the end user says yes. Claude calls add_rule over stdio, and the MCP server writes the rule, checks the book and makes a commit. Each 5 seconds, the app calls book_version over HTTP. After a new version, it calls list_rules, and the end user sees the new rule on the page "Regeln"](sequence-change-in-chat.png)](sequence-change-in-chat.png)
+
+- The server holds the write lock of the book during the three steps. When `bean-check` finds an error, the server
+  gives back the old files and makes no commit.
+- The app also calls `working_state_version` each 5 seconds. A hidden tab calls nothing
+  ([Data of the book](../ui/README.md#data-of-the-book)).
 
 ### Sequence: write from the browser
 
-This part is planned. The table above has its state.
+The click on "Plan freigeben" is the yes of the end user: the page of the draft is the preview. The change is one commit,
+so the toast offers the undo.
 
-![Sequence: a click in the page writes one commit, and a toast offers the undo](sequence-write-from-browser.png)
+[![Sequence: the end user clicks "Plan freigeben". The app calls approve_plan 2 times over HTTP, and the MCP server checks the cookie, the XSRF value and the origin of each request. The server writes the plan, checks the book and makes a commit, and the end user sees the toast "Plan freigegeben". Optional: the end user clicks "Rückgängig machen", the app calls revert with the commit, and the server makes a new commit and checks the book](sequence-write-from-browser.png)](sequence-write-from-browser.png)
+
+- The first call of `approve_plan` writes nothing and gives a `preview_id`. The second call writes with this
+  `preview_id`. The server refuses it when the draft or the plan changed after the first call.
+- [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone) has the checks of a request, and
+  the steps for a new tool that writes.
+- When the check after a revert finds an error, the server removes the new commit.
+- The app has two more writes. `delete_plan_draft` and `request_claude_task` change the working state, not the entries of
+  the book. So a deleted draft has no undo: the app asks the end user before the delete.
 
 ### Sequence: an action that needs Claude
 
-This part is built in part. The table above has its state.
+The app has no model and no login of Claude. So it stores a task, and the end user starts Claude with the prepared
+message.
 
-![Sequence: the page stores a task, and Claude runs it in the chat](sequence-claude-task.png)
+[![Sequence: the end user writes a goal and clicks "Plan erstellen". The app calls request_claude_task over HTTP, and the MCP server stores a draft and a task in the folder .plugin. The app opens a new chat in the Claude desktop app, and the end user sends the prepared message. Claude calls list_claude_tasks, start_claude_task and get_plan_draft, answers with ask_plan_question or save_plan_proposal, and calls complete_claude_task. The app calls list_plan_drafts over HTTP, and the end user sees the question or the proposal](sequence-claude-task.png)](sequence-claude-task.png)
+
+- The prepared message names the draft and the command `/beancount:inbox`
+  ([`inbox.md`](../plugin/commands/inbox.md)).
+- Claude calls the tools over stdio. For a proposal, it also calls the tools that calculate the plan.
+- The app finds the answer with `working_state_version`. An answer of the end user to a question is a new task.
+- While the task runs, the tools that change the files of the book refuse
+  ([Working state of a book](#working-state-of-a-book)).
 
 ## Install for development
 
