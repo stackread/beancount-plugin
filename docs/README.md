@@ -1,9 +1,10 @@
 # Documentation for end users
 
-The Beancount plugin is for private persons and households that keep track of their own money. It is
-not for the books of a business or for a project.
+Keep your household book with Claude, for private persons and households: import bank statements and receipts, check
+each entry, see where your money goes. Local files, checked by Beancount.
 
-This page lists everything that you can do with the plugin. For a short introduction, read the
+This page lists everything that you can do with the plugin. The plugin isn't for the books of a business or for a
+project. For a short introduction, read the
 [README of the repository](https://github.com/stackread/beancount-plugin#readme).
 
 <a id="quick-start"></a>
