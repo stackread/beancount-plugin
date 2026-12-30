@@ -44,8 +44,8 @@ You tell Claude in the chat what you want. The app „Haushaltsbuch“ (househol
 - [Undo a change](guides/undo-a-change.md): take back a wrong import or a wrong entry.
 - [Choose the folder of your book](guides/use-a-different-directory.md): keep your book where you want it, for example
   in your documents.
-- [Use it from your phone](guides/use-the-plugin-from-your-phone.md): there's no tested way at the moment. See what
-  you can do now.
+- [Use it from your phone](guides/use-the-plugin-from-your-phone.md): there's a way that nobody has tested with the
+  plugin yet. See how it should work, and what you can do without it.
 
 <a id="learn"></a>
 

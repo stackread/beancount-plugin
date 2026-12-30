@@ -50,6 +50,8 @@ import { startServer, stopServer } from './page_server.mjs';
  *   steps     optional: async (page) => …, clicks and inputs with the page of Playwright
  *   crop      optional: the part of the window, { x, y, width, height } in px or the CSS selector
  *             of one element. Without it, the picture is the full window.
+ *   draft     optional: true for a Testbuch with the draft of a debt plan (page_run_server.py,
+ *             --draft). The menu shows each draft, so these pictures have a Testbuch of their own.
  */
 const PICTURES = [
   // README: the spending of each month against the budget. It ends just below the panel of the chart.
@@ -71,6 +73,13 @@ const PICTURES = [
     crop: { x: 0, y: 0, width: 768, height: 909 } },
   // guides/let-the-plugin-remember-your-categories.md, "See your rules in the app": the list with RULES.
   { name: 'app-rules', hash: '#regeln', viewport: { width: 1080, height: 680 } },
+  // docs/guides/create-a-plan-to-pay-off-debts.md, step 5: a draft with „Plan freigeben“ at the top, the proposal of
+  // Claude and the field for a message.
+  { name: 'app-plan-draft', hash: '#plan/neu', viewport: { width: 1080, height: 1000 }, draft: true,
+    steps: async (page) => {
+      await page.getByRole('link', { name: 'Schuldenfrei in 2 Jahren' }).click();
+      await page.mouse.move(0, 0);
+    } },
 ];
 
 /** The rules for the picture app-rules: the Testbuch has none. No other picture shows them. */
@@ -202,18 +211,24 @@ async function makePictures(pictures, { out, built }) {
     browser = await startChromium().catch((error) => { throw new Stop(error.message); });
     const folder = built ?? join(temporary, 'page');
     if (!built && !buildPage(folder)) throw new Stop('The script made no picture.');
-    const home = join(temporary, 'home');
-    mkdirSync(home);
-    server = await startServer(folder, [
-      '--home', home, '--today', TESTBUCH_DAY, ...RULES.flatMap((rule) => ['--rule', ...rule]),
-    ]).catch((error) => {
-      throw new Stop(`The server of the page did not start (tools/page_run_server.py): ${error.message}. The script needs uv.`);
-    });
     // Write the files only when each picture passed.
     const files = [];
-    const session = { url: server.url, storageState: await signIn(browser, server.url), home, needsInter: !out };
-    for (const picture of pictures) {
-      files.push([join(out ?? IMAGES, `${picture.name}.png`), await takePicture(browser, session, picture)]);
+    for (const draft of [false, true]) {
+      const group = pictures.filter((picture) => Boolean(picture.draft) === draft);
+      if (group.length === 0) continue;
+      const home = join(temporary, draft ? 'home-draft' : 'home');
+      mkdirSync(home);
+      server = await startServer(folder, [
+        '--home', home, '--today', TESTBUCH_DAY, ...RULES.flatMap((rule) => ['--rule', ...rule]), ...(draft ? ['--draft'] : []),
+      ]).catch((error) => {
+        throw new Stop(`The server of the page did not start (tools/page_run_server.py): ${error.message}. The script needs uv.`);
+      });
+      const session = { url: server.url, storageState: await signIn(browser, server.url), home, needsInter: !out };
+      for (const picture of group) {
+        files.push([join(out ?? IMAGES, `${picture.name}.png`), await takePicture(browser, session, picture)]);
+      }
+      await stopServer(server.child);
+      server = undefined;
     }
     mkdirSync(out ?? IMAGES, { recursive: true });
     for (const [file, png] of files) {
