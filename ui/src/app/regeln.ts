@@ -1,7 +1,8 @@
 // The list "Regeln" of the app "Haushaltsbuch": the rows from the rules of the book and the list
 // configuration (PT-10). No EUI component: a typed configuration for ListPage.
 // Rules: spec #71 Q8 (the columns "Muster", "Art", "Kategorie" and "Status"; the list shows only
-// what the book has), Q7 (the page only reads: no header action, no row action), F-12 (the short
+// what the book has; columns, not one sentence for each rule, so that the search and the filters
+// work on them), Q7 (the page only reads: no header action, no row action), F-12 (the short
 // name of the account, the full account in a tooltip), PG-11, HS-3 and HS-9 (the status "Fehler"
 // of a rule that the book skips is a badge with a text and a tooltip that tells the cause and
 // where to repair), spec #136 R4 and Q4 (the first column "Reihenfolge" is the place of the rule in

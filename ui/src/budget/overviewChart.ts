@@ -1,4 +1,4 @@
-// The TimeChart configuration (PT-12) of the page "Budget > Übersicht" (ADR 0014: V4, V7 to V9):
+// The TimeChart configuration (PT-12) of the page "Budget > Übersicht" (spec #132: V4, V7 to V9):
 // the booked amount of each month of the period as lines. Without a search, one line for each
 // group. With a search or a filter, one line for each category of the result, the 5 with the
 // largest booked amounts. No EUI component (IM-1): a pure function; OverviewPage.tsx shows the

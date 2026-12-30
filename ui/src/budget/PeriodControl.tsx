@@ -1,4 +1,4 @@
-// `PeriodControl` (FL-8, PT-16, ADR 0014: V2): the control of a period of whole months. A button
+// `PeriodControl` (FL-8, PT-16, V2 of spec #132): the control of a period of whole months. A button
 // shows the period as text. It opens a popover with the ranges of the page and the fields "Erster
 // Monat" and "Letzter Monat". A page puts it into its page header (PG-1) and gives it its ranges
 // and its limits: "Budget > Übersicht" uses `actualRanges()` (period.ts).

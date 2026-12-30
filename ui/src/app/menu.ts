@@ -8,7 +8,7 @@ import { JOURNAL_HASH, JOURNAL_TITLE } from '../konten/JournalPage';
 import { REPORT_HOME, REPORT_TITLE } from '../report/ReportPage';
 
 /**
- * The start page of the app: the page "Budget > Übersicht" (Q12 and Q19 of ADR 0014). The logo
+ * The start page of the app: the page "Budget > Übersicht" (Q12 and Q19 of spec #132). The logo
  * link and an address without a hash open it.
  */
 export const APP_HOME = OVERVIEW_HASH;

@@ -1,5 +1,6 @@
 // Page "Konten › Kontenplan" (#konten/kontenplan): the tree of the accounts with their balances
-// (PT-17), and next to it the entries of the selected account (PT-10). A row of the entries opens
+// (PT-17), and next to it the entries of the selected account (PT-10), not in a flyout: a list of
+// entries does not fit into the flyout of PT-8. A row of the entries opens
 // the details of its entry in DetailFlyout (PT-8). The hash keeps the selected row and the search
 // text: "#konten/kontenplan/Assets:Bank:Giro?q=art%3Abuchung" (PG-3).
 // Ticket #173: the period control of spec #132 (PeriodControl.tsx, period.ts) in the page header,

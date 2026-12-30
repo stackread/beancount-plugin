@@ -7,7 +7,9 @@
 //   components/forms/search-and-filter/search/ (EuiFieldSearch inside EuiFormRow, fullWidth,
 //     isInvalid, isClearable)
 //   components/forms/search-and-filter/search-bar/ (the query syntax of EuiSearchBar.Query; the
-//     EuiSearchBar component is not used, ADR 0009)
+//     EuiSearchBar component is not used: its grammar rejects German amounts and dates, it reads a
+//     field name with an umlaut as free text, and its errors are English. EuiSearchBarFilters is
+//     not used: it does not show the count of the options)
 //   components/forms/layouts/row/ (EuiFormRow: without a label, the control has an aria-label;
 //     fullWidth for a search field; display="center" for a button next to a field)
 //   components/forms/layouts/validation/ (isInvalid and error: tell what happened and how to fix

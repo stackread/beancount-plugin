@@ -32,8 +32,7 @@ Use the same six levels and colors for both, everywhere in the product.
 
 - **HS-7** Do not use these colors for other meanings near a status. Use the severity colors of the
   theme, not your own values.
-  - Recorded exception ([ADR 0019](../adr/0019-accounts-tree-journal-events.md)): the
-    tokens of the account types in the tree of accounts keep their colors of the chart palette
+  - Recorded exception (spec #133): the tokens of the account types in the tree of accounts keep their colors of the chart palette
     next to the status badge "Geschlossen". The token of a closed account is gray. The developer
     decided it. The icon and the shape of
     a token also tell the type (CR-4). A test computes a contrast of 3:1 for each token in each

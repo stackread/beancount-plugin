@@ -22,7 +22,7 @@ import { ListPage } from '../list/ListPage';
 import { dauerauftraegeConfig, isFound, scheduleRows } from './dauerauftraege';
 import { hasNoData, PageState } from './PageState';
 
-/** The hash of the page (spec #136, ADR 0010). */
+/** The hash of the page (spec #136). */
 export const DAUERAUFTRAEGE_HASH = '#einstellungen/dauerauftraege';
 
 /** The months in which `list_schedules` finds a monthly payment: `MONTHS_TO_FIND` of reportbook.py. */

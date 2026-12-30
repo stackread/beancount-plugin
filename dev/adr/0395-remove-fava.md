@@ -32,7 +32,7 @@ are in spec #395.
 | Q9 | Code comments and the skill text use neutral words, for example "a Beancount viewer" or "an edit outside the plugin". The comment on the refusal of `custom "fava-option"` keeps the directive. No behaviour changes. |
 | Q10 | The tests use neutral sample text. The `fava-option` tests stay. |
 | Q11 | `tests/test_no_fava.py` fails when `docs/`, `plugin/` (except the shipped page `plugin/mcp/beancount_mcp/webui/`), `README.md` or `dev/README.md` names Fava. The only allowed string is `fava-option`. |
-| Q12 | Keep the records of sources: `dev/design/references.md`, `dev/design/runs/`, `dev/research/`, ADR 0009, ADR 0011, ADR 0014, `.claude/skills/feature-design/research.md`. |
+| Q12 | Keep the records of sources: `dev/design/references.md`, `dev/design/runs/`, `dev/research/`, ADR 0011, `.claude/skills/feature-design/research.md`. |
 | Q13 | This ADR records the reversal. ADR 0011 stays unchanged. |
 | Q14 | One ticket (#396) for Q2 to Q13. |
 

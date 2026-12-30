@@ -1,4 +1,4 @@
-// Model of the page "Budget > Forecast" (PT-0, PT-16, ADR 0014: V10, V11, V21, V22, V32): the
+// Model of the page "Budget > Forecast" (PT-0, PT-16, spec #132: V10, V11, V21, V22, V32): the
 // booked amount of each category up to the last booked day, plus the amounts of the active plan for
 // the months after it, up to the end of the plan. No EUI component (IM-1).
 // The active plan is the result of the tool `active_plan` (spec #134), as the page "Aktiver Plan"

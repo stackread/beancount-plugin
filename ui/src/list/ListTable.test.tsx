@@ -513,7 +513,7 @@ describe('ListTable values that a filter hides at first (spec #133, Q5)', () => 
   });
 });
 
-describe('ListTable search syntax feld:wert (spec #81, ADR 0009)', () => {
+describe('ListTable search syntax feld:wert (spec #81)', () => {
   const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
   const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
   const statusFilter = () => screen.getByRole('button', { name: /^Status.*Filter/ });

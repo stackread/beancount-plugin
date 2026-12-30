@@ -7,7 +7,7 @@ Since [ADR 0455](0455-ui-source-outside-the-plugin.md) the UI source is in `ui/`
 
 ## Context
 
-The app "Haushaltsbuch" of `plugin/ui` ([ADR 0073](0073-report-in-plugin-ui.md)) shows demo data,
+The app "Haushaltsbuch" of `plugin/ui` shows demo data,
 or a local book through an export file that a developer writes. The end user cannot open it. The
 developer asked in spec #71 to open the views of `plugin/ui` in the browser with the data of the
 book.

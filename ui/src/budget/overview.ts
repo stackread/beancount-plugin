@@ -1,4 +1,4 @@
-// The content of the page "Budget > Übersicht" (PT-16, ADR 0014): the UI texts and the two
+// The content of the page "Budget > Übersicht" (PT-16, spec #132): the UI texts and the two
 // `GroupedPeriodTable` configurations. No EUI component (IM-1): a typed configuration.
 // Rules: CR-1, L-3 and V-11 (German (Austria), sentence case, the terms of the glossary:
 // "Budget", "Ausgegeben", "Eingenommen", "Übrig", "Unterschied zum
@@ -196,7 +196,7 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
   };
 }
 
-// ---- The page "Forecast" (ticket #207, ADR 0014: Q1a, V10, V11, V21 to V23, V26, V32) ----
+// ---- The page "Forecast" (ticket #207 of spec #132: Q1a, V10, V11, V21 to V23, V26, V32) ----
 // Rules: CR-1 and L-1 with the exception for "Forecast" (glossary), V-11 (the column, the field of
 // the search, the legend of the chart and the definitions say "Forecast", not "Erwartet"), V-7 and
 // A-4 (the block of the plan as a description list), F-8 (dates with the year), F-10 (the months of the plan),

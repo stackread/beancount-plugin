@@ -1,6 +1,6 @@
 // Model of the page "Budget > Übersicht" (PT-0, PT-16): the budget and the booked amount of each
 // category for a period of whole months, across the books of more than one year. No EUI component
-// (IM-1). The decisions are in ADR 0014 (dev/adr/0014-budget-pages-grouped-period-table-and-forecast.md).
+// (IM-1). The Q and V numbers are the decisions of spec #132.
 // The terms are the terms of the glossary:
 // - budget: the sum of the budget entries of the months of the period. Each month counts with its
 //   full budget, also the running month (Q11, V4). A month without a budget entry counts 0.

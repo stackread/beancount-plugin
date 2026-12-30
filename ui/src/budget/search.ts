@@ -1,4 +1,4 @@
-// The search and the filters of the page "Budget > Übersicht" (PT-16, ADR 0014: V16, V19, V28 to
+// The search and the filters of the page "Budget > Übersicht" (PT-16, spec #132: V16, V19, V28 to
 // V31): the search syntax of spec #81 on the categories of a period, the toggles "Über Budget" and
 // "Ohne Budget", the menu "Gruppe", and the search and the collapsed groups in the URL hash. No EUI
 // component (IM-1): pure functions; OverviewPage.tsx shows the controls.

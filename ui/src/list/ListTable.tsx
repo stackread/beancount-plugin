@@ -17,7 +17,7 @@
 //   components/tables/basic/ "Expanding rows" (itemIdToExpandedRowMap, isExpander column with a
 //   hidden column name and an icon button), components/display/tooltip/
 // Rules: CR-9, TB-1 to TB-10, TB-13, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
-// BU-8, F-13. Search syntax (ADR 0009, spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
+// BU-8, F-13. Search syntax (spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
 // H-28 to H-34. Syntax reference: H-16, H-20b, H-21, A-4 (the button under the field, with a
 // space of size `s`, spec #132 V31; SyntaxHelp.tsx).
 // Search in the URL: PG-3 (`query` and `onQueryChange`; ListPage keeps the text in the hash).

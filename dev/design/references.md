@@ -278,7 +278,7 @@ The run folder is not on `main`.
   search; light: breadcrumbs, one link). A side menu with a heading, groups with bold titles and
   the current link in blue. The title is a sentence with the value. A grid of facts (actual,
   expected, duration, status). A chart with a threshold band and a marker. A history panel.
-  Pattern PT-9. Model of PT-11 until ADR 0010 (REF-E9).
+  Pattern PT-9. Model of PT-11 until spec #131 (REF-E9).
 - **REF-E6 List page** (Cases). Page header with a secondary and a primary button, an optional
   row of 4 counts, a search field, filter buttons with counts, "Showing 3 of 3", "Columns", a
   table with check boxes, badges, status, severity and a "…" menu. Pattern PT-10.
@@ -323,8 +323,7 @@ The run folder is not on `main`.
 
 Source of REF-E18 to REF-E20: the EUI docs, EUI 124.0.0, read 2026-12-20 for spec #450 (run
 `2026-12-20-eui-help-patterns` on the branch `proto/2026-12-20-eui-help-patterns`). Sources of
-the help rules H-4 to H-6b, H-15 and H-25 to H-27
-([ADR 0450](../adr/0450-tooltip-at-each-term.md)).
+the help rules H-4 to H-6b, H-15 and H-25 to H-27.
 
 - **REF-E18 Help content** (`https://eui.elastic.co/docs/patterns/help-content/`). The page has 8
   mechanisms. H-1 to H-27 cover each one. The standard differs in 3 places:
@@ -333,8 +332,8 @@ the help rules H-4 to H-6b, H-15 and H-25 to H-27
   - H-6 is stricter than EUI about formatting in a tooltip.
 - **REF-E19 Tooltip** (`https://eui.elastic.co/docs/components/display/tooltip/`). The anchor of a
   tooltip must be focusable. Prefer `EuiToolTip` over the HTML `title` attribute. The page asks
-  to use `EuiIconTip` only as the last resort; this repository does not take over that sentence
-  (Q3 of ADR 0450).
+  to use `EuiIconTip` only as the last resort; this repository does not take over that sentence:
+  the tooltip at the term is the default for a definition (H-4).
 - **REF-E20 Flyout and the Escape key** (`https://eui.elastic.co/docs/components/containers/flyout/`).
   A push flyout does not close on Escape.
 
@@ -361,7 +360,7 @@ Source: `github.com/beancount/fava` at commit `9370388` and
 
 Source of REF-E14 to REF-E16: the EUI docs and their source in `github.com/elastic/eui`, read
 2026-12-14 for spec #236. Sources of the scale of headings
-([ADR 0236](../adr/0236-heading-scale.md), PG-16 to PG-22).
+(PG-16 to PG-22).
 
 - **REF-E14 Headings of the docs pages**
   (`https://eui.elastic.co/docs/components/navigation/pagination/`). The docs pages use `EuiTitle`
