@@ -1,7 +1,8 @@
 // Check the two size limits of the installed plugin (ticket #496, spec #455, Q12 and Q13).
 //
 // The marketplace copies the folder plugin/ to the computer of the end user. Two limits keep it
-// small:
+// small. tools/check.sh checks them for each change: with a check only at the release, the
+// developer sees a growth weeks after its cause.
 //   1. The built page "Haushaltsbuch" (plugin/mcp/beancount_mcp/webui/): all its files together.
 //      The check measures a fresh build of the page, not webui/: only the release commits webui/.
 //   2. The files of plugin/ that git tracks, without webui/.
@@ -42,6 +43,9 @@ import { buildPage, ROOT } from './page_build.mjs';
 
 /**
  * The two limits, in bytes. 1 MB is 1,000,000 bytes (spec #455, Q12).
+ *
+ * On 2026-12-28 the limits left about 0.1 MB for the page and 0.55 MB for the plugin. So a new
+ * dependency of the page fails the check, and the plugin has room for new tools and skills.
  *
  * Only a spec raises a limit. The spec writes the reason into its decisions, and its ticket
  * changes the number here. Do not raise a limit to make a check pass.

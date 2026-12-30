@@ -3,8 +3,9 @@
 This package holds one reusable React component for each of the patterns PT-7 to PT-13, PT-16 and PT-17
 ([`dev/design/patterns.md`](../dev/design/patterns.md)). Each component applies the
 [design standard](../dev/design-standard.md) and the
-[language standard](../dev/language-standard.md) once. The decisions are in spec #41 and
-[ADR 0041](../dev/adr/0041-eui-component-library.md). `TimeChart` (PT-12) and `MonthGrid` (PT-13) come from spec #73.
+[language standard](../dev/language-standard.md) once. The components come from spec #41.
+The reason for EUI is in [ADR 0041](../dev/adr/0041-eui-component-library.md). `TimeChart` (PT-12)
+and `MonthGrid` (PT-13) come from spec #73.
 `GroupedPeriodTable` (PT-16) comes from spec #132. `TreeTable` (PT-17) comes from spec #133.
 
 The folder `ui/` is outside `plugin/`: the marketplace installs only `plugin/`, so an installation

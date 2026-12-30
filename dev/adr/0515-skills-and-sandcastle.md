@@ -42,7 +42,7 @@ A reason that stays true keeps its rule. The other reasons have a new answer.
 | ADR | Reason | Answer now |
 | --- | --- | --- |
 | 0001 | An agent read one long standard only in parts, and nothing checked the result. | Stays: the split standards with a load matrix. The CI runs `tools/check_ui_standard.py` and `tests/test_design_docs.py`. An agent runs `tools/ui_look.mjs`, because it needs a running page. These mechanisms come from `diagram-design` (REF-D1 to REF-D4 of [`references.md`](../design/references.md)). `/prototype` replaces the design phase. |
-| 0001 | The developer selected the amount format "1.234,56 €". | Stays: [ADR 0002](0002-dev-folder-examples-amount-format.md) confirms it. |
+| 0001 | The developer selected the amount format "1.234,56 €". | Stays: the rules F-1 and F-14 of [`numbers.md`](../language-standard/numbers.md). |
 | 0003 | An agent that works alone picks a default for each open question. So the developer gives input before and after the run. | `/grill-with-docs`, `/to-spec` and `/to-tickets` come before the run. The review of the pull request comes after it. The implementer asks with the label `needs-info`. |
 | 0003 | Specs and tickets as files go stale and have no state. | Stays: they are GitHub issues. |
 | 0003 | One command for all checks, also in the CI. Separate standards for design and for language. | Stays: `tools/check.sh`, `dev/design-standard.md`, `dev/language-standard.md`. |

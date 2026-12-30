@@ -33,7 +33,7 @@ The design of each new view and each new element uses this catalog.
 | PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
 
 PT-7 to PT-14 are reusable components in the package [`ui/`](../../ui/README.md)
-(spec #41, [ADR 0041](../adr/0041-eui-component-library.md); PT-12 and PT-13: spec #73).
+(spec #41; PT-12 and PT-13: spec #73).
 PT-7 to PT-13 are built. The lists of PT-2, PT-4,
 PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it.
 Its chat component, the read part of
@@ -243,9 +243,8 @@ filters, statuses and actions.
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
-  has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1
-  ([ADR 0041](../adr/0041-eui-component-library.md)). Does a delete give a toast with "Rückgängig
-  machen" (the book can undo it) or a confirmation (FL-1, FL-2)?
+  has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1.
+  Does a delete give a toast with "Rückgängig machen" (the book can undo it) or a confirmation (FL-1, FL-2)?
 
 ## PT-11: App frame
 

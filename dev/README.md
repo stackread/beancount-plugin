@@ -822,6 +822,12 @@ If the server does not start:
 
 ## Start the server
 
+`plugin/.mcp.json` starts the server with uv, so the end user installs uv first. Two limits prevent a start without this
+step (research of 2026-12-12):
+
+- A plugin cannot use the Node.js of the Claude desktop app. The app gives it only to desktop extensions.
+- The entry of a server in `.mcp.json` cannot have a different command for each operating system.
+
 Use these commands in the `plugin` directory.
 
 To start the stdio server:
@@ -1234,10 +1240,9 @@ The repair of each failure of the step "Content of a release PR":
 
 ### Size limits
 
-The marketplace copies the folder `plugin/` to the computer of the end user. Two limits keep it
-small (spec #455, Q12 and Q13,
-[ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). `tools/check.sh` checks both in each run,
-without a flag. 1 MB is 1,000,000 bytes.
+The marketplace copies the folder `plugin/` to the computer of the end user
+([ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). Two limits keep it small (spec #455).
+`tools/check.sh` checks both in each run, without a flag. 1 MB is 1,000,000 bytes.
 
 | Limit | What the step measures | Part and step of `tools/check.sh` |
 | --- | --- | --- |
@@ -1270,7 +1275,6 @@ Only a spec raises a limit:
    - `LIMITS` of `tools/check_size.mjs`,
    - the table of this section,
    - the numbers of the tests in `tests/test_check_size.py`.
-3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
 
 Do not raise a limit in a ticket, the fix of a finding or a release to make the check pass.
 
@@ -1459,10 +1463,10 @@ The rules are in the skill [`write-user-docs`](../.claude/skills/write-user-docs
 
 ## Testbuch
 
-The Testbuch is a book with the test data of a made-up household in Austria (spec #48,
-[ADR 0595](adr/0595-only-private-persons-and-households.md)). The plugin serves only private persons
-and households, so there is one Testbuch. It is package data of the MCP server in
-`plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
+The Testbuch is a book with the test data of a made-up household in Austria
+([ADR 0054](adr/0054-synthetic-testbuch.md)). The plugin serves only private persons and households
+([ADR 0595](adr/0595-only-private-persons-and-households.md)), so there is one Testbuch.
+It is package data of the MCP server in `plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
 `accounts.beancount`, `transactions.beancount`, `prices.beancount`, `rules.beancount`). The
 generator `tools/generate_demo_book.py` makes it with the seed 54. The tool `create_demo_book`
 copies it to `~/.beancount/testbuch` by default.
@@ -1478,6 +1482,9 @@ Commit the generator and the new files together. Do not edit the generated files
 
 Rules:
 
+- The Testbuch goes into its own directory, never into the book of the end user. The docstring of
+  `plugin/mcp/beancount_mcp/demo_books.py` has the reasons.
+- No function deletes a Testbuch. `create_demo_book` removes only the files of its own call, when this call fails.
 - The tests use the Testbuch. Do not make a second set of test books.
 - One fixture book stays beside the Testbuch: `tests/fixtures/book_private/`. It is a book with
   metadata, notes and documents, which the Testbuch does not have. The tests of the book

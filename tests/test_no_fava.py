@@ -1,6 +1,7 @@
 """The docs and the plugin do not name Fava (spec #395, Q11; ticket #396).
 
-The page "Haushaltsbuch" (`/beancount:report`) replaces Fava. The only allowed string is the
+The page "Haushaltsbuch" (`/beancount:report`) replaces Fava. The docs name no other program
+that reads the book: two ways to see the book confuse the end user. The only allowed string is the
 Beancount directive `fava-option`, which the plugin refuses. Not checked: the shipped page
 `plugin/mcp/beancount_mcp/webui/` and the released entries in `docs/changelog.md`, which the
 release fills from `changelog.d/`.

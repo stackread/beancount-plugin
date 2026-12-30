@@ -2,7 +2,7 @@
 
 The Testbuch is package data of the MCP server, in
 plugin/mcp/beancount_mcp/demo/, with the file layout of Ledger.init. The tests
-read the same files. Spec #48, decisions Q25, Q26, Q43, Q48; ADR 0595.
+read the same files. The data is synthetic: ADR 0054 gives the reason.
 
 Usage (in the root directory of the repository):
 
@@ -86,9 +86,9 @@ def months(start: date = START, end: date = END):
 # A fictional household in Austria: two adults, one child, a rented flat. Both
 # adults have a salary with the Sonderzahlungen two times a year. The money
 # goes through a giro account, a savings account and a credit card. A consumer
-# loan for the car has monthly payments. Spec #48, Q43: synthetic, no data of
-# the developer. The public body Finanzamt Österreich is not a company; the
-# book of an Austrian household names it. The ORF-Beitrag has no payee: its
+# loan for the car has monthly payments. The data is synthetic, no data of
+# the developer (ADR 0054). The public body Finanzamt Österreich is
+# not a company; the book of an Austrian household names it. The ORF-Beitrag has no payee: its
 # collector is a real company.
 
 GIRO = "Assets:Bank:Giro"

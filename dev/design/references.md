@@ -533,8 +533,8 @@ The decisions that this repository took from REF-D1 to REF-D4 are in
 ## Voice of a chat assistant
 
 Read on 2026-12-13 for spec #129, through a fetch tool that summarises pages. Check the exact
-wording on the page before you cite a quote. The decisions are in
-[`dev/adr/0018-voice-of-claude.md`](../adr/0018-voice-of-claude.md).
+wording on the page before you cite a quote. The rules are in the skill
+[`beancount-voice`](../../plugin/skills/beancount-voice/SKILL.md).
 
 - **REF-V2** Google conversation design, errors
   (`developers.google.com/assistant/conversation-design/errors`): when the user gives no usable
