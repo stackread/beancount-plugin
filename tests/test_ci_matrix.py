@@ -4,7 +4,7 @@ The jobs `python` and `ui` run on macOS only in two cases: a pull request from a
 `release/*`, and a run that the developer or an agent starts by hand
 (dev/adr/0512-ci-macos-only-for-a-release.md). A test cannot evaluate an expression of GitHub.
 So this test reads the workflow as text and compares the expression of the matrix with the exact
-expression of the ADR.
+expression in MATRIX.
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def problems(text: str) -> list[str]:
     for job in JOBS:
         matrix = [line.strip() for line in block(text, job, "  ") if line.strip().startswith("os:")]
         if matrix != [MATRIX]:
-            found.append(f"the matrix of the job {job} is not the expression of ADR 0512: {matrix}")
+            found.append(f"the matrix of the job {job} is not the expression in MATRIX (ADR 0512): {matrix}")
     return found
 
 

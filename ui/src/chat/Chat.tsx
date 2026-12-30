@@ -1,4 +1,4 @@
-// Chat with Claude in a page (PT-14, ADR 0013): the panel "Chat mit Claude", the list of the
+// Chat with Claude in a page (PT-14): the panel "Chat mit Claude", the list of the
 // messages with the state of the task, a handle, and an area for the input below it. The last
 // question of Claude has one button for each of its answers.
 // EUI has no chat component (REF-E10). This component maps the parts of a chat to EUI components.

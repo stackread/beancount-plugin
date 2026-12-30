@@ -38,7 +38,7 @@ VOICE_SKILL = ROOT / "plugin" / "skills" / "beancount-voice" / "SKILL.md"
 SIZE_LIMITS = {VOICE_SKILL: 20_000, **{core: 16_000 for core, _ in STANDARDS.values()}}
 MODULE_LIMIT = 20_000
 # This file keeps only links and the licence notice of its source. Its rules are in the skill
-# write-user-docs, which the load matrix names in its place (spec #598, ADR 0598).
+# write-user-docs, which the load matrix names in its place (spec #598).
 MOVED_MODULE = "docs.md"
 
 PREFIXES = "V|T|L|W|A|H|P|E|D|C|B|S|TB|HS|N|F|ST|FL|PG|CR|AP|BU|IM|CH"
@@ -134,7 +134,8 @@ def test_adr_numbers_are_unique() -> None:
     duplicates = duplicate_adr_numbers(ADR_DIR)
     assert not duplicates, (
         f"ADR numbers used by more than one file in dev/adr/: {duplicates}. Give the ADR of your "
-        "spec the number of its spec issue, with 4 digits, and change each link to it.")
+        "spec the number of its spec issue, with 4 digits, and change each link to it. A second "
+        "decision of one spec gets the number of its ticket.")
 
 
 @pytest.mark.parametrize("name, pattern", [("patterns.md", PATTERN_DEF), ("references.md", REF_DEF)])
@@ -346,7 +347,6 @@ def test_agents_md_has_the_rules_for_pull_requests() -> None:
         (f"select(.user.login == \"{login.group(1)}\")",
          "the --jq filter that keeps only the PR comments of the developer"),
         ("only in a cloud session", "the rule that a PR from a fork runs only in a cloud session"),
-        ("dev/adr/0425-harden-tools-page-ci.md", "the ADR of the two rules"),
     ):
         assert needle in text, f"AGENTS.md must name {needle}: {why} (spec #425)."
 

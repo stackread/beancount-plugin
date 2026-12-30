@@ -1,4 +1,4 @@
-// Model of the page "Berichte › Kennzahlen" (spec #135, ADR 0135): the income and the expenses of
+// Model of the page "Berichte › Kennzahlen" (spec #135): the income and the expenses of
 // each month of a period, the TimeChart configuration (PT-12) of the line chart of the page, and the
 // key figures and the metric cards (PT-19) of the row of the period (ticket #279), of the row of
 // the running month (ticket #280) and of the row "Ausblick" (ticket #281).
@@ -6,7 +6,7 @@
 // TimeChart.tsx draws the chart, MetricGrid.tsx draws the cards. EUI pages (CR-15): none here.
 // Definitions (spec #135, Q7, Q11, V5): "Einnahmen" is the sum of the income categories, "Ausgaben"
 // the sum of all expense groups. A complete month is a month of the period before the running
-// month (the month of the last booked day, Q11 of ADR 0014). The chart shows only the complete
+// month (the month of the last booked day, Q11 of spec #132). The chart shows only the complete
 // months (F-11): a running month falls at its end and looks like a drop.
 // Key figures (Q7, Q11, Q15, Q22, glossary): "Überschuss" is income minus expenses; "Sparquote" is
 // the surplus divided by the income, a share without "+"; "Fixkosten" is the share of the expense
@@ -435,7 +435,7 @@ export interface BudgetDifference {
 
 /**
  * The expected expenses of the running month minus the budget of the active plan for it, as the
- * forecast of "Budget › Forecast" counts them (V22 of ADR 0014): each expense category expects
+ * forecast of "Budget › Forecast" counts them (V22 of spec #132): each expense category expects
  * its budget, or its booked amount when that is higher. Whole euros as the rows (F-5, PT-16).
  * `null` when the plan does not hold the running month.
  */
@@ -729,7 +729,7 @@ export function planProgress(plan: ActivePlan, running: IsoMonth, debts: DebtLis
 
 /**
  * The expected surplus of the running year (Q20): the income minus the expenses of each month of
- * the year, as the forecast of "Budget › Forecast" counts them (V22 of ADR 0014): booked before
+ * the year, as the forecast of "Budget › Forecast" counts them (V22 of spec #132): booked before
  * the running month, the budget or the higher booked amount in it, the plan after it. Whole euros.
  */
 export function yearSurplus(books: Book[], plan: ForecastPlan, running: IsoMonth): number {

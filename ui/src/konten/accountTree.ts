@@ -2,7 +2,8 @@
 // and the entries of the book to a tree of 2 groups, with the amount of each row and the amounts
 // of the entries of a selected row. No EUI component (IM-1).
 // Rules: spec #133 Q2 and Q19 (the group "Konten" with a sum, the group "Kategorien" without a
-// sum, "Einnahmen" and "Ausgaben" with sums, Equity hidden), Q10 (closed accounts hidden at first,
+// sum, "Einnahmen" and "Ausgaben" with sums, Equity hidden; not the 5 types of Beancount: other
+// products group the accounts by their use, REF-A11 and REF-Y13), Q10 (closed accounts hidden at first,
 // an account with a balance always shows; "Saldo" is the value in euro of the data, the units in a
 // second line), F-3 (the amounts of a category are positive; the amounts of an account have the
 // sign of the money that moves), F-6 (no conversion: only an amount in euro counts), F-12 (short

@@ -1,7 +1,8 @@
 name: pages
 
 # Build the docs site (docs-site/, the pages in docs/) on each pull request to main and each push
-# to main (ADR 0562). Deploy it to GitHub Pages only on a push to main. The Pages source "GitHub
+# to main. A pull request into another branch starts no run, because the pull request to main
+# repeats the build. Deploy it to GitHub Pages only on a push to main. The Pages source "GitHub
 # Actions" is a setting of the repository (spec #19, Q20). tests/test_workflows.py checks the
 # triggers and the rights.
 

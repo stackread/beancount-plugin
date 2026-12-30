@@ -1466,8 +1466,9 @@ def list_schedules() -> schedules.ScheduleList:
 
 
 
-# The tools that the browser page can call (ADR 0011, ADR 0013). Each tool here
-# needs arguments in tests/test_webui.py. HTTP_WRITE_TOOLS has the tools of
+# The allowlist of the browser page (ADR 0011): a tool that is not here does not
+# exist for the page. So a new tool of the chat does not reach the page by itself.
+# Each tool here needs arguments in tests/test_webui.py. HTTP_WRITE_TOOLS has the tools of
 # this list that write. The rule for a new one is in dev/README.md, "Start the
 # server".
 HTTP_TOOLS = [

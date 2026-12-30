@@ -2,11 +2,13 @@
 
 A fragment holds the changelog entries of one change until its release. Write the entries into a
 fragment, not into `docs/changelog.md`. The release moves the fragments into `docs/changelog.md`
-and deletes them. This file is the home of the format (spec #513, decisions C1 to C3, C5 and C6).
+and deletes them. So parallel changes do not write into the same section of the changelog.
+This file is the home of the format (spec #513, decisions C1 to C3, C5 and C6).
 
 ## Which change has a fragment
 
-- A change of a file in `plugin/` or in `ui/` has a fragment, also when the end user sees nothing.
+- A change of a file in `plugin/` or in `ui/` has a fragment, also when the end user sees nothing. `ui/`
+  is the source of the page that the plugin ships.
 - A change of no file in `plugin/` and of no file in `ui/` has no fragment.
 
 ## Name

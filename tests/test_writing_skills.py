@@ -1,4 +1,4 @@
-"""The two writing skills of this repository (spec #598, ticket #614, ADR 0598).
+"""The two writing skills of this repository (spec #598, ticket #614, ADR 0585).
 
 These tests fail when .claude/skills/ holds an own skill that this file does not name, when a copied
 skill is missing, when an agent cannot start a writing skill by itself or cannot see its reader in the
@@ -41,7 +41,7 @@ def test_the_folder_holds_the_copied_skills_and_the_two_own_skills() -> None:
     copied = set(json.loads(_text(ROOT / "skills-lock.json"))["skills"])
     present = {path.parent.name for path in SKILLS.glob("*/SKILL.md")}
     assert present - copied == set(WRITING_SKILLS), (
-        "The own skills are the skills that skills-lock.json does not name. ADR 0598 allows only "
+        "The own skills are the skills that skills-lock.json does not name. ADR 0585 allows only "
         f"{sorted(WRITING_SKILLS)}, the folder has {sorted(present - copied)}.")
     assert copied <= present, f"Copied skills without a folder: {sorted(copied - present)}"
 

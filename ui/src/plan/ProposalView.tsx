@@ -1,4 +1,4 @@
-// The results below the chat of a draft with a proposal (spec #134, R6 and Q22, ADR 0013, PT-14):
+// The results below the chat of a draft with a proposal (spec #134, R6 and Q22, PT-14):
 // the panel "Vorschlag" with the facts, the line chart of the debts (PT-12) and 3 tabs with the
 // numbers of today next to the proposal. src/plan/proposal.ts has the model.
 // EUI pages (read December 2026, CR-15, IM-1): components/containers/tabs/ (EuiTabs with EuiTab

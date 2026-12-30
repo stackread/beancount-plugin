@@ -1,9 +1,10 @@
 name: tests
 
-# Only what goes to main starts a run (ADR 0562): a pull request with the target main, and a push to
-# main. A pull request into another branch and a push to another branch start no run. The developer
-# or an agent can also start a run by hand on each branch (workflow_dispatch). Such a run has the
-# macOS jobs (ADR 0512). tests/test_workflows.py checks these triggers.
+# Only what goes to main starts a run: a pull request with the target main, and a push to main. A
+# pull request into another branch and a push to another branch start no run. The reason: the pull
+# request to main repeats the check. The developer or an agent can also start
+# a run by hand on each branch (workflow_dispatch). Such a run has the macOS jobs (ADR 0512).
+# tests/test_workflows.py checks these triggers.
 on:
   push:
     branches: [main]
@@ -11,7 +12,7 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
+# A new run on the same ref cancels the older run that is still in progress. A pull
 # request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
 # run. A run on main is never cancelled: each run on main has its own group (its run ID), because
 # GitHub cancels a pending run when a newer run joins the same group. A run that the developer
@@ -22,7 +23,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that a developer or an agent runs before a merge.
-# Each job runs one part of it (ADR 0021): python (pytest, docs site, size of the
+# Each job runs one part of it: python (pytest, docs site, size of the
 # plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests
 # of ui). The two jobs run at the same time.
 jobs:
@@ -77,8 +78,8 @@ jobs:
       matrix:
         # The same rule as the job python (ADR 0512): macOS only for a pull request from a branch
         # release/* and for a run that the developer or an agent starts by hand. Vitest 3 stopped
-        # on macOS with 'Timeout calling "onTaskUpdate"' (ADR 0021); Vitest 5 has no such
-        # timeout, so the job ui runs on macOS too (ADR 0359).
+        # on macOS with 'Timeout calling "onTaskUpdate"'; Vitest 5 has no such
+        # timeout, so the job ui runs on macOS too.
         os: ${{ fromJSON((startsWith(github.head_ref, 'release/') || github.event_name == 'workflow_dispatch') && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     # The limit stops a run that hangs.

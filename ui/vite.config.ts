@@ -28,7 +28,8 @@ const PAGE_DIR = '../plugin/mcp/beancount_mcp/webui';
 // environment variable PAGE_PACKAGES_FILE, for the size limit of tools/check_size.mjs. Without
 // the variable it does nothing (scripts/pagePackages.mjs).
 const pageBuild = {
-  // The page is one chunk of 3.0 MB. The page is a local page, so the size is accepted.
+  // The page is one chunk of 3.0 MB. The size is accepted: the page is a local
+  // page, and the start page needs the charts, the largest part.
   chunkSizeWarningLimit: 3500,
   outDir: PAGE_DIR,
   emptyOutDir: true,
@@ -92,9 +93,9 @@ export default defineConfig(({ mode }) => ({
     css: { include: [/@elastic\/charts\/dist\/theme_only_(light|dark)\.css/] },
     // EUI pages render slowly in jsdom. On the macOS runner one page test took 5.1 s, so 5 s is too short.
     testTimeout: 20000,
-    // 3 workers on CI (ADR 0021, ticket #363). Vitest 3 stopped a run with
+    // 3 workers on CI (ticket #363). Vitest 3 stopped a run with
     // `Timeout calling "onTaskUpdate"` when a worker waited more than 60 s for the main process.
-    // Vitest 5 has no such timeout, so the job ui runs on macOS again with 3 workers (ADR 0359).
+    // Vitest 5 has no such timeout, so the job ui runs on macOS too, with 3 workers.
     maxWorkers: loadEnv(mode, '.', 'CI').CI ? 3 : undefined,
     execArgv: workerArgs,
   },

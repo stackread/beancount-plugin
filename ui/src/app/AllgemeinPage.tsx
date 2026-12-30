@@ -1,7 +1,7 @@
 // The page "Einstellungen > Allgemein" of the app "Haushaltsbuch": the facts of the open book and
-// the name of the user, read only (spec #136, R1 to R3, Q2, Q5, Q6, Q16; ADR 0015). Pattern PT-15,
-// variant A: one panel for each group of facts.
-// The page reads the book only through the data layer (ADR 0011, layer L6): no fetch and no tool
+// the name of the user, read only (spec #136, R1 to R3, Q2, Q5, Q6, Q16). Pattern PT-15:
+// one panel for each group of facts.
+// The page reads the book only through the data layer (src/data/): no fetch and no tool
 // name here.
 // EUI pages (EUI 124.0.0, read December 2026 in the docs source, CR-15, IM-1):
 // components/templates/page-template/ (the loading state, the error state and the content keep
@@ -56,6 +56,7 @@ export const SOURCE_HINT: Record<BookInfo['locationSource'], string> = {
   default: 'Das ist der Standardort des Plugins.',
 };
 
+/** The end user chooses the name: the plugin does not take it from the operating system. */
 export const USER_CHAT = {
   withName: 'Einen anderen Namen gibst du im Chat an, zum Beispiel: „Nenn mich Sam.“',
   withoutName: 'Das Haushaltsbuch kennt deinen Namen noch nicht. Sag ihn im Chat, zum Beispiel: „Nenn mich Alex.“',

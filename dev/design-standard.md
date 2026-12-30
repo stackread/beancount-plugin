@@ -27,6 +27,8 @@ The standard has two parts:
 - Load the modules that the [load matrix](#load-matrix) names for the task. In the plan, list the
   modules that you loaded.
 - Apply each rule that is applicable to the element.
+- The rules lead, not the prototype. If a prototype shows a better solution than a rule, change the
+  rule first, then the code.
 - Each rule has an identifier, for example `S-9`. Give the identifier when you refer to a rule in
   a plan, a review or a commit message. The identifiers are unique across the design standard and
   the language standard. The prefix `IM` is for the rules of the implementation (section 16).

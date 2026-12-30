@@ -171,7 +171,8 @@ same way. The section numbers and rule identifiers are the same as in the origin
 - **C-3** Use a time series to show data over a period: trends and comparisons between
   categories.
 - **C-4** Show each series over time as a line by default. Use bars only with a reason, for
-  example stacked parts (C-5, C-2a). Write the reason in a code comment.
+  example stacked parts (C-5, C-2a). Write the reason in a code comment. Do not put a light area
+  below a line: it adds weight without a meaning (D-3).
 - **C-5** Do not stack line charts. Stacking shows accumulation, but it hides small differences.
   If you must show accumulation, use stacked bars.
 

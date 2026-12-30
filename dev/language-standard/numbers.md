@@ -4,8 +4,7 @@ This file is a module of the language standard. Read the core rules in
 [`dev/language-standard.md`](../language-standard.md) first. The rules in this module are mandatory in the
 same way. The section numbers and rule identifiers are the same as in the original single file.
 
-Sources: the decision in [ADR 0002](../adr/0002-dev-folder-examples-amount-format.md) and the format functions of
-the report UI (`ui/src/format.ts`).
+Source: the format functions of the report UI (`ui/src/format.ts`).
 
 ## 17. Numbers, amounts and dates
 
@@ -83,5 +82,5 @@ the report UI (`ui/src/format.ts`).
   number, percent (F-15), date (F-8), time of day (F-16). Do not format a value inside a component.
 - **F-14** Do not use `Intl.NumberFormat('de-AT', { style: 'currency' })` without a check. It gives
   "€ 1.234,56" (currency sign before the number) and groups plain numbers with a space
-  ("1 234,5"). Both are not the format of F-1. Section 21 of
-  [`components.md`](../design-standard/components.md) names the helper to use.
+  ("1 234,5"). Both are not the format of F-1, and a page would show two groupings of digits.
+  Section 21 of [`components.md`](../design-standard/components.md) names the helper to use.

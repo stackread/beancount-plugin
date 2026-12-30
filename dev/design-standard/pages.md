@@ -119,7 +119,8 @@ data grids can have different needs.
   - the count line (TB-2),
   - "Spalten auswählen", when the user can hide a column.
 
-  Use `ListTable`. For a table without `ListTable`, use `TableToolbar` with `useTableSearch`.
+  Use `ListTable`. For a table without `ListTable`, use `TableToolbar` with `useTableSearch`. Do not
+  use a plain search field: it is a second kind of search.
   Exception: a sub-table in a flyout or in an expanded row, for example the postings of one
   transaction. `tools/check_ui_standard.py` reports a file that renders `EuiTable` or
   `EuiBasicTable` and imports neither `ListTable` nor `TableToolbar`. Write the marker in a
@@ -160,8 +161,8 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
 
 ### Headings
 
-The scale of headings for EUI 124 with the theme Borealis. Decision:
-[ADR 0236](../adr/0236-heading-scale.md). Core rule: CR-17.
+The scale of headings for EUI 124 with the theme Borealis. A section heading has the size of
+an `h2` of the EUI docs (REF-E14). Core rule: CR-17.
 
 | Kind of heading | Level | `EuiTitle` size | Font size |
 | --- | --- | --- | --- |

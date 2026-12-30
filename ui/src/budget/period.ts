@@ -1,4 +1,4 @@
-// The period of a budget page (PT-16, ADR 0014: Q3, Q11, V2): the ranges of the period control,
+// The period of a budget page (PT-16, spec #132: Q3, Q11, V2): the ranges of the period control,
 // the period in the URL hash and the months that the month fields offer. No EUI component (IM-1).
 // Rules: FL-8 (the 5 ranges of a page; a period of whole months), F-7 (a no-break space between a
 // number and its unit: "Letzte 12 Monate"), PG-3 (the period is in the hash:

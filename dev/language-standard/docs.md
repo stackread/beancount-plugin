@@ -26,8 +26,7 @@ The skill [`write-user-docs`](../../.claude/skills/write-user-docs/SKILL.md) wit
   for redirects and aliases are from commit `558baad`. This repository takes only its structure, its
   terms and its checks, because it is in progress.
 
-The text came into this file, and on 2026-12-30 from this file into the two skills (ADR
-[0598](../adr/0598-two-writing-skills.md)), from
+The text came into this file, and on 2026-12-30 from this file into the two skills (spec #598), from
 the package `stackread/agent-dev-workflow` (MIT licence). The adapted text is the version to use in
 this repository. The licence of the originals:
 

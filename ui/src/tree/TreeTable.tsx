@@ -17,7 +17,7 @@
 //   components/navigation/tree-view/ (only for the look of a compressed tree: small icons, an
 //     arrow before each parent, a blank slot before a row without children).
 // Not EuiTreeView: a node has one label, so the amounts do not align, and a click always toggles
-// the node (ADR 0019).
+// the node.
 // Rules: N-5 (roles of a tree grid, one tab stop of the rows, arrow keys, only a row gets the focus), PG-4 to
 // PG-7 (amounts right, not cut, tabular numerals), PG-12 (the focus is visible on the row), PG-13
 // and TB-2 (all rows, a count line), PG-23 (an empty amount cell), A-11 (the arrow button has a

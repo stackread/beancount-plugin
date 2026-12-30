@@ -1,5 +1,5 @@
 // SyntaxHelp: the reference of the search syntax of one list, in a pushed flyout next to the list
-// (pattern PT-10, ADR 0009, spec #81 Q6), and `SyntaxHelpButton`, the button under the search
+// (pattern PT-10, spec #81 Q6), and `SyntaxHelpButton`, the button under the search
 // field that opens it (spec #132 V31).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/containers/flyout/ (EuiFlyout with type="push", size="s", ownFocus={false} and
@@ -14,7 +14,8 @@
 //   components/display/title/ (EuiTitle with a heading tag), components/display/text/,
 //   components/navigation/buttons/button/ (EuiButtonEmpty with iconType, size="xs" and flush:
 //     the button under the search field)
-// Rules: H-11 (pushed flyout; its `maxWidth` keeps the page behind usable), H-15 and H-24 with the
+// Rules: H-11 (a pushed flyout, not a popover: a popover covers the search field; its
+// `maxWidth` keeps the page behind usable), H-15 and H-24 with the
 // exception V31 of spec #132 (no footer: the close button at the upper right and Escape close the
 // flyout), H-21 (a documentation icon in the primary color under the field, with link text), H-22
 // (the title tells the scope; sections for scanning; code that the end user can find and copy; a

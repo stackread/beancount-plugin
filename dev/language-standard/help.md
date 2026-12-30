@@ -7,8 +7,6 @@ same way. The section numbers and rule identifiers are the same as in the origin
 ## 6. Help content
 
 Help content is text in the product that helps the user understand a concept or do a task.
-[ADR 0450](../adr/0450-tooltip-at-each-term.md) records the decisions for the tooltip at a term,
-the legend of definitions and the text line.
 
 ### General rules
 
@@ -88,7 +86,7 @@ the legend of definitions and the text line.
   the full documentation.
   - Exception: a help flyout without other actions can have no footer. Then its close button is
     only at the upper right. Reason: the developer accepted this conflict with EUI for the syntax
-    reference (V31 of [ADR 0014](../adr/0014-budget-pages-grouped-period-table-and-forecast.md)).
+    reference (V31 of spec #132).
   - A push flyout of EUI (H-11) does not close on Escape. The component of the flyout must add
     the Escape key. Escape closes the flyout when the focus is in the flyout, on the control that
     opened it, or on no element. Escape in a different part of the page stays with that part.
@@ -135,8 +133,8 @@ All mechanisms in this section are optional.
 
 ### Legend of definitions for an element whose titles take no icon
 
-- **H-25** The tooltip at the term (H-4) is the default, also for each column title of a table.
-  Use a legend of definitions only for an element whose titles take no icon. Example: a row of
+- **H-25** The tooltip at the term (H-4) is the default, also for each column title of a table:
+  the reader finds the definition at the term. Use a legend of definitions only for an element whose titles take no icon. Example: a row of
   metric cards ([PT-19](../design/patterns.md#pt-19-metric-grid)). The chart library draws the
   title of a card. The legend is a text link with a list icon in the primary color, near the
   upper-right corner of the element. The link opens a popover on a click. An element without a
@@ -162,7 +160,7 @@ All mechanisms in this section are optional.
 
 These rules apply to a search field that reads conditions in the form `feld:wert`, for example
 `empfänger:supermarkt betrag<-50`. The base is the search field of `ListTable`
-([PT-10](../design/patterns.md#pt-10-list-page), [ADR 0009](../adr/0009-list-query-syntax.md)).
+([PT-10](../design/patterns.md#pt-10-list-page)).
 
 - **H-28** Take the name of each field from the title of its column, in lowercase, without spaces:
   "Empfänger" gives `empfänger`. Do not invent a second name for a column (V-11). Accept any case

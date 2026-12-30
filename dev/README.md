@@ -7,8 +7,8 @@ The docs for end users are in [`docs/`](../docs/README.md).
 
 The developer plans each change with the skills of Matt Pocock in
 [`.claude/skills/`](../.claude/skills/). `/implement-spec` or Sandcastle builds a spec, and `/implement` builds
-a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastle.md),
-[0585](adr/0585-copy-of-the-skills.md) and [0591](adr/0591-implement-spec-or-sandcastle.md).
+a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastle.md)
+and [0585](adr/0585-copy-of-the-skills.md).
 
 | Situation | Call |
 | --- | --- |
@@ -44,13 +44,15 @@ wants ([Repairs after a build](../AGENTS.md#repairs-after-a-build)). A larger re
 
 [![Finish: the work branch is squash-merged into the spec branch, and a pull request to main starts the full CI. The session checks the result. A critical problem or a wanted change goes to a repair on a new work branch. After the approval of the developer come the merge into main, the release and the clean-up](flow-finish.png)](flow-finish.png)
 
-The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
+The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). For all other points, the
+default of the author of the skills applies. Add an own rule only after a failure in a real run, or when the developer
+decides it. The settings of the skills are in
 [`docs/agents/`](../docs/agents/). The standards for all changes are the
 [design standard](design-standard.md) and the [language standard](language-standard.md).
 
 Each PR to `main` gets a merge commit
-([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
-fragment, the same session makes the release directly after the merge
+([`AGENTS.md`](../AGENTS.md#release-with-each-merge)), so that `main` keeps the history of
+each PR. When the merged branch has a changelog fragment, the same session makes the release directly after the merge
 ([Make a release](#make-a-release)).
 
 `.claude/settings.json` has one `SessionStart` hook. At each start, resume, compaction and clear of a
@@ -60,6 +62,9 @@ A7):
 - In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
   writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
   and the address are the line "Commit author" of [`AGENTS.md`](../AGENTS.md#way-of-working).
+- The reason: the container has the author "Claude", and a commit must not name Claude. So the
+  developer also rejected the committer "Claude" with the signature of the session. The cost: the commits
+  are not signed, and GitHub shows them as not verified.
 - On the computer of the developer, the script changes nothing.
 - The rules for the agent and for the commits of a cloud session are in [`AGENTS.md`](../AGENTS.md#way-of-working).
 
@@ -105,8 +110,9 @@ Before step 1, the issue exists and the developer approved it. For a ticket, wri
 file outside the repository and create it:
 `gh api repos/stackread/beancount-plugin/issues -f title='<title>' -F body=@<file> -f 'labels[]=ticket'`.
 
-The agent commits on a work branch. The rule and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
-reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of
+The agent commits on a work branch. The rule and the names of the branches are in
+[`AGENTS.md`](../AGENTS.md#release-with-each-merge). The reason: GitHub then makes each commit that the change puts on
+`main`, and shows it as verified. The commands show the names of
 a ticket. For the fix of a finding, use `finding` and `finding-work`.
 
 1. Create the branch from `main` without a commit: `git fetch origin main`, then
@@ -129,6 +135,9 @@ a ticket. For the fix of a finding, use `finding` and `finding-work`.
 6. Merge the PR with [the steps of a release](#before-the-merge), from step 1.
 
 #### Bring `main` into the branch
+
+There is no merge queue: the ruleset of `main` asks for a branch that is up to date. We accept one risk: a merge
+without a conflict can drop a change, and no test finds it.
 
 Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
 `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
@@ -270,7 +279,8 @@ the cause and start again with step 1. Then continue with step 3 of
 
 The cloud session of the spec cannot start a program on your Mac. A local session does it. The two sessions are
 partners: the local session is not a subagent of the cloud session. They use GitHub to tell each other what
-happens. **Not tested yet:** the first large spec tests these steps.
+happens. The start does not use Remote Control, because the cloud session would then get access to the Mac.
+**Not tested yet:** the first large spec tests these steps.
 
 The picture shows only the exchange between the two sessions. The rounds inside Sandcastle are in the picture "Build" of
 [Development workflow](#development-workflow).
@@ -412,7 +422,7 @@ merge of the release PR. A cloud session cannot create a tag (HTTP 403, #380).
 
 The agent does not commit on `release/<version>`. It commits on the work branch
 `release-work/<version>`. So GitHub makes each commit that the release puts on `main`, and shows it
-as verified (ADR 0513, C8).
+as verified.
 
 ### Before the merge
 
@@ -559,7 +569,8 @@ old branches, comes after step 14 of this list.
 
 ### A cancelled macOS job
 
-GitHub cancels a macOS job when no hosted runner takes it.
+GitHub cancels a macOS job when no hosted runner takes it. No workflow starts such a job again: it would need
+write permission, and it would put more jobs into the same queue.
 
 1. **Agent:** wait until the run is completed. Then run the job again:
    `gh api -X POST repos/stackread/beancount-plugin/actions/runs/<run id>/rerun-failed-jobs`. If the
@@ -651,8 +662,9 @@ on the computer of the end user: Claude over stdio, the app over HTTP on `127.0.
 The plugin brings the commands, the skills, the app and the MCP server, and installs Beancount as a Python package.
 `bean-check` checks each write of a `.beancount` file, and the tool `run_query` calculates with `bean-query`. The decisions are in
 [spec #71](https://github.com/stackread/beancount-plugin/issues/71).
-[ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
-I4 and the layers of the code.
+[ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) gives the reason for the one process and
+the shared tools. The interfaces and the layers of the code are in
+[Components and interfaces](#components-and-interfaces).
 
 [![Architecture: the end user asks Claude or uses the app, and the commands and skills guide Claude. Claude and the app call the same MCP server on the computer. The server writes the book folder, Beancount reads and checks it, and each change is one commit in the git history](architecture-v4.png)](architecture-v4.png)
 
@@ -682,8 +694,7 @@ The end user chats with Claude and clicks in the app. Claude and the app call th
 
 [![Components: the Claude desktop app over stdio and the app in the browser over HTTP call the same MCP tools of one process. Only the Claude desktop app holds the Claude login. The tools store the tasks for Claude and write the book through the ledger, with one commit for each change](architecture-interfaces.png)](architecture-interfaces.png)
 
-This table is the current state of the interfaces. [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) has the state of
-its date: it still calls I3 "Planned".
+The labels I1 to I4 of the picture are the interfaces of this table:
 
 | Interface | Contract | Who calls it | Credentials |
 | --- | --- | --- | --- |
@@ -691,6 +702,19 @@ its date: it still calls I3 "Planned".
 | I2, Claude login | The connection of the Claude desktop app to the Anthropic API | Only the Claude desktop app | The Claude login of the end user. The plugin never sees it. |
 | I3, tasks for Claude | Tools of I1 that store, list, start and complete a task. A task is a message of the end user on a draft of a plan. | The app stores and lists a task. Claude lists, starts and completes it, with the command `/beancount:inbox`. | The same as I1 |
 | I4, book | Each write takes the write lock, runs `bean-check` and makes one commit. Each undo is a `revert`. | Only the MCP tools, through `ledger.py` | None: local files |
+
+The code has these layers:
+
+| Layer | Place | Rule |
+| --- | --- | --- |
+| Book | `plugin/mcp/beancount_mcp/ledger.py` | Each write follows the contract of I4. |
+| Tools | `plugin/mcp/beancount_mcp/server.py` and the modules that it calls | A tool that the page calls returns a Pydantic model: the contract with the page. The result holds data of the book, not the form of a page. A new page adds a tool or a field and changes no existing field. |
+| Entry points | stdio, and `plugin/mcp/beancount_mcp/webui.py` for HTTP | Both are in one process. HTTP gives only the tools of the allowlist `HTTP_TOOLS`. |
+| Client | `ui/src/api/` | One function `callTool()`. A script writes the TypeScript types from the models of the tools. |
+| Data layer | `ui/src/data/` | It gives each page the data, the states and the reload. |
+| Pages | the other folders of `ui/src/` | A page calls only the data layer. It has no `fetch` and no tool name. |
+
+[Data of the book](../ui/README.md#data-of-the-book) has the details of the last three layers.
 
 ### Sequence: open the page and read the book
 
@@ -809,6 +833,12 @@ If the server does not start:
 
 ## Start the server
 
+`plugin/.mcp.json` starts the server with uv, so the end user installs uv first. Two limits prevent a start without this
+step (research of 2026-12-12):
+
+- A plugin cannot use the Node.js of the Claude desktop app. The app gives it only to desktop extensions.
+- The entry of a server in `.mcp.json` cannot have a different command for each operating system.
+
 Use these commands in the `plugin` directory.
 
 To start the stdio server:
@@ -851,8 +881,7 @@ To get the address without a browser, set
 A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. Each tool in the list
 returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
 
-`webui.py` protects each request in this order (ADR 0011, Q22 and Q25;
-[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md)):
+`webui.py` protects each request in this order:
 
 1. The header `Host` is the address of the endpoint. If not, the answer is 421.
 2. The request has the session cookie `beancount_ui_<port>`. A URL with a token sets it.
@@ -887,8 +916,8 @@ Most tools of the list read only. To add a tool that writes:
 1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
    `HTTP_WRITE_TOOLS` of `tests/test_webui.py`. The test
    `test_each_http_tool_reads_only_or_is_a_known_write_tool` fails without the two entries.
-2. A tool that changes the book follows I4 of
-   [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md): the page shows a preview or asks for a
+2. A tool that changes the book follows the contract of the interface I4
+   ([Components and interfaces](#components-and-interfaces)). The page shows a preview or asks for a
    confirmation before the call (CR-11), and the result has the commit for the undo (FL-1). A tool
    with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
    `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
@@ -896,9 +925,11 @@ Most tools of the list read only. To add a tool that writes:
 3. A tool that changes the files of the book gets the mark `@_book_write(problem=...)`, as
    `_page_revert` does. A tool that changes no file of the book goes into `ALLOWED_DURING_TASK`.
    The rule is in [Working state of a book](#working-state-of-a-book).
-4. Add a test that proves: without the XSRF value, the server refuses the call and nothing
+4. A tool that refuses a call changes nothing. It returns one message without a stack trace, in the
+   language of its other messages ([Error messages](language-standard/messages.md)).
+5. Add a test that proves: without the XSRF value, the server refuses the call and nothing
    changes. The model is `test_a_write_without_the_xsrf_value_is_refused_and_stores_no_task`.
-5. In the page, add a method to `DataSource` and call it with `useBookWrite()`
+6. In the page, add a method to `DataSource` and call it with `useBookWrite()`
    ([Data of the book](../ui/README.md#data-of-the-book)).
 
 The page can need less than the tool of the chat. Then give the page a narrower function with
@@ -961,20 +992,22 @@ site".
 
 `tools/check.sh --help` lists the steps and all flags.
 
-Only these events start the workflow `tests` of GitHub Actions
-([ADR 0562](adr/0562-ci-only-for-main.md)):
+Only these events start the workflow `tests` of GitHub Actions:
 
 - A pull request with the target `main`.
 - A push to `main`.
 - A run that the developer or an agent starts by hand, on each branch.
 
-A pull request into another branch and a push to another branch start no run. Run
-`tools/check.sh` yourself before you merge such a pull request.
+A pull request into another branch and a push to another branch start no run, because the pull request
+to `main` repeats the check. Run `tools/check.sh` yourself before you merge such a pull request. A failure
+that only the CI shows appears first in the pull request to `main`. To see it earlier, start a run by hand.
+
+GitHub starts no run when an open pull request gets the new target `main`. Push to its branch, or start a run by hand.
 
 Each run has two jobs at the same time: `python` (`tools/check.sh --part python`) and `ui`
 (`tools/check.sh --part ui`). A new run of the same pull request cancels the older run. A new run
-by hand cancels the older run by hand on the same branch. No run on `main` is cancelled
-([ADR 0021](adr/0021-faster-tests.md)).
+by hand cancels the older run by hand on the same branch. No run on `main` is cancelled.
+The CI has no filter for paths: each run does the full check.
 
 Both jobs run on Ubuntu for each run. They also run on macOS in two cases only
 ([ADR 0512](adr/0512-ci-macos-only-for-a-release.md)):
@@ -987,6 +1020,13 @@ Only `python (ubuntu-latest)` and `ui (ubuntu-latest)` are required status check
 
 To verify a repair of a macOS failure on a branch, start a run by hand. It has the
 macOS jobs. The commands are in [Make a release](#before-the-merge), steps 3.1 to 3.3.
+
+These options make the tests faster. Do not use them, because they make a test weaker or break it:
+
+- `defaultHidden: true` of Testing Library: the queries then also find elements that are hidden from a screen reader.
+- `pointerEventsCheck: Never` of user-event: a click then also works on an element that takes no click.
+- `--pool=threads --no-isolate` of Vitest: 45 of 82 test files failed with these options.
+- A fake in place of `bean-check` in pytest: the tests must use the real write path of the book.
 
 A test that commits with the git program must turn off the automatic maintenance of git:
 `git -c maintenance.auto=false -c gc.auto=0 …`. After a commit, git can start the maintenance in
@@ -1055,7 +1095,7 @@ tools/check.sh --part ui --page-run
 of the Playwright of `ui`, pytest skips the tests that open a page.
 
 Two checks keep the layers of the browser page apart
-([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
+([Components and interfaces](#components-and-interfaces)):
 
 - `tools/gen_ui_types.py --check` fails when `ui/src/api/types.gen.ts` is older than the
   schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
@@ -1143,6 +1183,9 @@ Community files:
 `tests/test_design_docs.py` checks the relative links of the standards, the catalogs, the ADRs,
 `AGENTS.md` and `CLAUDE.md`, without anchors.
 
+`tests/test_adr_references.py` fails when a tracked file names an ADR that is not in `dev/adr/`, or a part
+of an ADR. Its docstring lists the files that it does not check.
+
 `tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
 used before spec #515. Its docstring lists the places that keep the old names.
 
@@ -1222,10 +1265,9 @@ The repair of each failure of the step "Content of a release PR":
 
 ### Size limits
 
-The marketplace copies the folder `plugin/` to the computer of the end user. Two limits keep it
-small (spec #455, Q12 and Q13,
-[ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). `tools/check.sh` checks both in each run,
-without a flag. 1 MB is 1,000,000 bytes.
+The marketplace copies the folder `plugin/` to the computer of the end user
+([ADR 0455](adr/0455-ui-source-outside-the-plugin.md)). Two limits keep it small (spec #455).
+`tools/check.sh` checks both in each run, without a flag. 1 MB is 1,000,000 bytes.
 
 | Limit | What the step measures | Part and step of `tools/check.sh` |
 | --- | --- | --- |
@@ -1258,7 +1300,6 @@ Only a spec raises a limit:
    - `LIMITS` of `tools/check_size.mjs`,
    - the table of this section,
    - the numbers of the tests in `tests/test_check_size.py`.
-3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
 
 Do not raise a limit in a ticket, the fix of a finding or a release to make the check pass.
 
@@ -1447,10 +1488,10 @@ The rules are in the skill [`write-user-docs`](../.claude/skills/write-user-docs
 
 ## Testbuch
 
-The Testbuch is a book with the test data of a made-up household in Austria (spec #48,
-[ADR 0595](adr/0595-only-private-persons-and-households.md)). The plugin serves only private persons
-and households, so there is one Testbuch. It is package data of the MCP server in
-`plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
+The Testbuch is a book with the test data of a made-up household in Austria
+([ADR 0054](adr/0054-synthetic-testbuch.md)). The plugin serves only private persons and households
+([ADR 0595](adr/0595-only-private-persons-and-households.md)), so there is one Testbuch.
+It is package data of the MCP server in `plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
 `accounts.beancount`, `transactions.beancount`, `prices.beancount`, `rules.beancount`). The
 generator `tools/generate_demo_book.py` makes it with the seed 54. The tool `create_demo_book`
 copies it to `~/.beancount/testbuch` by default.
@@ -1466,6 +1507,9 @@ Commit the generator and the new files together. Do not edit the generated files
 
 Rules:
 
+- The Testbuch goes into its own directory, never into the book of the end user. The docstring of
+  `plugin/mcp/beancount_mcp/demo_books.py` has the reasons.
+- No function deletes a Testbuch. `create_demo_book` removes only the files of its own call, when this call fails.
 - The tests use the Testbuch. Do not make a second set of test books.
 - One fixture book stays beside the Testbuch: `tests/fixtures/book_private/`. It is a book with
   metadata, notes and documents, which the Testbuch does not have. The tests of the book
@@ -1528,20 +1572,20 @@ files. The plugin adds these files later:
 | `plan.beancount` | The approved plan: one `custom "plan-goal"` entry and one `custom "plan"` entry for each account and month | The first approval of a draft (`approve_plan`), with the `include` in `main.beancount`, in one commit | `Ledger.edit_plan` in `plugin/mcp/beancount_mcp/ledger.py`, `plugin/mcp/beancount_mcp/approval.py` |
 
 `tools/export_report_ui.py` reads the budget of the report from the `custom "plan"` entries of
-all files of the book. The decision is in
-[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), paragraph "Storage".
+all files of the book. [ADR 0183](adr/0183-approved-plan-in-the-book.md) has the reason for this place.
 
 ## Working state of a book
 
 The working state of a book is the folder `.plugin/` in the book folder. It holds files of the
 plugin that are not data of the book. The `.gitignore` of the book names `.plugin/`, so the
-history of the book does not save it. The decision is in
-[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), section "Storage".
+history of the book does not save it. The reason is in
+[ADR 0183](adr/0183-approved-plan-in-the-book.md).
 
 | Path in the book folder | Content | Module | Contract |
 | --- | --- | --- | --- |
 | `.plugin/plans/<id>.json` | One draft of a plan: the chat and the proposal | `plugin/mcp/beancount_mcp/plans.py` | The Pydantic model `PlanDraft` |
 | `.plugin/tasks/<id>.json` | One task for Claude: a message of the end user on a draft | `plugin/mcp/beancount_mcp/tasks.py` | The Pydantic model `ClaudeTask` |
+| `.plugin/approved/<commit>.json` | The approved proposal of one approval | `plugin/mcp/beancount_mcp/approval.py` | The Pydantic model `Proposal` of `plans.py` |
 
 Rules for a new kind of file:
 
@@ -1641,8 +1685,6 @@ tools/                            Testbuch generator, acceptance test for real e
                                   size of a diagram and of its text), see "Diagrams",
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
-                                  proto_sampling_server.py (the test server of the spike for MCP sampling,
-                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md),
                                   docs_addresses.py (writes the list of the published addresses of the docs
                                   site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")

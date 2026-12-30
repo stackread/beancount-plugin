@@ -1,7 +1,7 @@
 """The approval of a plan draft: the draft becomes the budget of the book.
 
 An approval writes the proposal of a draft into ``plan.beancount`` of the book
-(spec #134, Q7; ADR 0013), in one commit::
+(spec #134, Q7; ADR 0183), in one commit::
 
     2026-12-13 custom "plan-goal" "Ich will in 2 Jahren schuldenfrei sein."
       name: "Schuldenfrei in 2 Jahren"
@@ -41,8 +41,9 @@ from .rules import quote
 
 GOAL_TYPE = "plan-goal"
 PLAN_TYPE = "plan"
-# The approved proposal of each approval, by its commit, in the working state (ADR 0013). The
-# page "Aktiver Plan" reads the debts and the payment from it: the book has only the amounts.
+# The approved proposal of each approval, by its commit, in the working state (ADR 0183). The
+# page "Aktiver Plan" reads the debts and the payment from it: the book has only the goal and
+# the amounts.
 APPROVED_DIR = "approved"
 # The subject of the commit of an approval, and the line of git in the commit of a revert.
 _APPROVE_SUBJECT = 'Approve the plan "'
