@@ -35,6 +35,8 @@ def _write(path: Path, text: str) -> Path:
 def test_each_page_of_docs_is_in_the_navigation() -> None:
     nav = set(re.findall(r"^\s*-\s+(?:[^:\n]+:\s+)?([\w/.-]+\.md)\s*$", CONFIG.read_text(), re.M))
     pages = {p.relative_to(ROOT / "docs").as_posix() for p in (ROOT / "docs").rglob("*.md")}
+    # docs/agents/ holds the settings of the skills. The site leaves it out (spec #515, O4).
+    pages = {page for page in pages if not page.startswith("agents/")}
     assert pages - nav == set(), "Add each page of docs/ to nav in mkdocs.yml"
     assert nav - pages == set(), "Remove each nav entry of mkdocs.yml that names no page"
 
@@ -84,3 +86,11 @@ def test_strict_build_passes_for_a_good_link(tmp_path: Path, link: str) -> None:
 def test_strict_build_fails_for_a_broken_link(tmp_path: Path, link: str) -> None:
     result = _build(tmp_path, {"learn.md": PAGE, "README.md": f"# Home\n\n{link}\n"})
     assert result.returncode != 0, f"mkdocs build --strict must fail for {link}"
+
+
+def test_site_leaves_out_the_settings_of_the_skills(tmp_path: Path) -> None:
+    result = _build(tmp_path, {"README.md": "# Home\n", "agents/domain.md": "# Domain Docs\n",
+                               "guides/agents/page.md": "# Page\n"})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not (tmp_path / "site" / "agents").exists(), "exclude_docs in mkdocs.yml must name /agents/"
+    assert (tmp_path / "site" / "guides" / "agents" / "page" / "index.html").exists()

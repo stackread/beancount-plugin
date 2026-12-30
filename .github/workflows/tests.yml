@@ -1,23 +1,24 @@
 name: tests
 
-# A push to main or to a spec branch starts a run. Other branches run through their PR: a push
-# to a branch with an open PR would otherwise start two runs. The developer or an agent can also
-# start a run by hand on a branch (workflow_dispatch). Such a run has the macOS jobs (ADR 0512).
+# Only what goes to main starts a run (ADR 0562): a pull request with the target main, and a push to
+# main. A pull request into another branch and a push to another branch start no run. The developer
+# or an agent can also start a run by hand on each branch (workflow_dispatch). Such a run has the
+# macOS jobs (ADR 0512). tests/test_workflows.py checks these triggers.
 on:
   push:
-    branches: [main, 'spec/**']
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 # A new run on the same ref cancels the older run that is still in progress (ADR 0021). A pull
 # request has the ref refs/pull/<n>/merge, so a second push to the pull request cancels the first
 # run. A run on main is never cancelled: each run on main has its own group (its run ID), because
 # GitHub cancels a pending run when a newer run joins the same group. A run that the developer
-# or an agent starts by hand has the ref of its branch. Its group has the part "manual-" after
-# the name of the workflow. So it does not cancel the run of a push to the same branch. A push
-# does not cancel it.
+# or an agent starts by hand has the ref of its branch, refs/heads/<branch>. So it does not cancel
+# the run of a pull request from this branch, and that run does not cancel it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'manual-' || '' }}${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 # tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
@@ -53,7 +54,7 @@ jobs:
         with:
           node-version: 22
       # Steps 5 and 6 of tools/check.sh compare the branch with its base (spec #513, decisions C2,
-      # C16 and C18). The base is the base branch of a pull request, or main for each other run.
+      # C16 and C18). The base is the base branch of a pull request, or main for a run by hand.
       # The checkout is shallow and has no base commit. So this step fetches the base branch and the full history
       # of both, to find their shared commit. The repository is public: the fetch needs no
       # token. A run on main has no such check and no fetch. The name of the base goes through
