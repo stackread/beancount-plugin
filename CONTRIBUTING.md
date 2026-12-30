@@ -28,7 +28,9 @@ The maintainer builds the change, or accepts your pull request for the issue. Th
 2. Install the tools for the development ([Install for development](dev/README.md#install-for-development)).
 3. Read how a change is planned and built ([Development workflow](dev/README.md#development-workflow)).
 
-Sandcastle builds large changes on the computer of the maintainer. You do not need it for a pull request.
+A large change is a spec. `/implement-spec` builds it when a person starts it by hand, or Sandcastle builds it
+without a person, on a Mac. A small change uses `/implement`. The set-up of Sandcastle is in
+[Set up](dev/README.md#set-up).
 
 ## Rules for each change
 
