@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="diagram-png" content="../docs/images/user-statement-to-book.png">
+<title>From a bank statement to your book</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/user-statement-to-book.html -->
+<style>
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .data { fill: #E3E8F2; stroke: #516381; stroke-width: 1.2; }
+  .focal { fill: #F1F6FF; stroke: #0B64DD; stroke-width: 1.6; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#user-statement-to-book-arrow); }
+  .dashed { stroke-dasharray: 5 4; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="496" viewBox="0 0 680 496" role="img" aria-labelledby="user-statement-to-book-title user-statement-to-book-desc">
+  <title id="user-statement-to-book-title">From a bank statement to your book</title>
+  <desc id="user-statement-to-book-desc">The plugin reads the bank file, Claude suggests categories, you see a preview and say yes, Beancount checks the entries, and they are saved in your book.</desc>
+  <defs>
+    <marker id="user-statement-to-book-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+  </defs>
+  <rect width="680" height="496" fill="#F6F9FC"/>
+
+  <!-- Arrows -->
+  <path class="arrow" d="M304 52H376"/>
+  <path class="arrow" d="M520 88V128"/>
+  <path class="arrow" d="M376 152H304"/>
+  <path class="arrow dashed" d="M304 176H376"/>
+  <path class="arrow" d="M160 200V240"/>
+  <path class="arrow" d="M304 276H376"/>
+  <path class="arrow" d="M568 312V352"/>
+  <path class="arrow dashed" d="M448 312V324Q448 332 440 332H168Q160 332 160 340V352"/>
+
+  <!-- Boxes -->
+  <rect class="data" x="16" y="16" width="288" height="72" rx="6"/>
+  <text class="name" x="160" y="46">1. Your bank file</text>
+  <text class="sub" x="160" y="66">For example CSV</text>
+  <rect class="box" x="376" y="16" width="288" height="72" rx="6"/>
+  <text class="name" x="520" y="46">2. The plugin reads it</text>
+  <text class="sub" x="520" y="66">Dates, names and amounts</text>
+  <rect class="box" x="376" y="128" width="288" height="72" rx="6"/>
+  <text class="name" x="520" y="158">3. Claude suggests categories</text>
+  <text class="sub" x="520" y="178">Your rules count first</text>
+  <rect class="box" x="16" y="128" width="288" height="72" rx="6"/>
+  <text class="name" x="160" y="158">4. You check the preview</text>
+  <text class="sub" x="160" y="178">Nothing is in your book yet</text>
+  <rect class="focal" x="16" y="240" width="288" height="72" rx="6"/>
+  <text class="name" x="160" y="270">5. You say yes</text>
+  <text class="sub" x="160" y="290">Nothing is saved without it</text>
+  <rect class="box" x="376" y="240" width="288" height="72" rx="6"/>
+  <text class="name" x="520" y="270">6. Beancount checks</text>
+  <text class="sub" x="520" y="290">Does every entry add up?</text>
+  <rect class="data" x="376" y="352" width="288" height="72" rx="6"/>
+  <text class="name" x="520" y="382">7. Your book</text>
+  <text class="sub" x="520" y="402">New entries, saved in the history</text>
+  <rect class="box" x="16" y="352" width="288" height="72" rx="6"/>
+  <text class="name" x="160" y="382">Nothing changes</text>
+  <text class="sub" x="160" y="402">Your book stays as it was</text>
+
+  <!-- Legend -->
+  <path class="separator" d="M16 448H664"/>
+  <rect class="focal" x="16" y="464" width="20" height="16" rx="4"/>
+  <text class="label" x="44" y="477">Your decision</text>
+  <rect class="data" x="160" y="464" width="20" height="16" rx="4"/>
+  <text class="label" x="188" y="477">Your files</text>
+  <path class="arrow" d="M280 472H312"/>
+  <text class="label" x="320" y="477">Next step</text>
+  <path class="arrow dashed" d="M408 472H440"/>
+  <text class="label" x="448" y="477">If something isn't right</text>
+</svg>
+</body>
+</html>

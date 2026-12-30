@@ -47,7 +47,7 @@ book without bank statements).
 1. Send `/beancount:location` to see where your book is now.
 2. In Finder or File Explorer, move the whole folder to its new place. Don't pick single files: the folder has a hidden
    part, `.git`, with the history of your book. You can't see your folder? This is how you
-   [show hidden folders](../learn.md#location-of-your-data).
+   [show hidden folders](../learn.md#show-hidden-folders).
 3. Send `/beancount:location`, a space and the new full path:
 
    ```text

@@ -156,7 +156,7 @@ one from then on.
 <a id="result"></a>
 
 That's it: your first statement is in your book. The plugin stores your book on your computer. What
-Claude reads to help you goes to Anthropic, as in every chat with Claude. [How it works](../learn.md#the-role-of-the-llm-a-translator) tells you more.
+Claude reads to help you goes to Anthropic, as in every chat with Claude. [How it works](../learn.md#what-goes-to-anthropic) tells you more.
 
 ### Give your entries a category
 

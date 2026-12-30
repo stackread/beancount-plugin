@@ -1,396 +1,234 @@
-# Learn
+# How it works
 
-The concepts of the plugin, in learning order. Each section starts with a problem and gives the
-concept that solves it. Read the sections in order: a section uses only the concepts before it.
+<a id="learn"></a>
 
-For the steps of one task, see the [Features](README.md#features). For each command, see the
-[Reference](README.md#reference).
+Where is your money data, who does the maths, and can the AI get a number wrong? This page explains the ideas behind
+the plugin. You don't need it for any task: for the steps, see the [Features](README.md#features).
 
 ## What the plugin does for you
 
-You want to know where your money goes. A bank app shows one account at a time. A spreadsheet
-needs hours of typing each month, and one wrong formula changes each total. A chat with an AI is
-fast, but an AI can invent a number or change an amount.
+You want to know where your money goes. Your bank shows you one account at a time, and a spreadsheet is a lot of
+typing. The plugin keeps one book for all your accounts, and you keep it by chatting with Claude.
 
-The AI in your chat with Claude is an **LLM** (large language model): the AI model of Claude. It
-reads and writes text. It does not calculate reliably.
+**Claude** is the AI that you write to. It understands your words, but an AI can get a number wrong. So the plugin works
+with **[Beancount](https://github.com/beancount/beancount)**, a free bookkeeping program that checks every entry and does
+the maths. And **you** decide what goes into your book.
 
-The plugin gives you a book of all your accounts, and you keep it in a chat with Claude:
+[![How the plugin works. The Claude desktop app, the app in your browser, the plugin with Beancount and your book are on your computer. The Claude desktop app sends what Claude reads to Anthropic, for example your messages, receipts, PDF statements, the names, IBANs and totals of a bank file, and entries for an answer.](images/user-how-it-works.png)](images/user-how-it-works.png)
 
-- You import a bank statement or a receipt, or you write a payment in your own words.
-- Claude selects the accounts. You check each proposal before it goes into the book.
-- [Beancount](https://github.com/beancount/beancount), a free bookkeeping program, checks each
-  entry and calculates each number. The LLM calculates nothing.
-- The book is a set of text files on your computer. Each change is in a history, and you can
-  undo it.
+<a id="the-role-of-the-llm-a-translator"></a>
 
-The next sections explain each of these parts.
-
-## Double-entry bookkeeping
-
-You paid 54.20 EUR for groceries. If you write only "groceries −54.20", nothing tells you which
-account paid. If you write the payment on two lists by hand, the two lists can disagree.
-
-The plugin uses **double-entry bookkeeping**. Each amount goes into an **account**, for example
-`Assets:Bank:Checking` or `Expenses:Food:Groceries`. A **transaction** moves money between
-accounts. Its parts (the **postings**) add up to zero. Thus, each euro that leaves one account
-arrives in a different account. A transaction that does not add up to zero is an error.
-
-The groceries payment is one transaction with two postings:
-
-```beancount
-2026-11-14 * "BILLA" "Groceries"
-  Expenses:Food:Groceries    54.20 EUR
-  Assets:Bank:Checking      -54.20 EUR
-```
-
-You do not type these lines. Claude proposes them, and you check them.
-
-The accounts have five kinds. The first part of the name gives the kind:
-
-| Kind | Holds | Example |
-| --- | --- | --- |
-| `Assets` | What you have | `Assets:Bank:Checking` |
-| `Liabilities` | What you owe | `Liabilities:CreditCard` |
-| `Income` | Where money comes from | `Income:Salary:Regular` |
-| `Expenses` | Where money goes | `Expenses:Food:Groceries` |
-| `Equity` | The start values of the [book](#the-book) | `Equity:Opening-Balances` |
-
-The list of accounts is the **chart of accounts**. An account must be open before a transaction
-can use it. [`/beancount:onboarding`](reference/commands/onboarding.md) offers a starter chart of
-accounts for a household, with German (Austria) account names.
-
-<details>
-<summary>More about the notation</summary>
-
-This notation is the text format of Beancount. A `*` after the date marks a settled
-transaction. A `!` marks a transaction that you must check (see
-[Proposal and preview](#proposal-and-preview)). The first text is the payee, the second text is
-the description. The Beancount site has an
-[introduction to journal entries](https://beancount.io/blog/2025/09/02/journal-entries-in-beancount).
-
-</details>
-
-Next: [the book](#the-book) keeps these transactions.
-
-## The book
-
-You want your numbers in one place, readable without a special program, and not on a server of
-a different company. A server is a computer on the internet that keeps data for many people.
-
-The **book** is a folder of plain text files on your computer. The files have the extension
-`.beancount`. The file `main.beancount` is the start file. It includes the other files. You can
-open each file in a text editor. You select the folder of the book.
-
-The plugin also keeps a history of the book with **git**. git is a free format that saves each
-version of a set of files. The plugin reads and writes this format itself: you do not install
-the git program. Thus, the book has a [history](#git-history-and-undo).
-
-You create the book with [`/beancount:onboarding`](reference/commands/onboarding.md):
-
-```text
-/beancount:onboarding
-```
-
-The plugin creates the folder with `main.beancount` and the files that it includes. It also
-creates a hidden folder `.git`. This folder holds the history.
-
-Next: [Beancount checks](#beancount-does-the-bookkeeping-not-the-llm) each change of the book.
-The [location of your data](#location-of-your-data) tells where the book is.
-
-## Beancount does the bookkeeping, not the LLM
-
-An LLM can calculate a wrong total, or change a digit of an amount when it copies a row. In a
-book, one wrong number makes each total after it wrong.
-
-**Beancount and the plugin process all transactions by fixed rules.** The same input always
-gives the same result. The LLM does not do these steps:
-
-- **Check.** Beancount checks each change before the plugin saves it. If a transaction does not
-  add up to zero, or if an account is not open, the plugin rejects the change. The book does not
-  change.
-- **Calculation.** Balances, totals, currency conversions and reports come from Beancount. The
-  LLM does not calculate a number.
-- **Statement import.** The plugin reads the CSV, OFX and QFX files and the Bank Austria
-  exports itself and writes the rows into the book. The LLM does not copy them. Thus, it cannot change an amount or a date.
-- **History.** The plugin saves each accepted change in the history. You can see each change and
-  [undo it](#git-history-and-undo).
-
-For example, Claude proposes a payment to the account `Expenses:Food:Groceries`, but this
-account is not open. The plugin rejects the payment. The book does not change. Claude shows you
-the message "REJECTED — ledger left unchanged." and the reason from Beancount.
-
-Next: if the LLM does not calculate, [what does it do](#the-role-of-the-llm-a-translator)?
-
-## The role of the LLM: a translator
-
-Beancount needs exact entries in its own format. You want to write "I paid 54.20 EUR for
-groceries", or give a bank statement as it is.
-
-Claude is a translator between you and the plugin. The plugin has a set of functions, for example
-"read a statement" or "add a transaction". Claude calls these functions for you. Such a function
-is an **MCP tool**: a function of the plugin that Claude calls. MCP (Model Context Protocol) is
-the standard way for Claude to talk to a plugin.
-
-1. Claude reads your request, for example "I paid 54.20 EUR for groceries" or a bank statement.
-2. Claude changes the request into a call to an MCP tool.
-3. Beancount and the plugin do the work and send back a result.
-4. Claude changes the result into words for you.
-
-Claude also selects the accounts, for example `Expenses:Food:Groceries`. For a text description
-or a receipt, Claude writes the proposed entry. Beancount then checks the entry. Claude cannot
-save an entry that Beancount rejects.
+## What goes to Anthropic
 
 The plugin stores your book on your computer. What Claude reads to help you goes to Anthropic, the company that makes
 Claude, as in every chat with Claude:
 
-- your messages, also the ones that you write for Claude in the app,
-- the receipts and PDF statements that you give to Claude,
-- the answers of the plugin: for a CSV file, a summary with the names and IBANs of the shops and people, their
-  totals and the rows to check. For a question, the numbers or entries that answer it.
+- **Your messages,** also the ones that you write for Claude in the app.
+- **The receipts and PDF statements** that you give to Claude.
+- **A summary of each bank file** that the plugin reads for you, for example a CSV file. It has the names and IBANs of the
+  shops and people, an example of the payment text, their totals, and the rows to check.
+- **What the plugin finds in your folder** when you let it sort your bank files: the names of the files, the IBANs of your
+  accounts and the period of each statement.
+- **The numbers or entries from your book** that answer your question.
 
-The app in the browser gets its data only from your own computer. With a personal Claude account, you choose in
-the privacy settings if Anthropic may use your chats to train its models. Anthropic explains
+The app in the browser gets its data only from your own computer.
+
+With a personal Claude account, you choose in the privacy settings if Anthropic may use your chats to train its models.
+Anthropic explains
 [how to change this setting](https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings),
 [when it uses your data for training](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training)
 and [how long it stores your data](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data).
 
-Next: before Claude writes an entry, you see a
-[proposal](#proposal-and-preview).
+## Who does what
 
-## Proposal and preview
+### Claude understands you and suggests
 
-Claude can select a wrong account, or read a wrong date on a receipt. You want to see each entry
-before it goes into the book.
+You write "I paid 12.40 EUR in cash at the bakery". Claude turns this into an entry with a date, an amount and a category,
+and shows it to you. Claude also reads your receipts and PDF statements, so check their amounts well.
 
-The plugin first makes a **proposal**. A proposal does not change the book. Claude shows you the
-proposal: this is the **preview**. Only after you agree does the plugin write the entries.
+For everything else, Claude asks the plugin to do the work, and tells you the result in plain words. The functions of the
+plugin that Claude can use are called **MCP tools**. The [list of the MCP tools](reference/mcp-tools.md) is for the curious.
 
-- For a statement, the plugin makes a summary: the counts, the date range, the rows to check and
-  each payee one time. After you agree, the plugin writes all rows as one change.
-- For a receipt, the plugin makes the proposed entry. A value that Claude is not sure of is
-  **flagged**, not filled in. Claude asks you about it.
-- For the interest rate and the minimum payment of a debt, the plugin shows the account entry
-  before and after the change. See [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
+<a id="beancount-does-the-bookkeeping-not-the-llm"></a>
 
-A transaction that you must still check has the flag `!` in place of `*`.
-[The page in the browser](#the-page-in-the-browser) shows it as "Offen" in its list "Journal".
+### Beancount and the plugin check and calculate
 
-For example, you type [`/beancount:ingest`](reference/commands/ingest.md) with a statement of 42
-rows. Claude shows: 42 rows, 1 to 30 November, 2 flagged rows, 11 payees with their proposed
-accounts. You change one account. Then the plugin writes the 42 transactions as one change.
+They work by fixed rules: the same input always gives the same result. Claude does none of these steps:
 
-Next: [categorisation rules](#categorisation-rules) make the proposed accounts better with each
-import.
+- **Read a bank file.** The plugin itself reads CSV, OFX and QFX files and the „Umsatzliste“ (list of payments) of Bank
+  Austria. Claude doesn't copy the rows, so it can't change an amount or a date.
+- **Check.** Beancount checks each change of your book. If an amount doesn't add up or an account doesn't exist, nothing
+  is saved.
+- **Calculate.** Balances, totals and currency conversions come from Beancount.
+- **Keep the history.** The plugin saves each change of your book.
 
-## Categorisation rules
+For example, Claude wants to save the bakery with 12.40 EUR on one side and 12.00 EUR on the other. Beancount finds the
+missing 0.40 EUR and refuses the entry. Your book stays as it was, and Claude tells you why.
 
-Each month, the same payees are on your statement: the supermarket, the power company, the rent.
-You do not want to select the same account for them each month.
+<a id="the-book"></a>
 
-A **categorisation rule** puts the rows of one counterparty on one account. The counterparty is
-the person or company on the other side of a payment. A rule compares the IBAN (the bank account
-number) of the counterparty, the name of the payee or the booking text. The plugin keeps the
-rules in the file `rules.beancount` of the book.
+## Your book
 
-If no rule applies, the plugin looks at the **earlier transactions** of the book: the account
-that you used for the same counterparty before. The summary of an import shows the source of each
-proposed account. An account that you select in the preview has priority over the rules and the
-earlier transactions.
+Your book is a folder of text files on your computer. You can open them with any text editor, and you don't depend on this
+plugin to read them. The main file is `main.beancount`. You make the book with
+[`/beancount:onboarding`](reference/commands/onboarding.md), and you
+[choose its folder](guides/use-a-different-directory.md).
 
-For example, you select `Expenses:Food:Groceries` for the payee BILLA in the preview. Claude asks
-whether to keep your accounts as rules. You agree. On the next import, BILLA has the proposed
-account `Expenses:Food:Groceries`, with the source `rule`.
+### Double-entry bookkeeping
 
-You can also ask Claude in your own words, for example "show my rules", "remove the rule for
-BILLA" or "put each payment to PAYPAL Spotify on `Expenses:Communication:Subscriptions`".
+Each entry in your book says two things: where the money comes from and where it goes. This is **double-entry
+bookkeeping**. Both sides must have the same amount, so no euro gets lost, and a mistake shows at once.
 
-Next: some payments are not an expense, because
-[the money comes back to you](#money-that-comes-back-to-you).
+In the Testbuch, the made-up family buys bread for 20.50 EUR. The money leaves the current account, „Giro“, and goes to
+the category for groceries, „Lebensmittel-Drogerie“. Your accounts and your categories work the same way. That's why the
+app shows both in one list, „Kontenplan“ (the list of your accounts).
 
-<details markdown="1">
-<summary>Details for the curious</summary>
+<details>
+<summary>What an entry looks like in the file</summary>
 
-The kinds of rules and their priority are in the part "Advanced", entry
-[`add_rule`](reference/mcp-tools.md#add_rule).
+```beancount
+2026-11-21 * "Bäckerei Exempel" "Brot und Gebäck"
+  Expenses:Nahrung:Lebensmittel-Drogerie    20.50 EUR
+  Assets:Bank:Giro                         -20.50 EUR
+```
+
+You don't type these lines. After the date, `*` means that the entry is fine, and `!` means that you still have to check
+it. Then come the shop and a description. The two lines below are the two sides, and together they are zero.
+
+The first word of an account tells you its kind:
+
+| Kind | What it holds | Example in the Testbuch |
+| --- | --- | --- |
+| `Assets` | What you have | `Assets:Bank:Giro` |
+| `Liabilities` | What you owe | `Liabilities:Kreditkarte` |
+| `Income` | Where money comes from | `Income:Gehalt:Laufend` |
+| `Expenses` | Where money goes | `Expenses:Wohnen:Miete` |
+| `Equity` | What you had at the start of the book | `Equity:Opening-Balances` |
+
+An entry can use an account only after it's opened in the book. Claude asks you before it opens a new one.
 
 </details>
 
-## Money that comes back to you
+### Money that comes back to you
 
-You lend a friend 50 EUR, or you pay for a train ticket that your employer pays back. If the book
-counts this money as an expense, your expenses are too high. You also cannot see who still owes you
-money.
+You lend Alex 50 EUR, or you pay for a train ticket that your employer pays back. That isn't spending: you still have
+this money, only someone else holds it. So it goes to an account for Alex. When Alex pays you back, this account is at
+zero again, and the money doesn't count as income.
 
-The plugin puts this money on an account of the kind `Assets`: you still have it, but a different
-person holds it. The amount on this account is the **open amount**. When the money comes back, it
-goes to the same account, and the open amount goes to zero. It is not an income.
+[Tell Claude about a payment](guides/record-a-payment-in-your-own-words.md#money-that-comes-back-to-you) has the steps.
 
-For example, you write "I lent a friend 50 euro". Claude proposes an account for this friend and the
-entry. After you agree, the account shows 50 EUR. Later, a bank statement has a row with 50 EUR from
-your friend. Claude matches the row to the open amount, and the account shows 0 EUR.
+<a id="proposal-and-preview"></a>
 
-If your friend pays back only a part, or if the match is not clear, Claude asks you. Claude can also
-write a friendly reminder. You send it yourself: Claude contacts nobody.
+## You see it before it's saved
 
-Next: each entry and each new rule is a change of the book, and
-[the history records it](#git-history-and-undo).
+Claude can choose a wrong category or misread a receipt. So you first get a **preview**: a suggestion that changes nothing
+in your book. Only after your yes does the plugin save it. This is the way of a bank statement:
 
-## Git history and undo
+[![The way of a bank statement in seven steps: your bank file, the plugin reads it, Claude suggests categories, you check the preview, you say yes, Beancount checks, and the entries are in your book. If you want a change, Claude suggests again. If the check fails, your book stays as it was.](images/user-statement-to-book.png)](images/user-statement-to-book.png)
 
-You imported the wrong statement, or into the wrong account. You want the book as it was before,
-without a search for each wrong line.
+For example, your file for December has five payments. The preview shows the period, the five payments and a category for
+each shop. You move the bookstore to a different category and say yes. The plugin saves all five entries as one change.
 
-git saves each change of the book in the history: an import, an entry, a new account, a rule.
-Such a saved change is a **commit**. Each change has an id (a short code such as `3f2a9c1`), a
-date and a message. To **undo** a change, the plugin **reverts** it: it adds a new change that
-takes the old change back. The old change stays in the history, and you can see it.
+If the plugin or Claude isn't sure about something, the preview tells you. An entry that you still have to check is „Offen“
+(open) in the „Journal“ (the list of all entries) of the app.
 
-For example, you type [`/beancount:undo`](reference/commands/undo.md). Claude shows the recent
-changes. You select the import of yesterday. The plugin takes it back, and
-[`/beancount:status`](reference/commands/status.md) shows the numbers without the import.
+<a id="categorisation-rules"></a>
 
-The steps are in the guide [Undo a change](guides/undo-a-change.md).
+The plugin can remember your categories as rules for the next import, and what you choose in the preview always wins:
+[Let the plugin remember your categories](guides/let-the-plugin-remember-your-categories.md).
 
-The history is no backup: it is in the same folder as the book. To make a backup, copy the folder
-of the book to a second disk. You can also keep the book in a folder that iCloud Drive, OneDrive
-or Dropbox copies. Include the hidden `.git` folder: it holds the history. See
-[how to show hidden folders](#location-of-your-data).
+<a id="git-history-and-undo"></a>
 
-Next: the plugin needs a program on your computer. See
-[where the plugin works](#where-the-plugin-works).
+## The history of your book
+
+The plugin saves each change of your book in a history: an import, a single entry, a new category, a rule. Each change has
+a date, a short description and an id, for example `9115d82`.
+
+When you undo a change, the plugin adds a new change that takes the old one back. Nothing disappears from the history. The
+newest change is the easiest to undo. An older one often can't be undone while newer ones build on it, so start with the
+newest. The steps are in [Undo a change](guides/undo-a-change.md).
+
+### Make a backup
+
+The history is no backup, because it's in the same folder as your book. Copy the whole folder to a second disk, or keep it
+in a folder that iCloud Drive, OneDrive or Dropbox copies. The history is in the hidden folder `.git`, so copy the whole
+folder and not single files. Your receipts are in [a different folder](#where-your-data-is). Copy it too.
+
+<a id="the-page-in-the-browser"></a>
+
+## The app and the chat
+
+The app „Haushaltsbuch“ (household book) in your browser and the chat work with the same book, so you can use them side by
+side. [See where your money goes](guides/see-where-your-money-goes.md) shows you the app and what it can change.
 
 ## Where the plugin works
 
-You want to know if the plugin works in your Claude app.
+The plugin runs on your computer, and the Claude desktop app starts it. Use it there in Cowork or in the **Code** tab. It
+doesn't run in **Chat**, and it isn't tested in the new Claude, where Chat and Cowork are one.
+[Get started](quick-start/claude-desktop.md#where-to-work) tells you what to select.
 
-The part of the plugin that does the work runs on your computer. The Claude desktop app starts
-it. Thus, the plugin works in these places:
-
-- Cowork in the Claude desktop app, on your computer.
-- The **Code** tab of the Claude desktop app.
-
-There is no tested way to [use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) at the moment.
-
-The plugin also shows the book in the browser of the same computer. See
-[The page in the browser](#the-page-in-the-browser).
-
-The plugin is tested only in the Claude desktop app. The steps to install it are in
-[Get started](quick-start/claude-desktop.md).
-
-Next: [what the plugin installs](#what-the-plugin-installs) on your computer.
+There's no tested way to [use it from your phone](guides/use-the-plugin-from-your-phone.md).
 
 ## What the plugin installs
 
-You do not want a change to the programs that are already on your computer.
-
-The plugin keeps its own copy of Beancount and of the programs that Beancount needs, in its own
-folder. It does not change other programs on your computer. If Beancount is already on your
-computer, the plugin does not use it and does not change it. The two copies can read the same
-book.
+The plugin brings its own copy of Beancount and of everything that Beancount needs. They are in the folder of the plugin
+and don't change other programs on your computer. Do you already have Beancount? The plugin doesn't touch it, and both can
+read the same book.
 
 <details>
-<summary>Details for the curious</summary>
+<summary>The names of the parts</summary>
 
-- On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
-  (`bean-query`), `mcp`, `uvicorn`, `starlette` and `dulwich`. The versions are in
-  `plugin/pyproject.toml`.
-- `dulwich` keeps the history of the book in the hidden `.git` folder. A git program on your
-  computer can read the same history.
-- uv puts these packages in a private virtual environment in the plugin folder
-  (`plugin/.venv`). It does not change the Python installation of your computer.
-- The book is plain Beancount text. Thus, a Beancount that you already use can read it.
+- At the first start, the helper program uv downloads `beancount`, `beanquery`, `mcp`, `uvicorn`, `starlette`, `dulwich`
+  and a few more packages. The file `plugin/pyproject.toml` has the full list with the versions.
+- uv puts them into the folder `.venv` inside the folder of the plugin. It doesn't change the Python of your computer.
+- `dulwich` writes the history in the format of git, a program that keeps versions of files. You don't have to install
+  git. If you have it, it can read the history too.
 
 </details>
 
-Next: [where your data is](#location-of-your-data).
+<a id="location-of-your-data"></a>
 
-## Location of your data
+## Where your data is
 
-You want to know which files the plugin writes, and where, for example for a backup.
+`~` means your home folder, for example `/Users/<you>` on a Mac or `C:\Users\<you>` on Windows. `<book>` is the folder of
+your book. To see where it is, type [`/beancount:location`](reference/commands/location.md).
 
-| Data | Location |
-|---|---|
-| The book (a folder of `.beancount` files with its history) | With „Eigene Umsatzlisten übernehmen“ of [`/beancount:onboarding`](reference/commands/onboarding.md): the folder of your bank files. Else the default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
-| Excel workbooks: only earlier versions made them | `<book>/reports/`. The plugin does not delete them. The history does not save these files (`*.xlsx`). |
-| Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
-| The approved plan (the budget) | `<book>/plan.beancount`. The history saves this file. See [`approve_plan`](reference/mcp-tools.md#approve_plan). |
-| Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |
-| A copy of each approved proposal, for the chart of the page "Aktiver Plan" | `<book>/.plugin/approved/`, one file for each approval. The history does not save these files. |
-| Tasks for Claude: the messages that you wrote on a draft | `<book>/.plugin/tasks/`, one file for each task. The history does not save these files. |
-| A Testbuch | Default: `~/.beancount/testbuch`. See the guide [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md). |
-| Your bank files after a sort | `<book>/Umsatzlisten/<account>/<year>/` and `<book>/Belege/`. The history does not save these files. See [`sort_files`](reference/mcp-tools.md#sort_files). |
-| The record of a sort (each move, for the undo) | `<book>/sortierung.json`. The history saves this file. See [`undo_sort`](reference/mcp-tools.md#undo_sort). |
-| The saved folder of the book and your name | `~/.beancount/config.json` |
-| Receipt photos and PDF files | `~/.beancount/receipts/`. These files are outside the book. Thus, they do not make the history large. |
-
-Only your user account can read these folders and files. On macOS and Linux, the plugin creates
-each folder with the mode `0700` and each file with the mode `0600`. Other users of the computer
-cannot read your money data. When the plugin starts, it also sets these modes for the folder
-`~/.beancount` and for the folder of the book, with all files in them.
-
-`~` is your home folder, for example `/Users/<you>` on macOS. A folder with a name that starts
-with a dot, such as `.beancount` or `.git`, is **hidden**. Finder and Explorer do not show it.
-To show hidden folders:
-
-| System | Step |
+| What | Where |
 | --- | --- |
-| macOS Finder | Press Cmd+Shift+. (dot). Press it again to hide them. |
-| Windows Explorer | Select **View** > **Show** > **Hidden items**. |
+| Your book with its history | The folder of your bank files, if you started with them. Otherwise `~/.beancount/main`, or [the folder that you chose](guides/use-a-different-directory.md). |
+| Your bank files, after Claude [sorted them](guides/sort-your-bank-files.md) | `<book>/Umsatzlisten/<account>/<year>/` for statements, `<book>/Belege/` for receipts and bills |
+| Copies of the receipts that you added | `~/.beancount/receipts/`, outside your book, so that its history stays small |
+| Your plan, after you approved it | `<book>/plan.beancount` |
+| Your rules | `<book>/rules.beancount` |
+| A [Testbuch](guides/try-the-plugin-with-a-testbuch.md) | `~/.beancount/testbuch`, or the folder that you gave |
+| Your name and the folder of your book | `~/.beancount/config.json` |
 
-Keep the book in a visible folder, for example `Documents/Beancount`. Then you find the book
-easily, and a backup of your documents includes it.
+<details>
+<summary>The working files of the plugin</summary>
 
-The command [`/beancount:location`](reference/commands/location.md) shows the folder of the
-book.
+| What | Where | In the history? |
+| --- | --- | --- |
+| The list for the undo of a [sort](guides/sort-your-bank-files.md) | `<book>/sortierung.json` | Yes |
+| The previews of your last 50 imports, with the rows of the statements | `<book>/.git/beancount-imports/` | No |
+| Drafts of a plan | `<book>/.plugin/plans/` | No |
+| A copy of each approved plan, for the chart in „Aktiver Plan“ (active plan) | `<book>/.plugin/approved/` | No |
+| The messages that you wrote for Claude in the app | `<book>/.plugin/tasks/` | No |
+| A copy of a large book that loads faster | `<book>/.main.beancount.picklecache` | No |
+| Excel files that an earlier version of the plugin made | `<book>/reports/` | No |
 
-Next: [the page in the browser](#the-page-in-the-browser) shows the book.
+The history doesn't have your sorted bank files either.
 
-## The page in the browser
+</details>
 
-A chat answer shows one number at a time. Sometimes you want to see the year at a glance: the
-expenses of each month, the budget, the list of all transactions.
+On a Mac and on Linux, the plugin closes its folder `~/.beancount` and your book for the other users of the computer, each
+time it starts. Only your user account can then open them (the modes are `0700` for folders and `0600` for files).
 
-The plugin has a second entry point to the book: the page "Haushaltsbuch" in your browser. The
-chat and the page are equal. They read the same book with the same tools, and you can use them
-side by side.
+### Show hidden folders
 
-The page opens with "Übersicht": your categories by group, each with its budget, the spent amount
-and the remaining amount of the running year. Without a budget, it shows only the spent amount.
-Select the period next to the title to show other months, for example "Letztes Jahr".
+A folder with a dot at the start of its name, such as `.beancount` or `.git`, is hidden. This is how you see it:
 
-A line chart above the tables shows the spent amount of each month, with one line for each group.
-Search the categories with the search syntax of the list "Journal", for example `gruppe:variabel`,
-or press the filter "Über Budget". The chart then shows the categories of the result. If your last
-booking is older than today, a note at the top tells how many days ago it was. Then import a bank
-statement in the chat.
+- **On a Mac:** in Finder, press Cmd+Shift+. (dot). Press it again to hide the folders.
+- **On Windows 11:** in File Explorer, select **View** > **Show** > **Hidden items**.
 
-The section "Berichte" starts with the page "Kennzahlen": a line chart of your income and your
-expenses for each complete month of a period, and cards with the key figures of the period and
-of the running month, and an outlook. See
-[See the key figures of your book](guides/see-the-key-figures-of-your-book.md).
-
-The page also has the report "Jahresbericht", the accounts with their balances "Kontenplan", the
-list of all entries "Journal", the events "Ereignisse", the list "Regeln", the page "Allgemein"
-with the facts of the book, the list "Daueraufträge" and, in the section "Plan", the page "Neuer
-Plan", one page for each draft of a plan and the page "Aktiver Plan". When you approve a plan, the
-page "Forecast" in the section "Budget" shows your categories with the amounts of this plan after
-your last booking, up to the end of the plan. Without an active plan, it leads you to "Plan
-erstellen".
-
-"Kontenplan" has the same period control as "Übersicht". The period applies to the entries and to the sums of
-the categories. An account always shows its balance on the day of your last booking. A line chart
-above the accounts shows the balance of each account at the end of each month, or the amount of
-each category in each month.
-
-Type [`/beancount:report`](reference/commands/report.md) in the chat. The browser opens the page
-with your book. When you change the book in the chat, the page shows the change after some
-seconds.
-
-The page reads the book. It changes the book in 2 cases only: you approve a draft of a plan, or
-you take an approval back. Each other change of the book goes through the chat. On
-"Neuer Plan" and on a draft of a plan, you can write a message for Claude: the message is not in
-the book, and Claude answers it after you send a prepared message in the chat
-([`/beancount:inbox`](reference/commands/inbox.md)). The page comes from
-the plugin on your computer. Only your computer can open it, and it works while the Claude
-desktop app runs.
+It's easier to keep your book in a folder that you can see, for example in `Documents`. A backup of your documents then
+includes it.

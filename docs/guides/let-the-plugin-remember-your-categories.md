@@ -8,7 +8,7 @@ The plugin does this in two ways:
 - **It looks into your book.** Were all earlier payments to this shop in one category? Then it suggests that category.
   You don't have to do anything.
 - **It follows your rules.** A rule says, for example: "Tierarzt Muster always goes to Gesundheit". A rule comes before
-  the earlier payments. [How it works](../learn.md#categorisation-rules) has more about rules.
+  the earlier payments, and your own choice in the preview comes before both.
 
 ## What you need
 
