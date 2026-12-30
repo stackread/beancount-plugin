@@ -795,6 +795,9 @@ Use this command in the root directory of the repository:
 uv run --project plugin --group test pytest tests
 ```
 
+The tests in `tests/docs_site/` need the [built docs site](#docs-site). To leave them out, add
+`--ignore=tests/docs_site`.
+
 This call runs pytest on one process, so `-s` and `--pdb` work. The repository has no pytest
 config. To run pytest on more processes, as `tools/check.sh` does, add `-n auto` (pytest-xdist
 of the group `test`):
@@ -1008,9 +1011,11 @@ Community files:
 - The triggers of `tests.yml` and `pages.yml` start a run only for what goes to `main`, and
   `tests.yml` also has the start by hand.
 - The job `deploy` of `pages.yml` runs only on a push to `main`.
+- The job `build` of `pages.yml` has no right to write. It installs the npm packages from the lock file,
+  without their install scripts.
 
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
-`docs`. `tools/check.sh` runs them in the step "Docs site".
+`yaml`. `tools/check.sh` runs them in the step "Tests". Without this group, pytest skips them.
 
 `tests/test_design_docs.py` checks the relative links of the standards, the catalogs, the ADRs,
 `AGENTS.md` and `CLAUDE.md`, without anchors.
@@ -1133,47 +1138,11 @@ Do not raise a limit in a ticket, the fix of a finding or a release to make the 
 ## Docs site
 
 The end-user docs in `docs/` are a website on GitHub Pages:
-<https://stackread.github.io/beancount-plugin/>. MkDocs Material builds the site from `mkdocs.yml`.
-The dependency group `docs` in `plugin/pyproject.toml` installs MkDocs Material. Users do not get
-this group.
+<https://stackread.github.io/beancount-plugin/>. Docusaurus builds the site with the theme of Elastic
+UI (EUI). The reason: the docs look like the app, and this repository has only one design system.
 
-To preview the site, use this command in the root directory of the repository:
-
-```bash
-uv run --project plugin --group docs mkdocs serve
-```
-
-Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
-
-The site leaves out `docs/agents/` (`exclude_docs` in `mkdocs.yml`): it holds the settings of the
-skills in `.claude/skills/`, not a page for end users.
-
-The strict build fails for each other page that is not in `nav` of `mkdocs.yml`
-([Rules of this repository for `docs/`](#rules-of-this-repository-for-docs)).
-
-The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on
-the site:
-
-- `mkdocs.yml` sets the slug function `pymdownx.slugs.slugify` (lower case).
-- `tools/mkdocs_hooks.py` gives a repeated heading the GitHub anchor (`added-1`, not `added_1`).
-
-Checks:
-
-- `tools/check.sh`, step "Docs site", runs `mkdocs build --strict` into `site/` and
-  `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` (except
-  `docs/agents/`) fails the step.
-  Git ignores `site/`. Then the step checks [the new site](#the-new-docs-site-in-docs-site).
-- The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and
-  each push to `main`.
-
-Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
-Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
-
-### The new docs site in `docs-site/`
-
-Spec #597 replaces MkDocs with Docusaurus and the theme of EUI. Until the switch, both sites build
-from the same pages, and GitHub Pages publishes the site of MkDocs. The new site is an npm project
-of its own in `docs-site/`. Users do not get it.
+The site is an npm project of its own in `docs-site/`. Users do not get it. It has EUI 123, because
+the theme needs this version. `ui/` has EUI 124. So each project has its own packages.
 
 Install its packages once, and again after each change of `docs-site/package-lock.json`:
 
@@ -1207,11 +1176,14 @@ with the same paragraph.
 | File | Content |
 | --- | --- |
 | `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
-| `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here and to `nav` of `mkdocs.yml`. |
+| `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here. |
 | `docs-site/src/`, `docs-site/plugins/` | The corrections of the theme and of Docusaurus. The comment of each one gives its reason and the condition to remove it. |
 | `docs-site/plugins/siteLicenses.js` | The build of `LICENSES.txt`, the file with the licence notices. The footer links to it. |
 
-`tools/check.sh`, step "Docs site", checks the new site after the site of MkDocs:
+The anchors of the site are the anchors of GitHub. A link with an anchor works on GitHub and on the
+site.
+
+`tools/check.sh`, step "Docs site", checks the site:
 
 1. It installs the packages, only when `package-lock.json` changed.
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
@@ -1226,6 +1198,8 @@ not have the file. When you add or update a package:
 - When the build fails because a package has no licence notice, copy the notice of its project
   into `docs-site/plugins/notices/<name>-<version>.txt`. Write `__` for a `/` in the name. Name the
   source in `THIRD_PARTY_LICENSES.md`.
+- When a package contains a copy of a different project without its notice, add the project to
+  `COPIED_INTO` in `siteLicenses.js`.
 - When the test of the third-party list fails, its message gives the row to add or to remove.
 
 To run only these tests, build the site first:
@@ -1237,6 +1211,42 @@ npm --prefix docs-site run build
 ```bash
 uv run --project plugin --group test pytest tests/docs_site
 ```
+
+### Change the packages of the docs site
+
+1. Change `docs-site/package.json`. Give each package an exact version. Update the lock file with this
+   command:
+
+   ```bash
+   npm --prefix docs-site install --package-lock-only --ignore-scripts
+   ```
+
+2. Run `npm audit` again after each change of the packages:
+
+   ```bash
+   npm --prefix docs-site audit
+   ```
+
+3. Show the developer each new advisory with the level high or critical. Say if it concerns the
+   published pages, the build or only the preview. The developer decides on each one.
+
+With each update of EUI in `ui/`, look for a new version of the theme too. After an update of the
+theme, remove each correction that is no longer necessary.
+
+### Deployment and rollback of the docs site
+
+The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and each push
+to `main`. Only a push to `main` deploys it to GitHub Pages. The job that runs the npm packages has no
+right to write. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
+
+A merge into `main` deploys the site at once, before the release. When the site fails after a merge:
+
+1. Make a [small change](#merge-a-small-change) that reverts the merge. When the release already deleted
+   the changelog fragment of the merge, keep it deleted.
+2. When the revert changes a file in `plugin/` or `ui/`, give the change its own fragment with the level
+   patch.
+3. Merge the change after the approval of the developer. The merge deploys the site from before. Then
+   make the release, when the change has a fragment.
 
 ### Rules of this repository for `docs/`
 
@@ -1252,7 +1262,7 @@ this repository (spec #408, Q5):
   names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
   environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
   guide needs a terminal.
-- `docs/agents/` is not a part of the site and has no entry in `nav` of `mkdocs.yml`.
+- `docs/agents/` is not a part of the site and has no entry in `docs-site/navigation.json`.
 
 ## Testbuch
 
@@ -1432,7 +1442,6 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   check_size.mjs (the size limits of the built page and of plugin/, see "Size
                                   limits"), page_build.mjs (the build of the page into a temporary folder, for
                                   check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
-                                  mkdocs_hooks.py (docs site),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   check_branch.py (the changelog fragment of a branch and the content of a
                                   release PR, for check.sh, see "Checks of a branch"),
@@ -1440,8 +1449,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
-mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-docs-site/                        the new docs site with Docusaurus (see "The new docs site in `docs-site/`")
+docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
 .claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
 skills-lock.json                  source and commit of each copied skill
