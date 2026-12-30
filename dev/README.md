@@ -126,7 +126,7 @@ sandbox (Seatbelt).
 
 **Start a build.** Do these steps in the clone before each start.
 
-1. Check out the work branch `spec-work/<n>-<slug>`. Sandcastle merges the tickets into the branch
+1. Run `git fetch origin`. Check out the work branch `spec-work/<n>-<slug>`. Sandcastle merges the tickets into the branch
    that is checked out.
 2. Read the changes that an earlier build made to the files that run on your computer. `<commit>` is
    the commit of the last check. For the first check, it is `origin/spec/<n>-<slug>`.
@@ -269,12 +269,13 @@ as verified (ADR 0513, C8).
       holds the new build. It passed in step 2.
    6. Discard the build: `git checkout -- plugin/mcp/beancount_mcp/webui`, then
       `git clean -f plugin/mcp/beancount_mcp/webui`. Only the release commits it.
-4. **Agent: get the version and list the security findings.**
+4. **Agent: get the version and list the open findings.**
    1. Run `uv run --project plugin python tools/release.py --next-version`. It prints the version.
    2. List each security finding of the session with the result of its probe
       ([`AGENTS.md`](../AGENTS.md#security-findings)). Write the list only in the session.
+   3. List each finding of the code review that is not repaired, with the reason.
 5. **Agent: ask for the one approval. Developer: answer in the session.** The question names the
-   PR, the version and each security finding. Example of the answer: "approved: merge spec PR #n
+   PR, the version, each security finding and each open review finding. Example of the answer: "approved: merge spec PR #n
    and release 0.6.0". A GitHub comment is not an approval.
 
    A branch without a fragment gets no release. For it, steps 3, 4.1, 6.3 and 7 to 14 do not run,
