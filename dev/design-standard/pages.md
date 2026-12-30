@@ -237,7 +237,9 @@ without `titleSize` (PG-17). It does not check the order of the heading levels.
 - **PG-24** Each data table sets `responsiveBreakpoint={false}`. It has no mobile card view. There
   is no exception, also not for a table with 3 columns or fewer. `tools/check_ui_standard.py`
   reports each `EuiBasicTable`, `EuiInMemoryTable` and `EuiTable` without
-  `responsiveBreakpoint={false}`.
+  `responsiveBreakpoint={false}`. Write the prop literally on the tag, also when the tag has a
+  spread, for example `<EuiBasicTable {...tableProps} responsiveBreakpoint={false} />`. The check
+  does not read the props in a spread.
 - **PG-25** Check each new or changed table at these widths of the window:
   - 400 px,
   - 600 px, or with a push flyout open, for example the syntax help,
