@@ -250,8 +250,9 @@ type [`/beancount:report`](../reference/commands/report.md).
 
 **You want your files back where they were**
 
-Write „Mach das Sortieren rückgängig“ (undo the sorting) in the chat. The entries stay in your book. To take back an
-import, see [Undo a change](../guides/undo-a-change.md).
+Write „Mach das Sortieren rückgängig“ (undo the sorting) in the chat. The entries stay in your book.
+[Sort your bank files, and undo it](../guides/sort-your-bank-files.md#undo-the-sort) tells you which files can't go
+back. To take back an import, see [Undo a change](../guides/undo-a-change.md).
 
 ## Get a new version
 
@@ -269,5 +270,5 @@ The [changelog](../changelog.md) tells you what's new.
 ## Related features
 
 - [Import a bank statement](../guides/import-a-bank-statement.md): add the statement of the next month.
-- [Try the plugin with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md): try more commands with made-up data.
+- [Try it with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md): try more commands with made-up data.
 - [`/beancount:onboarding`](../reference/commands/onboarding.md): all questions and choices of the start.

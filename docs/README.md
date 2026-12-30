@@ -22,8 +22,8 @@ You tell Claude in the chat what you want. The app „Haushaltsbuch“ (househol
 
 - [Try it with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): look around in an example book with made-up
   data, before you use your own.
-- [Sort your bank files](reference/commands/onboarding.md#your-own-book): your statements go into one folder for each
-  account and year. You can [undo the sort](reference/commands/undo.md#the-undo-of-a-sort).
+- [Sort your bank files, and undo it](guides/sort-your-bank-files.md): your statements go into one folder for each
+  account and year, your receipts and bills into another.
 - [Import a bank statement](guides/import-a-bank-statement.md): all payments of a CSV, OFX or QFX file are in your
   book, without typing. For a file from Bank Austria, see
   [Import a Bank Austria export](guides/import-a-bank-austria-export.md).

@@ -1,54 +1,96 @@
-# Try the plugin with a Testbuch
+# Try it with a Testbuch
 
-Try the commands of the plugin on a Testbuch before you enter your own data. A Testbuch is a
-book with made-up example data: a household in Austria with two adults, one child and a rented
-flat. The account names and texts of the Testbuch are German.
+<a id="try-the-plugin-with-a-testbuch"></a>
 
-## Before you start
+You want to see what you get before you use your own money data? A Testbuch is an example book of a made-up family in
+Austria: two adults, one child and a rented flat. Ask questions, import something, make mistakes. Your own book and
+your own files stay as they are.
 
-- Learn: [The book](../learn.md#the-book) and
-  [Location of your data](../learn.md#location-of-your-data).
-- The plugin is installed. See [Get started](../quick-start/claude-desktop.md).
-- You do not need your own book. If you have one, it does not change. The Testbuch gets its own
-  folder.
+<a id="before-you-start"></a>
+
+## What you need
+
+Nothing but the plugin. To install it, follow [Get started](../quick-start/claude-desktop.md).
 
 ## Steps
 
-1. If you have your own book, type [`/beancount:location`](../reference/commands/location.md).
-   Write down the folder that Claude shows. You need it to go back to your own book.
-2. Type [`/beancount:onboarding`](../reference/commands/onboarding.md). Claude asks:
-   „Womit beginnst du?“ Select „Testbuch ansehen“.
-3. Claude puts the Testbuch into its own folder. See
-   [The Testbuch](../reference/commands/onboarding.md#the-testbuch). To use a different folder,
-   write its full path to Claude after the answer.
-4. Read the answer of Claude. It shows the folder and the number of transactions of the
-   Testbuch. The dates of the Testbuch end with the last full month.
-5. Claude asks: „Möchtest du in der App weitermachen?“ Select „App im Browser öffnen“ to see the
-   Testbuch in the app "Haushaltsbuch", or „Im Chat bleiben“.
-6. Try the commands on the Testbuch:
+### Open the Testbuch
 
-   | Command | What you see |
-   | --- | --- |
-   | [`/beancount:status`](../reference/commands/status.md) | The net worth and the recent changes of the Testbuch. |
-   | [`/beancount:report`](../reference/commands/report.md) | The Testbuch on a page in the browser. |
-   | [`/beancount:assess`](../reference/commands/assess.md) | Trends and gaps in the Testbuch. |
+1. Do you already have your own book? Then send [`/beancount:location`](../reference/commands/location.md) and write
+   down the folder that Claude shows. You need it on the way back.
+2. Send the command [`/beancount:onboarding`](../reference/commands/onboarding.md):
 
-7. Go back to your own book. Select the line that fits:
+   ```text
+   /beancount:onboarding
+   ```
 
-   | Your own book | Command |
-   | --- | --- |
-   | It is in the default folder `~/.beancount/main`, or you have no book yet | `/beancount:location default` |
-   | It is in a different folder | `/beancount:location`, a space, and the folder from step 1, for example `/beancount:location /Users/<you>/Documents/Beancount` or `/beancount:location C:\Users\<you>\Documents\Beancount` |
+3. Claude asks how you want to start. Answer „Testbuch ansehen“ (look at the example book).
 
-## Result
+   Claude tells you the folder and how many entries the Testbuch has. From now on, Claude works with the Testbuch.
+4. Claude asks if you want to continue in the app. Answer „App im Browser öffnen“ (open the app in the browser).
 
-After step 3, the plugin works with the Testbuch. Each command uses the Testbuch until you go
-back in step 7.
+   Your browser shows the app „Haushaltsbuch“ (household book) with the numbers of the made-up family.
 
-After step 7, [`/beancount:location`](../reference/commands/location.md) shows the folder of your
-own book. Each command uses your own book again. If you have no book yet, Claude offers to create
-one with [`/beancount:onboarding`](../reference/commands/onboarding.md). The Testbuch stays in
-its folder.
+### Try something
 
-Details for the curious: Claude uses the MCP tool
-[`create_demo_book`](../reference/mcp-tools.md#create_demo_book).
+Everything works as in your own book. A few ideas for the chat:
+
+| Send this | What you get |
+| --- | --- |
+| "How much did the family spend on groceries last month?" | An answer from the entries of the Testbuch |
+| [`/beancount:status`](../reference/commands/status.md) | What the family owns and owes, and the latest changes |
+| [`/beancount:assess`](../reference/commands/assess.md) | The largest categories, unusual entries and missing data |
+| [`/beancount:report`](../reference/commands/report.md) | The app again, after you closed it |
+
+The Testbuch ends with the last full month before the day you made it.
+
+<a id="result"></a>
+
+### Go back to your own book
+
+Claude stays with the Testbuch until you change it. Pick the row that fits:
+
+| Your own book | What to send |
+| --- | --- |
+| You don't have one yet | `/beancount:onboarding`, then answer „Eigene Umsatzlisten übernehmen“ (import your own bank statements) |
+| It's in the folder that you wrote down | `/beancount:location`, a space and the folder, for example `/beancount:location /Users/<you>/Documents/Bank` |
+| It's in the default folder, `.beancount/main` in your home folder | `/beancount:location default` |
+
+Claude tells you the folder and whether there's a book in it. The Testbuch stays on your computer, so you can come back
+to it.
+
+## Example
+
+You open the Testbuch in December 2026. Claude says that it has 1,110 entries, from January 2025 to November 2026. You
+ask how much the family spent on groceries in November. The answer is 782.88 EUR, in the category
+„Lebensmittel-Drogerie“ (groceries and drugstore).
+
+Then you send `/beancount:location default`, and Claude is back in your own book. It has no trace of the Testbuch.
+
+## If something goes wrong
+
+**Claude still shows the made-up family**
+
+Claude is still working with the Testbuch. See [Go back to your own book](#go-back-to-your-own-book).
+
+**Claude says that there's already a book in the folder**
+
+You made a Testbuch before. Answer „Vorhandenes Haushaltsbuch verwenden“ (use the book that's there) to go on with it.
+For a fresh one, answer „Anderen Ordner angeben“ (give a different folder) and write the full path of a new, empty
+folder.
+
+**Claude doesn't want to use the folder that you gave**
+
+A Testbuch needs a new or empty folder, outside of your own book. The plugin never puts it over other files.
+
+**Claude says that `BEANCOUNT_BOOK` is set**
+
+This setting of your computer decides which book Claude uses, so you don't see the Testbuch. If you don't know the
+setting, ask the person who set up your computer. [Environment variables](../reference/environment.md#beancount_book)
+has the details.
+
+## Related features
+
+- [Sort your bank files, and undo it](sort-your-bank-files.md): start your own book with a tidy folder.
+- [Choose the folder of your book](use-a-different-directory.md): change between two books, or move one.
+- [`/beancount:onboarding`](../reference/commands/onboarding.md): all questions and choices of the start.
