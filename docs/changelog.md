@@ -4,6 +4,74 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-30
+
+### Added
+
+- You can tell Claude about money that comes back to you, for example "I lent a friend 50 euro" or
+  "my employer pays this back". Claude records the open amount and closes it when the money comes back.
+  When the match is not clear, Claude asks. Claude can write a reminder for you to send.
+  See [Money that comes back to you](learn.md#money-that-comes-back-to-you).
+- The documentation has a page about the app „Haushaltsbuch“:
+  [See where your money goes](guides/see-where-your-money-goes.md).
+- Three new pages show how Claude helps you with your book:
+  [Let the plugin remember your categories](guides/let-the-plugin-remember-your-categories.md),
+  [Ask Claude about your money](guides/ask-claude-about-your-money.md) and
+  [Let Claude check your book](guides/let-claude-check-your-book.md).
+- A new page tells you what happens when you
+  [sort your bank files](guides/sort-your-bank-files.md): what moves, what stays and how you undo it.
+
+### Changed
+
+- Changes inside the plugin. Nothing that you see is different.
+- The README, the documentation and the marketplace say who the plugin is for: private persons and
+  households. It is not for the books of a business or for a project.
+- The examples that Claude reads fit a household, for example salary, rent and groceries. The rule
+  for customer invoices is gone. The invoices in your book stay as they are.
+- [`/beancount:status`](reference/commands/status.md) names each amount that has no price in the
+  currency of your book, with its account and its currency. These amounts are not in the net worth
+  or the net income. The totals do not change.
+- The docs site has a new look: it now looks like the app. All addresses stay the same.
+- The README is new. It shows a picture of the app, what you can do with the plugin, and where your data is. "Get
+  started" takes you step by step from the install to your first bank statement in the book.
+- The documentation starts with a list of everything that you can do with the plugin. See the
+  [start page](README.md).
+- The pages about a [bank statement](guides/import-a-bank-statement.md), a [receipt](guides/import-a-receipt.md), a
+  [payment in your own words](guides/record-a-payment-in-your-own-words.md),
+  [a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md) and [undo](guides/undo-a-change.md) tell you what
+  to do when something goes wrong. The page for Bank Austria is now a part of the first one.
+- [See your key figures](guides/see-the-key-figures-of-your-book.md) explains each card in one table.
+- [Use it from your phone](guides/use-the-plugin-from-your-phone.md) describes a new way, which is not tested yet.
+- The page "Learn" is now [How it works](learn.md). It is shorter, and two pictures show what is on your computer, what goes
+  to Anthropic, and how a bank statement gets into your book.
+- The pages about the commands are in plain words and link to the pages with the steps. They and the page about the
+  [MCP tools](reference/mcp-tools.md) have corrections, for example about
+  [what you can undo](reference/commands/undo.md#the-undo-of-a-change).
+- The marketplace, the plugin and the documentation now describe the plugin with the same words.
+
+### Removed
+
+- Breaking: the Excel workbook of `/beancount:report excel` and the MCP tool `generate_report` are
+  gone. The plugin makes no balance sheet for a chosen date and no income statement for a chosen
+  period any more. Workbooks that you made before stay in the folder `reports/` of your book. To see
+  your book, use [`/beancount:report`](reference/commands/report.md). For the figures of a date or a
+  period, ask Claude in the chat.
+- The German starter chart and the Testbuch have no account `Expenses:Steuern:SVS` for the social
+  insurance of self-employed persons any more. A book that you have keeps this account and its
+  transactions. See [`starter_chart`](reference/mcp-tools.md#starter_chart).
+
+### Fixed
+
+- The docs now say what goes to Anthropic: what Claude reads to help you, as in every chat with
+  Claude. Before, they said only that the plugin sends no data to a server.
+- After the onboarding, Claude and the docs now say how your entries get a category: Claude takes the import back and
+  does it again with categories, if you want. Before, they said that you can set categories in the app, but the app
+  can't do this.
+- The docs no longer use Dispatch for the way from your phone, because Anthropic has retired it. There is no tested way
+  from the phone at the moment.
+- A new book no longer replaces a file `rules.beancount` that is already in the folder. The plugin names the file and
+  creates no book, as for the other files of a book.
+
 ## 0.5.3 - 2026-12-30
 
 ### Changed
