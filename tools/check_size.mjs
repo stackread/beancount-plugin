@@ -44,8 +44,8 @@ import { buildPage, ROOT } from './page_build.mjs';
 /**
  * The two limits, in bytes. 1 MB is 1,000,000 bytes (spec #455, Q12).
  *
- * On 2026-12-28 the limits left about 0.1 MB for the page and 0.55 MB for the plugin. So a new
- * dependency of the page fails the check, and the plugin has room for new tools and skills.
+ * On 2026-12-28 the limits left about 0.1 MB for the page and 0.55 MB for the plugin. The
+ * aim: a new dependency of the page fails the check, and the plugin has room for tools and skills.
  *
  * Only a spec raises a limit. The spec writes the reason into its decisions, and its ticket
  * changes the number here. Do not raise a limit to make a check pass.

@@ -28,7 +28,8 @@ const PAGE_DIR = '../plugin/mcp/beancount_mcp/webui';
 // environment variable PAGE_PACKAGES_FILE, for the size limit of tools/check_size.mjs. Without
 // the variable it does nothing (scripts/pagePackages.mjs).
 const pageBuild = {
-  // The page is one chunk of 3.0 MB. The page is a local page, so the size is accepted.
+  // The page is one chunk of 3.0 MB. The size is accepted: the page is a local
+  // page, and the start page needs the charts, the largest part.
   chunkSizeWarningLimit: 3500,
   outDir: PAGE_DIR,
   emptyOutDir: true,

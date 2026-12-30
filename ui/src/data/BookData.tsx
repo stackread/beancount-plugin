@@ -44,8 +44,8 @@ import type { DataSource } from './DataSource';
 export type { ToolErrorKind } from '../api/client';
 
 /**
- * The time between two calls of `bookVersion`, in milliseconds. The page asks for a change. A push
- * from the server (server-sent events) needs an open connection and gives no advantage.
+ * The time between two calls of `bookVersion`, in milliseconds. The page asks the server if the
+ * book changed. A push from the server (server-sent events) needs an open connection and gives no advantage.
  */
 export const POLL_MS = 5000;
 

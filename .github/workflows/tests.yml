@@ -1,8 +1,8 @@
 name: tests
 
 # Only what goes to main starts a run: a pull request with the target main, and a push to main. A
-# pull request into another branch, for example a spec branch, and a push to another branch start no
-# run, because the pull request to main repeats the check. The developer or an agent can also start
+# pull request into another branch and a push to another branch start no run. The reason: the pull
+# request to main repeats the check. The developer or an agent can also start
 # a run by hand on each branch (workflow_dispatch). Such a run has the macOS jobs (ADR 0512).
 # tests/test_workflows.py checks these triggers.
 on:

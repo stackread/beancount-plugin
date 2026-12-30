@@ -1,7 +1,7 @@
 """Nothing of the old workflow package is left in the tracked files (spec #515, D1; ticket #567).
 
 The repository plans with the skills of Matt Pocock in .claude/skills/ and builds with Sandcastle.
-The names grilling and retro are not forbidden: his skills have these names too (ADR 0585).
+The names grilling and retro are not forbidden: his skills have these names too.
 The workflow develop and its package agent-dev-workflow are gone (ADR 0515). These checks fail when
 a file of the package comes back, when a text names a part of it, or when a text names the file of
 one of the ten deleted ADRs of the workflow.

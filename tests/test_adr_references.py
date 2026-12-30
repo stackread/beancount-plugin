@@ -39,9 +39,8 @@ EXCEPTIONS = [
     ("tests/test_design_docs.py", ["0042-a.md", "0042-b.md", "0043-c.md"],
      "samples of the test for duplicate numbers"),
     ("tests/test_no_workflow_package.py",
-     ["[ADR 0408](adr/0408-switch-to-agent-dev-workflow.md)",
-      "[ADR 0003](adr/0003-develop-workflow-afk.md)",
-      "[ADR 0006](0006-spec-branch-and-coordinator.md)"],
+     # Only the start of each sample: that test forbids the full names in this file too.
+     ["[ADR 0408](adr/0408", "[ADR 0003](adr/0003", "[ADR 0006](0006"],
      "samples of deleted ADRs that this test must find"),
 ]
 

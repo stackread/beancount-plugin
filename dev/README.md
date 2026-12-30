@@ -62,7 +62,7 @@ A7):
 - In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
   writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
   and the address are the line "Commit author" of [`AGENTS.md`](../AGENTS.md#way-of-working).
-- The reason: the container has the author "Claude", and no commit of this repository names Claude. So the
+- The reason: the container has the author "Claude", and a commit must not name Claude. So the
   developer also rejected the committer "Claude" with the signature of the session. The cost: the commits
   are not signed, and GitHub shows them as not verified.
 - On the computer of the developer, the script changes nothing.
@@ -136,12 +136,12 @@ a ticket. For the fix of a finding, use `finding` and `finding-work`.
 
 #### Bring `main` into the branch
 
+There is no merge queue: the ruleset of `main` asks for a branch that is up to date. We accept one risk: a merge
+without a conflict can drop a change, and no test finds it.
+
 Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
 `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
 `git fetch origin <branch>` and check it out: `git checkout -B <branch> origin/<branch>`.
-
-There is no merge queue: the ruleset of `main` asks for a branch that is up to date. We accept one risk: a merge
-without a conflict can drop a change, and no test finds it.
 
 With a conflict, the call fails. A squash merge cannot resolve it, because it does not record `main`
 as a parent. For a spec branch, stop and ask the developer. For a branch `ticket/*` or `finding/*`,
@@ -1025,7 +1025,7 @@ These options make the tests faster. Do not use them, because they make a test w
 
 - `defaultHidden: true` of Testing Library: the queries then also find elements that are hidden from a screen reader.
 - `pointerEventsCheck: Never` of user-event: a click then also works on an element that takes no click.
-- `--no-isolate` of Vitest: 45 of 82 test files failed with it.
+- `--pool=threads --no-isolate` of Vitest: 45 of 82 test files failed with these options.
 - A fake in place of `bean-check` in pytest: the tests must use the real write path of the book.
 
 A test that commits with the git program must turn off the automatic maintenance of git:
