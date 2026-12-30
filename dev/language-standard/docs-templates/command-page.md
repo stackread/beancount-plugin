@@ -1,6 +1,6 @@
 # /<plugin>:<name>
 
-<!-- Command page for docs/reference/. Keep the order of the sections. Omit a section
+<!-- Command page for docs/reference/commands/. Keep the order of the sections. Omit a section
 only where ../docs.md allows it. -->
 
 ## What it does

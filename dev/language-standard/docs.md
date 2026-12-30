@@ -120,9 +120,9 @@ Each item has exactly one entry: a heading whose anchor is the name of the item.
 
 | Item | Source of truth | Entry |
 | --- | --- | --- |
-| Command | The command file of the product | A command page with [`docs-templates/command-page.md`](docs-templates/command-page.md) |
-| Tool (for example an MCP tool) | The code that defines the tool | [`docs-templates/reference-entry.md`](docs-templates/reference-entry.md) |
-| Environment variable | The code that reads the variable | [`docs-templates/reference-entry.md`](docs-templates/reference-entry.md) |
+| Command `/beancount:<name>` | `plugin/commands/<name>.md` | A page in `docs/reference/commands/` with [`docs-templates/command-page.md`](docs-templates/command-page.md) |
+| MCP tool | The tools in `plugin/mcp/beancount_mcp/server.py` | `docs/reference/mcp-tools.md`, with [`docs-templates/reference-entry.md`](docs-templates/reference-entry.md) |
+| Environment variable `BEANCOUNT_*` | The code that reads the variable | `docs/reference/environment.md`, with [`docs-templates/reference-entry.md`](docs-templates/reference-entry.md) |
 
 Each entry links to at least one heading in Learn. An entry describes. The reason and the teaching
 live in Learn, behind a link.

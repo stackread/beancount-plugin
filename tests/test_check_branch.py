@@ -187,7 +187,7 @@ def test_a_fragment_that_stops_the_release_fails_also_with_the_note(repo: Path, 
 
 def test_a_ticket_branch_without_a_shipped_change_gets_the_note_only_against_main(
         repo: Path, capsys) -> None:
-    # The coordinator adds the fragment when it creates the spec branch (changelog.d/README.md).
+    # The session of the spec adds the fragment when it creates the spec branch (changelog.d/README.md).
     _git(repo, "checkout", "--quiet", "-b", "spec/9-example", "main")
     _write(repo, "changelog.d/9.md", FRAGMENT)
     _commit(repo)
@@ -252,7 +252,7 @@ def test_a_change_that_only_the_base_has_does_not_count(repo: Path) -> None:
 def test_the_fragment_of_the_spec_branch_counts_for_its_ticket_branch(repo: Path, capsys) -> None:
     _git(repo, "checkout", "--quiet", "-b", "spec/9-example", "main")
     _write(repo, "changelog.d/9.md", FRAGMENT)
-    _commit(repo, "The coordinator adds the fragment")
+    _commit(repo, "The session of the spec adds the fragment")
     _git(repo, "checkout", "--quiet", "-b", "ticket/10-example")
     _write(repo, "plugin/commands/report.md", "changed\n")
     _commit(repo)

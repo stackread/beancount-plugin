@@ -53,8 +53,15 @@ is in [`AGENTS.md`](../AGENTS.md#skills).
 
 ### Merge a small change
 
-A small change is one ticket without a spec, or the fix of a finding. The agent commits on a work branch. The rule
-and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
+A small change is one ticket without a spec, or the fix of a finding. It needs a spec instead in each
+of these cases: it needs more than one session or a design decision, it adds a new view or a new
+element ([kinds of change](language-standard.md#load-matrix)), or it touches an area of an open spec.
+
+Before step 1, the issue exists and the developer approved it. For a ticket, write its text into a
+file outside the repository and create it:
+`gh api repos/stackread/beancount-plugin/issues -f title='<title>' -F body=@<file> -f 'labels[]=ticket'`.
+
+The agent commits on a work branch. The rule and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
 reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of
 a ticket. For the fix of a finding, use `finding` and `finding-work`.
 
@@ -62,18 +69,18 @@ a ticket. For the fix of a finding, use `finding` and `finding-work`.
    `git push origin origin/main:refs/heads/ticket/<n>-<slug>`.
 2. Create the work branch: `git fetch origin ticket/<n>-<slug>`, then
    `git checkout -B ticket-work/<n>-<slug> origin/ticket/<n>-<slug>`. Build, check and review the
-   change there with `/implement`. Run `tools/check.sh`: it must pass. Push it:
+   change there with `/implement`. A change in `plugin/` or `ui/` needs a
+   [changelog fragment](../changelog.d/README.md). Run `tools/check.sh`: it must pass. Push it:
    `git push -u origin ticket-work/<n>-<slug>`.
 3. Open a PR from the work branch into `ticket/<n>-<slug>`. Write its text into a file outside the
    repository first:
    `gh api repos/stackread/beancount-plugin/pulls -f title='<title>' -f head=ticket-work/<n>-<slug> -f base=ticket/<n>-<slug> -F body=@<file>`.
-   No CI run starts for it
-   ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
+   No CI run starts for it ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
    `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`. GitHub
    deletes the work branch.
-4. Open the PR from `ticket/<n>-<slug>` to `main`. Its body starts with `Closes #<n>`. Give the
-   developer the URL:
+4. Open the PR from `ticket/<n>-<slug>` to `main`:
    `gh api repos/stackread/beancount-plugin/pulls -f title='<title>' -f head=ticket/<n>-<slug> -f base=main -F body=@<file>`.
+   Its body starts with `Closes #<n>`. Give the developer the URL.
 5. For a repair after this, do steps 2 and 3 again.
 6. Merge the PR with [the steps of a release](#before-the-merge), from step 1.
 
@@ -81,11 +88,11 @@ a ticket. For the fix of a finding, use `finding` and `finding-work`.
 
 Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
 `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
-`git fetch origin ticket/<n>-<slug>` and check it out:
-`git checkout -B ticket/<n>-<slug> origin/ticket/<n>-<slug>`.
+`git fetch origin <branch>` and check it out: `git checkout -B <branch> origin/<branch>`.
 
 With a conflict, the call fails. A squash merge cannot resolve it, because it does not record `main`
-as a parent. Then make the branch again from the new `main`:
+as a parent. For a spec branch, stop and ask the developer. For a branch `ticket/*` or `finding/*`,
+make the branch again from the new `main`:
 
 1. Create the work branch from `origin/ticket/<n>-<slug>`, as in step 2. Run
    `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push.
@@ -182,7 +189,7 @@ the cause and start again with step 1. Then continue with step 3 of
 ### Update the workflow
 
 Do not change a copied file by hand. `node .claude/workflow/scripts/check.mjs` (step "Workflow
-copy" of `tools/check.sh`) fails on each changed or missing file. An update is a fast-lane change:
+copy" of `tools/check.sh`) fails on each changed or missing file. An update is a [small change](#merge-a-small-change):
 
 1. Clone the package: `git clone https://github.com/stackread/agent-dev-workflow <folder>`.
 2. Run `bash .claude/workflow/scripts/update.sh v<version> --from <folder>`.
@@ -200,7 +207,7 @@ copy" of `tools/check.sh`) fails on each changed or missing file. An update is a
 | Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the merge into `main`. |
 | Skill [`grilling`](../.claude/skills/grilling/SKILL.md) | The questions to the developer about the open decisions of a request. |
 | Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
-| Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
+| Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Only when `develop` calls it. The rules for the docs are in [`docs.md`](language-standard/docs.md) and in [Rules for the developer docs](#rules-for-the-developer-docs). |
 | Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
 | Skill [`release`](../.claude/skills/release/SKILL.md) | The command `/release` of the developer. The steps are in [Make a release](#make-a-release), not in the skill. |
 | Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
@@ -235,18 +242,23 @@ fragment starts a release without the skill ([Make a release](#make-a-release)).
 
 ### Rules for the developer docs
 
-These rules apply to `dev/`, `AGENTS.md`, `CLAUDE.md` and the community files in the root directory.
-The rules for the language are in the
-[language standard](language-standard.md#developer-text).
+These rules apply to the documentation for developers of the
+[table of audiences](language-standard.md#audiences). The rules for the language are in the section
+[Developer text](language-standard.md#developer-text).
 
 - Each fact has exactly one home. Each other place that needs the fact links to the home, with at
   most one line of summary.
+- Update each document that the change makes wrong. Each command, path, name and number in a changed
+  document exists and is spelled as in the code.
+- When a change adds a file or a folder that a developer must know, add one line to the
+  [structure of the repository](#structure-of-the-repository).
+- A diagram uses the names of its source of truth.
 - After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
   Commit both files.
 - A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
   decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
   line. When the new ADR replaces the old one, write the old approach into its section "Considered
-  Options" and delete the old file. A line in an old ADR that points to the newer ADR is allowed.
+  Options". Then delete the old file. A line in an old ADR that points to the newer ADR is allowed.
 
 ## Make a release
 
@@ -293,9 +305,8 @@ as verified (ADR 0513, C8).
 2. **Agent: bring `main` into the branch and run the checks.**
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main --tags` instead.
-   2. If `git log --oneline HEAD..origin/main` prints a commit, bring `main` into the branch. For a
-      spec branch, run `git merge --no-edit origin/main` and push. For a branch `ticket/*` or
-      `finding/*`, follow [Bring `main` into the branch](#bring-main-into-the-branch).
+   2. If `git log --oneline HEAD..origin/main` prints a commit, bring `main` into the branch:
+      follow [Bring `main` into the branch](#bring-main-into-the-branch).
    3. Run `tools/check.sh`. It must pass.
 3. **Agent: run the checks of the release PR now.** So a problem shows before the merge.
    1. Start the workflow `tests` by hand on the pushed branch. Only such a run and a release PR
@@ -333,9 +344,11 @@ as verified (ADR 0513, C8).
       conflict that you resolved by hand, or after another change on the branch, ask for the
       approval again.
    3. Do step 4.1 again. If the version is not the approved version, stop and ask again.
-   4. Read the newest commit of the PR and its merge state:
+   4. Read the newest commit of the PR and its merge state. The base must be `main`, and
+      `mergeable` must be `true`:
       `gh api repos/stackread/beancount-plugin/pulls/<pr> --jq '[.head.sha, .base.ref, .mergeable, .mergeable_state] | @tsv'`.
-      Then check that its CI passes:
+      Then read its CI. Each `conclusion` must be `success`. Only the job `deploy` of `pages.yml` has
+      `skipped`:
       `gh api repos/stackread/beancount-plugin/commits/<head sha>/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'`.
    5. Merge with a merge commit:
       `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`.
@@ -1086,25 +1099,11 @@ this repository (spec #408, Q5):
   **Code** tab), also from the phone through Dispatch. The mode has one quick start. Do not write
   a quick start for Claude Code in a terminal: its install is for developers and lives in
   [Install for development](#install-for-development).
-- The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
-  Guides, Reference (the commands only), "Advanced: how the plugin works", Changelog. Add the
-  section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
-  Reference pages for the MCP tools and the environment variables go into "Advanced: how the
-  plugin works".
-- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`. `docs/agents/` is not a part of
-  the site and has no entry in `nav`.
-- In `docs/`, write relative links only to files of `docs/`. For a file outside `docs/`, write its
-  GitHub URL.
-- Reference has one entry for each item:
-
-  | Item | Source of truth | Entry |
-  | --- | --- | --- |
-  | Command `/beancount:<name>` | `plugin/commands/<name>.md` | A page in `docs/reference/commands/` |
-  | MCP tool | The tools in `plugin/mcp/beancount_mcp/server.py` | `docs/reference/mcp-tools.md` |
-  | Environment variable `BEANCOUNT_*` | The code that reads the variable | `docs/reference/environment.md` |
-
-  The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names
-  an item that does not exist.
+- The [advanced parts](language-standard/docs.md#structure-of-the-end-user-docs-folder) have these
+  names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
+  environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
+  guide needs a terminal.
+- `docs/agents/` is not a part of the site and has no entry in `nav` of `mkdocs.yml`.
 
 ## Testbuch
 

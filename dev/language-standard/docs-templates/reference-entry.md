@@ -11,4 +11,4 @@ heading is the exact name of the item. Its anchor is the name. Commands use comm
 
 <What it returns or changes. The errors or messages that it can give.>
 
-Concept: [<concept>](../learn/<page>.md#<anchor>)
+Concept: [<concept>](../learn.md#<anchor>)

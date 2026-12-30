@@ -44,7 +44,7 @@ The standard has two parts:
 | UI text: report, workbook, prototypes | End user | German (Austria), voice and tone of this file | Core rules, modules |
 | Chat answers of Claude: after a command, after a tool, without a command | End user | The language of the end user's message, German (Austria) when it is not clear; German (Austria) on a page (CH-6). Voice and tone of this file. | Core rules, [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md), `text`, `numbers`, `messages` |
 | Messages of the MCP tools | Agent | English until spec #12 decides. Claude does not copy them into the chat (CH-7). | [Developer text](#developer-text) |
-| `description` in the front matter of a command (`plugin/commands/*.md`), which is UI text | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text` |
+| `description` in the front matter of a command (`plugin/commands/*.md`), which is UI text | End user | English until the spec for a multilanguage UI decides | Core rules except CR-1, `text`, [`docs`](language-standard/docs.md) |
 | Body of a command, `plugin/skills/*/SKILL.md`, docstrings of the MCP tools | Agent | English, ASD-STE100 | [Developer text](#developer-text), the skill `writing-for-agents` of the plugin `mattpocock-skills` |
 | Documentation for end users: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, issue forms in `.github/ISSUE_TEMPLATE/` | End user | English. Short sentences, steps as numbered lists. | [Developer text](#developer-text), rules 1 to 4, [`docs`](language-standard/docs.md) |
 | Documentation for developers: `dev/`, `docs/agents/` (only the text of this repository: the text of its author stays), skills, ADRs, `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `THIRD_PARTY_LICENSES.md` | Developer, agent | English, ASD-STE100 | [Developer text](#developer-text), [Rules for the developer docs](README.md#rules-for-the-developer-docs). For a skill, `AGENTS.md` and `CLAUDE.md` also the skill `writing-for-agents`. |
@@ -148,8 +148,8 @@ standard uses the same kinds of change. Take the first kind that fits:
 | --- | --- |
 | New view | A new page, a new view or a new top-level tab |
 | New element | An element in an existing view: a panel, a chart, a table, a column, a control, a dialog, a step of a flow |
-| Text only | Only text that the end user reads changes: a chat answer, a message, a title |
-| Nothing visible | None of these. Example: a faster parser that keeps all messages. Load no module for UI text and no module of the design standard. |
+| Text only | Only UI text changes: a chat answer, a message, a title |
+| Nothing visible | None of these. Example: a faster parser that keeps all messages. Load no module for UI text and no module of the design standard. A change of the end-user docs loads only `docs`. |
 
 A function with logic and UI has the kind of its largest visible part.
 
@@ -160,5 +160,5 @@ A function with logic and UI has the kind of its largest visible part.
 | [`messages.md`](language-standard/messages.md) | 8 | E | Input, import, checks, each error message, each warning callout. Also for a change of text only. |
 | [`help.md`](language-standard/help.md) | 6 | H | Forms, new terms, settings, syntax. Each table, chart and metric with a special term (H-4b). Each text line under a chart, a table, a grid or a tree. |
 | [`glossary.md`](language-standard/glossary.md) | Terms of the book, words of the tools | — | Each task that writes UI text with a term of the glossary |
-| [`docs.md`](language-standard/docs.md) | Documentation for end users, templates of its pages | — | Each change of the end-user docs: `README.md`, `plugin/README.md`, `docs/`, the issue forms. Each `description` of a command. |
+| [`docs.md`](language-standard/docs.md) | Documentation for end users, templates of its pages | — | Each change of the end-user docs: `README.md`, `plugin/README.md`, `docs/` without `docs/agents/`, the issue forms. Each `description` of a command. |
 | [`beancount-voice`](../plugin/skills/beancount-voice/SKILL.md) | All | CH | Each change of text only, and each text that Claude writes for the end user |
