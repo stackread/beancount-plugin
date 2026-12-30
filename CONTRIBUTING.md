@@ -21,6 +21,15 @@ A security weakness does not go into an issue. Read [`SECURITY.md`](SECURITY.md)
 The maintainer builds the change, or accepts your pull request for the issue. The steps are in
 [Development workflow](dev/README.md#development-workflow).
 
+## Set up
+
+1. Clone the repository. The skills for the work with Claude Code come with it, in `.claude/skills/`. You
+   install nothing for them.
+2. Install the tools for the development ([Install for development](dev/README.md#install-for-development)).
+3. Read how a change is planned and built ([Development workflow](dev/README.md#development-workflow)).
+
+Sandcastle builds large changes on the computer of the maintainer. You do not need it for a pull request.
+
 ## Rules for each change
 
 - Never commit real bank data: no names, IBANs, amounts or files from a real book. Use the demo

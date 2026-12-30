@@ -5,9 +5,9 @@ The docs for end users are in [`docs/`](../docs/README.md).
 
 ## Development workflow
 
-The developer plans each change with the skills of the plugin `mattpocock-skills`. Sandcastle or the
-skill `/implement` builds it. The reasons are in ADR
-[0515](adr/0515-skills-and-sandcastle.md).
+The developer plans each change with the skills of Matt Pocock in
+[`.claude/skills/`](../.claude/skills/). Sandcastle or the skill `/implement` builds it. The reasons are in
+the ADRs [0515](adr/0515-skills-and-sandcastle.md) and [0585](adr/0585-copy-of-the-skills.md).
 
 | Situation | Call |
 | --- | --- |
@@ -42,6 +42,32 @@ A7):
 
 The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills), point
 "Problem beside the task", and in its section [Security findings](../AGENTS.md#security-findings).
+
+### Set up
+
+| Part | Where | What you do |
+| --- | --- | --- |
+| Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
+| Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
+| Tools for the development | your computer | [Install for development](#install-for-development) |
+| Sandcastle | [`.sandcastle/`](../.sandcastle/) | Only for the build of a spec: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+
+When the plugin `mattpocock-skills` is installed too, Claude Code shows each skill two times. Turn the
+plugin off for the work in this repository.
+
+**Update the skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
+[`skills-lock.json`](../skills-lock.json) names the source and the commit of each skill. The author adds
+and changes skills often, so do this as a small change of its own:
+
+1. Run the update in the root directory:
+
+   ```bash
+   npx skills@latest update --project --yes --no-telemetry
+   ```
+
+2. Read the diff. A skill runs with all rights of the agent.
+3. Compare the templates in `.claude/skills/setup-matt-pocock-skills/` with `docs/agents/`.
+4. Run `tools/check.sh`, and open the pull request.
 
 ### Merge a small change
 
@@ -1009,7 +1035,7 @@ uv run --project plugin --group docs mkdocs serve
 Then open <http://127.0.0.1:8000/beancount-plugin/>. The preview updates when you save a page.
 
 The site leaves out `docs/agents/` (`exclude_docs` in `mkdocs.yml`): it holds the settings of the
-skills of the plugin `mattpocock-skills`, not a page for end users.
+skills in `.claude/skills/`, not a page for end users.
 
 The strict build fails for each other page that is not in `nav` of `mkdocs.yml`
 ([Rules of this repository for `docs/`](#rules-of-this-repository-for-docs)).
@@ -1235,7 +1261,9 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
-docs/agents/                      settings of the skills of the plugin mattpocock-skills (not on the docs site)
+docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
+.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
+skills-lock.json                  source and commit of each copied skill
 .sandcastle/                      Sandcastle: main.mts (the build), the prompts of the agents and CODING_STANDARDS.md
                                   (see "Build a spec with Sandcastle")
 changelog.d/                      changelog fragments, one for each change of plugin/ or ui/, until the release (changelog.d/README.md)
