@@ -65,7 +65,7 @@ The scripts and styles of the docs site contain code of these packages and of th
 need. The site publishes the file `LICENSES.txt`, and the footer of each page links to it. The file
 lists each package with code in the scripts and styles, with its version, its licence and the text of
 its licence notice. The build writes it
-([The new docs site](dev/README.md#the-new-docs-site-in-docs-site)).
+([Docs site](dev/README.md#docs-site)).
 
 | Package | Licence | Project |
 | --- | --- | --- |
@@ -91,6 +91,10 @@ its licence notice. The build writes it
 The package `inline-style-parser` 0.1.1 contains no licence notice. Its README names the notice of the
 project [`css`](https://github.com/reworkcss/css/blob/v2.2.4/LICENSE) 2.2.4 (MIT licence). The
 folder `docs-site/plugins/notices/` holds an unchanged copy of this notice for `LICENSES.txt`.
+
+The package `@elastic/eui-docusaurus-theme` contains a copy of the styles of
+[Infima](https://github.com/facebookincubator/infima/blob/v0.2.0-alpha.45/LICENSE) (MIT licence) and
+does not name its notice. The same folder holds an unchanged copy of the notice for `LICENSES.txt`.
 
 ## Copied skills
 

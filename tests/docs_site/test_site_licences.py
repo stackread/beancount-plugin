@@ -59,6 +59,17 @@ def test_licenses_txt_lists_the_packages_of_the_scripts_and_no_other_package(sit
     assert not only_build & names
 
 
+def test_licenses_txt_names_infima_whose_styles_the_theme_copies(site) -> None:
+    scripts = "".join(p.read_text(encoding="utf-8") for p in (site.built / "assets/js").glob("*.js"))
+    assert "--ifm-color-scheme" in scripts, "The scripts have no styles of Infima. Remove COPIED_INTO."
+    entries = _entries(site)
+    entry = entries[f"infima, copied into {_title('@elastic/eui-docusaurus-theme')}"]
+    assert entry.splitlines()[1] == "Licence: MIT"
+    same = re.search(r"^The same text as for (.*)\.$", entry, re.M)
+    notice = entries[same[1]] if same else entry
+    assert "MIT License\n\nCopyright (c) Facebook, Inc. and its affiliates.\n\nPermission is hereby" in notice
+
+
 def _package(name: str, **files: str) -> dict[str, str]:
     """A made-up package in the docs folder of a small site, as files for build_small_site."""
     manifest = {"name": name, "version": "1.2.3", "license": "MIT", "main": "index.js"}

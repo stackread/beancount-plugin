@@ -13,6 +13,10 @@ const { dirname, join } = require('node:path');
 const FILE = 'LICENSES.txt';
 // The notices of the packages that do not contain one: <name>-<version>.txt, with "__" for "/".
 const NOTICES = join(__dirname, 'notices');
+// The works whose code is in a package that does not name them: package -> work. The notice is
+// notices/<name>.txt. @elastic/eui-docusaurus-theme 2.9.0 has a copy of the styles of Infima in
+// lib/theme/infima.styles.js. Remove an entry when the package has no copy or names the notice.
+const COPIED_INTO = { '@elastic/eui-docusaurus-theme': { name: 'infima', license: 'MIT' } };
 // The last folder node_modules of a path, and the package in it.
 const PACKAGE = /^.*[\\/]node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+(?=[\\/])/;
 const NOTICE_FILE = /^(licen[sc]e|notice|copying)/i;
@@ -78,10 +82,15 @@ function packageFolders({ chunks, chunkGraph }) {
 /** The text of the file, and the packages without a notice. */
 function licenceText(folders) {
   // One entry for each version: the site can have two versions of one package.
-  const packages = new Map(); // "name version" -> its folder and its licence
+  const packages = new Map(); // "name version" -> its licence and its notices
   for (const folder of folders) {
     const { name, version, license } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
-    packages.set(`${name} ${version}`, { folder, license });
+    packages.set(`${name} ${version}`, { license, notices: noticesOf(folder, `${name} ${version}`) });
+    const copy = COPIED_INTO[name];
+    if (copy) {
+      const notices = [readText(join(NOTICES, `${copy.name}.txt`))];
+      packages.set(`${copy.name}, copied into ${name} ${version}`, { license: copy.license, notices });
+    }
   }
   const seen = new Map(); // text of a notice -> the first package that has it
   const missing = [];
@@ -91,8 +100,7 @@ function licenceText(folders) {
       'site writes this file (docs-site/plugins/siteLicenses.js). Do not change it by hand.',
   ];
   for (const title of [...packages.keys()].sort()) {
-    const { folder, license } = packages.get(title);
-    const notices = noticesOf(folder, title);
+    const { license, notices } = packages.get(title);
     if (notices.length === 0) missing.push(title);
     const body = notices.map((notice) => {
       const first = seen.get(notice);
