@@ -37,7 +37,7 @@
 #         c are skipped.
 #      b. Build of docs-site with Docusaurus (npm run build) into docs-site/build/ (git ignores it).
 #         It fails for a broken link or anchor in docs/. When the build fails, c is skipped.
-#      c. Tests of the built site: tests/docs_site/.
+#      c. Tests of the built site: tests/docs_site/. It prints the 10 slowest tests.
 #   3. Size of the plugin: node tools/check_size.mjs --plugin. It fails when the files of plugin/
 #      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
 #      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
@@ -208,7 +208,7 @@ last_step_failed() { [ "$(tail -n 1 "$tmp/results-$results" | cut -f 1)" = "FAIL
 # Step 2: the docs site in docs-site/. No package of the site runs a script at its install.
 docs_site_build() { (cd docs-site && npm run build); }
 docs_site_tests() {
-  uv run --project plugin --group test pytest tests/docs_site -q -n "$workers" --dist worksteal --durations=5
+  uv run --project plugin --group test pytest tests/docs_site -q -n "$workers" --dist worksteal --durations=10
 }
 docs_site() {
   run "docs-site install" install_packages docs-site --ignore-scripts

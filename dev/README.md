@@ -792,18 +792,18 @@ book has the rule from `init`.
 Use this command in the root directory of the repository:
 
 ```bash
-uv run --project plugin --group test pytest tests
+uv run --project plugin --group test pytest tests --ignore=tests/docs_site
 ```
 
-The tests in `tests/docs_site/` need the [built docs site](#docs-site). To leave them out, add
-`--ignore=tests/docs_site`.
+The command leaves out the tests in `tests/docs_site/`, because they need the built docs site. The
+section [Docs site](#docs-site) has the commands for them.
 
 This call runs pytest on one process, so `-s` and `--pdb` work. The repository has no pytest
 config. To run pytest on more processes, as `tools/check.sh` does, add `-n auto` (pytest-xdist
 of the group `test`):
 
 ```bash
-uv run --project plugin --group test pytest tests -n auto
+uv run --project plugin --group test pytest tests --ignore=tests/docs_site -n auto
 ```
 
 To run all checks (tests, UI standards checker, build and tests of `ui`, build of the
@@ -1010,9 +1010,8 @@ Community files:
   a `${{ }}` expression.
 - The triggers of `tests.yml` and `pages.yml` start a run only for what goes to `main`, and
   `tests.yml` also has the start by hand.
-- The job `deploy` of `pages.yml` runs only on a push to `main`.
-- The job `build` of `pages.yml` has no right to write. It installs the npm packages from the lock file,
-  without their install scripts.
+- The jobs of `pages.yml` have the triggers and the rights of the section
+  [Deployment and rollback of the docs site](#deployment-and-rollback-of-the-docs-site).
 
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
 `yaml`. `tools/check.sh` runs them in the step "Tests". Without this group, pytest skips them.
@@ -1169,9 +1168,8 @@ npm --prefix docs-site run build
 npm --prefix docs-site run serve
 ```
 
-The description of a page for search engines is the start of its first paragraph, in whole
-sentences. Write this paragraph so that it says what the page is about. Two pages must not start
-with the same paragraph.
+The description of a page for search engines comes from its first paragraph
+([rule](#rules-of-this-repository-for-docs)).
 
 | File | Content |
 | --- | --- |
@@ -1185,7 +1183,7 @@ site.
 
 `tools/check.sh`, step "Docs site", checks the site:
 
-1. It installs the packages, only when `package-lock.json` changed.
+1. It installs the packages, only when it is necessary ([Tests](#tests)).
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
 3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
@@ -1198,8 +1196,10 @@ not have the file. When you add or update a package:
 - When the build fails because a package has no licence notice, copy the notice of its project
   into `docs-site/plugins/notices/<name>-<version>.txt`. Write `__` for a `/` in the name. Name the
   source in `THIRD_PARTY_LICENSES.md`.
+- When the build fails because a package names no licence, follow the message.
 - When a package contains a copy of a different project without its notice, add the project to
-  `COPIED_INTO` in `siteLicenses.js`.
+  `COPIED_INTO` in `siteLicenses.js`. Copy its notice into `docs-site/plugins/notices/<name>.txt`,
+  with the name of `COPIED_INTO`. Name the source in `THIRD_PARTY_LICENSES.md`.
 - When the test of the third-party list fails, its message gives the row to add or to remove.
 
 To run only these tests, build the site first:
@@ -1236,8 +1236,9 @@ theme, remove each correction that is no longer necessary.
 ### Deployment and rollback of the docs site
 
 The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and each push
-to `main`. Only a push to `main` deploys it to GitHub Pages. The job that runs the npm packages has no
-right to write. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
+to `main`. Only a push to `main` deploys it to GitHub Pages. The job that builds the site has no right
+to write. It installs the npm packages from the lock file, without their install scripts. The Pages
+source of the repository must be "GitHub Actions" (Settings, Pages).
 
 A merge into `main` deploys the site at once, before the release. When the site fails after a merge:
 
@@ -1262,6 +1263,9 @@ this repository (spec #408, Q5):
   names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
   environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
   guide needs a terminal.
+- The start of the first paragraph of a page, in whole sentences, is its description for search
+  engines. Write this paragraph so that it says what the page is about. Two pages must not start with
+  the same paragraph.
 - `docs/agents/` is not a part of the site and has no entry in `docs-site/navigation.json`.
 
 ## Testbuch
