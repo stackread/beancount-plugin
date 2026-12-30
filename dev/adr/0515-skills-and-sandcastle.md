@@ -1,6 +1,6 @@
 # ADR 0515: Plan with the mattpocock skills, build with Sandcastle
 
-Status: accepted, 2026-12-30. Replaces the ADRs 0001, 0003, 0004, 0006, 0008, 0017, 0020, 0336,
+Status: accepted, 2026-12-30. [ADR 0585](0585-copy-of-the-skills.md) changes decision 2. Replaces the ADRs 0001, 0003, 0004, 0006, 0008, 0017, 0020, 0336,
 0378 and 0408. Their files are deleted, and git keeps them: the last commit with them is `6214326`.
 Spec [#515](https://github.com/stackread/beancount-plugin/issues/515), decisions D1, D2, D8 and D9.
 

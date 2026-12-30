@@ -54,6 +54,13 @@ writes it ([The shipped page](ui/README.md#the-shipped-page)).
 | `moment` | MIT | <https://github.com/moment/moment> |
 | `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
 
+## Copied skills
+
+The folder `.claude/skills/` holds unchanged copies of 27 skills from the repository
+[`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT licence).
+[`skills-lock.json`](skills-lock.json) names the commit of each one. The licence notice is in
+[`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+
 ## Adapted texts
 
 The module [`dev/language-standard/docs.md`](dev/language-standard/docs.md) and the templates in

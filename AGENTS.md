@@ -3,8 +3,8 @@
 These rules apply to each agent that works in this repository: Claude, Codex, Cursor and others.
 
 This file holds the rules of this repository. The workflow is in the section
-[Work with the mattpocock skills](#work-with-the-mattpocock-skills): plan with the skills of the
-plugin `mattpocock-skills`, build a spec with Sandcastle.
+[Work with the mattpocock skills](#work-with-the-mattpocock-skills): plan with the skills of
+Matt Pocock in `.claude/skills/`, build a spec with Sandcastle.
 
 ## Replies to the developer
 
@@ -99,8 +99,8 @@ Single-context: `GLOSSARY.md` at the root, ADRs in `dev/adr/`. See `docs/agents/
 ## Work with the mattpocock skills
 
 Each change (function, view, report, import, check, message, fix, refactoring, docs) uses the skills
-of the plugin `mattpocock-skills`. An agent without the plugin, for example Codex or Cursor, follows
-the other rules of this file.
+in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`mattpocock/skills`). An
+agent that does not load this folder, for example Codex or Cursor, follows the other rules of this file.
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
   `/to-tickets`. Then [build it with Sandcastle](#build-a-spec-with-sandcastle), or run `/implement` in
@@ -112,8 +112,13 @@ the other rules of this file.
 
 The rules for this work:
 
-- When a skill of the plugin calls another skill, use the skill of the same plugin. Example:
-  "code-review" is `mattpocock-skills:code-review`.
+- When a skill calls another skill, use the skill in `.claude/skills/`. Use it also when the plugin
+  `mattpocock-skills` is installed: `code-review`, not `mattpocock-skills:code-review`.
+- Do not change a file in `.claude/skills/` by hand. The command for an update is in
+  [Set up](dev/README.md#set-up).
+- Only a person can start some skills, for example `/grill-with-docs`, `/to-spec`, `/to-tickets`,
+  `/implement` and `/triage`. When the work needs one of them, ask the developer to type it, or to
+  allow the work without it.
 - **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
   The design follows [`dev/design-standard.md`](dev/design-standard.md). A prototype and its
   screenshots use only the demo data, also when the skill recommends real data.
@@ -195,7 +200,7 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
   cloud sessions adds the line itself. Do not try to remove or bypass it.
 - Write no personal data in commits, issues and PRs. The repository is public.
 - `docs/` holds only documentation for end users, with one exception: `docs/agents/` holds the
-  settings of the skills of the plugin `mattpocock-skills`. The public site leaves it out. Put
+  settings of the skills in `.claude/skills/`. The public site leaves it out. Put
   documentation for developers into `dev/`: design and language standards, design catalogs, ADRs,
   research, architecture.
 - Update the docs in the same PR as the code.
