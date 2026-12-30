@@ -47,15 +47,16 @@ These rules win over the text of a skill and over the other sections of this fil
 
 GitHub gives a new issue the status Backlog. So the one who creates an idea or a finding sets Draft. `/triage` moves a finding on.
 
-A finding that a spec takes over becomes a sub-issue of that spec and gets the label `ticket` beside `finding`. It gets In review and `ready-for-human` when its repair is in the
-spec branch, and it closes with the pull request to `main`.
+A finding that a spec takes over becomes a sub-issue of that spec and gets the label `ticket` beside `finding`. When its repair is in the
+spec branch, it stays In progress without a label. When the pull request to `main` is open, it gets In review and
+`ready-for-human`. It closes with that pull request.
 
 The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the label
 `ticket`, the status Todo and without `ready-for-agent`. The label `ticket` stays, also after the close. `ready-for-agent` comes when the build starts: the session that prepares the build
 (R7) sets it on the tickets of this run, after the comparison of R4. For a ticket built by hand, the
 session sets it at its start.
 
-The status says how far a ticket is. The label says who acts next:
+The status says how far a ticket is. The label says who acts next, and only when they can act now:
 
 | Label | Who acts next | Example |
 | --- | --- | --- |
