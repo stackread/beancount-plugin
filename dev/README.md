@@ -1201,7 +1201,8 @@ Then open <http://localhost:3000/beancount-plugin/>. The preview updates when yo
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
 3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation and the links "Edit this page". Small builds check that a broken link fails.
+   navigation, the links "Edit this page", the tables and the text without JavaScript. Small builds
+   check that a broken link fails.
 
 To run only these tests, build the site first:
 
