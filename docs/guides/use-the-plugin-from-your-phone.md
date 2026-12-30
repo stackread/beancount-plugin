@@ -68,7 +68,7 @@ numbers in the chat.
 
 Your book stays on your computer. But while Remote Control is on, Anthropic stores the whole chat on its servers: your
 messages, Claude's answers and what the tools did. So the amounts and names in the chat are there too.
-[How it works](../learn.md#location-of-your-data) shows where the plugin keeps your data.
+[How it works](../learn.md#where-your-data-is) shows where the plugin keeps your data.
 
 <a id="what-you-can-do-now"></a>
 <a id="result"></a>

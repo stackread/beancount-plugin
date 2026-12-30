@@ -29,7 +29,7 @@ It works best right away, while the change is still the newest one.
 
    Claude tells you the new state of your book. The app shows it a few seconds later.
 
-Nothing gets lost. The undo is a new change in the [history of your book](../learn.md#git-history-and-undo), and the old
+Nothing gets lost. The undo is a new change in the [history of your book](../learn.md#the-history-of-your-book), and the old
 change stays in the list. You want it back? Undo the undo, before you change anything else.
 
 ### Undo an older change

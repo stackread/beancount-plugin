@@ -61,7 +61,7 @@ the plugin installs, checks each entry and calculates the totals.
   For example: your messages, your receipts and PDF statements, the numbers from your book that answer a question, and
   a summary of each CSV file, with names and IBANs.
 
-[How it works](docs/learn.md#the-role-of-the-llm-a-translator) has the details, also about your privacy settings at
+[How it works](docs/learn.md#what-goes-to-anthropic) has the details, also about your privacy settings at
 Anthropic.
 
 ## For developers

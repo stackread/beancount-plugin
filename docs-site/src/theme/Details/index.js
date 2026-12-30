@@ -7,7 +7,7 @@
 // padding. This override gives the block the colors, the padding and the font size of EUI. The
 // arrow and its turn come from Docusaurus.
 // Remove this file when the arrow is correct without it after an update of the theme. Check the page
-// "Learn" for this.
+// "How it works" for this.
 //
 // Not EuiAccordion: without JavaScript, the end user cannot open it.
 

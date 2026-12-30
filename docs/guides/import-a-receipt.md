@@ -37,8 +37,8 @@ date and the total, you check them, and the plugin keeps a copy of the receipt.
 <a id="result"></a>
 
 The suggested entry has one category for the whole receipt. The copy of the receipt is
-[on your computer](../learn.md#location-of-your-data), outside your book. It stays there when you undo the entry. To
-read the receipt, Claude sends it to Anthropic, as in [every chat](../learn.md#the-role-of-the-llm-a-translator).
+[on your computer](../learn.md#where-your-data-is), outside your book. It stays there when you undo the entry. To
+read the receipt, Claude sends it to Anthropic, as in [every chat](../learn.md#what-goes-to-anthropic).
 
 ## Example
 
