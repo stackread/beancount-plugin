@@ -13,7 +13,10 @@
 //
 // The PNG shows only the <svg>, with 2 pixels for each px of its canvas. The fonts Inter and
 // Roboto Mono come from the dev dependencies of ui, not from the computer and not from the
-// network. So each computer draws the same letters. The script blocks each request to the network.
+// network. So each computer draws the same letters.
+//
+// The source cannot reach the network. Chromium does not run the JavaScript of the source, stops
+// each request over HTTP, and finds no address of a computer.
 //
 // The script writes no PNG and fails:
 //   - when Playwright, Chromium or the fonts are missing,
@@ -26,12 +29,12 @@
 // The option --fonts <folder> gives a different folder for the font packages. The tests use it.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { SETUP, startChromium } from './chromium.mjs';
+
 const UI = fileURLToPath(new URL('../ui/', import.meta.url));
-const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui (dev/README.md, section "Tests").';
 const PIXELS = 2;
 // The weights that a diagram can use (dev/diagram-style.md, "Typography").
 const FONTS = [
@@ -66,21 +69,16 @@ function fontFaces() {
 }
 const css = fontFaces();
 
-let chromium;
-try {
-  ({ chromium } = createRequire(join(UI, 'package.json'))('playwright'));
-} catch {
-  stop(2, `Playwright is not installed. ${SETUP}`);
-}
 let browser;
 try {
-  browser = await chromium.launch();
+  // The rule also stops a connection that is no request, for example <link rel="preconnect">.
+  browser = await startChromium({ args: ['--host-resolver-rules=MAP * ~NOTFOUND'] });
 } catch (err) {
-  stop(2, `Chromium of Playwright does not start: ${err.message.split('\n')[0]}. ${SETUP}`);
+  stop(2, err.message);
 }
 
 async function render() {
-  const page = await browser.newPage({ deviceScaleFactor: PIXELS });
+  const page = await browser.newPage({ deviceScaleFactor: PIXELS, javaScriptEnabled: false });
   await page.route(/^https?:/, (route) => route.abort());
   await page.goto(pathToFileURL(source).href);
 
@@ -102,7 +100,12 @@ async function render() {
 
   await page.setViewportSize({ width: width + 100, height: height + 100 });
   // The picture starts at a full pixel, also when the page has a margin or text above it.
-  await page.addStyleTag({ content: `${css}\nsvg{position:absolute;z-index:9999;left:0;top:0;margin:0}` });
+  // Not page.addStyleTag: without the JavaScript of the page, it waits without an end.
+  await page.evaluate((content) => {
+    const style = document.createElement('style');
+    style.textContent = content;
+    document.head.append(style);
+  }, `${css}\nsvg{position:absolute;z-index:9999;left:0;top:0;margin:0}`);
   await page.evaluate(async (families) => {
     await Promise.all(families.flatMap(({ family, weights }) => (
       weights.map((weight) => document.fonts.load(`${weight} 16px "${family}"`)))));

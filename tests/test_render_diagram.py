@@ -7,6 +7,7 @@ The tests need Node, and the packages of ui with Playwright and its Chromium (de
 from __future__ import annotations
 
 import shutil
+import socket
 import subprocess
 from pathlib import Path
 
@@ -99,6 +100,31 @@ def test_a_source_that_does_not_fit_fails(tmp_path: Path, source: str, message: 
     result = render(write(tmp_path, source))
     assert result.returncode == 1 and message in result.stderr
     assert not list(tmp_path.rglob("*.png"))
+
+
+@needs_page
+@pytest.mark.parametrize("head", [
+    '<img src="http://127.0.0.1:PORT/a.png">',
+    '<link rel="preconnect" href="http://127.0.0.1:PORT">',
+    '<meta http-equiv="refresh" content="0;url=http://127.0.0.1:PORT/">',
+    "<script>new WebSocket('ws://127.0.0.1:PORT/')</script>",
+    "<script>fetch('http://127.0.0.1:PORT/', {mode: 'no-cors'})</script>",
+])
+def test_the_source_does_not_reach_the_network(tmp_path: Path, head: str) -> None:
+    """A server on this computer stands for the network: it gets no connection."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        port = str(server.getsockname()[1])
+        render(write(tmp_path, diagram(head=head.replace("PORT", port))))
+        server.settimeout(0.2)
+        with pytest.raises(TimeoutError):
+            server.accept()
+
+
+@needs_page
+def test_the_javascript_of_the_source_does_not_run(tmp_path: Path) -> None:
+    script = "<script>addEventListener('load', () => document.querySelector('svg').remove())</script>"
+    result = render(write(tmp_path, diagram(head=script)))
+    assert result.returncode == 0, result.stderr
 
 
 def test_usage_error() -> None:

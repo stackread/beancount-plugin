@@ -20,7 +20,7 @@ import pytest
 from test_check_page_run import REAL_HOME, needs_browser
 from test_ui_look import BROWSERS, ROOT
 
-TOOLS = ("app_pictures.mjs", "page_build.mjs", "page_server.mjs", "page_run_server.py")
+TOOLS = ("app_pictures.mjs", "chromium.mjs", "page_build.mjs", "page_server.mjs", "page_run_server.py")
 
 INDEX = """<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Haushaltsbuch</title>
 <link rel="icon" href="data:,"></head><body><h1>Seite</h1><p id="text"></p>

@@ -18,7 +18,9 @@
 //   - a visible text of a page has a path of this computer, the name of the user or of the
 //     computer, or the token of the server. The script first writes the path of the temporary home
 //     folder as "~".
-// It also writes no picture when a page has an error or does not finish to load, and when a
+// This check reads the text and the form fields of the page. It does not read text that the page
+// draws on a canvas or loads as an image. So a person must look at each picture.
+// The script also writes no picture when a page has an error or does not finish to load, and when a
 // file is larger than MAX_BYTES.
 //
 // The same figures in each run: the dates of the Testbuch come from TESTBUCH_DAY, and the clock of
@@ -32,10 +34,10 @@
 //
 // Exit code 0: each picture is written. 1: no picture is written. 2: usage error.
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { homedir, hostname, tmpdir, userInfo } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
+import { startChromium } from './chromium.mjs';
 import { buildPage, ROOT, UI } from './page_build.mjs';
 import { startServer, stopServer } from './page_server.mjs';
 
@@ -62,8 +64,6 @@ const BROWSER_TIME = '2026-11-30T12:00:00+01:00'; // no message about an old las
 const SCALE = 2; // pixels of the PNG for each px
 const MAX_BYTES = 400_000;
 const PAGE_MS = 30_000;
-const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui '
-  + '(dev/README.md, section "Tests").';
 
 /** An error that the user of the script can repair: the script prints only its message. */
 class Stop extends Error {}
@@ -170,21 +170,14 @@ async function makePictures(pictures, { out, built }) {
     throw new Stop(`${LOCAL_BOOK} exists. It is the export of a local book with real data. `
       + 'Move it out of the repository, then start the script again. The script made no picture.');
   }
-  let chromium;
-  try {
-    ({ chromium } = createRequire(join(UI, 'package.json'))('playwright'));
-  } catch {
-    throw new Stop(`Playwright is not installed in ui/node_modules. ${SETUP}`);
-  }
   const temporary = realpathSync(mkdtempSync(join(tmpdir(), 'app-pictures-')));
   let browser;
   let server;
   try {
+    // Before the build, so that a missing part stops the script at once.
+    browser = await startChromium().catch((error) => { throw new Stop(error.message); });
     const folder = built ?? join(temporary, 'page');
     if (!built && !buildPage(folder)) throw new Stop('The script made no picture.');
-    browser = await chromium.launch().catch((error) => {
-      throw new Stop(`Chromium of Playwright does not start: ${error.message.split('\n')[0]}. ${SETUP}`);
-    });
     const home = join(temporary, 'home');
     mkdirSync(home);
     server = await startServer(folder, ['--home', home, '--today', TESTBUCH_DAY]).catch((error) => {

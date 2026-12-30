@@ -52,16 +52,14 @@
 // Exit code 0: each page opens without an error. 1: a page has an error, or the build, the server
 // or Chromium did not start. 2: usage error.
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { startChromium } from './chromium.mjs';
 import { buildPage, UI } from './page_build.mjs';
 import { startServer, stopServer } from './page_server.mjs';
 
 const MENU = join(UI, 'src', 'app', 'menu.ts');
-const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui '
-  + '(dev/README.md, section "Tests").';
 
 const PAGE_MS = 30_000;
 const QUIET_MS = 500;
@@ -286,17 +284,11 @@ async function run(folder, expectedLinks) {
   if (!existsSync(join(folder, 'index.html'))) {
     return fail(`${folder} has no index.html. Give the folder of a built page.`);
   }
-  let chromium;
-  try {
-    ({ chromium } = createRequire(join(UI, 'package.json'))('playwright'));
-  } catch {
-    return fail(`Playwright is not installed in ui/node_modules. ${SETUP}`);
-  }
   let browser;
   try {
-    browser = await chromium.launch();
+    browser = await startChromium();
   } catch (error) {
-    return fail(`Chromium of Playwright does not start: ${error.message.split('\n')[0]}. ${SETUP}`);
+    return fail(error.message);
   }
   let server;
   try {
