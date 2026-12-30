@@ -27,20 +27,17 @@
 #
 # Part python:
 #   1. Tests: pytest with pytest-xdist on more processes (-n auto --dist worksteal). It prints
-#      the 10 slowest tests. It leaves out tests/test_docs_site.py, tests/docs_site/,
-#      tests/test_issue_forms.py and tests/test_workflows.py: step 2 runs them. The tests also run
-#      tools/check_ui_standard.py --all (tests/test_check_ui_standard.py) and
-#      tools/gen_ui_types.py --check (tests/test_gen_ui_types.py).
-#   2. Docs site. A broken link or anchor in docs/ fails a and c.
-#      a. MkDocs, which GitHub Pages publishes: mkdocs build --strict into site/ (git ignores it),
-#         tests/test_docs_site.py, tests/test_issue_forms.py and tests/test_workflows.py (all need
-#         the group docs).
-#      b. Install of docs-site: npm ci --ignore-scripts, but only when docs-site/node_modules is
-#         missing or does not match package-lock.json, as in step 6. When the install fails, c and
-#         d are skipped.
-#      c. Build of docs-site with Docusaurus (npm run build) into docs-site/build/ (git ignores it).
-#         When the build fails, d is skipped.
-#      d. Tests of the built site: tests/docs_site/.
+#      the 10 slowest tests. It leaves out tests/docs_site/: step 2 runs it. The tests
+#      also run tools/check_ui_standard.py --all (tests/test_check_ui_standard.py) and
+#      tools/gen_ui_types.py --check (tests/test_gen_ui_types.py). The group yaml is for
+#      tests/test_issue_forms.py and tests/test_workflows.py.
+#   2. Docs site:
+#      a. Install of docs-site: npm ci --ignore-scripts, but only when docs-site/node_modules is
+#         missing or does not match package-lock.json, as in step 6. When the install fails, b and
+#         c are skipped.
+#      b. Build of docs-site with Docusaurus (npm run build) into docs-site/build/ (git ignores it).
+#         It fails for a broken link or anchor in docs/. When the build fails, c is skipped.
+#      c. Tests of the built site: tests/docs_site/.
 #   3. Size of the plugin: node tools/check_size.mjs --plugin. It fails when the files of plugin/
 #      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
 #      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
@@ -175,13 +172,8 @@ skip() {  # skip <name> <reason>
 }
 
 run_pytest() {
-  uv run --project plugin --group test pytest tests -q -n "$workers" --dist worksteal \
-    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/docs_site \
-    --ignore=tests/test_issue_forms.py --ignore=tests/test_workflows.py
-}
-docs_site() {
-  NO_MKDOCS_2_WARNING=1 uv run --project plugin --group docs mkdocs build --strict --site-dir site &&
-    uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py tests/test_workflows.py -q
+  uv run --project plugin --group test --group yaml pytest tests -q -n "$workers" --dist worksteal \
+    --durations=10 --ignore=tests/docs_site
 }
 # lock_hash <folder>: the SHA-256 of its package-lock.json.
 lock_hash() {
@@ -213,12 +205,12 @@ install_packages() {
 # last_step_failed: the last step of this part has the status FAIL.
 last_step_failed() { [ "$(tail -n 1 "$tmp/results-$results" | cut -f 1)" = "FAIL" ]; }
 
-# Steps 2b to 2d: the docs site in docs-site/. No package of the site runs a script at its install.
+# Step 2: the docs site in docs-site/. No package of the site runs a script at its install.
 docs_site_build() { (cd docs-site && npm run build); }
 docs_site_tests() {
   uv run --project plugin --group test pytest tests/docs_site -q -n "$workers" --dist worksteal --durations=5
 }
-docusaurus_site() {
+docs_site() {
   run "docs-site install" install_packages docs-site --ignore-scripts
   if last_step_failed; then
     skip "docs-site build" "the install failed"
@@ -246,8 +238,7 @@ part_python() {
   step "python 1/5 Tests"
   run "pytest" run_pytest
   step "python 2/5 Docs site"
-  run "docs site" docs_site
-  docusaurus_site
+  docs_site
   step "python 3/5 Size of the plugin"
   run "plugin size" plugin_size
   step "python 4/5 Fragment of the branch"
