@@ -34,7 +34,7 @@ You tell Claude in the chat what you want. The app „Haushaltsbuch“ (househol
   same category for the same shop.
 - [Ask Claude about your money](reference/commands/status.md): get an answer from your book, or see your net worth
   and your latest changes.
-- [See where your money goes](learn.md#the-page-in-the-browser): the app shows your spending by month and category,
+- [See where your money goes](guides/see-where-your-money-goes.md): the app shows your spending by month and category,
   each account, each entry and your recurring payments.
 - [See your key figures](guides/see-the-key-figures-of-your-book.md): find out if you spend less than you earn.
 - [Let Claude check your book](reference/commands/assess.md): get a report about your largest categories, what
