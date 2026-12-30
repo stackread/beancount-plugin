@@ -21,7 +21,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
+# tools/check.sh is the same command that a developer or an agent runs before a merge.
 # Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
 # agent-dev-workflow, size of the plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests of ui). The
 # two jobs run at the same time.

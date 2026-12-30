@@ -5,7 +5,7 @@
 # The container of a cloud session has its own author and `commit.gpgsign true` in the global
 # git config. This script writes three values into the local git config of the repository:
 #
-#   user.name, user.email   the key "Commit author" of .claude/workflow/config.md
+#   user.name, user.email   the line "- Commit author: " of AGENTS.md (spec #515)
 #   commit.gpgsign          false
 #
 # Usage:
@@ -26,7 +26,7 @@ say() {
 }
 
 main() {
-  local root config line name email pattern
+  local root rules line name email pattern
 
   if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
     say 'no change: this is not a cloud session (CLAUDE_CODE_REMOTE is not "true").'
@@ -37,17 +37,17 @@ main() {
     say "no change: cannot find the root of the repository."
     return
   fi
-  config="$root/.claude/workflow/config.md"
-  if [ ! -r "$config" ]; then
-    say "no change: cannot read .claude/workflow/config.md."
+  rules="$root/AGENTS.md"
+  if [ ! -r "$rules" ]; then
+    say "no change: cannot read AGENTS.md."
     return
   fi
 
-  # The line of the config: - Commit author: `<name> <<address>>`
-  line=$(grep -m 1 -E '^- Commit author: ' "$config" 2>/dev/null)
+  # The line of AGENTS.md: - Commit author: `<name> <<address>>`
+  line=$(grep -m 1 -E '^- Commit author: ' "$rules" 2>/dev/null)
   pattern='^- Commit author: `([^`<>]*[^`<> ]) <([^`<> ]+@[^`<> ]+)>`$'
   if [[ ! "$line" =~ $pattern ]]; then
-    say 'no change: .claude/workflow/config.md has no key "Commit author" with a name and an address.'
+    say 'no change: AGENTS.md has no line "- Commit author: " with a name and an address.'
     return
   fi
   name="${BASH_REMATCH[1]}"

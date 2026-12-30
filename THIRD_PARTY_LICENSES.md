@@ -56,6 +56,13 @@ writes it ([The shipped page](ui/README.md#the-shipped-page)).
 
 ## Adapted texts
 
+The module [`dev/language-standard/docs.md`](dev/language-standard/docs.md) and the templates in
+`dev/language-standard/docs-templates/` adapt text from the repository
+[`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT licence):
+`.agents/writing-docs.md` and `skills/in-progress/perfect-docs/`. The source and the licence notice
+are in its section
+["Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+
 These skill files are part of the copy of the package
 [`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow) (MIT licence,
 `.claude/workflow/VERSION`). They adapt text from the repository
@@ -71,12 +78,12 @@ licence). The linked section is the home of the source and the licence notice.
 The files in `docs/agents/` adapt the templates of the skill `setup-matt-pocock-skills`
 (`skills/engineering/setup-matt-pocock-skills/`, version 1.3.2) of the same repository and the same
 licence. The licence notice is in
-[`write-docs/SKILL.md`, "Sources and licence"](.claude/skills/write-docs/SKILL.md#sources-and-licence).
+[`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
 
 The files in `.sandcastle/` adapt the template `parallel-planner-with-review` of the package
 [`@ai-hero/sandcastle`](https://www.npmjs.com/package/@ai-hero/sandcastle), version 0.21.0, by Matt
 Pocock (MIT licence). The licence notice has the same text and the same copyright line as the notice
-in [`write-docs/SKILL.md`, "Sources and licence"](.claude/skills/write-docs/SKILL.md#sources-and-licence).
+in [`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
 
 ## Sources of the design and language rules
 

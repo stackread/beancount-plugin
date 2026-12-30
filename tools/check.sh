@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # Run all automatic checks of this repository.
 #
-# The CI (.github/workflows/tests.yml) and the AFK sessions of the workflow develop
-# (.claude/skills/develop/afk.md, key "Check command" of .claude/workflow/config.md) run this
-# command. A change passes when this command exits 0.
+# The CI (.github/workflows/tests.yml), the developer and the agents run this command. A change passes when this command exits 0.
 #
 # Usage:
 #   tools/check.sh                run the parts python and ui at the same time. Each part writes
