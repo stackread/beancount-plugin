@@ -50,8 +50,9 @@ import { startServer, stopServer } from './page_server.mjs';
  *             of one element. Without it, the picture is the full window.
  */
 const PICTURES = [
-  // README: the spending of each month against the budget. It ends below the tabs of the report.
-  { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 680 } },
+  // README: the spending of each month against the budget. It ends just below the panel of the chart.
+  { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 680 },
+    crop: { x: 0, y: 0, width: 768, height: 592 } },
 ];
 
 const LOCAL_BOOK = join(UI, 'src', 'data', 'local.json');

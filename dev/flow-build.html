@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow, part 2: build</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/flow-build.html -->
+<style>
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .code { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; font-family: 'Roboto Mono', ui-monospace, monospace; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .group-name { font-size: 13px; font-weight: 600; fill: #516381; }
+  .end { text-anchor: end; }
+  .middle { text-anchor: middle; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .data { fill: #E3E8F2; stroke: #516381; stroke-width: 1.2; }
+  .focal { fill: #F1F6FF; stroke: #0B64DD; stroke-width: 1.6; }
+  .group { fill: #FFFFFF; stroke: #CAD3E2; stroke-width: 1; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#flow-build-arrow); }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="724" viewBox="0 0 880 724" role="img" aria-labelledby="flow-build-title flow-build-desc">
+  <title id="flow-build-title">Flow, part 2: build</title>
+  <desc id="flow-build-desc">Two ways to build the tickets of a spec: /implement-spec in one session, with one code review at the end, and Sandcastle on a Mac, with a review of each ticket.</desc>
+  <defs>
+    <marker id="flow-build-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+  </defs>
+  <rect width="880" height="724" fill="#F6F9FC"/>
+  <!-- Groups -->
+  <rect class="group" x="16" y="16" width="416" height="544" rx="8"/>
+  <text class="group-name" x="32" y="40">/implement-spec</text>
+  <text class="label" x="32" y="60">One session, in the cloud or on a computer</text>
+  <rect class="group" x="448" y="16" width="416" height="544" rx="8"/>
+  <text class="group-name" x="464" y="40">Sandcastle</text>
+  <text class="label" x="464" y="60">On a Mac, at most 10 rounds</text>
+
+  <!-- Arrows of /implement-spec -->
+  <path class="arrow" d="M260 176V208"/>
+  <path class="arrow" d="M260 296V328"/>
+  <path class="arrow" d="M260 416V448"/>
+  <text class="label" x="270" y="436">No ticket left</text>
+  <path class="arrow" d="M136 372H128Q120 372 120 364V140Q120 132 128 132H136"/>
+  <text class="label end" x="110" y="256">Next tickets</text>
+  <path class="arrow" d="M260 536V612Q260 620 268 620H324"/>
+
+  <!-- Arrows of Sandcastle -->
+  <path class="arrow" d="M692 176V208"/>
+  <path class="arrow" d="M692 296V328"/>
+  <path class="arrow" d="M692 416V448"/>
+  <path class="arrow" d="M568 492H560Q552 492 552 484V140Q552 132 560 132H568"/>
+  <text class="label end" x="542" y="316">Next round</text>
+  <path class="arrow" d="M816 132H832Q840 132 840 140V612Q840 620 832 620H556"/>
+  <text class="label middle" x="700" y="610">No unblocked ticket left</text>
+
+  <!-- Boxes -->
+  <rect class="box" x="136" y="88" width="248" height="88" rx="6"/>
+  <text class="name" x="260" y="118">Select the tickets</text>
+  <text class="sub" x="260" y="138">The session</text>
+  <text class="sub" x="260" y="158">Each ticket that is not blocked</text>
+  <rect class="box" x="136" y="208" width="248" height="88" rx="6"/>
+  <text class="name" x="260" y="238">Implementer</text>
+  <text class="sub" x="260" y="258">A subagent for each ticket</text>
+  <text class="sub" x="260" y="278">Own worktree, test first</text>
+  <rect class="box" x="136" y="328" width="248" height="88" rx="6"/>
+  <text class="name" x="260" y="358">Merger</text>
+  <text class="sub" x="260" y="378">A subagent</text>
+  <text class="sub" x="260" y="398">Merges into the work branch</text>
+  <rect class="focal" x="136" y="448" width="248" height="88" rx="6"/>
+  <text class="name" x="260" y="478">Review of all tickets</text>
+  <text class="code" x="260" y="498">/code-review</text>
+  <text class="sub" x="260" y="518">One subagent repairs the findings</text>
+  <rect class="box" x="568" y="88" width="248" height="88" rx="6"/>
+  <text class="name" x="692" y="118">Planner</text>
+  <text class="sub" x="692" y="138">An agent in each round</text>
+  <text class="sub" x="692" y="158">Lists the tickets not blocked</text>
+  <rect class="box" x="568" y="208" width="248" height="88" rx="6"/>
+  <text class="name" x="692" y="238">Implementer</text>
+  <text class="sub" x="692" y="258">An agent for each ticket</text>
+  <text class="sub" x="692" y="278">Own sandbox, test first</text>
+  <rect class="focal" x="568" y="328" width="248" height="88" rx="6"/>
+  <text class="name" x="692" y="358">Reviewer</text>
+  <text class="sub" x="692" y="378">A new agent in the same sandbox</text>
+  <text class="sub" x="692" y="398">Repairs what it finds</text>
+  <rect class="box" x="568" y="448" width="248" height="88" rx="6"/>
+  <text class="name" x="692" y="478">Merger</text>
+  <text class="sub" x="692" y="498">An agent in each round</text>
+  <text class="sub" x="692" y="518">Merges and closes the tickets</text>
+  <rect class="data" x="324" y="580" width="232" height="80" rx="6"/>
+  <text class="name" x="440" y="616">Work branch</text>
+  <text class="code" x="440" y="636">spec-work/&lt;n>-&lt;slug></text>
+
+  <!-- Legend -->
+  <path class="separator" d="M16 676H864"/>
+  <rect class="focal" x="16" y="692" width="20" height="16" rx="4"/>
+  <text class="label" x="44" y="705">Review</text>
+  <rect class="data" x="116" y="692" width="20" height="16" rx="4"/>
+  <text class="label" x="144" y="705">Result of the build</text>
+  <path class="arrow" d="M284 700H316"/>
+  <text class="label" x="324" y="705">Next step</text>
+</svg>
+</body>
+</html>

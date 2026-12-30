@@ -77,8 +77,9 @@ bills. The book goes into the same folder.
    your accounts. You can remove or add accounts, or continue without the chart.
 7. For each account, Claude shows one preview: the files, the period, the new transactions, the
    transactions that are already in the book, and the skipped rows with the reason. After your
-   yes, Claude takes over the transactions. They come in without a category. You give the
-   categories later in the app or in the chat.
+   yes, Claude takes over the transactions. They come in without a category. You set
+   categories in the chat during an import. The app only shows them. For the entries of the onboarding, see
+   [Give your entries a category](../../quick-start/claude-desktop.md#give-your-entries-a-category).
 8. Claude tells the number of transactions in the book. Take over the PDF files and images
    later with [`/beancount:ingest`](ingest.md).
 

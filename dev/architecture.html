@@ -1,229 +1,109 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How the Beancount plugin works</title>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --color-paper:   #f5f5f5;
-      --color-ink:     #2d3142;
-      --color-muted:   #4f5d75;
-      --color-accent:  #bf4520;
-      --font-sans:     'Geist', system-ui, sans-serif;
-      --font-serif:    'Instrument Serif', 'Noto Serif', serif;
-      --font-mono:     'Geist Mono', ui-monospace, monospace;
-    }
-    body {
-      font-family: var(--font-sans);
-      background: var(--color-paper);
-      color: var(--color-ink);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 3rem 2rem;
-    }
-    .frame { max-width: 1200px; width: 100%; }
-    .diagram-container { width: 100%; overflow-x: auto; }
-    .eyebrow {
-      font-family: var(--font-mono);
-      font-size: 0.66rem;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--color-muted);
-      margin-bottom: 0.5rem;
-    }
-    h1 {
-      font-family: var(--font-serif);
-      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
-      font-weight: 400;
-      letter-spacing: -0.02em;
-      line-height: 1.15;
-      color: var(--color-ink);
-      margin-bottom: 1.5rem;
-    }
-    svg { width: 100%; min-width: 960px; display: block; }
-    @media print {
-      .diagram-container { overflow-x: visible; }
-      svg { min-width: 0; }
-    }
-    .note { font-size: 0.85rem; line-height: 1.5; color: var(--color-muted); margin-top: 1rem; max-width: 80ch; }
-  </style>
+<meta charset="utf-8">
+<title>Architecture of the Beancount plugin</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/architecture.html -->
+<meta name="diagram-png" content="architecture-v4.png">
+<style>
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .code { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; font-family: 'Roboto Mono', ui-monospace, monospace; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .http-label { font-size: 13px; font-weight: 500; fill: #1750BA; }
+  .group-name { font-size: 13px; font-weight: 600; fill: #516381; }
+  .end { text-anchor: end; }
+  .middle { text-anchor: middle; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .data { fill: #E3E8F2; stroke: #516381; stroke-width: 1.2; }
+  .external { fill: #F6F9FC; stroke: #516381; stroke-width: 1.2; }
+  .focal { fill: #F1F6FF; stroke: #0B64DD; stroke-width: 1.6; }
+  .group { fill: #FFFFFF; stroke: #CAD3E2; stroke-width: 1; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#architecture-arrow); }
+  .http { stroke: #1750BA; marker-end: url(#architecture-arrow-http); }
+  .dashed { stroke-dasharray: 5 4; }
+</style>
 </head>
 <body>
-  <div class="frame">
-    <p class="eyebrow">Architecture · beancount-plugin</p>
-    <h1>How the Beancount plugin works</h1>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="504" viewBox="0 0 880 504" role="img" aria-labelledby="architecture-title architecture-desc">
+  <title id="architecture-title">Architecture of the Beancount plugin</title>
+  <desc id="architecture-desc">The end user asks Claude or uses the app; both call the MCP server beancount-mcp on the computer, which writes the book folder, lets Beancount check it and saves each change as one commit.</desc>
+  <defs>
+    <marker id="architecture-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+    <marker id="architecture-arrow-http" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#1750BA"/></marker>
+  </defs>
+  <rect width="880" height="504" fill="#F6F9FC"/>
+  <!-- Group -->
+  <rect class="group" x="184" y="128" width="680" height="312" rx="8"/>
+  <text class="group-name" x="200" y="152">On the computer, without a language model</text>
 
-    <div class="diagram-container">
-      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-ui-title architecture-ui-desc">
-        <title id="architecture-ui-title">How the Beancount plugin works</title>
-        <desc id="architecture-ui-desc">The user works in two equal entry points, Claude in the chat and a browser page of the plugin; both call the same tools of the beancount-mcp server on the user's computer, which writes the book's text files, lets Beancount validate and query them, and commits each change with git.</desc>
-        <defs>
-          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-        </defs>
+  <!-- Arrows -->
+  <path class="arrow" d="M72 180V64Q72 56 80 56H440"/>
+  <text class="label middle" x="252" y="46">Ask</text>
+  <path class="arrow" d="M128 220H200"/>
+  <text class="label middle" x="156" y="210">Use</text>
+  <path class="arrow" d="M680 56H608"/>
+  <text class="label middle" x="644" y="46">Guide</text>
+  <path class="arrow" d="M496 96V180"/>
+  <text class="label end" x="486" y="116">Tool call</text>
+  <path class="arrow dashed" d="M552 180V96"/>
+  <text class="label" x="562" y="116">Result</text>
+  <path class="arrow http" d="M368 208H440"/>
+  <text class="http-label middle" x="402" y="198">HTTP</text>
+  <path class="arrow dashed" d="M440 232H368"/>
+  <text class="label middle" x="404" y="252">Result</text>
+  <path class="arrow" d="M608 220H680"/>
+  <text class="label middle" x="642" y="210">Check</text>
+  <path class="arrow" d="M524 260V336"/>
+  <text class="label" x="534" y="302">Write</text>
+  <path class="arrow" d="M440 376H368"/>
+  <text class="label middle" x="404" y="366">Commit</text>
+  <path class="arrow" d="M608 376H756Q764 376 764 368V260"/>
+  <text class="label middle" x="686" y="366">Read</text>
 
-        <rect width="100%" height="100%" fill="#f5f5f5"/>
+  <!-- Boxes -->
+  <rect class="data" x="16" y="180" width="112" height="80" rx="6"/>
+  <text class="name" x="72" y="216">End user</text>
+  <text class="sub" x="72" y="236">Words, files</text>
+  <rect class="external" x="440" y="16" width="168" height="80" rx="6"/>
+  <text class="name" x="524" y="42">Claude</text>
+  <text class="sub" x="524" y="62">Language model</text>
+  <text class="sub" x="524" y="82">Translates requests</text>
+  <rect class="box" x="680" y="16" width="168" height="80" rx="6"/>
+  <text class="name" x="764" y="52">Commands, skills</text>
+  <text class="code" x="764" y="72">/beancount:*</text>
+  <rect class="box" x="200" y="180" width="168" height="80" rx="6"/>
+  <text class="name" x="284" y="216">App</text>
+  <text class="sub" x="284" y="236">In the browser</text>
+  <rect class="box" x="440" y="180" width="168" height="80" rx="6"/>
+  <text class="name" x="524" y="216">MCP server</text>
+  <text class="code" x="524" y="236">beancount-mcp</text>
+  <rect class="focal" x="680" y="180" width="168" height="80" rx="6"/>
+  <text class="name" x="764" y="216">Beancount</text>
+  <text class="sub" x="764" y="236">Checks and calculates</text>
+  <rect class="data" x="440" y="336" width="168" height="80" rx="6"/>
+  <text class="name" x="524" y="372">Book folder</text>
+  <text class="code" x="524" y="392">*.beancount</text>
+  <rect class="data" x="200" y="336" width="168" height="80" rx="6"/>
+  <text class="name" x="284" y="372">Git history</text>
+  <text class="sub" x="284" y="392">One commit per change</text>
 
-        <!-- Zone: the user's computer -->
-        <rect x="432" y="96" width="504" height="412" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <rect x="468" y="100" width="160" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="548" y="109" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">YOUR COMPUTER · DETERMINISTIC</text>
-
-        <!-- Arrows (drawn before nodes) -->
-        <!-- You -> Claude: ask -->
-        <path d="M 128,252 H 160 Q 168,252 168,244 V 184 Q 168,176 176,176 H 206" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="136" y="208" width="24" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="148" y="217" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ASK</text>
-
-        <!-- You -> Browser page: view -->
-        <path d="M 128,276 H 160 Q 168,276 168,284 V 348 Q 168,356 176,356 H 206" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="132" y="310" width="28" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="146" y="319" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">USE</text>
-
-        <!-- Commands + skill -> Claude: guides -->
-        <line x1="304" y1="96" x2="304" y2="134" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="312" y="109" width="40" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="332" y="118" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">GUIDES</text>
-
-        <!-- Claude -> Browser page: opens the URL (dashed, /beancount:report) -->
-        <line x1="304" y1="216" x2="304" y2="318" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-        <rect x="312" y="262" width="60" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="342" y="271" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OPENS URL</text>
-
-        <!-- Claude -> MCP: tool call over stdio -->
-        <line x1="400" y1="156" x2="462" y2="156" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="402" y="138" width="60" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="432" y="147" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">TOOL CALL</text>
-
-        <!-- MCP -> Claude: result (dashed return) -->
-        <line x1="464" y1="172" x2="402" y2="172" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-        <rect x="410" y="178" width="44" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="432" y="187" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESULT</text>
-
-        <!-- Browser page -> MCP: the same tools over HTTP on 127.0.0.1 -->
-        <path d="M 400,356 H 408 Q 416,356 416,348 V 212 Q 416,204 424,204 H 462" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="424" y="244" width="60" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="454" y="253" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MCP · HTTP</text>
-
-        <!-- MCP -> Beancount: validate (headline path) -->
-        <line x1="648" y1="176" x2="714" y2="176" stroke="#bf4520" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
-        <rect x="656" y="156" width="52" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="682" y="165" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">VALIDATE</text>
-
-        <!-- MCP -> Book: write -->
-        <line x1="556" y1="212" x2="556" y2="290" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="564" y="246" width="36" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="582" y="255" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">WRITE</text>
-
-        <!-- Book -> Beancount: parse -->
-        <path d="M 648,324 H 800 Q 808,324 808,316 V 214" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="706" y="304" width="36" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="724" y="313" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">PARSE</text>
-
-        <!-- Book -> git: commit -->
-        <line x1="556" y1="356" x2="556" y2="418" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <rect x="564" y="380" width="40" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="584" y="389" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMMIT</text>
-
-        <!-- Nodes -->
-        <!-- You (input) -->
-        <rect x="24" y="236" width="104" height="56" rx="6" fill="#f5f5f5"/>
-        <rect x="24" y="236" width="104" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
-        <rect x="32" y="242" width="32" height="12" rx="2" fill="transparent" stroke="rgba(90,101,128,0.40)" stroke-width="0.8"/>
-        <text x="48" y="251" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
-        <text x="76" y="270" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
-        <text x="76" y="284" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">words · files</text>
-
-        <!-- Commands + skill (from this plugin) -->
-        <rect x="208" y="32" width="192" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="208" y="32" width="192" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <rect x="216" y="38" width="88" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-        <text x="260" y="47" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FROM THIS PLUGIN</text>
-        <text x="304" y="70" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Commands &amp; skill</text>
-        <text x="304" y="85" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">/beancount:* · accounting rules</text>
-
-        <!-- Claude (external, LLM) -->
-        <rect x="208" y="136" width="192" height="80" rx="6" fill="#f5f5f5"/>
-        <rect x="208" y="136" width="192" height="80" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-        <rect x="216" y="142" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-        <text x="230" y="151" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
-        <text x="304" y="180" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude</text>
-        <text x="304" y="196" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">translator · chat</text>
-
-        <!-- Browser page (from this plugin, new) -->
-        <rect x="208" y="320" width="192" height="72" rx="6" fill="#f5f5f5"/>
-        <rect x="208" y="320" width="192" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <rect x="216" y="326" width="112" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-        <text x="272" y="335" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">UI · FROM THIS PLUGIN</text>
-        <text x="304" y="362" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
-        <text x="304" y="378" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ui · 127.0.0.1</text>
-
-        <!-- beancount-mcp (backend) -->
-        <rect x="464" y="140" width="184" height="72" rx="6" fill="#f5f5f5"/>
-        <rect x="464" y="140" width="184" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <rect x="472" y="146" width="116" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-        <text x="530" y="155" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">MCP · FROM THIS PLUGIN</text>
-        <text x="556" y="182" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
-        <text x="556" y="198" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools · stdio + HTTP</text>
-
-        <!-- Beancount (focal) -->
-        <rect x="716" y="140" width="184" height="72" rx="6" fill="#f5f5f5"/>
-        <rect x="716" y="140" width="184" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-        <rect x="724" y="146" width="156" height="12" rx="2" fill="transparent" stroke="rgba(191,69,32,0.40)" stroke-width="0.8"/>
-        <text x="802" y="155" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CORE · INSTALLED BY THIS PLUGIN</text>
-        <text x="808" y="182" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Beancount</text>
-        <text x="808" y="198" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">bean-check · bean-query</text>
-
-        <!-- Book directory (store) -->
-        <rect x="464" y="292" width="184" height="64" rx="6" fill="#f5f5f5"/>
-        <rect x="464" y="292" width="184" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-        <rect x="472" y="298" width="36" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
-        <text x="490" y="307" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
-        <text x="556" y="330" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
-        <text x="556" y="345" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · plain text</text>
-
-        <!-- git (store) -->
-        <rect x="464" y="420" width="184" height="56" rx="6" fill="#f5f5f5"/>
-        <rect x="464" y="420" width="184" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-        <rect x="472" y="426" width="40" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.40)" stroke-width="0.8"/>
-        <text x="492" y="435" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">HISTORY</text>
-        <text x="556" y="454" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">git</text>
-        <text x="556" y="468" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">one commit per change</text>
-
-        <!-- Editorial callout -->
-        <text x="304" y="436" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif" text-anchor="middle">Two doors, one set of tools.</text>
-        <text x="304" y="456" fill="#4f5d75" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif', serif" text-anchor="middle">Beancount decides.</text>
-
-        <!-- Legend -->
-        <line x1="30" y1="532" x2="930" y2="532" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-        <text x="30" y="560" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
-
-        <rect x="104" y="550" width="20" height="14" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-        <text x="132" y="560" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Deterministic core</text>
-
-        <rect x="236" y="550" width="20" height="14" rx="3" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <text x="264" y="560" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">From this plugin</text>
-
-        <rect x="364" y="550" width="20" height="14" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-        <text x="392" y="560" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Language model</text>
-
-        <rect x="496" y="550" width="20" height="14" rx="3" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-        <text x="524" y="560" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Data on disk</text>
-
-        <line x1="620" y1="557" x2="648" y2="557" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-        <text x="656" y="560" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call / data flow</text>
-
-        <line x1="760" y1="557" x2="788" y2="557" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
-        <text x="796" y="560" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Return value or link</text>
-      </svg>
-    </div>
-    <p class="note">The user has two equal entry points: Claude in the chat and the browser page of <code>ui</code>. Both call the same tools of <code>beancount-mcp</code>. The browser page calls them over HTTP on <code>127.0.0.1</code>, and <code>/beancount:report</code> opens it (spec #71). The interfaces are in <code>architecture-interfaces.html</code>. The sequence of each use case is in the files <code>sequence-*.html</code>.</p>
-  </div>
+  <!-- Legend -->
+  <path class="separator" d="M16 456H864"/>
+  <rect class="focal" x="16" y="472" width="20" height="16" rx="4"/>
+  <text class="label" x="44" y="485">Decides if a change is valid</text>
+  <rect class="data" x="244" y="472" width="20" height="16" rx="4"/>
+  <text class="label" x="272" y="485">Person, data</text>
+  <path class="arrow" d="M388 480H420"/>
+  <text class="label" x="428" y="485">Request, data</text>
+  <path class="arrow http" d="M548 480H580"/>
+  <text class="label" x="588" y="485">Request over HTTP</text>
+  <path class="arrow dashed" d="M740 480H772"/>
+  <text class="label" x="780" y="485">Result</text>
+</svg>
 </body>
 </html>

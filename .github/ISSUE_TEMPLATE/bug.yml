@@ -15,7 +15,7 @@ body:
       label: What did you do?
       description: Give the command or the request that you wrote in Claude, and the steps before it.
       placeholder: |
-        1. I wrote "/beancount:import" and attached a CSV export of my bank.
+        1. I wrote "/beancount:ingest" and the path of a CSV file from my bank.
         2. I confirmed the preview.
     validations:
       required: true

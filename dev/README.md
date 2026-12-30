@@ -24,11 +24,25 @@ a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastl
 | Review a diff | `/code-review <base>` |
 | Collect improvements after a session | `/retro` |
 
-The picture shows the way from an idea to the merge into `main` with Sandcastle. With `/implement-spec`, only the
-part "B Build" is different: the subagents of one session build the tickets. The table in the picture explains the marks
-S1 to S10, Q1, R1 and R2.
+Three pictures show the way of a spec from the request to the merge into `main`.
 
-![Flow: the developer plans with the skills, Sandcastle builds, reviews and merges the tickets in rounds, and the developer reviews the pull request to main](sandcastle-flow.png)
+**Plan.** The developer and a session clear the request and write the spec. A fresh subagent reviews the spec, and the
+developer decides on each finding. After the approval of the tickets, the session prepares the build: it creates the spec
+branch and the work branch, compares the tickets with `main`, and sets `ready-for-agent` on the tickets of this build.
+
+[![Plan: /grill-with-docs clears the request, /prototype can test a UI design, and a small change goes to /implement. For a spec, /to-spec writes it, a fresh subagent reviews it, the developer decides on each finding, /to-tickets cuts it into tickets, and the session prepares the build](flow-plan.png)](flow-plan.png)
+
+**Build.** There are two ways, and the developer selects one. Both build each ticket that is not blocked, in parallel,
+and merge it into the work branch. The place of the review is different: `/implement-spec` reviews all tickets once at
+the end, and Sandcastle reviews each ticket before its merge. Sandcastle also ends after 10 rounds. A ticket with an open
+question gets `needs-info` and does not stop the other tickets.
+
+[![Build: with /implement-spec, one session selects the tickets that are not blocked, subagents implement and merge them, and /code-review reviews all tickets at the end. With Sandcastle, each round has a planner, an implementer and a reviewer for each ticket, and a merger. Both ways end with the work branch](flow-build.png)](flow-build.png)
+
+**Finish.** The end is the same for both ways. The session repairs only critical problems and each change that the developer
+wants ([Repairs after a build](../AGENTS.md#repairs-after-a-build)). A larger repair is a ticket for the next build.
+
+[![Finish: the work branch is squash-merged into the spec branch, and a pull request to main starts the full CI. The session checks the result. A critical problem or a wanted change goes to a repair on a new work branch. After the approval of the developer come the merge into main, the release and the clean-up](flow-finish.png)](flow-finish.png)
 
 The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
 [`docs/agents/`](../docs/agents/). The standards for all changes are the
@@ -134,22 +148,39 @@ make the branch again from the new `main`:
 
 [Sandcastle](https://www.aihero.dev/sandcastle) builds the tickets of one spec in rounds, in
 sandboxes on the computer of the developer. The rules for the session that prepares and ends the
-build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The picture in
-[Development workflow](#development-workflow) shows the flow with the own decisions. The next picture shows
-what happens after an error. The own decisions do not change it.
+build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The pictures in
+[Development workflow](#development-workflow) show the flow. The next picture shows what happens after an error.
 
 ![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)
 
 The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 `parallel-planner-with-review` of Sandcastle with the own decisions of
-[spec #515](https://github.com/stackread/beancount-plugin/issues/515). This command shows the own
-decisions. Commit `f39b53b` has the unchanged template:
+[spec #515](https://github.com/stackread/beancount-plugin/issues/515). S7, S10 and Q1 also apply to a build with
+`/implement-spec`:
+
+| Decision | What | Place |
+| --- | --- | --- |
+| S1 | The sandbox is Seatbelt. | `.sandcastle/main.mts` |
+| S2 | The template is `parallel-planner-with-review`. | `.sandcastle/main.mts` |
+| S3 | The label of a ticket for the agents is `ready-for-agent`, not `Sandcastle`. | The prompts in `.sandcastle/` |
+| S4 | The agents run the short tests of the change. `tools/check.sh` does not run in the sandbox. | The prompts in `.sandcastle/` |
+| S5 | Each new sandbox installs the packages of `ui/`. | `.sandcastle/main.mts`, `onSandboxReady` |
+| S6 | The reviewer uses the standards of this repository. | `.sandcastle/CODING_STANDARDS.md` |
+| S7 | An issue has one of the statuses Draft, Backlog, Todo, In progress, In review and Done. | [Statuses](../docs/agents/issue-tracker.md#statuses), `.sandcastle/main.mts`, `.sandcastle/review-prompt.md` |
+| S8 | The implementer sets `needs-info` when it needs an answer. | `.sandcastle/implement-prompt.md` |
+| S9 | The GitHub token of the agents has access only to the issues of this repository. | `.sandcastle/.env`, not in git |
+| S10 | A fresh subagent reviews the spec before `/to-tickets`. | [`AGENTS.md`](../AGENTS.md#review-of-a-spec-before-its-tickets) |
+| Q1 | The work branch is squash-merged into the spec branch, so that `main` gets only verified commits. | [`AGENTS.md`](../AGENTS.md#release-with-each-merge) |
+| R1 | When each ticket is blocked, the plan is empty and the run ends. | `.sandcastle/plan-prompt.md` |
+| R2 | A ticket with `needs-info` gets no commit and no merge. | `.sandcastle/implement-prompt.md`, `.sandcastle/merge-prompt.md` |
+
+This command shows the changes to the template. Commit `f39b53b` has the unchanged template:
 
 ```bash
 git diff f39b53b -- .sandcastle
 ```
 
-A change of an own decision updates the pictures in the same pull request. An edit of
+A change of an own decision updates this table and the pictures in the same pull request. An edit of
 `.sandcastle/main.mts` needs the approval of the developer.
 
 **Set up, one time.** The developer does these steps. Sandcastle needs macOS 14 or later for the
@@ -596,14 +627,16 @@ A confidential security fix comes from the private fork of a security advisory
 
 ## Architecture
 
-The end user has two equal entry points: Claude in the chat and the browser page of
-[`ui`](../ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
-on the computer of the end user. Beancount checks each write. The decisions are in
+The end user has two equal entry points: Claude in the chat and the app "Haushaltsbuch" in the browser
+([`ui`](../ui/README.md)). Both call the same MCP tools of one `beancount-mcp` process
+on the computer of the end user: Claude over stdio, the app over HTTP on `127.0.0.1`. The tool `open_ui` opens the app.
+The plugin brings the commands, the skills, the app and the MCP server, and installs Beancount as a Python package.
+`bean-check` checks each write of a `.beancount` file, and the tool `run_query` calculates with `bean-query`. The decisions are in
 [spec #71](https://github.com/stackread/beancount-plugin/issues/71).
 [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
 I4 and the layers of the code.
 
-![Architecture: Claude in the chat and the browser page call the same MCP tools; Beancount checks and calculates on the computer of the end user](architecture-v4.png)
+[![Architecture: the end user asks Claude or uses the app, and the commands and skills guide Claude. Claude and the app call the same MCP server on the computer. The server writes the book folder, Beancount reads and checks it, and each change is one commit in the git history](architecture-v4.png)](architecture-v4.png)
 
 Each diagram has an HTML source and a PNG. The column "State" tells which spec
 builds the part.
@@ -616,11 +649,13 @@ builds the part.
 | [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
 | [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
 | [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
-| [Skills and Sandcastle: the flow](sandcastle-flow.png) ([source](sandcastle-flow.html)) | The way from an idea to the merge into `main` with the skills and Sandcastle. A table gives the own decisions and their places. | Spec #515 |
+| [Flow: plan](flow-plan.png) ([source](flow-plan.html)) | The way from a request to the tickets with the skills. | Specs #515 and #598 |
+| [Flow: build](flow-build.png) ([source](flow-build.html)) | The two ways to build the tickets: `/implement-spec` and Sandcastle. | Spec #515, ticket #591 |
+| [Flow: finish](flow-finish.png) ([source](flow-finish.html)) | The way from the work branch to the merge into `main`, with the repairs and the release. | Spec #515, ticket #591 |
 | [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
 | [Sandcastle: the build loop](sandcastle-build-loop.png) ([source](sandcastle-build-loop.html)) | How the cloud session of a spec and the local session tell each other what happens. | Ticket #591. Not tested yet |
 
-The three pictures of Sandcastle are in [Development workflow](#development-workflow) and in
+The pictures of the flow and of Sandcastle are in [Development workflow](#development-workflow) and in
 [Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The other diagrams follow here.
 
 ### Components and interfaces
@@ -1566,6 +1601,7 @@ dev/diagram-style.md              style guide of all diagrams, for the plugin di
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
-dev/sandcastle-*.html             sources of the three pictures of the skills and Sandcastle (dev/sandcastle-*.png)
+dev/flow-*.html                   sources of the three pictures of the way of a spec: plan, build, finish (dev/flow-*.png)
+dev/sandcastle-*.html             sources of the two pictures of Sandcastle: errors, build loop (dev/sandcastle-*.png)
 .claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
 ```
