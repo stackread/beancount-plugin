@@ -1506,6 +1506,9 @@ writes PNG files with 2 pixels for each px into `docs/images/`. A normal session
 3. Look at each new picture. It must show no path, no name of a person and no real data.
 4. The developer looks at each picture before the commit.
 
+The picture for the social preview of the repository on GitHub is `dev/social-preview.png`, made from
+`docs/images/app-yearly-report.png`. No page shows it. An owner uploads it in the settings of the repository (#632).
+
 - To add a picture, add one entry to the list `PICTURES` in the script: the name, the address of the
   page, the size of the window, and optional steps and crop. To make only one picture, give its name.
 - The Testbuch has no rules and no draft of a plan. When a picture needs them, add the field `rules`
