@@ -51,7 +51,13 @@ module.exports = {
     ],
   ],
 
-  plugins: [],
+  plugins: [
+    // The search: the build makes the index, and the browser searches in it. No search service gets
+    // the terms. Without `indexBaseUrl`, the index leaves out the start page.
+    // Without `disableVersioning`, each result shows the name of the docs version, "Next".
+    // The search works in the build ("build", then "serve"), not in the preview ("start").
+    ['docusaurus-lunr-search', { indexBaseUrl: true, disableVersioning: true }],
+  ],
 
   headTags: [],
 
@@ -60,6 +66,8 @@ module.exports = {
       // No key `logo`: the site shows no logo of EUI or Elastic.
       title: 'Beancount plugin',
       items: [
+        // Without this item, the theme shows the search only on addresses that contain "/docs".
+        { type: 'search', position: 'right' },
         { href: REPOSITORY, label: 'GitHub', position: 'right', component: 'github' },
       ],
     },
