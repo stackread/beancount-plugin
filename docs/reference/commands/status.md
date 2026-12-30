@@ -25,7 +25,11 @@ Claude shows:
 - the number of accounts,
 - the net worth (assets and liabilities),
 - the net income from 1 January to today,
+- each amount that is not in the net worth or in the net income, with its account and its currency,
 - the last five changes.
+
+An amount is not in these totals when the book has no price for it in the currency of the book.
+Without such an amount, Claude does not mention this.
 
 For a question about the book, Beancount calculates the numbers, not Claude.
 

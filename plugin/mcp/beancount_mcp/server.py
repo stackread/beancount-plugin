@@ -320,7 +320,12 @@ def _create_demo_book(path: str = "", today: date | None = None) -> str:
 
 @mcp.tool(**_tool("Book summary", 'read', destructive=False, idempotent=True))
 def book_status() -> str:
-    """Summarise the current book: location, account count, balances, last commits."""
+    """Summarise the current book: location, account count, balances, last commits.
+
+    An amount that has no price in the currency of the book is not in the net worth or
+    the net income. The summary then names each such amount with its account and its
+    currency. Tell the user these amounts together with the totals.
+    """
     ledger = _book()
     if not ledger.exists():
         return f"No book yet at {ledger.root}. Call create_book to start."
@@ -336,6 +341,7 @@ def book_status() -> str:
         # Year to date, not since inception — the label says which.
         f"Net income {data['period_start']} to {data['as_of']}: "
         f"{t['net_income']:,.2f} {data['currency']}",
+        *reporting.left_out(data),
         "Recent commits:",
         *[f"  {h['commit']} {h['date']} {h['message']}" for h in hist],
     ]

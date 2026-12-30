@@ -57,7 +57,6 @@ _DE_AT = [
     ("Expenses:Nahrung:Lebensmittel-Drogerie", False),
     ("Expenses:Sonstiges:Anschaffungen", False),
     ("Expenses:Steuern:Finanzamt", False),
-    ("Expenses:Steuern:SVS", False),
     ("Expenses:Transfers:Unterhalt", False),
     ("Expenses:Verkehr:Mobilitaet", False),
     ("Expenses:Versicherungen", False),
