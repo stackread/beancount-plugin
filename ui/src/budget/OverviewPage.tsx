@@ -1,7 +1,7 @@
 // Page "Budget > Übersicht" of the app "Haushaltsbuch" (PT-16, spec #132): the categories of the
 // running year by group, with the budget, the booked amount and the remaining amount. Put it into
 // AppFrame (PT-11) as a child.
-// The page reads the book only through the data layer (ADR 0011, layer L6): the same data as the
+// The page reads the book only through the data layer (src/data/): the same data as the
 // page "Jahresbericht". `OverviewPage` has the states of the data (ST-4: a skeleton for the first
 // load, in the way of ReportPage; E-15: the state of a page without data keeps the page header,
 // src/app/PageState.tsx; HS-10: after a change of the book the page shows the new data without a

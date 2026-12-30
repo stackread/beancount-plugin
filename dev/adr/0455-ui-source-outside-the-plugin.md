@@ -1,7 +1,7 @@
 # ADR 0455: The UI source is in ui/, outside the installed plugin
 
 Status: accepted, 2026-12-28. Changes
-[ADR 0011](0011-browser-ui-on-the-mcp-server.md) and
+spec #71 and
 [ADR 0041](0041-eui-component-library.md): the UI source moves from `plugin/ui/` to `ui/`, and the
 shipped page holds its JavaScript as gzip files.
 

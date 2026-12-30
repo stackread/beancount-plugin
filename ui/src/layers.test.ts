@@ -1,5 +1,6 @@
-// The check "a page has no fetch" (ADR 0011, spec #71 Q28): only the client (src/api/) calls
+// The check "a page has no fetch" (spec #71 Q28): only the client (src/api/) calls
 // `fetch`, and only the client and the data layer (src/data/) call `callTool`.
+// So the way to the server can change without a change of a page.
 // The check "the page build has no demo data" (spec #455, Q5) is `demoFindings` below.
 import { describe, expect, it } from 'vitest';
 
@@ -82,7 +83,7 @@ export function demoFindings(file: string, text: string): string[] {
     .filter((finding) => finding !== '');
 }
 
-describe('layers of the app (ADR 0011)', () => {
+describe('layers of the app', () => {
   it('finds no fetch( outside src/api/ and no callTool( outside src/api/ and src/data/', () => {
     const files = Object.entries(SOURCES);
     expect(files.length).toBeGreaterThan(50);

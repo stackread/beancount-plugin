@@ -316,8 +316,8 @@ then `entryRows()` and `entryListConfig()` with its own title.
 ## The shipped page
 
 The end user has no Node.js. So git holds the built app "Haushaltsbuch" as package data of
-`beancount_mcp`: `plugin/mcp/beancount_mcp/webui/`. The tool `open_ui` serves this directory. The
-decisions are Q10 and Q30 of [spec #71](https://github.com/stackread/beancount-plugin/issues/71).
+`beancount_mcp`: `plugin/mcp/beancount_mcp/webui/`. The tool `open_ui` serves this directory. Only
+the release builds and commits it ([ADR 0455](../dev/adr/0455-ui-source-outside-the-plugin.md)).
 
 `npm run build:page` writes the directory. The mode `page` in `vite.config.ts` sets the build:
 
@@ -495,7 +495,7 @@ needs data that the Testbuch does not have. Check such a state by hand when you 
 ## Data of the book
 
 A page of the app reads the book through three layers
-([ADR 0011](../dev/adr/0011-browser-ui-on-the-mcp-server.md), layers L4 to L6):
+([all layers of the code](../dev/README.md#components-and-interfaces)):
 
 | Layer | Path | Content |
 | --- | --- | --- |
@@ -521,7 +521,7 @@ is visible. A different `version` of the book loads the data of the page again. 
 `build` loads the page again.
 
 The working state of the book holds the drafts of a plan and the tasks for Claude. It is outside
-the book ([ADR 0013](../dev/adr/0013-plan-from-a-chat-with-claude.md)), so a change of a draft
+the book ([ADR 0183](../dev/adr/0183-approved-plan-in-the-book.md)), so a change of a draft
 does not change the version of the book. A page reads data of the working state with
 `useWorkingData()`:
 

@@ -587,7 +587,7 @@ def test_only_the_tools_of_the_allowlist_are_on_http(server, testbuch, page):
 
 
 def test_each_http_tool_reads_only_or_is_a_known_write_tool(server):
-    """A tool of the allowlist reads only, or it is in HTTP_WRITE_TOOLS (ADR 0011, ADR 0013)."""
+    """A tool of the allowlist reads only, or it is in HTTP_WRITE_TOOLS."""
     registered = {tool.name: tool for tool in asyncio.run(server.mcp.list_tools())}
     writes = {tool.__name__ for tool in server.HTTP_TOOLS
               if not registered[tool.__name__].annotations.readOnlyHint}

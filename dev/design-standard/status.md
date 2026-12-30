@@ -51,9 +51,8 @@ Use the same six levels and colors for both, everywhere in the product.
     gray `default` badge. The text of the badge reaches 4.5:1.
   - The dot and the badge must reach these contrasts in each display mode, also in the high
     contrast mode. A test computes them in each display mode (PG-14).
-- **HS-10** A page that shows data which changes outside the page keeps its data current
-  ([ADR 0011](../adr/0011-browser-ui-on-the-mcp-server.md), Q20, Q21). Example: Claude changes the
-  book in the chat while the page is open.
+- **HS-10** A page that shows data which changes outside the page keeps its data current.
+  Example: Claude changes the book in the chat while the page is open.
   - Load the data again without a click when the source changes. Do not show a toast for this
     (ST-7).
   - Keep the search, the sort and the open row when the data loads again.

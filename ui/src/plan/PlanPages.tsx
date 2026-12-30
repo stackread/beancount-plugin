@@ -1,4 +1,4 @@
-// The pages of the section "Plan" (spec #134, ADR 0013, PT-14, variant C): "Neuer Plan"
+// The pages of the section "Plan" (spec #134, PT-14): "Neuer Plan"
 // (#plan/neu), the page of each draft (#plan/entwurf/<id>) and "Aktiver Plan" (#plan/aktiv).
 // The chat with its fields and its send actions is in PlanChat.tsx. The results below the chat
 // of a draft with a proposal, and the active plan, are in ProposalView.tsx. The writes (approve,

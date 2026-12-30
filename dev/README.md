@@ -651,8 +651,9 @@ on the computer of the end user: Claude over stdio, the app over HTTP on `127.0.
 The plugin brings the commands, the skills, the app and the MCP server, and installs Beancount as a Python package.
 `bean-check` checks each write of a `.beancount` file, and the tool `run_query` calculates with `bean-query`. The decisions are in
 [spec #71](https://github.com/stackread/beancount-plugin/issues/71).
-[ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
-I4 and the layers of the code.
+[ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) gives the reason for the one process and
+the shared tools. The interfaces and the layers of the code are in
+[Components and interfaces](#components-and-interfaces).
 
 [![Architecture: the end user asks Claude or uses the app, and the commands and skills guide Claude. Claude and the app call the same MCP server on the computer. The server writes the book folder, Beancount reads and checks it, and each change is one commit in the git history](architecture-v4.png)](architecture-v4.png)
 
@@ -682,8 +683,7 @@ The end user chats with Claude and clicks in the app. Claude and the app call th
 
 [![Components: the Claude desktop app over stdio and the app in the browser over HTTP call the same MCP tools of one process. Only the Claude desktop app holds the Claude login. The tools store the tasks for Claude and write the book through the ledger, with one commit for each change](architecture-interfaces.png)](architecture-interfaces.png)
 
-This table is the current state of the interfaces. [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) has the state of
-its date: it still calls I3 "Planned".
+The labels I1 to I4 of the picture are the interfaces of this table:
 
 | Interface | Contract | Who calls it | Credentials |
 | --- | --- | --- | --- |
@@ -691,6 +691,19 @@ its date: it still calls I3 "Planned".
 | I2, Claude login | The connection of the Claude desktop app to the Anthropic API | Only the Claude desktop app | The Claude login of the end user. The plugin never sees it. |
 | I3, tasks for Claude | Tools of I1 that store, list, start and complete a task. A task is a message of the end user on a draft of a plan. | The app stores and lists a task. Claude lists, starts and completes it, with the command `/beancount:inbox`. | The same as I1 |
 | I4, book | Each write takes the write lock, runs `bean-check` and makes one commit. Each undo is a `revert`. | Only the MCP tools, through `ledger.py` | None: local files |
+
+The code has these layers:
+
+| Layer | Place | Rule |
+| --- | --- | --- |
+| Book | `plugin/mcp/beancount_mcp/ledger.py` | Each write follows the contract of I4. |
+| Tools | `plugin/mcp/beancount_mcp/server.py` and the modules that it calls | A tool that the page calls returns a Pydantic model: the contract with the page. The result holds data of the book, not the form of a page. A new page adds a tool or a field and changes no existing field. |
+| Entry points | stdio, and `plugin/mcp/beancount_mcp/webui.py` for HTTP | Both are in one process. HTTP gives only the tools of the allowlist `HTTP_TOOLS`. |
+| Client | `ui/src/api/` | One function `callTool()`. A script writes the TypeScript types from the models of the tools. |
+| Data layer | `ui/src/data/` | It gives each page the data, the states and the reload. |
+| Pages | the other folders of `ui/src/` | A page calls only the data layer. It has no `fetch` and no tool name. |
+
+[Data of the book](../ui/README.md#data-of-the-book) has the details of the last three layers.
 
 ### Sequence: open the page and read the book
 
@@ -851,8 +864,7 @@ To get the address without a browser, set
 A tool that the page calls must be in the list `HTTP_TOOLS` of `server.py`. Each tool in the list
 returns a Pydantic model and needs an entry in `HTTP_TOOL_ARGUMENTS` of `tests/test_webui.py`.
 
-`webui.py` protects each request in this order (ADR 0011, Q22 and Q25;
-[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md)):
+`webui.py` protects each request in this order:
 
 1. The header `Host` is the address of the endpoint. If not, the answer is 421.
 2. The request has the session cookie `beancount_ui_<port>`. A URL with a token sets it.
@@ -887,8 +899,8 @@ Most tools of the list read only. To add a tool that writes:
 1. Add the tool to `HTTP_TOOLS` and to `HTTP_WRITE_TOOLS` of `server.py`, and its name to
    `HTTP_WRITE_TOOLS` of `tests/test_webui.py`. The test
    `test_each_http_tool_reads_only_or_is_a_known_write_tool` fails without the two entries.
-2. A tool that changes the book follows I4 of
-   [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md): the page shows a preview or asks for a
+2. A tool that changes the book follows the contract of the interface I4
+   ([Components and interfaces](#components-and-interfaces)). The page shows a preview or asks for a
    confirmation before the call (CR-11), and the result has the commit for the undo (FL-1). A tool
    with the annotation `destructive` (`approve_plan`, `revert`, `delete_plan_draft`) also goes into
    `HTTP_DESTRUCTIVE_TOOLS` of `tests/test_webui.py`. Give it to the page only with a confirmation
@@ -1055,7 +1067,7 @@ tools/check.sh --part ui --page-run
 of the Playwright of `ui`, pytest skips the tests that open a page.
 
 Two checks keep the layers of the browser page apart
-([ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md)):
+([Components and interfaces](#components-and-interfaces)):
 
 - `tools/gen_ui_types.py --check` fails when `ui/src/api/types.gen.ts` is older than the
   schemas of the tools of `HTTP_TOOLS`. `tests/test_gen_ui_types.py` runs it in the pytest step of
@@ -1528,20 +1540,20 @@ files. The plugin adds these files later:
 | `plan.beancount` | The approved plan: one `custom "plan-goal"` entry and one `custom "plan"` entry for each account and month | The first approval of a draft (`approve_plan`), with the `include` in `main.beancount`, in one commit | `Ledger.edit_plan` in `plugin/mcp/beancount_mcp/ledger.py`, `plugin/mcp/beancount_mcp/approval.py` |
 
 `tools/export_report_ui.py` reads the budget of the report from the `custom "plan"` entries of
-all files of the book. The decision is in
-[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), paragraph "Storage".
+all files of the book. [ADR 0183](adr/0183-approved-plan-in-the-book.md) has the reason for this place.
 
 ## Working state of a book
 
 The working state of a book is the folder `.plugin/` in the book folder. It holds files of the
 plugin that are not data of the book. The `.gitignore` of the book names `.plugin/`, so the
-history of the book does not save it. The decision is in
-[ADR 0013](adr/0013-plan-from-a-chat-with-claude.md), section "Storage".
+history of the book does not save it. The reason is in
+[ADR 0183](adr/0183-approved-plan-in-the-book.md).
 
 | Path in the book folder | Content | Module | Contract |
 | --- | --- | --- | --- |
 | `.plugin/plans/<id>.json` | One draft of a plan: the chat and the proposal | `plugin/mcp/beancount_mcp/plans.py` | The Pydantic model `PlanDraft` |
 | `.plugin/tasks/<id>.json` | One task for Claude: a message of the end user on a draft | `plugin/mcp/beancount_mcp/tasks.py` | The Pydantic model `ClaudeTask` |
+| `.plugin/approved/<commit>.json` | The approved proposal of one approval | `plugin/mcp/beancount_mcp/approval.py` | The Pydantic model `Proposal` of `plans.py` |
 
 Rules for a new kind of file:
 
@@ -1641,8 +1653,6 @@ tools/                            Testbuch generator, acceptance test for real e
                                   size of a diagram and of its text), see "Diagrams",
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
-                                  proto_sampling_server.py (the test server of the spike for MCP sampling,
-                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md),
                                   docs_addresses.py (writes the list of the published addresses of the docs
                                   site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")

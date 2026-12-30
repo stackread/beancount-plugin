@@ -487,8 +487,7 @@ Source: the source code on GitHub, read 2026-12-11 (run `dev/design/runs/2026-12
 
 ## MCP sampling
 
-Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13 (ticket #150,
-[ADR 0012](../adr/0012-mcp-sampling-in-the-claude-desktop-app.md)).
+Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13 (ticket #150).
 
 - **REF-S1 MCP specification, sampling** (`modelcontextprotocol.io/specification/<revision>/client/sampling`,
   revisions 2025-06-18, 2025-11-25 and 2026-07-28). A client that supports sampling must declare
@@ -510,18 +509,6 @@ Source: the MCP specification, the docs of Anthropic and GitHub, read 2026-12-13
 - **REF-S5 Issues of `anthropics/claude-code`.** #1785 "Support for MCP Sampling": open since
   2025-06-08, one answer of a collaborator on 2025-06-09 ("We're looking into this!"). #31893, a
   list of gaps to the specification with sampling: closed as "not planned" on 2026-04-04.
-- **REF-S6 Local servers in the Claude desktop app**
-  (`modelcontextprotocol.io/docs/develop/connect-local-servers`, docs version 2026-07-28;
-  `support.claude.com/en/articles/11175166`). The file `claude_desktop_config.json`, its paths on
-  macOS and Windows, the menu **Settings**, **Developer**, **Edit Config**, the logs `mcp.log` and
-  `mcp-server-<name>.log`. A Cowork session on the computer of the user can use these servers.
-  A second article (`support.claude.com/en/articles/15811196`) lists local MCP servers as
-  available to a Cowork session in the cloud while the desktop app is open and connected.
-- **REF-S7 MCP Python SDK** (`github.com/modelcontextprotocol/python-sdk`, tag `v1.30.0`,
-  `docs/server.md`, `src/mcp/server/session.py`, `src/mcp/shared/exceptions.py`). A tool sends the
-  request with `ctx.session.create_message(...)`. `ctx.session.client_params.capabilities.sampling`
-  is `None` without the capability. An error answer raises `McpError`. The client of the SDK
-  without a sampling callback answers "Sampling not supported".
 
 ## Enforcement of design rules: diagram-design
 

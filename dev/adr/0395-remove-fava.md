@@ -1,8 +1,7 @@
 # ADR 0395: The docs and the plugin do not name Fava
 
-Status: accepted, 2026-12-19. Changes
-[ADR 0011](0011-browser-ui-on-the-mcp-server.md), Q14 ("The guide for Fava stays."). It does not
-change the other decisions of ADR 0011.
+Status: accepted, 2026-12-19. Changes the decision Q14 of spec #71
+("The guide for Fava stays.").
 
 ## Context
 
@@ -38,7 +37,7 @@ are in spec #395.
 
 ## Alternatives
 
-- **Keep the guide for Fava** (ADR 0011, Q14). Not selected: the page "Haushaltsbuch" replaces
+- **Keep the guide for Fava** (spec #71, Q14). Not selected: the page "Haushaltsbuch" replaces
   Fava, and two ways to see the book confuse the end user.
 - **A note that other tools can read the book.** Not selected by the developer.
 - **A redirect page for the old address of the guide.** Not selected: the site has no redirect
@@ -55,4 +54,4 @@ are in spec #395.
 ## Sources
 
 - Spec #395, ticket #396.
-- ADR 0011, Q14.
+- Spec #71, Q14.

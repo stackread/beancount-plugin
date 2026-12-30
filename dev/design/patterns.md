@@ -35,8 +35,8 @@ The design of each new view and each new element uses this catalog.
 PT-7 to PT-14 are reusable components in the package [`ui/`](../../ui/README.md)
 (spec #41, [ADR 0041](../adr/0041-eui-component-library.md); PT-12 and PT-13: spec #73).
 PT-7 to PT-13 are built. The lists of PT-2, PT-4,
-PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it
-([ADR 0013](../adr/0013-plan-from-a-chat-with-claude.md)). Its chat component, the read part of
+PT-5 and PT-6 use PT-10. PT-14 is built in parts: spec #134 builds it.
+Its chat component, the read part of
 its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
 the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and

@@ -2,7 +2,7 @@
 // page header with the period, then the line chart of the income and the expenses of the complete
 // months of the period, then the row of metric cards of the period (PT-19, ticket #279). Later
 // tickets add the rows of the running month and "Ausblick". Put it into AppFrame (PT-11) as a child.
-// The page reads the book only through the data layer (ADR 0011, layer L6): the same data as the
+// The page reads the book only through the data layer (src/data/): the same data as the
 // pages "Jahresbericht" and "Übersicht" (`REPORT_KEY`). `KennzahlenPage` has the states of the data
 // (ST-4: a skeleton for the first load; E-15: the state of a page without data keeps the page
 // header, src/app/PageState.tsx). `KennzahlenView` shows loaded data.

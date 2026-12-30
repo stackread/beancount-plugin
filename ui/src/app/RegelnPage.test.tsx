@@ -153,7 +153,7 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     expect(await screen.findByText('Expenses:Lebensmittel')).toBeInTheDocument();
   });
 
-  it('has no header action and no row action (Q7)', async () => {
+  it('has no header action and no row action (spec #71 Q7)', async () => {
     renderApp(new FakeSource());
     await screen.findByText('1–2 von 2 Regeln');
     expect(screen.queryByRole('button', { name: /Regel anlegen|Regel löschen|Regel duplizieren/ })).not.toBeInTheDocument();

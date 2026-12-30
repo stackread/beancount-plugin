@@ -234,7 +234,7 @@ GITIGNORE_LINES = ("*.xlsx", "*.html", "__pycache__/", "*.picklecache", ".plugin
 
 # The working state of a book: drafts of a plan and other files of the plugin
 # that are not data of the book. The folder is in the book folder and outside
-# its history (ADR 0013).
+# its history (ADR 0183).
 WORKING_STATE_DIR = ".plugin"
 
 # One lock object per book root, shared by every Ledger instance in the process.

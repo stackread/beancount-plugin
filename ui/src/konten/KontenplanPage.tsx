@@ -25,7 +25,7 @@
 // unknown account shows "Seite nicht gefunden" with one action), ST-1, ST-2 and L-22 (empty
 // states: the action only in the chat, a slash command in code format), ST-4 (skeletons while the
 // book loads), E-15 and E-16 (states without data, error banner), spec #133 F4 (the UI only reads).
-// The page reads the book only through the data layer (ADR 0011, layer L6): `useBookData` with the
+// The page reads the book only through the data layer (src/data/): `useBookData` with the
 // loader of the report.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {

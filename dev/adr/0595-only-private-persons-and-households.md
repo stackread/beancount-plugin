@@ -1,7 +1,7 @@
 # ADR 0595: The plugin is only for private persons and households
 
 Status: accepted, 2026-12-30. Replaces ADR 0005 and ADR 0048 (deleted). Replaces decision Q13 of
-[ADR 0011](0011-browser-ui-on-the-mcp-server.md) ("Excel stays"). Spec
+spec #71 ("Excel stays"). Spec
 [#595](https://github.com/stackread/beancount-plugin/issues/595).
 
 ## Context
@@ -41,7 +41,7 @@ sheet and an income statement. No public text told who the plugin is for.
 - **The anonymized book of the developer as the Testbuch** (ADR 0005). We planned this and dropped it.
   The amounts, dates and categories of a real household stay visible in a public repository. Each new
   version needs a manual review. The tool that anonymized a book had no other user and is gone.
-- **The Excel workbook** (ADR 0011, Q13). We had this and dropped it. A balance sheet and an income
+- **The Excel workbook** (spec #71, Q13). We had this and dropped it. A balance sheet and an income
   statement are documents of a business. The workbook also needed its own code, its own design tokens
   and one more package.
 - **`bean-example` of Beancount as the Testbuch.** Not selected: its licence is GPLv2, and it makes a

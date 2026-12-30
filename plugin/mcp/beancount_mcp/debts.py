@@ -3,7 +3,7 @@
 A debt is a ``Liabilities`` account with a balance. The balance comes from the
 transactions of the book. The interest rate of a year in percent and the minimum
 payment of a month are metadata of the ``open`` entry of the account (spec #134,
-Q6, ADR 0013), the same model as ``gruppe:`` and ``rahmen:``:
+Q6), the same model as ``gruppe:`` and ``rahmen:``:
 
     2024-01-01 open Liabilities:Bank:Kredit EUR
       zinssatz: 4.5
@@ -60,7 +60,8 @@ UNCHANGED = "Das Plugin hat nichts geschrieben."
 
 # --------------------------------------------------------------- contract ----
 # The result of the tool `list_debts`. The browser page reads it over HTTP, so
-# the model is the contract with the page (ADR 0011, spec #71, Q24).
+# the model is the contract with the page: a new page adds a field and changes no
+# existing field (spec #71, Q24).
 class DebtText(BaseModel):
     """The values of a debt in the format for the person."""
 

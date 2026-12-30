@@ -66,7 +66,7 @@ class Category(_Model):
 
 
 class UsualMonth(_Model):
-    """The average of the last complete months of the book (Q10)."""
+    """The average of the last complete months of the book."""
 
     months: list[Month] = Field(description="The complete months of the average, oldest first.")
     categories: list[Category] = Field(
@@ -74,7 +74,7 @@ class UsualMonth(_Model):
     )
     not_each_month: list[Category] = Field(
         description="Each category with a booked amount in some of the months, not in each "
-        "one. They are not in `income` and not in `expenses` (Q19)."
+        "one. They are not in `income` and not in `expenses`."
     )
     income: Amount = Field(description="The sum of the income categories.")
     expenses: Amount = Field(description="The sum of all other categories.")

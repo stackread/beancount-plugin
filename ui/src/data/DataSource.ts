@@ -1,4 +1,4 @@
-// The data layer of the app "Haushaltsbuch" (ADR 0011, layer L5). No EUI component.
+// The data layer of the app "Haushaltsbuch". No EUI component.
 // A page reads the book only through this interface and the hook `useBookData`
 // (src/data/BookData.tsx). A page has no fetch and no tool name: src/layers.test.ts checks it.
 // A result holds data of the book, not the form of a page: the page makes its rows.
@@ -78,7 +78,7 @@ export interface DataSource {
   bookVersion(): Promise<BookVersion>;
   /**
    * The version of the working state of the book: the drafts of a plan and the tasks for Claude
-   * (ADR 0013). The provider calls it with `bookVersion`.
+   * (ADR 0183). The provider calls it with `bookVersion`.
    */
   workingStateVersion(): Promise<WorkingStateVersion>;
   /** The drafts of a plan, each with its chat, in the order of their names. */
