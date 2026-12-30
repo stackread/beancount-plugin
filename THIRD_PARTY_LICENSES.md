@@ -25,7 +25,6 @@ else the licence classifier. The project link is the source repository, else `Ho
 | `starlette` | BSD-3-Clause | <https://github.com/Kludex/starlette> |
 | `beancount` | GPL-2.0-only | <https://github.com/beancount/beancount> |
 | `beanquery` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beanquery> |
-| `openpyxl` | MIT | <https://foss.heptapod.net/openpyxl/openpyxl> |
 | `beangulp` | GNU General Public License v2 (GPLv2) | <https://github.com/beancount/beangulp> |
 | `xlrd` | BSD | <http://www.python-excel.org/> |
 | `dulwich` | Apache-2.0 OR GPL-2.0-or-later | <https://github.com/dulwich/dulwich> |

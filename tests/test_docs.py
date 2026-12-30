@@ -155,6 +155,14 @@ def test_each_mcp_tool_has_an_entry_and_each_entry_a_tool() -> None:
     assert not gaps, "Add or remove the entry: " + "; ".join(gaps)
 
 
+def test_each_page_that_names_the_number_of_the_tools_names_the_correct_number() -> None:
+    count = len(server_tools(SERVER))
+    wrong = [f"{_rel(page)}: {found}" for page in sorted(DOCS.rglob("*.md")) if page.name != "changelog.md"
+             for found in re.findall(r"\b(\d+) tools\b", page.read_text(encoding="utf-8"))
+             if int(found) != count]
+    assert not wrong, f"The server has {count} tools. Repair: " + "; ".join(wrong)
+
+
 def test_each_environment_variable_has_an_entry_and_each_entry_a_variable() -> None:
     names = code_env_vars(CODE)
     assert names, f"No BEANCOUNT_* variable found in {_rel(CODE)}."

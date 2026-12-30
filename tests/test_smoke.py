@@ -5,6 +5,7 @@ unnoticed. All data here is made up.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 
 import pytest
@@ -113,3 +114,9 @@ def test_commit_writes_payee_and_iban_and_reimport_finds_duplicates(book):
     again = _propose(book)
     assert again["counts"]["skipped_as_already_imported"] == 4
     assert again["counts"]["proposed"] == 0
+
+
+# ----------------------------------------------------------- removed tools ---
+def test_the_tool_of_the_workbook_is_gone(server):
+    names = {tool.name for tool in asyncio.run(server.mcp.list_tools())}
+    assert "book_status" in names and "generate_report" not in names

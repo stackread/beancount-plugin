@@ -92,7 +92,7 @@ _GZIP_SUFFIX = ".gz"
 _SCRIPT_TYPE = "text/javascript; charset=utf-8"
 
 # Folders and files of the book directory that are not a part of the book's version: the history,
-# the written reports and the load cache of Beancount (a read writes it).
+# the workbooks of earlier versions in reports/ and the load cache of Beancount (a read writes it).
 _NOT_IN_VERSION = (".git", "reports")
 _CACHE_SUFFIX = ".picklecache"
 

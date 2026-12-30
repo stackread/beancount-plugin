@@ -48,7 +48,6 @@ dependencies = [
   "starlette>=0.27,<2",
   "beancount>=3.2.3,<4",
   "beanquery>=0.2.0,<1",
-  "openpyxl>=3.1.5,<4",
   # Bank importers: beangulp is Beancount's importer framework (it works
   # without the libmagic system library); xlrd reads the old .xls format.
   "beangulp>=0.2,<0.3",
