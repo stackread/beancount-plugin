@@ -57,8 +57,8 @@ UI class: K0. The change is to the CI only.
 
 ### Text of other ADRs that this ADR changes
 
-The ADRs 0016, 0021 and 0512 have one status line each that points to this ADR. ADR 0006 keeps its
-text.
+The ADRs 0016, 0021 and 0512 have one status line each that points to this ADR. [ADR 0515](0515-skills-and-sandcastle.md)
+replaced ADR 0006 later.
 
 | ADR | Text | Now |
 | --- | --- | --- |

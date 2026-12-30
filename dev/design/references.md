@@ -530,7 +530,7 @@ Source: `github.com/cathrynlavery/diagram-design`, version 2.6 (installed plugin
 read 2026-12-07.
 
 - **REF-D1** `SKILL.md` is a router with a byte limit (40,000, checked in CI). The `description`
-  must name each diagram type, so that the skill starts (ADR 0004). Details load from
+  must name each diagram type, so that the skill starts (its own ADR 0004). Details load from
   `references/` by type.
 - **REF-D2** A checklist before output ("taste gate"), an anti-pattern table and a complexity
   budget (9 nodes, 12 arrows, 2 accents).

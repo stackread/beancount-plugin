@@ -1,4 +1,4 @@
-"""Keep the design and language standards, the workflow files of this repository and AGENTS.md in sync.
+"""Keep the design and language standards, the ADRs and AGENTS.md in sync.
 
 These tests fail when a rule identifier is defined twice or referenced but not defined, when two
 ADRs in dev/adr/ have the same number, when a PT number of dev/design/patterns.md or a REF
@@ -59,7 +59,7 @@ def _standard_files() -> list[Path]:
     return files + [VOICE_SKILL]
 
 
-def _workflow_files() -> list[Path]:
+def _linked_files() -> list[Path]:
     """The standards, the design catalogs, the ADRs and the rules for agents."""
     files = _standard_files() + sorted(DESIGN.glob("*.md")) + sorted(ADR_DIR.glob("*.md"))
     return files + [AGENTS_MD, CLAUDE_MD]
@@ -91,7 +91,7 @@ def test_standard_has_rules() -> None:
 def test_referenced_rule_ids_exist() -> None:
     defs = _definitions()
     missing: dict[str, set[str]] = {}
-    for path in _workflow_files():
+    for path in _linked_files():
         for m in REFERENCE.finditer(path.read_text(encoding="utf-8")):
             if m.group(1) not in defs:
                 missing.setdefault(m.group(1), set()).add(_rel(path))
@@ -102,7 +102,7 @@ def test_referenced_patterns_exist() -> None:
     defined = set(PATTERN_DEF.findall((DESIGN / "patterns.md").read_text(encoding="utf-8")))
     assert defined, "dev/design/patterns.md defines no pattern (## PT-n: …)."
     missing: dict[str, set[str]] = {}
-    for path in _workflow_files():
+    for path in _linked_files():
         for ref in PATTERN_REF.findall(path.read_text(encoding="utf-8")):
             if ref not in defined:
                 missing.setdefault(ref, set()).add(_rel(path))
@@ -159,7 +159,7 @@ README_FILES = [ROOT / "README.md", ROOT / "dev" / "README.md", ROOT / "plugin" 
                 *sorted((ROOT / "docs").rglob("*.md"))]
 
 
-@pytest.mark.parametrize("path", _workflow_files() + README_FILES, ids=_rel)
+@pytest.mark.parametrize("path", _linked_files() + README_FILES, ids=_rel)
 def test_relative_links_resolve(path: Path) -> None:
     broken = []
     for target in LINK.findall(path.read_text(encoding="utf-8")):
@@ -306,8 +306,8 @@ def test_voice_skill_repeats_the_words_of_the_tools() -> None:
 
 def test_agents_md_points_to_the_standards_and_the_skills() -> None:
     text = AGENTS_MD.read_text(encoding="utf-8")
-    for needle in ("mattpocock-skills", "Sandcastle", "dev/language-standard/docs.md", "dev/design-standard.md",
-                   "dev/language-standard.md",
+    for needle in ("mattpocock-skills", "Sandcastle", "dev/language-standard/docs.md",
+                   "dev/design-standard.md", "dev/language-standard.md",
                    "tools/check_ui_standard.py", "tools/check.sh"):
         assert needle in text, f"AGENTS.md must mention {needle}, so that each session finds it."
 

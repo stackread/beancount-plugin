@@ -29,7 +29,7 @@
 import { createRequire } from 'node:module';
 
 const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui (dev/README.md, section "Tests"). '
-  + 'If you cannot install it, write "automatisch geprüft, nicht visuell geprüft" into the review.';
+  + 'If you cannot install it, write "automatisch geprüft, nicht visuell geprüft" into the pull request.';
 
 const require = createRequire(new URL('../ui/package.json', import.meta.url));
 let chromium;

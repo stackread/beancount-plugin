@@ -30,7 +30,8 @@ SKILLS = "develop|feature-design|grilling|release|retro|review|sweep|write-docs"
 PACKAGE_FILE = re.compile(rf"^\.claude/(workflow/|skills/({SKILLS})/)")
 PACKAGE_NAME = re.compile(
     rf"\.claude/workflow|\.claude/skills/({SKILLS})\b|agent-dev-workflow|session-facts\.sh"
-    r"|frontier\.mjs|write-docs|feature-design|`/?develop\b|\b(skill|workflow) develop\b")
+    r"|frontier\.mjs|write-docs|feature-design|`/?develop\b|\b(skill|workflow) develop\b"
+    r"|`/(grilling|release|sweep)\b|\bskill `(grilling|release|review|sweep)`")
 PACKAGE_LINK = re.compile(rf"\]\([^)\s]*\.claude/(workflow|skills/({SKILLS})\b)")
 # The ten ADRs that ADR 0515 replaced (spec #515, D9).
 REPLACED_ADR = re.compile(
@@ -92,6 +93,9 @@ def test_a_file_of_the_package_is_found(name: str) -> None:
     "node .claude/workflow/scripts/check.mjs",
     "See [`rules.md`](../.claude/skills/develop/rules.md).",
     "the package stackread/agent-dev-workflow",
+    "Type `/sweep` for the report.",
+    "| Get questions about a plan | `/grilling <plan>` |",
+    "Do not follow the steps of the skill `release`.",
     "[ADR 0408](adr/0408-switch-to-agent-dev-workflow.md)",
     "[ADR 0003](adr/0003-develop-workflow-afk.md)",
 ])

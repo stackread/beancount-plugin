@@ -13,6 +13,7 @@ skill `/implement` builds it. The reasons are in ADR
 | --- | --- |
 | Plan a new change | `/grill-with-docs <request>`, then `/to-spec` |
 | Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
+| Review a spec | [Review of a spec before its tickets](../AGENTS.md#review-of-a-spec-before-its-tickets) |
 | Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
 | Build a spec | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 | Build one ticket, or a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
@@ -20,8 +21,7 @@ skill `/implement` builds it. The reasons are in ADR
 | Review a diff | `/code-review <base>` |
 | Collect improvements after a session | `/retro` |
 
-The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills), also the
-review of a spec before its tickets. The settings of the skills are in
+The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
 [`docs/agents/`](../docs/agents/). The standards for all changes are the
 [design standard](design-standard.md) and the [language standard](language-standard.md).
 
@@ -141,7 +141,7 @@ sandbox (Seatbelt).
    git status --short --ignored
    ```
 
-3. Compare the tickets ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then set
+3. Check and compare the tickets ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then set
    the label on the tickets of this run:
 
    ```bash

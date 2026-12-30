@@ -91,8 +91,8 @@ The details from the review of the spec:
 
 ### Text of other ADRs that this ADR replaces
 
-Only the ADRs 0016 and 0359 get a status line that points to this ADR. The ADRs 0021, 0336 and
-0408 keep their text. The lines are the lines of each file on 2026-12-28, with the new status
+Only the ADRs 0016 and 0359 get a status line that points to this ADR. ADR 0021 keeps its text.
+[ADR 0515](0515-skills-and-sandcastle.md) replaced the ADRs 0336 and 0408 later. The lines are the lines of each file on 2026-12-28, with the new status
 line in the ADRs 0016 and 0359.
 
 | ADR | Lines | Text | Now |

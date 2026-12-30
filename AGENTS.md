@@ -2,7 +2,7 @@
 
 These rules apply to each agent that works in this repository: Claude, Codex, Cursor and others.
 
-This file holds the rules of this repository. The way of work is in the section
+This file holds the rules of this repository. The workflow is in the section
 [Work with the mattpocock skills](#work-with-the-mattpocock-skills): plan with the skills of the
 plugin `mattpocock-skills`, build a spec with Sandcastle.
 
@@ -104,7 +104,7 @@ the other rules of this file.
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
   `/to-tickets`. Then [build it with Sandcastle](#build-a-spec-with-sandcastle), or run `/implement` in
-  one session for each ticket.
+  one session for each ticket, after the check of its step 2.
 - **Small change:** use the section [Merge a small change](dev/README.md#merge-a-small-change) of
   `dev/README.md`. Create the two branches with its steps 1 and 2. Run `/implement` in one session on
   the work branch. Then push and continue with step 3.
@@ -115,10 +115,14 @@ The rules for this work:
 - When a skill of the plugin calls another skill, use the skill of the same plugin. Example:
   "code-review" is `mattpocock-skills:code-review`.
 - **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
-  The design follows [`dev/design-standard.md`](dev/design-standard.md).
+  The design follows [`dev/design-standard.md`](dev/design-standard.md). A prototype and its
+  screenshots use only the demo data, also when the skill recommends real data.
+- **Changed view:** render each changed view, for example with `tools/check.sh --look <url>`
+  ([Tests](dev/README.md#tests)). Open the picture, name at least one defect and repair it. Do this at
+  most 2 times.
 - **Problem beside the task:** create an issue with the labels `finding` and `needs-triage`, and
   set its status to Draft. The developer sorts it with `/triage`, which removes only `needs-triage`.
-  A gap of the way of work is such a problem too.
+  A gap of the workflow is such a problem too.
   - Search for a duplicate first:
     `gh api -X GET search/issues -f q='repo:stackread/beancount-plugin is:issue is:open <terms>'`.
     On a match, write a comment on that issue and create no second one.
@@ -139,18 +143,19 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
    "Release impact" of the spec names a level, create the
    [changelog fragment](changelog.d/README.md#line-impact) with this level.
 2. Before each start, check each open ticket against the commits on `main` since the spec was created.
-   Tell the developer each ticket that is out of date. Then the developer compares the tickets of this run with the tickets that they
-   approved. After that, the session sets `ready-for-agent` on the tickets of this run, and no other ticket
-   has this label. The developer uses a GitHub token with a short lifetime for the agents.
+   Tell the developer each ticket that is out of date. Then the developer compares the tickets of
+   this run with the tickets that they approved. After that, the session sets `ready-for-agent` on the
+   tickets of this run, and no other ticket has this label. The developer uses a GitHub token with a short lifetime for the agents.
 3. After the build, push the work branch. Open a pull request from it into the spec branch and
    squash-merge it. Then open the pull request from the spec branch to `main`.
 4. Open each page that the build changed, and look at it.
 5. Merge into `main` after the approval of the developer in the session.
 6. Delete the spec branch, the work branch, the branches `sandcastle/issue-*` and their worktrees.
+   Keep a branch with an open pull request, with a commit that is not merged, or with a change without
+   a commit in its worktree. Tell the developer about it.
 
 ## Way of working
 
-- Work with the skills of the plugin ([Work with the mattpocock skills](#work-with-the-mattpocock-skills)).
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of a document, find its audience in the
   [table of audiences](dev/language-standard.md#audiences).
@@ -188,8 +193,13 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
   documentation for developers into `dev/`: design and language standards, design catalogs, ADRs,
   research, architecture.
 - Update the docs in the same PR as the code.
-- Stop and ask the developer when a change needs real book data. Do the same when it can change or
-  delete data of the end user without a preview and a confirmation.
+- Stop and ask the developer in each of these cases:
+  - The change needs real book data.
+  - The change can change or delete data of the end user without a preview and a confirmation.
+  - A security question is open: credentials, network access, code from an unknown source.
+  - The only solution breaks a "must" or "do not" rule of a standard or of this file.
+- Check the licence before you use code or text of another project. Add its source, version and licence
+  to [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 - Real book data stays local. Example: `ui/src/data/local.json` is in `.gitignore`.
 - Only the release builds and commits `plugin/mcp/beancount_mcp/webui/` (the shipped page). A
   ticket PR and a spec PR do not commit it.
