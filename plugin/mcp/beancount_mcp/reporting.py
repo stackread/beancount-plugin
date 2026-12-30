@@ -324,6 +324,32 @@ def collect(ledger: Ledger, as_of: str | None = None, period_start: str | None =
     }
 
 
+def left_out(data: dict) -> list[str]:
+    """The lines of ``book_status`` that name each amount in no total, or [].
+
+    ``data`` is the result of ``collect``. The balance sheet needs a price up to ``as_of``, the
+    income statement a price up to the date of the entry, so the two groups differ. An amount has
+    the sign that it would have in its total: an expense is negative, an income is positive.
+    Equity is in neither total, so its amounts are not named.
+    """
+    ccy = data["currency"]
+    groups = (
+        (f"Not in the net worth (no price in {ccy} up to {data['as_of']}):",
+         BALANCE_ROOTS[:2], 1),
+        (f"Not in the net income (no price in {ccy} up to the date of the entry):",
+         PNL_ROOTS, -1),
+    )
+    lines = []
+    for head, names, sign in groups:
+        amounts = [
+            f"  {row['account']}: {_foreign(sign * row['amount'], row['currency'])}"
+            for row in data["unconverted"] if row["account"].split(":", 1)[0] in names
+        ]
+        if amounts:
+            lines += [head, *amounts]
+    return lines
+
+
 def _title(ledger: Ledger) -> str:
     for line in ledger.main.read_text().splitlines():
         if line.startswith('option "title"'):

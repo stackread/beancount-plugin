@@ -162,6 +162,15 @@ year to date and the last five commits.
 
 No parameters.
 
+An amount that has no price in the currency of the book is not in the totals. The result names each
+of these amounts with its account and its currency:
+
+- "Not in the net worth": an asset or a liability without a price up to today.
+- "Not in the net income": an income or an expense without a price up to the date of its entry. An
+  expense is negative.
+
+Without such an amount, the result does not have these lines.
+
 Without a book, it returns "No book yet at <directory>".
 
 Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)

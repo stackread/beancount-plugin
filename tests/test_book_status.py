@@ -92,6 +92,39 @@ def test_without_such_an_amount_the_text_has_only_the_summary(priced):
     assert all(line.startswith("  ") for line in lines[5:])
 
 
+def test_an_amount_without_a_price_is_named_as_not_in_the_net_worth(filled):
+    """The equity side of the entry is in no total of the summary, so it is not named."""
+    lines = filled.book_status().splitlines()
+    assert lines[4:7] == [
+        f"Not in the net worth (no price in EUR up to {TODAY.isoformat()}):",
+        "  Assets:Bargeld: 50.00 CHF",
+        "Recent commits:",
+    ]
+
+
+def test_each_total_names_its_own_amounts_with_the_sign_of_the_total(priced):
+    """A debt and an expense are negative, an income is positive, each place stays."""
+    assert priced.add_transactions(f"""{NOW} * "Einkauf"
+  Expenses:Lebensmittel     20.00 CHF
+  Liabilities:Kreditkarte  -20.00 CHF
+
+{NOW} * "Belohnung"
+  Assets:Bargeld   0.00001234 BTC
+  Income:Gehalt   -0.00001234 BTC
+""").startswith("Committed")
+    lines = priced.book_status().splitlines()
+    assert lines[2:4] == FIGURES
+    assert lines[4:11] == [
+        f"Not in the net worth (no price in EUR up to {TODAY.isoformat()}):",
+        "  Assets:Bargeld: 0.00001234 BTC",
+        "  Liabilities:Kreditkarte: -20.00 CHF",
+        "Not in the net income (no price in EUR up to the date of the entry):",
+        "  Expenses:Lebensmittel: -20.00 CHF",
+        "  Income:Gehalt: 0.00001234 BTC",
+        "Recent commits:",
+    ]
+
+
 # A module `json` in the book directory. The child process starts in the book directory and
 # imports json. Without `-P`, Python puts the start directory first on sys.path.
 FOREIGN_JSON = """
