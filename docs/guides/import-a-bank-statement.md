@@ -36,7 +36,7 @@ Claude suggests a category for each shop, and you check them. Nothing goes into 
 4. Look at the preview. Claude shows the period, the number of entries, what it isn't sure about, and each shop or
    person with a suggested category.
 
-   Your book hasn't changed yet. [How it works](../learn.md#proposal-and-preview) tells you more about the preview.
+   Your book hasn't changed yet. [How it works](../learn.md#you-see-it-before-its-saved) tells you more about the preview.
 5. Tell Claude the categories that are missing or wrong:
 
    ```text
@@ -48,7 +48,7 @@ Claude suggests a category for each shop, and you check them. Nothing goes into 
 
    Claude tells you how many entries are new, how many it skipped and how many still have no category.
 7. Claude asks if it should remember your categories. Say yes, and the next statement gets them by itself. These are
-   your [rules](../learn.md#categorisation-rules).
+   your [rules](let-the-plugin-remember-your-categories.md).
 
 <a id="result"></a>
 

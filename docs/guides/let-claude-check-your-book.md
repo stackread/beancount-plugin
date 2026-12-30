@@ -75,5 +75,5 @@ better, and what you can do about old entries.
 ## Related features
 
 - [Ask Claude about your money](ask-claude-about-your-money.md): get a quick answer to one question.
-- [Create a plan to pay off debts](create-a-plan-to-pay-off-debts.md): turn what you found into a plan.
+- [Plan to pay off debts](create-a-plan-to-pay-off-debts.md): turn what you found into a plan.
 - [`/beancount:assess`](../reference/commands/assess.md): everything about this command.

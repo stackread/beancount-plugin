@@ -2,7 +2,7 @@
 
 How much went to groceries last month? Do you spend more on holidays than last year? Ask Claude in your own words and
 get the answer from your book. Claude looks the numbers up, and
-[Beancount calculates them](../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+[Beancount calculates them](../learn.md#beancount-and-the-plugin-check-and-calculate).
 
 ## What you need
 

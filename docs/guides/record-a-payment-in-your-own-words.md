@@ -59,6 +59,9 @@ this money, only someone else holds it. [How it works](../learn.md#money-that-co
 
    The account for Alex is at zero again, and the money doesn't count as income.
 
+Did Alex pay back only a part? Tell Claude which payment it belongs to. Claude can also write a friendly reminder, but you
+send it yourself: Claude contacts nobody.
+
 If you let Claude remember your categories in this import, it can also remember one for Alex. Then the next payment from
 Alex goes to this account too. Tell Claude: "Remove the rule for Alex."
 

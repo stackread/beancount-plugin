@@ -38,7 +38,8 @@ month and category, each account, each entry, and the payments that come back ev
 5. Find the entries behind a number. Select „Kontenplan“ (the list of your accounts and categories), then an account
    or a category. Its entries are beside the list. If you scrolled down, scroll up again. In a narrow window, the
    entries are below the list. An account shows its balance on the day of your last entry. A category shows the sum of
-   the period that you chose on this page.
+   the period that you chose on this page. The chart above the list shows the balance of each account at the end of each
+   month, or what each category cost in each month.
 
    [![The page „Kontenplan“ with the account „Giro“ selected: a chart of its balance at the top, the list of accounts on the left and the entries of „Giro“ on the right](../images/app-accounts.png)](../images/app-accounts.png)
 
