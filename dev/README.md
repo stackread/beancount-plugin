@@ -1189,6 +1189,21 @@ npm --prefix docs-site start
 
 Then open <http://localhost:3000/beancount-plugin/>. The preview updates when you save a page.
 
+The search does not work in the preview: only the build makes its index. To try the search, build
+the site and open the build:
+
+```bash
+npm --prefix docs-site run build
+```
+
+```bash
+npm --prefix docs-site run serve
+```
+
+The description of a page for search engines is the start of its first paragraph, in whole
+sentences. Write this paragraph so that it says what the page is about. Two pages must not start
+with the same paragraph.
+
 | File | Content |
 | --- | --- |
 | `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
@@ -1201,7 +1216,8 @@ Then open <http://localhost:3000/beancount-plugin/>. The preview updates when yo
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
 3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation and the links "Edit this page". Small builds check that a broken link fails.
+   navigation, the links "Edit this page", the search index and the descriptions. Small builds
+   check that a broken link fails.
 
 To run only these tests, build the site first:
 
