@@ -6,8 +6,9 @@ The docs for end users are in [`docs/`](../docs/README.md).
 ## Development workflow
 
 The developer plans each change with the skills of Matt Pocock in
-[`.claude/skills/`](../.claude/skills/). Sandcastle or the skill `/implement` builds it. The reasons are in
-the ADRs [0515](adr/0515-skills-and-sandcastle.md) and [0585](adr/0585-copy-of-the-skills.md).
+[`.claude/skills/`](../.claude/skills/). `/implement-spec` or Sandcastle builds a spec, and `/implement` builds
+a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastle.md),
+[0585](adr/0585-copy-of-the-skills.md) and [0591](adr/0591-implement-spec-or-sandcastle.md).
 
 | Situation | Call |
 | --- | --- |
@@ -15,13 +16,15 @@ the ADRs [0515](adr/0515-skills-and-sandcastle.md) and [0585](adr/0585-copy-of-t
 | Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
 | Review a spec | [Review of a spec before its tickets](../AGENTS.md#review-of-a-spec-before-its-tickets) |
 | Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
-| Build a spec | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
-| Build one ticket, or a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
+| Build a spec by hand, in a session that stays open | `/implement-spec <spec-n>` ([rules](../AGENTS.md#build-a-spec-with-implement-spec)) |
+| Build a spec without the developer, on a Mac | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Build a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
 | Sort the findings | `/triage` |
 | Review a diff | `/code-review <base>` |
 | Collect improvements after a session | `/retro` |
 
-The picture shows the way from an idea to the merge into `main`. The table in the picture explains the marks
+The picture shows the way from an idea to the merge into `main` with Sandcastle. With `/implement-spec`, only the
+part "B Build" is different: the subagents of one session build the tickets. The table in the picture explains the marks
 S1 to S10, Q1, R1 and R2.
 
 ![Flow: the developer plans with the skills, Sandcastle builds, reviews and merges the tickets in rounds, and the developer reviews the pull request to main](sandcastle-flow.png)
@@ -55,7 +58,7 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
-| Sandcastle | [`.sandcastle/`](../.sandcastle/) | Only for the build of a spec: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec without the developer: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 
 When the plugin `mattpocock-skills` is installed too, Claude Code shows each skill two times. Turn the
 plugin off for the work in this repository.

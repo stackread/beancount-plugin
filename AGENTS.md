@@ -103,8 +103,10 @@ in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`
 agent that does not load this folder, for example Codex or Cursor, follows the other rules of this file.
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
-  `/to-tickets`. Then [build it with Sandcastle](#build-a-spec-with-sandcastle), or run `/implement` in
-  one session for each ticket, after the check of its step 2.
+  `/to-tickets`. Then build it in one of two ways:
+  - `/implement-spec <n>`: the developer starts it by hand in a session, and the session stays open.
+    Follow [Build a spec with /implement-spec](#build-a-spec-with-implement-spec).
+  - [Sandcastle](#build-a-spec-with-sandcastle): it runs without the developer, on a Mac.
 - **Small change:** use the section [Merge a small change](dev/README.md#merge-a-small-change) of
   `dev/README.md`. Create the two branches with its steps 1 and 2. Run `/implement` in one session on
   the work branch. Then push and continue with step 3.
@@ -117,7 +119,7 @@ The rules for this work:
 - Do not change a file in `.claude/skills/` by hand. The command for an update is in
   [Set up](dev/README.md#set-up).
 - Only a person can start some skills, for example `/grill-with-docs`, `/to-spec`, `/to-tickets`,
-  `/implement` and `/triage`. When the work needs one of them, ask the developer to type it, or to
+  `/implement`, `/implement-spec` and `/triage`. When the work needs one of them, ask the developer to type it, or to
   allow the work without it.
 - **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
   The design follows [`dev/design-standard.md`](dev/design-standard.md). A prototype and its
@@ -164,6 +166,18 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
    Keep a branch with an open pull request, with a commit that is not merged, or with a change without
    a commit in its worktree. After a squash merge, git calls a branch "not merged". It counts as merged
    when its last commit is the head commit of the merged pull request. Tell the developer about it.
+
+### Build a spec with /implement-spec
+
+Follow the skill. These points of this repository apply too:
+
+1. Do steps 1 and 2 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) first. The
+   integration branch of the skill is the work branch `spec-work/<n>-<slug>`.
+2. The session sets the status of each ticket: In progress at its start, In review during the code review.
+   After the merge into the work branch, close the ticket and remove `ready-for-agent`.
+3. When a ticket needs an answer, ask the developer in the session. When the developer does not answer, write
+   the question as a comment, set `needs-info`, and continue with the other tickets.
+4. Then do steps 3 to 6 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle).
 
 ## Way of working
 
@@ -244,8 +258,7 @@ These rules win over the text of each skill (spec #513, ADR
     on its work branch, and squash-merge a PR from the work branch into it.
   - To bring `main` into such a branch or into a spec branch, use the call "update branch" of GitHub for
     its PR.
-  - A spec that Sandcastle builds has a work branch. A spec with one session for each ticket has none:
-    squash-merge the PR of each ticket branch into the spec branch.
+  - A spec has a work branch too, for both ways to build it.
 
 The slug of a branch has at most 5 words, in lower case, with hyphens. The names of the work
 branches:
@@ -255,7 +268,7 @@ branches:
 | `release/<version>` | `release-work/<version>` |
 | `ticket/<n>-<slug>` of a small change | `ticket-work/<n>-<slug>` |
 | `finding/<n>-<slug>` | `finding-work/<n>-<slug>` |
-| `spec/<n>-<slug>` that Sandcastle builds | `spec-work/<n>-<slug>` |
+| `spec/<n>-<slug>` | `spec-work/<n>-<slug>` |
 
 The commands are in [`dev/README.md`](dev/README.md#merge-a-small-change), section "Merge a small
 change".
