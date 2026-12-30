@@ -27,13 +27,20 @@
 #
 # Part python:
 #   1. Tests: pytest with pytest-xdist on more processes (-n auto --dist worksteal). It prints
-#      the 10 slowest tests. It leaves out tests/test_docs_site.py, tests/test_issue_forms.py and
-#      tests/test_workflows.py: step 2 runs them. The tests also run
+#      the 10 slowest tests. It leaves out tests/test_docs_site.py, tests/docs_site/,
+#      tests/test_issue_forms.py and tests/test_workflows.py: step 2 runs them. The tests also run
 #      tools/check_ui_standard.py --all (tests/test_check_ui_standard.py) and
 #      tools/gen_ui_types.py --check (tests/test_gen_ui_types.py).
-#   2. Docs site: mkdocs build --strict into site/ (git ignores it), tests/test_docs_site.py,
-#      tests/test_issue_forms.py and tests/test_workflows.py (all need the group docs). A broken
-#      link or anchor in docs/ fails this step.
+#   2. Docs site. A broken link or anchor in docs/ fails a and c.
+#      a. MkDocs, which GitHub Pages publishes: mkdocs build --strict into site/ (git ignores it),
+#         tests/test_docs_site.py, tests/test_issue_forms.py and tests/test_workflows.py (all need
+#         the group docs).
+#      b. Install of docs-site: npm ci --ignore-scripts, but only when docs-site/node_modules is
+#         missing or does not match package-lock.json, as in step 6. When the install fails, c and
+#         d are skipped.
+#      c. Build of docs-site with Docusaurus (npm run build) into docs-site/build/ (git ignores it).
+#         When the build fails, d is skipped.
+#      d. Tests of the built site: tests/docs_site/.
 #   3. Size of the plugin: node tools/check_size.mjs --plugin. It fails when the files of plugin/
 #      that git tracks, without plugin/mcp/beancount_mcp/webui/, have more bytes together than
 #      limit 2 of tools/check_size.mjs (spec #455, Q12). The message names the 5 largest files.
@@ -169,11 +176,61 @@ skip() {  # skip <name> <reason>
 
 run_pytest() {
   uv run --project plugin --group test pytest tests -q -n "$workers" --dist worksteal \
-    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/test_issue_forms.py --ignore=tests/test_workflows.py
+    --durations=10 --ignore=tests/test_docs_site.py --ignore=tests/docs_site \
+    --ignore=tests/test_issue_forms.py --ignore=tests/test_workflows.py
 }
 docs_site() {
   NO_MKDOCS_2_WARNING=1 uv run --project plugin --group docs mkdocs build --strict --site-dir site &&
     uv run --project plugin --group docs --group test pytest tests/test_docs_site.py tests/test_issue_forms.py tests/test_workflows.py -q
+}
+# lock_hash <folder>: the SHA-256 of its package-lock.json.
+lock_hash() {
+  node -e 'process.stdout.write(require("crypto").createHash("sha256")
+    .update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$1/package-lock.json"
+}
+# install_packages <folder> [flags of npm ci]: npm ci, only when it is necessary. After each npm ci,
+# it writes the SHA-256 of package-lock.json into node_modules/.check-lock-sha256. A different or
+# missing hash means that node_modules is older than package-lock.json. File times do not tell
+# this: a git checkout changes them.
+install_packages() {
+  local folder="$1" current reason=""; shift
+  local hash_file="$folder/node_modules/.check-lock-sha256"
+  current="$(lock_hash "$folder")" || return 1
+  if [ ! -d "$folder/node_modules" ]; then
+    reason="node_modules is missing"
+  elif [ ! -f "$hash_file" ]; then
+    reason="node_modules has no hash of package-lock.json"
+  elif [ "$(cat "$hash_file")" != "$current" ]; then
+    reason="package-lock.json changed since the last npm ci"
+  fi
+  if [ -z "$reason" ]; then
+    echo "node_modules matches package-lock.json: no npm ci."
+    return 0
+  fi
+  echo "npm ci: $reason."
+  (cd "$folder" && npm ci "$@") && printf '%s\n' "$current" > "$hash_file"
+}
+# last_step_failed: the last step of this part has the status FAIL.
+last_step_failed() { [ "$(tail -n 1 "$tmp/results-$results" | cut -f 1)" = "FAIL" ]; }
+
+# Steps 2b to 2d: the docs site in docs-site/. No package of the site runs a script at its install.
+docs_site_build() { (cd docs-site && npm run build); }
+docs_site_tests() {
+  uv run --project plugin --group test pytest tests/docs_site -q -n "$workers" --dist worksteal --durations=5
+}
+docusaurus_site() {
+  run "docs-site install" install_packages docs-site --ignore-scripts
+  if last_step_failed; then
+    skip "docs-site build" "the install failed"
+    skip "docs-site tests" "the install failed"
+    return
+  fi
+  run "docs-site build" docs_site_build
+  if last_step_failed; then
+    skip "docs-site tests" "the build failed"
+    return
+  fi
+  run "docs-site tests" docs_site_tests
 }
 # Step 3: limit 2 of tools/check_size.mjs. The summary prints the line of the file.
 plugin_size() { node tools/check_size.mjs --plugin --summary "$tmp/size-plugin"; }
@@ -190,6 +247,7 @@ part_python() {
   run "pytest" run_pytest
   step "python 2/5 Docs site"
   run "docs site" docs_site
+  docusaurus_site
   step "python 3/5 Size of the plugin"
   run "plugin size" plugin_size
   step "python 4/5 Fragment of the branch"
@@ -200,31 +258,6 @@ part_python() {
 }
 
 components=ui
-# After each npm ci, install_components writes the SHA-256 of package-lock.json into this file.
-# A different or missing hash means that node_modules is older than package-lock.json. File times
-# do not tell this: a git checkout changes them.
-lock_hash_file="$components/node_modules/.check-lock-sha256"
-lock_hash() {
-  node -e 'process.stdout.write(require("crypto").createHash("sha256")
-    .update(require("fs").readFileSync(process.argv[1])).digest("hex"))' "$components/package-lock.json"
-}
-install_components() {
-  local current reason=""
-  current="$(lock_hash)" || return 1
-  if [ ! -d "$components/node_modules" ]; then
-    reason="node_modules is missing"
-  elif [ ! -f "$lock_hash_file" ]; then
-    reason="node_modules has no hash of package-lock.json"
-  elif [ "$(cat "$lock_hash_file")" != "$current" ]; then
-    reason="package-lock.json changed since the last npm ci"
-  fi
-  if [ -z "$reason" ]; then
-    echo "node_modules matches package-lock.json: no npm ci."
-    return 0
-  fi
-  echo "npm ci: $reason."
-  (cd "$components" && npm ci) && printf '%s\n' "$current" > "$lock_hash_file"
-}
 # npm run build runs the type check (tsc --noEmit) before vite build.
 build_components() { (cd "$components" && npm run build); }
 test_components() {
@@ -260,8 +293,8 @@ ui_install() {
     skip "page size" "$missing"
     skip "ui tests" "$missing"
   else
-    run "ui install" install_components
-    if [ "$(tail -n 1 "$tmp/results-ui" | cut -f 1)" = "FAIL" ]; then
+    run "ui install" install_packages "$components"
+    if last_step_failed; then
       skip "ui build" "the install failed"
       skip "page size" "the install failed"
       skip "ui tests" "the install failed"
