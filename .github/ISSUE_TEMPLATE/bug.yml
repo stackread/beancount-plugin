@@ -42,7 +42,6 @@ body:
         - Cowork in the Claude desktop app
         - The new Claude experience in the Claude desktop app
         - The Code tab in the Claude desktop app
-        - Dispatch from the Claude phone app
         - Other
     validations:
       required: true

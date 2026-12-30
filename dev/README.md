@@ -678,7 +678,12 @@ The pictures of the flow and of Sandcastle are in [Development workflow](#develo
 
 ### Components and interfaces
 
+The end user chats with Claude and clicks in the app. Claude and the app call the same MCP tools.
+
 [![Components: the Claude desktop app over stdio and the app in the browser over HTTP call the same MCP tools of one process. Only the Claude desktop app holds the Claude login. The tools store the tasks for Claude and write the book through the ledger, with one commit for each change](architecture-interfaces.png)](architecture-interfaces.png)
+
+This table is the current state of the interfaces. [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) has the state of
+its date: it still calls I3 "Planned".
 
 | Interface | Contract | Who calls it | Credentials |
 | --- | --- | --- | --- |
@@ -1098,8 +1103,9 @@ Coverage, both ways:
 Links:
 
 - Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
-  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, `docs/**/*.md`, `dev/README.md`, the core and the
-  module `docs.md` of the language standard and the two writing skills in `.claude/skills/` resolves.
+  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, `docs/**/*.md`, `dev/README.md`,
+  `dev/diagram-style.md`, the core and the module `docs.md` of the language standard and the two
+  writing skills in `.claude/skills/` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
   [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md#links-and-addresses).
 - The check ignores links in code blocks and code spans. These links are examples.
@@ -1623,6 +1629,8 @@ tools/                            Testbuch generator, acceptance test for real e
                                   page of a fresh build with a Testbuch, for check.sh --page-run),
                                   app_pictures.mjs (the pictures of the app for the docs, see "Pictures of the
                                   app"), page_server.mjs (starts page_run_server.py for these two scripts),
+                                  chromium.mjs (starts the Chromium of the Playwright of ui for each script
+                                  that opens a page),
                                   check_size.mjs (the size limits of the built page and of plugin/, see "Size
                                   limits"), page_build.mjs (the build of the page into a temporary folder, for
                                   check_size.mjs, check_page_build.mjs, check_page_run.mjs and app_pictures.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),

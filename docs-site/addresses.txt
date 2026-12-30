@@ -91,6 +91,7 @@
 /guides/use-the-plugin-from-your-phone/#result
 /guides/use-the-plugin-from-your-phone/#steps
 /guides/use-the-plugin-from-your-phone/#use-the-plugin-from-your-phone
+/guides/use-the-plugin-from-your-phone/#what-you-can-do-now
 /learn/
 /learn/#beancount-does-the-bookkeeping-not-the-llm
 /learn/#categorisation-rules

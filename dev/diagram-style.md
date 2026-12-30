@@ -26,9 +26,9 @@ docs. It is a complete profile of the plugin `diagram-design`
 | Developer docs, on GitHub | At most 880 px wide | `dev/<name>.html` | `dev/<name>.png` |
 | User docs, on the docs site | At most 680 px wide | `dev/<name>.html` | `docs/images/<name>.png` |
 
-The text column of the docs site has 738 px in a window of 1280 px, and 818 px in a window of 1440 px (measured on
-2026-12-30). The site shows a picture at the full width of this column. So in these windows, a text is not
-smaller than in the source.
+The text column of the docs site has 738 px in a window of 1280 px. In a window of 1440 px, it has 818 px. The two
+values are measured on 2026-12-30. The site shows a picture at the full width of this column. So in these windows, a
+text is not smaller than in the source.
 
 - **Only the diagram is in the picture.** Write the title, the explanation and each table into the text of the page.
   A legend is in the picture, below the boxes, when the picture has more than one type of box or arrow. It has no title. A line in
@@ -47,8 +47,8 @@ smaller than in the source.
   replaces the table of gaps of the plugin. An arrow ends at the border of the box, not below it.
 - **Leave out these parts of the plugin:** the tag for the type in a box, the commit in the eyebrow and the list of claims.
 - The colour is never the only sign for a meaning. Add a word, a line type or an entry in the legend.
-- When the PNG has another name or folder than the source, for example for a page of the user docs, write this line into the `<head>` of the source. The render command and the check read
-  it:
+- The PNG can have another name or folder than the source, for example for a page of the user docs. Then write this
+  line into the `<head>` of the source. The render command and the check read it:
 
   ```html
   <meta name="diagram-png" content="../docs/images/<name>.png">

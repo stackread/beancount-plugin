@@ -10,14 +10,16 @@ book with made-up data.
 
 <a href="docs/images/app-yearly-report.png"><img src="docs/images/app-yearly-report.png" width="640" alt="The app in the browser: a line chart with the spending of each month of a year, next to the budget"></a>
 
-This is the app „Haushaltsbuch“ (household book) in your browser, with made-up data. Its labels are German: here you
-see what a household spent in each month („Ausgegeben“), next to its budget.
+This is the app „Haushaltsbuch“ (household book) in your browser, with made-up data. At the top left, the app calls
+itself "Beancount". Its labels are German: here you see what a household spent in each month („Ausgegeben“), next to its
+budget.
 
 ## What you can do
 
 You type in the chat of the Claude desktop app, in your own language. Nothing goes into your book before you say yes.
 
-**Import a bank statement.** Download the file from your bank, for example as CSV, and give Claude its path:
+**Import a bank statement.** Download the file from your bank, for example as CSV. Then give Claude its path with the
+command [`/beancount:ingest`](docs/reference/commands/ingest.md):
 
 ```text
 /beancount:ingest /Users/<you>/Downloads/november.csv
@@ -34,7 +36,8 @@ book. Change what doesn't fit and say yes. Then all entries are in your book.
 
 You get one entry to check, with the date, the amount and the category.
 
-**Ask where your money goes.** Ask about any month or category:
+**Ask where your money goes.** Ask about any month or category with
+[`/beancount:status`](docs/reference/commands/status.md):
 
 ```text
 /beancount:status How much did we spend on groceries and drugstore items in November?
@@ -42,9 +45,10 @@ You get one entry to check, with the date, the amount and the category.
 
 You get the total from your book, for example 782.88 EUR for the household in the picture.
 
-To see your book in the browser, type `/beancount:report`. Something went wrong? `/beancount:undo` takes a change
-back. The [documentation](https://stackread.github.io/beancount-plugin/) shows everything else, for example how to
-make a plan to pay off debts.
+To see your book in the browser, type [`/beancount:report`](docs/reference/commands/report.md). Something went wrong?
+[`/beancount:undo`](docs/reference/commands/undo.md) takes a change back. The
+[documentation](https://stackread.github.io/beancount-plugin/) shows everything else, for example how to make a plan to
+pay off debts.
 
 Claude doesn't do the maths. [Beancount](https://github.com/beancount/beancount), a free bookkeeping program that
 the plugin installs, checks each entry and calculates the totals.
@@ -54,13 +58,11 @@ the plugin installs, checks each entry and calculates the totals.
 - **Stored on your computer:** your book. It's a folder of text files, and you choose where it is. The app in the
   browser gets its data only from your own computer.
 - **Sent to Anthropic, the company that makes Claude:** what Claude reads to help you, as in every chat with Claude.
-  That's your messages, the receipts and PDF statements that you give it, and the answers of the plugin. For a CSV
-  file, the answer is a summary: the names and IBANs of the shops and people, their totals and the rows to check.
+  For example: your messages, your receipts and PDF statements, the numbers from your book that answer a question, and
+  a summary of each CSV file, with names and IBANs.
 
-With a personal Claude account, you choose in the privacy settings if Anthropic may use your chats to train its models.
-Anthropic explains [how to change this setting](https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings),
-[when it uses your data for training](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training)
-and [how long it stores your data](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data).
+[How it works](docs/learn.md#the-role-of-the-llm-a-translator) has the details, also about your privacy settings at
+Anthropic.
 
 ## For developers
 

@@ -95,7 +95,7 @@ everything in it, and your own files stay as they are.
 
 1. Start a new Cowork task: open a new conversation and select **Cowork** in the message box. If you don't see
    **Cowork**, read [Where to work](#where-to-work) first.
-2. Send this command:
+2. Send the command [`/beancount:onboarding`](../reference/commands/onboarding.md):
 
    ```text
    /beancount:onboarding
@@ -160,10 +160,10 @@ Claude reads to help you goes to Anthropic, as in every chat with Claude. [How i
 
 ### Give your entries a category
 
-Your entries don't have a category yet. The app shows them as „Expenses Unclassified“ (money out) and „Income
-Unclassified“ (money in). You set categories in the chat, not in the app, and only while Claude imports a
-statement: the plugin can't change the category of an entry that's already in your book. So let Claude take the import
-back and do it once more, this time with categories:
+Your entries don't have a category yet. The app shows them as „Unclassified“ (without a category), often with
+„Expenses“ (money out) or „Income“ (money in) before it. You set categories in the chat, not in the app, and only while
+Claude imports a statement: the plugin can't change the category of an entry that's already in your book. So let Claude
+take the import back and do it once more, this time with categories:
 
 1. In the same Cowork task, send this message:
 

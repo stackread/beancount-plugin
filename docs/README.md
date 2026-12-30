@@ -33,7 +33,7 @@ One task in each guide:
 - [See the key figures of your book](guides/see-the-key-figures-of-your-book.md)
 - [Undo a change](guides/undo-a-change.md)
 - [Use a different folder for the book](guides/use-a-different-directory.md)
-- [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (not tested)
+- [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (no tested way at the moment)
 
 ## Reference
 

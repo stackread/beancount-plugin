@@ -269,8 +269,8 @@ it. Thus, the plugin works in these places:
 
 - Cowork in the Claude desktop app, on your computer.
 - The **Code** tab of the Claude desktop app.
-- The Claude app on your phone, through Dispatch (not tested). The desktop app on your computer does the
-  work. See [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md).
+
+There is no tested way to [use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) at the moment.
 
 The plugin also shows the book in the browser of the same computer. See
 [The page in the browser](#the-page-in-the-browser).

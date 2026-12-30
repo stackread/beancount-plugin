@@ -100,8 +100,8 @@ Single-context: `GLOSSARY.md` at the root, ADRs in `dev/adr/`. See `docs/agents/
 
 Each change (function, view, report, import, check, message, fix, refactoring, docs) uses the skills
 in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`mattpocock/skills`), and two own
-skills for the docs, `write-user-docs` and `write-dev-docs` (ADR [0598](dev/adr/0598-two-writing-skills.md)). An
-agent that does not load this folder, for example Codex or Cursor, follows the other rules of this file and
+skills for the docs, `write-user-docs` and `write-dev-docs` (ADR [0598](dev/adr/0598-two-writing-skills.md)). Some
+agents do not load this folder, for example Codex or Cursor. Such an agent follows the other rules of this file. It
 reads the two own skills through their path ([Way of working](#way-of-working)).
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),

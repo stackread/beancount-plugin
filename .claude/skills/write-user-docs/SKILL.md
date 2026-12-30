@@ -96,18 +96,23 @@ The end-user docs have these parts, in this order. Each part has one page type a
 **Until #599 is built, the parts "Learn" and "Guides" stay in place of "How it works" and "Features".** Write a new
 page for its new part now, and put it into the part of today that has the same path. In a link, use the new name of the part.
 
-- The parts are complete: each feature has a page and a line in the list, each concept has a heading in "How it
-  works", and each command, tool and variable has its place in Reference or Advanced. `tests/test_docs.py` checks the commands, tools and
-  variables.
+- The parts are complete. `tests/test_docs.py` checks the commands, tools and variables.
+  - Each feature has a page and a line in the list.
+  - Each concept has a heading in "How it works".
+  - Each command, tool and variable has its place in Reference or Advanced.
 - The docs cover one way to use the plugin: the Claude desktop app (Cowork, the new Claude experience, the
   **Code** tab). The install for Claude Code in a terminal is for developers.
   Its home is [Install for development](../../../dev/README.md#install-for-development).
 - The index `docs/README.md` and the navigation `docs-site/navigation.json` have the same order. Add each new page
   to both. `docs/agents/` is for agents and is in neither.
-- `README.md` is the landing page of the repository. It has one sentence for the product, the words "for private
-  persons and households", one picture of the app, three things that the reader can do with an example, where the data
-  is and what goes to Anthropic, a link to "Get started", and the links for developers. The install steps are only
-  in "Get started".
+- `README.md` is the landing page of the repository. The install steps are only in "Get started". `README.md` has
+  these parts:
+  - one sentence for the product, and the words "for private persons and households",
+  - a link to "Get started",
+  - one picture of the app,
+  - three things that the reader can do, each with an example,
+  - where the data is and what goes to Anthropic, in two short points with a link to "How it works",
+  - the links for developers.
 
 ### One home for each fact
 
