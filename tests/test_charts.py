@@ -36,6 +36,13 @@ def test_de_at_has_the_household_terms():
         assert f" {account}" in text
 
 
+def test_de_at_has_the_tax_office_and_no_account_for_self_employed_persons(book):
+    accounts = [line.split()[2] for line in book.starter_chart("de-AT", "EUR").splitlines()
+                if " open " in line]
+    assert "Expenses:Steuern:Finanzamt" in accounts
+    assert not [account for account in accounts if "SVS" in account]
+
+
 def test_unknown_language_and_bad_currency_are_refused(server):
     with pytest.raises(ValueError, match="de-AT"):
         charts.render("fr", "EUR")

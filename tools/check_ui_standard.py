@@ -98,13 +98,12 @@ ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "tools" / "ui_standard_baseline.txt"
 
 # Files that --all checks: the component package ui, the overrides of the theme of the docs site,
-# the Excel report and the examples of chat answers in the skills of the plugin.
+# the starter chart and the examples of chat answers in the skills of the plugin.
 DEFAULT_GLOBS = (
     "plugin/skills/*/SKILL.md",
     "ui/src/**/*.ts",
     "ui/src/**/*.tsx",
     "docs-site/src/**/*.js",
-    "plugin/mcp/beancount_mcp/reporting.py",
     "plugin/mcp/beancount_mcp/charts.py",
 )
 UI_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".py", ".html", ".md"}

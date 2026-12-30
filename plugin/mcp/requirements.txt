@@ -11,8 +11,6 @@ starlette>=0.27,<2
 # major release can rename or drop a flag.
 beancount>=3.2.3,<4
 beanquery>=0.2.0,<1
-# Only renders the xlsx report.
-openpyxl>=3.1.5,<4
 # Bank importers.
 beangulp>=0.2,<0.3
 xlrd>=2.0,<3
