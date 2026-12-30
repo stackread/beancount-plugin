@@ -54,7 +54,16 @@ module.exports = {
 
   plugins: ['./plugins/siteLicenses'],
 
-  headTags: [],
+  headTags: [
+    // Without JavaScript, show the text of the page (spec #597, P12). Reason:
+    // @elastic/eui-docusaurus-theme 2.9.0 hides each page until its scripts run (its Root.js).
+    // Remove the entry when a page is visible without it after an update of the theme.
+    {
+      tagName: 'noscript',
+      attributes: {},
+      innerHTML: '<style>#__docusaurus > div[style]{display:flex !important}</style>',
+    },
+  ],
 
   themeConfig: {
     navbar: {

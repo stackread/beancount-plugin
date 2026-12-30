@@ -1202,8 +1202,8 @@ Then open <http://localhost:3000/beancount-plugin/>. The preview updates when yo
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
 3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation, the links "Edit this page" and the licence notices. Small builds check that a broken
-   link fails.
+   navigation, the links "Edit this page", the licence notices, the tables and the text without
+   JavaScript. Small builds check that a broken link fails.
 
 `LICENSES.txt` lists the packages whose code is in the scripts and styles of the site. The preview does
 not have the file. When you add or update a package:
