@@ -103,8 +103,12 @@ in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`
 agent that does not load this folder, for example Codex or Cursor, follows the other rules of this file.
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
-  `/to-tickets`. Then [build it with Sandcastle](#build-a-spec-with-sandcastle), or run `/implement` in
-  one session for each ticket, after the check of its step 2.
+  `/to-tickets`. Then build it in one of two ways:
+  - `/implement-spec <n>`: the developer starts it by hand. It builds in this session, in the cloud or on a computer.
+    Follow [Build a spec with /implement-spec](#build-a-spec-with-implement-spec).
+  - [Sandcastle](#build-a-spec-with-sandcastle): it builds on a Mac, with a sandbox and a review for each ticket.
+    A cloud session can start it through a local session
+    ([steps](dev/README.md#start-the-build-from-a-cloud-session)).
 - **Small change:** use the section [Merge a small change](dev/README.md#merge-a-small-change) of
   `dev/README.md`. Create the two branches with its steps 1 and 2. Run `/implement` in one session on
   the work branch. Then push and continue with step 3.
@@ -117,7 +121,7 @@ The rules for this work:
 - Do not change a file in `.claude/skills/` by hand. The command for an update is in
   [Set up](dev/README.md#set-up).
 - Only a person can start some skills, for example `/grill-with-docs`, `/to-spec`, `/to-tickets`,
-  `/implement` and `/triage`. When the work needs one of them, ask the developer to type it, or to
+  `/implement`, `/implement-spec` and `/triage`. When the work needs one of them, ask the developer to type it, or to
   allow the work without it.
 - **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
   The design follows [`dev/design-standard.md`](dev/design-standard.md). A prototype and its
@@ -150,7 +154,7 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
    branch. Push both branches, so that the separate clone can fetch them.
 2. Before each start, check each open ticket against the commits on `main` since the spec was created.
    Tell the developer each ticket that is out of date. Then the developer compares the tickets of
-   this run with the tickets that they approved. After that, the session sets `ready-for-agent` on the
+   this run with the tickets that they approved. A ticket for a [repair](#repairs-after-a-build) needs no approval. After that, the session sets `ready-for-agent` on the
    tickets of this run, and no other ticket has this label. The developer uses a GitHub token with a short lifetime for the agents.
 3. After the build, push the work branch. Open a pull request from it into the spec branch and
    squash-merge it. Then open the pull request from the spec branch to `main`. Its body starts with
@@ -158,12 +162,48 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
    the spec follows, write `Part of #<spec>` for the spec.
    For a repair or a new round after the squash merge, delete the old work branch and the branches
    `sandcastle/issue-*`, also in the clone. Create a new work branch from the newest spec branch.
-4. Open each page that the build changed, and look at it.
+4. Open each page that the build changed, and look at it. For each problem, follow
+   [Repairs after a build](#repairs-after-a-build).
 5. Merge into `main` after the approval of the developer in the session.
 6. Delete the spec branch, the work branch, the branches `sandcastle/issue-*` and their worktrees.
    Keep a branch with an open pull request, with a commit that is not merged, or with a change without
    a commit in its worktree. After a squash merge, git calls a branch "not merged". It counts as merged
    when its last commit is the head commit of the merged pull request. Tell the developer about it.
+
+### Build a spec with /implement-spec
+
+Follow the skill. These points of this repository apply too:
+
+1. Do steps 1 and 2 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) first. The
+   integration branch of the skill is the work branch `spec-work/<n>-<slug>`.
+2. The session sets the status of each ticket: In progress at its start, In review during the code review.
+   After the merge into the work branch, close the ticket and remove `ready-for-agent`.
+3. When a ticket needs an answer, ask the developer in the session. When the developer does not answer, write
+   the question as a comment, set `needs-info`, and continue with the other tickets.
+4. Then do steps 3 to 6 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle).
+
+### Repairs after a build
+
+This section applies to each build of a spec, with Sandcastle or `/implement-spec`. The session of the spec
+does it without the developer. It checks the result: `tools/check.sh`, then the CI of the pull request to `main`.
+It investigates each problem first: the cause, the ticket and the severity. Then it acts:
+
+| Severity | When | What the session does |
+| --- | --- | --- |
+| Critical | It blocks the merge or the release, makes `main` red or can lose data. A failed check and an acceptance criterion that is not met are critical. | It repairs the problem in this spec. |
+| Not critical | Each other problem | It creates a finding ([Problem beside the task](#work-with-the-mattpocock-skills)) and lists it in the pull request. It repairs nothing. |
+| No defect | A cancelled job, a network error, a test that passes on a second run | It starts the job again, one time. A second failure is critical. |
+
+- **Small repair:** the session repairs it on the work branch and runs `tools/check.sh` again. After the squash
+  merge, it uses a new work branch (step 3 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle)).
+- **Larger repair:** the session writes a ticket under the spec, with the cause and the acceptance criteria, and
+  starts the next build. A repair inside the decisions of the spec needs no approval of the ticket.
+- **A change that the developer wants** in the review of the pull request is always a repair of this spec.
+- The session asks the developer only in these cases:
+  - a security finding outside of the scope ([Security findings](#security-findings)),
+  - a repair that needs a new decision of the spec,
+  - a changed file that runs on the Mac, before the next build of Sandcastle,
+  - the same failure after three repairs.
 
 ## Way of working
 
@@ -244,8 +284,7 @@ These rules win over the text of each skill (spec #513, ADR
     on its work branch, and squash-merge a PR from the work branch into it.
   - To bring `main` into such a branch or into a spec branch, use the call "update branch" of GitHub for
     its PR.
-  - A spec that Sandcastle builds has a work branch. A spec with one session for each ticket has none:
-    squash-merge the PR of each ticket branch into the spec branch.
+  - A spec has a work branch too, for both ways to build it.
 
 The slug of a branch has at most 5 words, in lower case, with hyphens. The names of the work
 branches:
@@ -255,7 +294,7 @@ branches:
 | `release/<version>` | `release-work/<version>` |
 | `ticket/<n>-<slug>` of a small change | `ticket-work/<n>-<slug>` |
 | `finding/<n>-<slug>` | `finding-work/<n>-<slug>` |
-| `spec/<n>-<slug>` that Sandcastle builds | `spec-work/<n>-<slug>` |
+| `spec/<n>-<slug>` | `spec-work/<n>-<slug>` |
 
 The commands are in [`dev/README.md`](dev/README.md#merge-a-small-change), section "Merge a small
 change".
