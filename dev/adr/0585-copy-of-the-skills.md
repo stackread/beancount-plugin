@@ -1,6 +1,7 @@
 # ADR 0585: A copy of the mattpocock skills in the repository
 
 Status: accepted, 2026-12-30. Changes decision 2 of [ADR 0515](0515-skills-and-sandcastle.md).
+[ADR 0598](0598-two-writing-skills.md) changes decisions 1 to 3.
 Ticket [#585](https://github.com/stackread/beancount-plugin/issues/585).
 
 ## Context

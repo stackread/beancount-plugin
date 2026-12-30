@@ -1,33 +1,19 @@
 # Use the plugin from your phone
 
-Give a task from the Claude app on your phone. The Claude desktop app on your computer does the
-work, with the plugin and the book on the computer. This guide is not tested.
+**There's no tested way to use the plugin from your phone at the moment.** This page described the way with Dispatch, a
+feature of Claude that gave a task from your phone to your computer. Anthropic
+[has retired Dispatch](https://claude.com/docs/cowork/guide/dispatch), so those steps don't work any more.
 
-## Before you start
+<a id="before-you-start"></a>
+<a id="steps"></a>
+<a id="result"></a>
 
-- Source: the help article
-  [Assign tasks from anywhere](https://support.claude.com/en/articles/13947068-assign-tasks-from-anywhere-in-claude-cowork)
-  of Claude. Its feature is **Dispatch**.
-- Learn: [Where the plugin works](../learn.md#where-the-plugin-works).
-- The plugin is installed in the Claude desktop app on your computer. See the
-  [quick start](../quick-start/claude-desktop.md).
-- A book. See [`/beancount:onboarding`](../reference/commands/onboarding.md).
-- A paid Claude plan. Dispatch is not available on the free plan.
-- The Claude app on your phone (iOS or Android).
+## What you can do now
 
-## Steps
+Use the plugin on your computer, in the Claude desktop app.
+[Get started](../quick-start/claude-desktop.md) shows you how. What you pay when you're out can wait until then:
 
-1. On the computer, start the Claude desktop app. Keep it open.
-2. Make sure that the computer stays awake. When the computer sleeps, the desktop app cannot do
-   the task.
-3. On the phone, open the Claude app. Give the task to Dispatch.
-4. Type the task in your own words. Example: "Record a payment of 12.40 EUR for lunch at the
-   bakery today." The guide [Record a payment in your own words](record-a-payment-in-your-own-words.md)
-   shows what Claude does with the sentence.
-5. Read the answer of Claude.
-
-## Result
-
-The desktop app on the computer records the change in the book.
-[`/beancount:status`](../reference/commands/status.md) on the computer shows the new entry.
-To revert the change, see [Undo a change](undo-a-change.md).
+- **You have a receipt.** Take a photo of it and copy the photo to your computer. Then
+  [import the receipt](import-a-receipt.md).
+- **You have no receipt.** Write down the amount, the shop and the date. Then
+  [tell Claude about the payment](record-a-payment-in-your-own-words.md).

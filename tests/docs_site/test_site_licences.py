@@ -52,8 +52,8 @@ def test_licenses_txt_lists_the_packages_of_the_scripts_and_no_other_package(sit
     assert {"@emotion/react", "clsx", "@docusaurus/theme-common"} <= names
     # The build uses these packages, and the browser gets no code of them. null-loader empties the
     # styles of infima.
-    only_build = {"@docusaurus/plugin-sitemap", "@docusaurus/plugin-svgr", "@elastic/eui-docusaurus-preset",
-                  "null-loader", "infima", "postcss", "webpack-dev-server"}
+    only_build = {"@docusaurus/plugin-client-redirects", "@docusaurus/plugin-sitemap", "@docusaurus/plugin-svgr",
+                  "@elastic/eui-docusaurus-preset", "null-loader", "infima", "postcss", "webpack-dev-server"}
     for name in only_build:
         assert _manifest(name), name
     assert not only_build & names
@@ -137,7 +137,9 @@ def test_the_build_names_the_missing_notice_of_a_copied_project(tmp_path) -> Non
 
 
 def test_the_footer_of_each_page_links_to_licenses_txt(site) -> None:
-    pages = sorted(site.built.rglob("*.html"))
+    # The page of a redirect has no text and no footer.
+    redirects = {site.built / old.strip("/") / "index.html" for old in site.redirects()}
+    pages = sorted(set(site.built.rglob("*.html")) - redirects)
     assert len(pages) > len(site.pages()), "The error page 404.html is a page too"
     for page in pages:
         # The last footer is the one of the site. The text of a page has a footer of its own.

@@ -6,10 +6,12 @@ not for the books of a business or for a project.
 This is the index of the documentation for end users. For a short introduction, read the
 [README of the repository](https://github.com/stackread/beancount-plugin#readme).
 
-## Quick start
+<a id="quick-start"></a>
 
-Install the plugin in the Claude desktop app and create your first book:
-[Quick start](quick-start/claude-desktop.md).
+## Get started
+
+Install the plugin in the Claude desktop app and import your first bank statement:
+[Get started](quick-start/claude-desktop.md).
 
 ## Learn
 
@@ -31,7 +33,7 @@ One task in each guide:
 - [See the key figures of your book](guides/see-the-key-figures-of-your-book.md)
 - [Undo a change](guides/undo-a-change.md)
 - [Use a different folder for the book](guides/use-a-different-directory.md)
-- [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (not tested)
+- [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (no tested way at the moment)
 
 ## Reference
 

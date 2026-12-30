@@ -15,7 +15,7 @@ different folder, use [`/beancount:location`](location.md).
 
 ## Prerequisites
 
-- The plugin is installed. See the [quick start](../../quick-start/claude-desktop.md).
+- The plugin is installed. See [Get started](../../quick-start/claude-desktop.md).
 
 ## The route
 
@@ -77,10 +77,12 @@ bills. The book goes into the same folder.
    your accounts. You can remove or add accounts, or continue without the chart.
 7. For each account, Claude shows one preview: the files, the period, the new transactions, the
    transactions that are already in the book, and the skipped rows with the reason. After your
-   yes, Claude takes over the transactions. They come in without a category. You give the
-   categories later in the app or in the chat.
-8. Claude tells the number of transactions in the book. Take over the PDF files and images
-   later with [`/beancount:ingest`](ingest.md).
+   yes, Claude takes over the transactions. They come in without a category.
+   The plugin cannot change the category of a transaction that is already in the book.
+8. Claude tells the number of transactions in the book. If you want categories, Claude can take
+   the import back and do it again with categories. The steps are in
+   [Give your entries a category](../../quick-start/claude-desktop.md#give-your-entries-a-category).
+   Take over the PDF files and images later with [`/beancount:ingest`](ingest.md).
 
 If the folder has no file, Claude asks: give a different folder, create the book without
 Umsatzlisten, or look at the Testbuch.

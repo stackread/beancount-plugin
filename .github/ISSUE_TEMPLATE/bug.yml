@@ -15,7 +15,7 @@ body:
       label: What did you do?
       description: Give the command or the request that you wrote in Claude, and the steps before it.
       placeholder: |
-        1. I wrote "/beancount:import" and attached a CSV export of my bank.
+        1. I wrote "/beancount:ingest" and the path of a CSV file from my bank.
         2. I confirmed the preview.
     validations:
       required: true
@@ -42,7 +42,6 @@ body:
         - Cowork in the Claude desktop app
         - The new Claude experience in the Claude desktop app
         - The Code tab in the Claude desktop app
-        - Dispatch from the Claude phone app
         - Other
     validations:
       required: true
@@ -57,7 +56,7 @@ body:
     id: version
     attributes:
       label: Which version of the plugin do you use?
-      description: In the Claude desktop app, open **Customize** > **Plugins** and look at the plugin. If you do not find the version, write "unknown".
+      description: In the Claude desktop app, open **Plugins** (or **Customize** > **Plugins**) and look at the plugin. If you do not find the version, write "unknown".
       placeholder: 0.3.0
     validations:
       required: false

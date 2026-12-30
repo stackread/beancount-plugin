@@ -1,7 +1,8 @@
 // Build the page "Haushaltsbuch" into a folder outside the repository (ticket #496, spec #455).
 //
 // Three checks need a fresh build of the page: tools/check_size.mjs, tools/check_page_build.mjs
-// and tools/check_page_run.mjs. Each of them imports `buildPage` from this file. tools/check.sh
+// and tools/check_page_run.mjs. The pictures of the docs need it too: tools/app_pictures.mjs. Each
+// of them imports `buildPage` from this file. tools/check.sh
 // builds the page one time, for the size of the page, and gives the folder to the other two.
 //
 // The build is `vite build --mode page`, as `npm run build:page` in ui, but with another output

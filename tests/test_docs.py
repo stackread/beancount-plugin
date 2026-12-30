@@ -12,7 +12,8 @@ Coverage, both ways:
   a dependency; the licence of each row agrees with the installed metadata (spec #19, Q12).
 
 Links: each relative link and each anchor in README.md, THIRD_PARTY_LICENSES.md, CONTRIBUTING.md,
-SECURITY.md, CODE_OF_CONDUCT.md, docs/**/*.md and dev/README.md resolves. No relative link in
+SECURITY.md, CODE_OF_CONDUCT.md, AGENTS.md, docs/**/*.md, dev/README.md, dev/diagram-style.md, the core
+and the module docs.md of the language standard and the two writing skills in .claude/skills/ resolves. No relative link in
 docs/ leaves docs/: the docs site (docs-site/) publishes only docs/.
 
 Each check is a function that takes paths, so that the adversarial tests at the end can run it on
@@ -44,7 +45,11 @@ LICENCES_DOC = ROOT / "THIRD_PARTY_LICENSES.md"
 DOCS = ROOT / "docs"
 REPO_URL = "https://github.com/stackread/beancount-plugin"
 COMMUNITY_DOCS = [ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", ROOT / "CODE_OF_CONDUCT.md"]
-LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, *COMMUNITY_DOCS, ROOT / "dev" / "README.md",
+WRITING_SKILLS = [path for name in ("write-user-docs", "write-dev-docs")
+                  for path in sorted((ROOT / ".claude" / "skills" / name).rglob("*.md"))]
+LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, *COMMUNITY_DOCS, ROOT / "AGENTS.md", ROOT / "dev" / "README.md",
+               ROOT / "dev" / "language-standard.md", ROOT / "dev" / "language-standard" / "docs.md",
+               ROOT / "dev" / "diagram-style.md", *WRITING_SKILLS,
                *sorted(DOCS.rglob("*.md"))]
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[`~]*[^\S\n]*$", re.M | re.S)

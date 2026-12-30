@@ -1,139 +1,115 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sequence: a change in the chat, and the page stays current</title>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-accent: #bf4520;
-      --font-sans: 'Geist', system-ui, sans-serif;
-      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
-      --font-mono: 'Geist Mono', ui-monospace, monospace;
-    }
-    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); padding: 3rem 2rem; }
-    .frame { max-width: 1320px; margin: 0 auto; }
-    .diagram-container { width: 100%; overflow-x: auto; margin: 1rem 0 0.5rem; }
-    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
-    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1rem; }
-    h2 { font-family: var(--font-serif); font-size: 1.5rem; font-weight: 400; letter-spacing: -0.01em; margin: 3rem 0 0.5rem; }
-    p, li { font-size: 0.9rem; line-height: 1.55; max-width: 84ch; }
-    p { margin-top: 0.5rem; }
-    ol, ul { margin: 0.5rem 0 0 1.25rem; }
-    code { font-family: var(--font-mono); font-size: 0.82em; }
-    table { border-collapse: collapse; margin-top: 1rem; font-size: 0.82rem; }
-    th, td { text-align: left; vertical-align: top; padding: 0.4rem 1rem 0.4rem 0; border-bottom: 1px solid rgba(45,49,66,0.12); max-width: 44ch; }
-    th { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); font-weight: 500; }
-    .status { color: var(--color-muted); }
-    svg { width: 100%; min-width: 1280px; display: block; }
-    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
-  </style>
+<meta charset="utf-8">
+<title>Sequence: a change in the chat, and the page stays current</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/sequence-change-in-chat.html -->
+<style>
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .code { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; font-family: 'Roboto Mono', ui-monospace, monospace; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .http-label { font-size: 13px; font-weight: 500; fill: #1750BA; }
+  .group-name { font-size: 13px; font-weight: 600; fill: #516381; }
+  .middle { text-anchor: middle; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .data { fill: #E3E8F2; stroke: #516381; stroke-width: 1.2; }
+  .external { fill: #F6F9FC; stroke: #516381; stroke-width: 1.2; }
+  .group { fill: #FFFFFF; stroke: #CAD3E2; stroke-width: 1; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#sequence-change-in-chat-arrow); }
+  .http { stroke: #1750BA; marker-end: url(#sequence-change-in-chat-arrow-http); }
+  .result { stroke: #0B64DD; marker-end: url(#sequence-change-in-chat-arrow-result); }
+  .lifeline { stroke: #516381; stroke-width: 1; stroke-dasharray: 3 3; }
+  .mask { fill: #F6F9FC; }
+  .mask-group { fill: #FFFFFF; }
+  .mono { font-family: 'Roboto Mono', ui-monospace, monospace; font-weight: 400; }
+  .dashed { stroke-dasharray: 5 4; }
+</style>
 </head>
 <body>
-  <div class="frame">
-    <p class="eyebrow">Architecture · beancount-plugin</p>
-    <h1>Sequence: a change in the chat, and the page stays current</h1>
-    <p class="status">Built by spec #71.</p>
-    <p>The chat rule stays: Claude shows the change and waits for a yes. The page calls <code>book_version</code> each 5 seconds while its tab is visible. After a change it loads its data again.</p>
-<div class="diagram-container">
-<svg viewBox="0 0 1280 764" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uc2-title uc2-desc">
-<title id="uc2-title">Use case 2: a change in the chat, and the page stays current</title>
-<desc id="uc2-desc">You add a rule in the chat, beancount-mcp commits it to the book, and the open browser page finds the new version of the book and loads the list again.</desc>
-<defs>
-<marker id="uc2-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
-<marker id="uc2-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
-<marker id="uc2-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
-<marker id="uc2-arrow-open" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polyline points="0 0, 8 3, 0 6" fill="none" stroke="#4f5d75" stroke-width="1.2"/></marker>
-</defs>
-<rect width="100%" height="100%" fill="#f5f5f5"/>
-<line x1="128" y1="96" x2="128" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-<line x1="384" y1="96" x2="384" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-<line x1="640" y1="96" x2="640" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-<line x1="896" y1="96" x2="896" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-<line x1="1152" y1="96" x2="1152" y2="688" stroke="rgba(45,49,66,0.22)" stroke-width="1" stroke-dasharray="3,3"/>
-<rect x="528" y="424" width="408" height="196" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-<rect x="528" y="424" width="40" height="16" rx="2" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-<text x="548" y="436" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">LOOP</text>
-<text x="536" y="454" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.04em">[poll · reload if new]</text>
-<rect x="892" y="272" width="8" height="120" fill="rgba(45,49,66,0.06)" stroke="#4f5d75" stroke-width="0.8"/>
-<line x1="128" y1="152" x2="384" y2="152" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<line x1="384" y1="192" x2="128" y2="192" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
-<line x1="128" y1="232" x2="384" y2="232" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<line x1="384" y1="272" x2="892" y2="272" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<line x1="900" y1="312" x2="1152" y2="312" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<line x1="1152" y1="352" x2="900" y2="352" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
-<line x1="892" y1="392" x2="384" y2="392" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
-<line x1="640" y1="480" x2="896" y2="480" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<line x1="896" y1="520" x2="640" y2="520" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
-<line x1="640" y1="560" x2="896" y2="560" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<line x1="896" y1="600" x2="640" y2="600" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc2-arrow-accent)"/>
-<line x1="640" y1="656" x2="128" y2="656" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
-<rect x="206" y="136" width="100" height="12" rx="2" fill="#f5f5f5"/>
-<text x="256" y="145" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD A RULE FOR …</text>
-<rect x="194" y="176" width="124" height="12" rx="2" fill="#f5f5f5"/>
-<text x="256" y="185" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SHOWS THE RULE, ASKS</text>
-<rect x="244" y="216" width="24" height="12" rx="2" fill="#f5f5f5"/>
-<text x="256" y="225" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">JA</text>
-<rect x="456" y="256" width="112" height="12" rx="2" fill="#f5f5f5"/>
-<text x="512" y="265" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ADD_RULE() · STDIO</text>
-<rect x="960" y="296" width="128" height="12" rx="2" fill="#f5f5f5"/>
-<text x="1024" y="305" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOCK · CHECK · COMMIT</text>
-<rect x="992" y="336" width="64" height="12" rx="2" fill="#f5f5f5"/>
-<text x="1024" y="345" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">COMMIT ID</text>
-<rect x="744" y="376" width="48" height="12" rx="2" fill="#f5f5f5"/>
-<text x="768" y="385" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESULT</text>
-<rect x="704" y="464" width="128" height="12" rx="2" fill="#f5f5f5"/>
-<text x="768" y="473" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">BOOK_VERSION() · HTTP</text>
-<rect x="730" y="504" width="76" height="12" rx="2" fill="#f5f5f5"/>
-<text x="768" y="513" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">NEW VERSION</text>
-<rect x="708" y="544" width="120" height="12" rx="2" fill="#f5f5f5"/>
-<text x="768" y="553" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST_RULES() · HTTP</text>
-<rect x="728" y="584" width="80" height="12" rx="2" fill="#f5f5f5"/>
-<text x="768" y="593" fill="#bf4520" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ROWS AS JSON</text>
-<rect x="450" y="640" width="124" height="12" rx="2" fill="#f5f5f5"/>
-<text x="512" y="649" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIST REGELN, UPDATED</text>
-<rect x="40" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
-<rect x="40" y="40" width="176" height="56" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
-<rect x="48" y="46" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-<text x="64" y="55" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">USER</text>
-<text x="128" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">You</text>
-<text x="128" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">end user</text>
-<rect x="296" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
-<rect x="296" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
-<rect x="304" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-<text x="328" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 1</text>
-<text x="384" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Claude desktop app</text>
-<text x="384" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">chat · your login</text>
-<rect x="552" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
-<rect x="552" y="40" width="176" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-<rect x="560" y="46" width="48" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-<text x="584" y="55" fill="#2d3142" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">ENTRY 2</text>
-<text x="640" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser page</text>
-<text x="640" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">ui</text>
-<rect x="808" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
-<rect x="808" y="40" width="176" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-<rect x="816" y="46" width="20" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-<text x="826" y="55" fill="#bf4520" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">I1</text>
-<text x="896" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">beancount-mcp</text>
-<text x="896" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">MCP tools</text>
-<rect x="1064" y="40" width="176" height="56" rx="6" fill="#f5f5f5"/>
-<rect x="1064" y="40" width="176" height="56" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
-<rect x="1072" y="46" width="36" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
-<text x="1090" y="55" fill="#4f5d75" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FILES</text>
-<text x="1152" y="76" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Book directory</text>
-<text x="1152" y="91" fill="#4f5d75" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">*.beancount · git</text>
-<line x1="40" y1="712" x2="1240" y2="712" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
-<text x="40" y="740" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
-<line x1="120" y1="737" x2="148" y2="737" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#uc2-arrow)"/>
-<text x="156" y="740" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Call</text>
-<line x1="204" y1="737" x2="232" y2="737" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uc2-arrow)"/>
-<text x="240" y="740" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">Answer</text>
-<line x1="299" y1="737" x2="327" y2="737" stroke="#bf4520" stroke-width="1.4" marker-end="url(#uc2-arrow-accent)"/>
-<text x="335" y="740" fill="#4f5d75" font-size="9" font-family="'Geist', system-ui, sans-serif">The result that counts</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="688" viewBox="0 0 880 688" role="img" aria-labelledby="sequence-change-in-chat-title sequence-change-in-chat-desc">
+  <title id="sequence-change-in-chat-title">Sequence: a change in the chat, and the page stays current</title>
+  <desc id="sequence-change-in-chat-desc">Claude shows a new rule and waits for a yes, the MCP server writes it into the book as one commit, and the open page finds the new version of the book and loads its rules again.</desc>
+  <defs>
+    <marker id="sequence-change-in-chat-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+    <marker id="sequence-change-in-chat-arrow-http" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#1750BA"/></marker>
+    <marker id="sequence-change-in-chat-arrow-result" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#0B64DD"/></marker>
+  </defs>
+  <rect width="880" height="688" fill="#F6F9FC"/>
+  <!-- Frame -->
+  <rect class="group" x="344" y="356" width="360" height="132" rx="8"/>
+
+  <!-- Lifelines -->
+  <path class="lifeline" d="M84 80V624"/>
+  <path class="lifeline" d="M248 80V624"/>
+  <path class="lifeline" d="M428 80V624"/>
+  <path class="lifeline" d="M620 80V624"/>
+  <path class="lifeline" d="M796 80V624"/>
+
+  <!-- Messages, from top to bottom -->
+  <path class="arrow" d="M84 124H248"/>
+  <text class="label middle" x="166" y="114">Asks for a rule</text>
+  <path class="arrow dashed" d="M248 164H84"/>
+  <text class="label middle" x="166" y="154">Shows rule, asks</text>
+  <path class="arrow" d="M84 204H248"/>
+  <text class="label middle" x="166" y="194">„Ja“</text>
+  <rect class="mask" x="356" y="220" width="156" height="18"/>
+  <path class="arrow" d="M248 244H620"/>
+  <text class="label middle" x="434" y="234"><tspan class="mono">add_rule</tspan> over stdio</text>
+  <path class="arrow" d="M620 284H796"/>
+  <text class="label middle" x="708" y="274">Write, check, commit</text>
+  <rect class="mask" x="370" y="300" width="128" height="18"/>
+  <path class="arrow dashed" d="M620 324H248"/>
+  <text class="label middle" x="434" y="314">ID of the commit</text>
+  <rect class="mask-group" x="356" y="364" width="292" height="20"/>
+  <text class="group-name" x="360" y="378">Each 5 seconds while the tab is visible</text>
+  <path class="arrow http" d="M428 420H620"/>
+  <text class="http-label middle" x="524" y="410">HTTP: <tspan class="mono">book_version</tspan></text>
+  <path class="arrow dashed" d="M620 460H428"/>
+  <text class="label middle" x="524" y="450">New version</text>
+  <path class="arrow http" d="M428 524H620"/>
+  <text class="http-label middle" x="524" y="514">HTTP: <tspan class="mono">list_rules</tspan></text>
+  <path class="arrow dashed" d="M620 564H428"/>
+  <text class="label middle" x="524" y="554">Rules</text>
+  <rect class="mask" x="138" y="580" width="236" height="18"/>
+  <path class="arrow dashed result" d="M428 604H84"/>
+  <text class="label middle" x="256" y="594">Page „Regeln“ with the new rule</text>
+
+  <!-- Participants -->
+  <rect class="data" x="16" y="16" width="136" height="64" rx="6"/>
+  <text class="name" x="84" y="44">End user</text>
+  <text class="sub" x="84" y="64">Person</text>
+  <rect class="external" x="180" y="16" width="136" height="64" rx="6"/>
+  <text class="name" x="248" y="44">Claude</text>
+  <text class="sub" x="248" y="64">Desktop app</text>
+  <rect class="box" x="360" y="16" width="136" height="64" rx="6"/>
+  <text class="name" x="428" y="44">App</text>
+  <text class="sub" x="428" y="64">In the browser</text>
+  <rect class="box" x="552" y="16" width="136" height="64" rx="6"/>
+  <text class="name" x="620" y="44">MCP server</text>
+  <text class="code" x="620" y="64">beancount-mcp</text>
+  <rect class="data" x="728" y="16" width="136" height="64" rx="6"/>
+  <text class="name" x="796" y="44">Book folder</text>
+  <text class="code" x="796" y="64">*.beancount</text>
+
+  <!-- Legend -->
+  <path class="separator" d="M16 640H864"/>
+  <rect class="data" x="16" y="656" width="20" height="16" rx="4"/>
+  <text class="label" x="44" y="669">Person, data</text>
+  <rect class="external" x="148" y="656" width="20" height="16" rx="4"/>
+  <text class="label" x="176" y="669">External program</text>
+  <path class="arrow" d="M308 664H340"/>
+  <text class="label" x="348" y="669">Request</text>
+  <path class="arrow http" d="M420 664H452"/>
+  <text class="label" x="460" y="669">Request over HTTP</text>
+  <path class="arrow dashed" d="M600 664H632"/>
+  <text class="label" x="640" y="669">Answer</text>
+  <path class="arrow dashed result" d="M704 664H736"/>
+  <text class="label" x="744" y="669">The result</text>
 </svg>
-</div>
-  </div>
 </body>
 </html>

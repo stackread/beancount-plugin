@@ -2,134 +2,84 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sandcastle: errors with the default template</title>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<title>Sandcastle: what happens after an error</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/sandcastle-errors.html -->
 <style>
-body{margin:0;padding:24px;background:#f5f5f5;color-scheme:light;overflow-x:auto}
-svg{display:block;width:100%;min-width:1464px;max-width:1464px;margin:0 auto}
-svg text{text-anchor:middle}
-svg .phase{font:500 13px 'Geist Mono',ui-monospace,monospace;letter-spacing:.18em;fill:#2d3142;text-anchor:start}
-svg .actor{font:500 11px 'Geist Mono',ui-monospace,monospace;letter-spacing:.12em;fill:#2d3142}
-svg .kind{font:400 11px 'Geist',system-ui,sans-serif;fill:#4f5d75}
-svg .step{font:500 9px 'Geist Mono',ui-monospace,monospace;letter-spacing:.18em;fill:#4f5d75;text-anchor:start}
-svg .zl{font:500 11px 'Geist Mono',ui-monospace,monospace;letter-spacing:.14em;fill:#4f5d75}
-svg .tag{font:500 9px 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;fill:#4f5d75}
-svg .role{font:500 8px 'Geist Mono',ui-monospace,monospace;letter-spacing:.04em}
-svg .al{font:400 9px 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em}
-svg .nt{font:600 13px 'Geist',system-ui,sans-serif;fill:#2d3142}
-svg .nd{font:400 10px 'Geist Mono',ui-monospace,monospace;fill:#4f5d75}
-svg .side{font:400 11px 'Geist',system-ui,sans-serif;text-anchor:start}
-svg .th{font:600 13px 'Geist',system-ui,sans-serif;fill:#2d3142;text-anchor:start}
-svg .td{font:500 12px 'Geist',system-ui,sans-serif;fill:#2d3142;text-anchor:start}
-svg .lt{font:400 11px 'Geist',system-ui,sans-serif;fill:#4f5d75;text-anchor:start}
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .end { text-anchor: end; }
+  .middle { text-anchor: middle; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .focal { fill: #F1F6FF; stroke: #0B64DD; stroke-width: 1.6; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#sandcastle-errors-arrow); }
+  .dashed { stroke-dasharray: 5 4; }
 </style>
 </head>
 <body>
-<svg viewBox="0 0 1464 1276" role="img" aria-labelledby="default-errors-title default-errors-desc" xmlns="http://www.w3.org/2000/svg">
-<title id="default-errors-title">Sandcastle: errors with the default template</title>
-<desc id="default-errors-desc">Sandcastle does not retry. An error in one issue is logged and planned again in the next round. An error of the planner or the merger ends the run, and the developer starts it again.</desc>
-<defs><marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker><marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker><marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker></defs>
-<rect width="1464" height="1276" fill="#f5f5f5"/>
-<rect x="24" y="148" width="1416" height="260" rx="8" fill="#f0f0f1" stroke="rgba(45,49,66,0.32)"/>
-<rect x="24" y="432" width="1416" height="460" rx="8" fill="#f0f0f1" stroke="rgba(45,49,66,0.32)"/>
-<text class="phase" x="24" y="36">SANDCASTLE: ERRORS WITH THE DEFAULT TEMPLATE</text>
-<text class="actor" x="320" y="74">DEVELOPER</text><text class="kind" x="320" y="91">Sees the end of the run</text><text class="tag" x="320" y="108">LOCAL MACHINE</text>
-<text class="actor" x="780" y="74">MAIN FILE</text><text class="kind" x="780" y="91">Template parallel-planner-with-review</text><text class="tag" x="780" y="108">LOCAL MACHINE</text>
-<text class="actor" x="1260" y="74">AGENTS</text><text class="kind" x="1260" y="91">Claude, started by the main file</text><text class="tag" x="1260" y="108">SANDBOX</text>
-<line x1="24" y1="208" x2="1440" y2="208" stroke="rgba(45,49,66,0.22)"/>
-<line x1="160" y1="208" x2="160" y2="408" stroke="rgba(45,49,66,0.22)"/>
-<line x1="480" y1="208" x2="480" y2="408" stroke="rgba(45,49,66,0.1)"/>
-<line x1="1080" y1="208" x2="1080" y2="408" stroke="rgba(45,49,66,0.1)"/>
-<line x1="24" y1="492" x2="1440" y2="492" stroke="rgba(45,49,66,0.22)"/>
-<line x1="24" y1="692" x2="1440" y2="692" stroke="rgba(45,49,66,0.1)"/>
-<line x1="160" y1="492" x2="160" y2="892" stroke="rgba(45,49,66,0.22)"/>
-<line x1="480" y1="492" x2="480" y2="892" stroke="rgba(45,49,66,0.1)"/>
-<line x1="1080" y1="492" x2="1080" y2="892" stroke="rgba(45,49,66,0.1)"/>
-<line x1="160" y1="56" x2="160" y2="116" stroke="rgba(45,49,66,0.22)"/>
-<line x1="480" y1="56" x2="480" y2="116" stroke="rgba(45,49,66,0.1)"/>
-<line x1="1080" y1="56" x2="1080" y2="116" stroke="rgba(45,49,66,0.1)"/>
-<text class="step" x="40" y="234">1 RUN</text>
-<text class="step" x="40" y="518">2 FAIL</text>
-<text class="step" x="40" y="718">3 START AGAIN</text>
-<path d="M1030 314 H1150" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-<path d="M1220 368 V590 A8 8 0 0 1 1212 598 H1030" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-<rect x="1080" y="578" width="64" height="12" rx="2" fill="#f0f0f1"/><text class="al" x="1112" y="587" fill="#5a6580">ONE ISSUE</text>
-<path d="M920 544 V368" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-<rect x="938" y="520" width="72" height="12" rx="2" fill="#f0f0f1"/><text class="al" x="974" y="529" fill="#5a6580">NEXT ROUND</text>
-<path d="M1300 368 V790 A8 8 0 0 1 1292 798 H1030" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-<rect x="1102" y="778" width="116" height="12" rx="2" fill="#f0f0f1"/><text class="al" x="1160" y="787" fill="#5a6580">PLANNER OR MERGER</text>
-<path d="M810 798 H410" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-<path d="M300 744 V322 A8 8 0 0 1 308 314 H810" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-<rect x="568" y="294" width="84" height="12" rx="2" fill="#f0f0f1"/><text class="al" x="610" y="303" fill="#5a6580">SAME COMMAND</text>
-<rect x="40" y="140" width="60" height="16" rx="2" fill="#f5f5f5"/><text class="zl" x="70" y="152">ROUND</text><rect x="40" y="166" width="42" height="30" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/><text class="tag" x="61.0" y="178">NO</text><text class="tag" x="61.0" y="190">ERROR</text>
-<rect x="40" y="424" width="60" height="16" rx="2" fill="#f5f5f5"/><text class="zl" x="70" y="436">ERROR</text><rect x="40" y="450" width="90" height="30" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/><text class="tag" x="85.0" y="462">NO RETRY,</text><text class="tag" x="85.0" y="474">FAILS AT ONCE</text>
-<rect x="810" y="260" width="220" height="108" rx="6" fill="#f5f5f5"/><rect x="810" y="260" width="220" height="108" rx="6" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.32)"/>
-<rect x="818" y="271" width="30" height="13" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/><text class="role" x="833.0" y="280.5" fill="#4f5d75">LOOP</text>
-<text class="nt" x="920" y="282">Run a round</text><text class="nd" x="920" y="300">Plan, build, review, merge</text><text class="nd" x="920" y="314">At most 10 rounds</text>
-<line x1="822" y1="325" x2="1018" y2="325" stroke="rgba(45,49,66,0.12)"/>
-<circle cx="827" cy="338" r="3" fill="#2d3142" stroke="#2d3142"/><text class="side" x="837" y="342" fill="#2d3142">OK: next step</text>
-<circle cx="827" cy="354" r="3" fill="none" stroke="#4f5d75"/><text class="side" x="837" y="358" fill="#2d3142">Error: does not try again</text>
-<rect x="1150" y="260" width="220" height="108" rx="6" fill="#f5f5f5"/><rect x="1150" y="260" width="220" height="108" rx="6" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.32)"/>
-<rect x="1158" y="271" width="35" height="13" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/><text class="role" x="1175.5" y="280.5" fill="#4f5d75">AGENT</text>
-<text class="nt" x="1260" y="282">Agent</text><text class="nd" x="1260" y="300">Planner, implementer,</text><text class="nd" x="1260" y="314">reviewer or merger</text>
-<line x1="1162" y1="325" x2="1358" y2="325" stroke="rgba(45,49,66,0.12)"/>
-<circle cx="1167" cy="338" r="3" fill="#2d3142" stroke="#2d3142"/><text class="side" x="1177" y="342" fill="#2d3142">Done: gives its result</text>
-<circle cx="1167" cy="354" r="3" fill="none" stroke="#4f5d75"/><text class="side" x="1177" y="358" fill="#2d3142">Error: gives message, session id</text>
-<rect x="810" y="544" width="220" height="108" rx="6" fill="#f5f5f5"/><rect x="810" y="544" width="220" height="108" rx="6" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.32)"/>
-<rect x="818" y="555" width="25" height="13" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/><text class="role" x="830.5" y="564.5" fill="#4f5d75">LOG</text>
-<text class="nt" x="920" y="566">Log and continue</text><text class="nd" x="920" y="584">Implementer or reviewer failed</text><text class="nd" x="920" y="598">The other issues continue</text>
-<line x1="822" y1="609" x2="1018" y2="609" stroke="rgba(45,49,66,0.12)"/>
-<circle cx="827" cy="622" r="3" fill="#2d3142" stroke="#2d3142"/><text class="side" x="837" y="626" fill="#2d3142">Commits stay on the branch</text>
-<circle cx="827" cy="638" r="3" fill="none" stroke="#4f5d75"/><text class="side" x="837" y="642" fill="#2d3142">Next round: plans it again</text>
-<rect x="810" y="744" width="220" height="108" rx="6" fill="#f5f5f5"/><rect x="810" y="744" width="220" height="108" rx="6" fill="rgba(45,49,66,0.05)" stroke="rgba(45,49,66,0.32)"/>
-<rect x="818" y="755" width="25" height="13" rx="2" fill="none" stroke="rgba(45,49,66,0.4)" stroke-width="0.8"/><text class="role" x="830.5" y="764.5" fill="#4f5d75">END</text>
-<text class="nt" x="920" y="766">Run ends</text><text class="nd" x="920" y="784">The error stands in the output</text><text class="nd" x="920" y="798">Also when the process is killed</text>
-<line x1="822" y1="809" x2="1018" y2="809" stroke="rgba(45,49,66,0.12)"/>
-<circle cx="827" cy="822" r="3" fill="#2d3142" stroke="#2d3142"/><text class="side" x="837" y="826" fill="#2d3142">Merged issues stay merged</text>
-<circle cx="827" cy="838" r="3" fill="none" stroke="#4f5d75"/><text class="side" x="837" y="842" fill="#2d3142">Nobody is informed</text>
-<rect x="190" y="744" width="220" height="108" rx="6" fill="#f5f5f5"/><rect x="190" y="744" width="220" height="108" rx="6" fill="rgba(191,69,32,.08)" stroke="#bf4520"/>
-<rect x="198" y="755" width="30" height="13" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8"/><text class="role" x="213.0" y="764.5" fill="#bf4520">HITL</text>
-<text class="nt" x="300" y="766">Start again</text><text class="nd" x="300" y="784">Reads the output and the log</text><text class="nd" x="300" y="798">Repairs the cause</text>
-<line x1="202" y1="809" x2="398" y2="809" stroke="rgba(45,49,66,0.12)"/>
-<circle cx="207" cy="822" r="3" fill="#2d3142" stroke="#2d3142"/><text class="side" x="217" y="826" fill="#2d3142">Same branch: continues there</text>
-<circle cx="207" cy="838" r="3" fill="none" stroke="#4f5d75"/><text class="side" x="217" y="842" fill="#2d3142">Old locks: removed by itself</text>
-<line x1="24" y1="916" x2="1440" y2="916" stroke="rgba(45,49,66,0.1)" stroke-width="0.8"/><text class="step" x="24" y="940">LEGEND</text>
-<path d="M120 936 H152" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
-<text class="lt" x="162" y="940">Happy path</text>
-<path d="M268 936 H300" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
-<text class="lt" x="310" y="940">Exception</text>
-<circle cx="420" cy="936" r="3" fill="#2d3142" stroke="#2d3142"/><text class="lt" x="432" y="940">Result on the happy path</text>
-<circle cx="604" cy="936" r="3" fill="none" stroke="#4f5d75"/><text class="lt" x="616" y="940">Result on the other path</text>
-<rect x="784" y="930" width="16" height="12" rx="2" fill="rgba(191,69,32,.08)" stroke="#bf4520"/><text class="lt" x="808" y="940">Action of the developer</text>
-<text class="th" x="24" y="1002">What happens by default</text>
-<text class="step" x="24" y="1032">ERROR</text>
-<text class="step" x="320" y="1032">WHAT SANDCASTLE DOES</text>
-<text class="step" x="960" y="1032">WHAT STAYS</text>
-<line x1="24" y1="1044" x2="1440" y2="1044" stroke="rgba(45,49,66,0.22)"/>
-<text class="td" x="24" y="1064">Usage limit or network error</text>
-<text class="lt" x="320" y="1064">The agent fails at once. No waiting, no retry. The next round probably fails too.</text>
-<text class="lt" x="960" y="1064">Commits and session id</text>
-<line x1="24" y1="1076" x2="1440" y2="1076" stroke="rgba(45,49,66,0.12)"/>
-<text class="td" x="24" y="1096">Agent gives no output</text>
-<text class="lt" x="320" y="1096">The agent fails after 10 minutes. The time can be set in main.mts.</text>
-<text class="lt" x="960" y="1096">Commits and session id</text>
-<line x1="24" y1="1108" x2="1440" y2="1108" stroke="rgba(45,49,66,0.12)"/>
-<text class="td" x="24" y="1128">Plan has a wrong form</text>
-<text class="lt" x="320" y="1128">The run ends.</text>
-<text class="lt" x="960" y="1128">All merged issues</text>
-<line x1="24" y1="1140" x2="1440" y2="1140" stroke="rgba(45,49,66,0.12)"/>
-<text class="td" x="24" y="1160">Merger fails</text>
-<text class="lt" x="320" y="1160">The run ends.</text>
-<text class="lt" x="960" y="1160">The finished branches</text>
-<line x1="24" y1="1172" x2="1440" y2="1172" stroke="rgba(45,49,66,0.12)"/>
-<text class="td" x="24" y="1192">Process killed, machine restarted</text>
-<text class="lt" x="320" y="1192">Nothing runs any more. The next start removes the old lock.</text>
-<text class="lt" x="960" y="1192">Branches, and changes without a commit</text>
-<line x1="24" y1="1204" x2="1440" y2="1204" stroke="rgba(45,49,66,0.12)"/>
-<text class="td" x="24" y="1224">Load, memory, disk</text>
-<text class="lt" x="320" y="1224">No check.</text>
-<text class="lt" x="960" y="1224">Nothing special</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="504" viewBox="0 0 880 504" role="img" aria-labelledby="sandcastle-errors-title sandcastle-errors-desc">
+  <title id="sandcastle-errors-title">Sandcastle: what happens after an error</title>
+  <desc id="sandcastle-errors-desc">An error in one ticket is logged and the next round plans the ticket again; an error of the planner or the merger ends the run, and the developer repairs the cause and starts the build again.</desc>
+  <defs>
+    <marker id="sandcastle-errors-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+  </defs>
+  <rect width="880" height="504" fill="#F6F9FC"/>
+  <!-- Normal way -->
+  <path class="arrow" d="M280 100H340"/>
+  <path class="arrow" d="M572 100H632"/>
+  <path class="arrow" d="M748 56V48Q748 40 740 40H172Q164 40 164 48V56"/>
+  <text class="label middle" x="456" y="30">Next round, at most 10</text>
+
+  <!-- After an error -->
+  <path class="arrow dashed" d="M456 144V200"/>
+  <text class="label" x="466" y="176">Error</text>
+  <path class="arrow dashed" d="M340 244H228Q220 244 220 236V144"/>
+  <text class="label middle" x="280" y="234">Next round</text>
+  <path class="arrow dashed" d="M108 144V308Q108 316 116 316H388Q396 316 396 324V344"/>
+  <text class="label end" x="98" y="176">Error</text>
+  <path class="arrow dashed" d="M748 144V380Q748 388 740 388H572"/>
+  <text class="label" x="758" y="176">Error</text>
+  <path class="arrow dashed" d="M340 388H280"/>
+  <path class="arrow dashed" d="M48 388H32Q24 388 24 380V108Q24 100 32 100H48"/>
+
+  <!-- Boxes -->
+  <rect class="box" x="48" y="56" width="232" height="88" rx="6"/>
+  <text class="name" x="164" y="86">Planner</text>
+  <text class="sub" x="164" y="106">Selects the tickets</text>
+  <text class="sub" x="164" y="126">of the round</text>
+  <rect class="box" x="340" y="56" width="232" height="88" rx="6"/>
+  <text class="name" x="456" y="86">Implementer, reviewer</text>
+  <text class="sub" x="456" y="106">For each ticket, in parallel</text>
+  <text class="sub" x="456" y="126">In the sandbox of the ticket</text>
+  <rect class="box" x="632" y="56" width="232" height="88" rx="6"/>
+  <text class="name" x="748" y="86">Merger</text>
+  <text class="sub" x="748" y="106">Merges the branches</text>
+  <text class="sub" x="748" y="126">Closes the tickets</text>
+  <rect class="box" x="340" y="200" width="232" height="88" rx="6"/>
+  <text class="name" x="456" y="230">Log the error</text>
+  <text class="sub" x="456" y="250">The other tickets continue</text>
+  <text class="sub" x="456" y="270">The commits stay</text>
+  <rect class="box" x="340" y="344" width="232" height="88" rx="6"/>
+  <text class="name" x="456" y="374">The run ends</text>
+  <text class="sub" x="456" y="394">No retry, no message</text>
+  <text class="sub" x="456" y="414">Merged tickets stay merged</text>
+  <rect class="focal" x="48" y="344" width="232" height="88" rx="6"/>
+  <text class="name" x="164" y="374">Repair and start again</text>
+  <text class="sub" x="164" y="394">The developer</text>
+  <text class="sub" x="164" y="414">Same command, same branch</text>
+
+  <!-- Legend -->
+  <path class="separator" d="M16 456H864"/>
+  <rect class="focal" x="16" y="472" width="20" height="16" rx="4"/>
+  <text class="label" x="44" y="485">Action of the developer</text>
+  <path class="arrow" d="M220 480H252"/>
+  <text class="label" x="260" y="485">Next step</text>
+  <path class="arrow dashed" d="M344 480H376"/>
+  <text class="label" x="384" y="485">After an error</text>
 </svg>
 </body>
 </html>

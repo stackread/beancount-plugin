@@ -111,8 +111,8 @@ gives the same result. The LLM does not do these steps:
   change.
 - **Calculation.** Balances, totals, currency conversions and reports come from Beancount. The
   LLM does not calculate a number.
-- **Statement import.** The plugin reads the statement files of your bank itself. The rows do not
-  go through the LLM. Thus, the LLM cannot change an amount or a date.
+- **Statement import.** The plugin reads the CSV, OFX and QFX files and the Bank Austria
+  exports itself and writes the rows into the book. The LLM does not copy them. Thus, it cannot change an amount or a date.
 - **History.** The plugin saves each accepted change in the history. You can see each change and
   [undo it](#git-history-and-undo).
 
@@ -141,10 +141,19 @@ Claude also selects the accounts, for example `Expenses:Food:Groceries`. For a t
 or a receipt, Claude writes the proposed entry. Beancount then checks the entry. Claude cannot
 save an entry that Beancount rejects.
 
-The plugin does not send data to a server. The book stays on your computer. Claude sees only the
-data that it reads for you, for example a statement summary or the answer to a question.
+The plugin stores your book on your computer. What Claude reads to help you goes to Anthropic, the company that makes
+Claude, as in every chat with Claude:
 
-The [README](https://github.com/stackread/beancount-plugin#readme) shows this flow in the architecture image.
+- your messages, also the ones that you write for Claude in the app,
+- the receipts and PDF statements that you give to Claude,
+- the answers of the plugin: for a CSV file, a summary with the names and IBANs of the shops and people, their
+  totals and the rows to check. For a question, the numbers or entries that answer it.
+
+The app in the browser gets its data only from your own computer. With a personal Claude account, you choose in
+the privacy settings if Anthropic may use your chats to train its models. Anthropic explains
+[how to change this setting](https://privacy.claude.com/en/articles/12109829-how-do-i-change-my-model-improvement-privacy-settings),
+[when it uses your data for training](https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training)
+and [how long it stores your data](https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data).
 
 Next: before Claude writes an entry, you see a
 [proposal](#proposal-and-preview).
@@ -260,14 +269,14 @@ it. Thus, the plugin works in these places:
 
 - Cowork in the Claude desktop app, on your computer.
 - The **Code** tab of the Claude desktop app.
-- The Claude app on your phone, through Dispatch (not tested). The desktop app on your computer does the
-  work. See [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md).
+
+There is no tested way to [use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) at the moment.
 
 The plugin also shows the book in the browser of the same computer. See
 [The page in the browser](#the-page-in-the-browser).
 
-The plugin is tested only in the Claude desktop app. The steps to install it are in the
-[quick start](quick-start/claude-desktop.md).
+The plugin is tested only in the Claude desktop app. The steps to install it are in
+[Get started](quick-start/claude-desktop.md).
 
 Next: [what the plugin installs](#what-the-plugin-installs) on your computer.
 

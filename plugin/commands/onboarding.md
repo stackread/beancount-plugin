@@ -296,10 +296,13 @@ Do the steps in this order.
       of an existing book can give a category. Leave out the sentences of the categories if this
       number is 0. `<Dokumente>` names the PDF files and images of the scan with their numbers
       and the singular for 1, for example „die 2 PDF-Dateien und das Bild". Leave out the
-      sentence of `/beancount:ingest` if the scan found no PDF file and no image.
+      sentence of `/beancount:ingest` if the scan found no PDF file and no image. No tool changes
+      the category of a transaction that is in the book. If the user wants categories: after a
+      yes, call `revert` for the commit of each import of step 11, the newest first. Then import
+      the same files again with the steps of `/beancount:ingest`, and ask for the categories.
 
       ```text
-      Dein Haushaltsbuch hat jetzt <Anzahl> Buchungen von <Zeitraum>. <Anzahl> Buchungen sind noch ohne Kategorie. Kategorien ordnest du in der App oder im Chat zu. <Dokumente> übernimmst du später mit `/beancount:ingest`.
+      Dein Haushaltsbuch hat jetzt <Anzahl> Buchungen von <Zeitraum>. <Anzahl> Buchungen sind noch ohne Kategorie. Wenn du Kategorien willst, mache ich die Übernahme rückgängig und übernehme die Umsatzlisten noch einmal mit Kategorien. <Dokumente> übernimmst du später mit `/beancount:ingest`.
       ```
 
     - Route a without an import (no statement, or each account left out):

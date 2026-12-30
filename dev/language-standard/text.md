@@ -145,6 +145,12 @@ The tone changes with the situation. Select one of the four tones for each text.
 - **L-13** In English, use contractions when they make the text easier to read: "didn't",
   "can't". In German, use the forms that people usually speak, if they are correct in writing.
 
+### Description of a command
+
+- **L-23** The `description` in the front matter of a command file (`plugin/commands/*.md`) is UI text:
+  the end user sees it in the list of commands. Write one sentence that tells what the command does,
+  with a verb first. Its page in `docs/reference/commands/` is the home of the details.
+
 ### Simple language
 
 - **L-14** Write short sentences.

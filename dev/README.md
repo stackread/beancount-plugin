@@ -24,11 +24,25 @@ a small change. The reasons are in the ADRs [0515](adr/0515-skills-and-sandcastl
 | Review a diff | `/code-review <base>` |
 | Collect improvements after a session | `/retro` |
 
-The picture shows the way from an idea to the merge into `main` with Sandcastle. With `/implement-spec`, only the
-part "B Build" is different: the subagents of one session build the tickets. The table in the picture explains the marks
-S1 to S10, Q1, R1 and R2.
+Three pictures show the way of a spec from the request to the merge into `main`.
 
-![Flow: the developer plans with the skills, Sandcastle builds, reviews and merges the tickets in rounds, and the developer reviews the pull request to main](sandcastle-flow.png)
+**Plan.** The developer and a session clear the request and write the spec. A fresh subagent reviews the spec, and the
+developer decides on each finding. After the approval of the tickets, the session prepares the build: it creates the spec
+branch and the work branch, compares the tickets with `main`, and sets `ready-for-agent` on the tickets of this build.
+
+[![Plan: /grill-with-docs clears the request, /prototype can test a UI design, and a small change goes to /implement. For a spec, /to-spec writes it, a fresh subagent reviews it, the developer decides on each finding, /to-tickets cuts it into tickets, and the session prepares the build](flow-plan.png)](flow-plan.png)
+
+**Build.** There are two ways, and the developer selects one. Both build each ticket that is not blocked, in parallel,
+and merge it into the work branch. The place of the review is different: `/implement-spec` reviews all tickets once at
+the end, and Sandcastle reviews each ticket before its merge. Sandcastle also ends after 10 rounds. A ticket with an open
+question gets `needs-info` and does not stop the other tickets.
+
+[![Build: with /implement-spec, one session selects the tickets that are not blocked, subagents implement and merge them, and /code-review reviews all tickets at the end. With Sandcastle, each round has a planner, an implementer and a reviewer for each ticket, and a merger. Both ways end with the work branch](flow-build.png)](flow-build.png)
+
+**Finish.** The end is the same for both ways. The session repairs only critical problems and each change that the developer
+wants ([Repairs after a build](../AGENTS.md#repairs-after-a-build)). A larger repair is a ticket for the next build.
+
+[![Finish: the work branch is squash-merged into the spec branch, and a pull request to main starts the full CI. The session checks the result. A critical problem or a wanted change goes to a repair on a new work branch. After the approval of the developer come the merge into main, the release and the clean-up](flow-finish.png)](flow-finish.png)
 
 The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
 [`docs/agents/`](../docs/agents/). The standards for all changes are the
@@ -57,16 +71,19 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Part | Where | What you do |
 | --- | --- | --- |
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
+| Own skills | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md) | Nothing. An agent starts them by itself. An agent that does not load skills reads them through their path. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
+| Plugin `diagram-design` | [`github.com/cathrynlavery/diagram-design`](https://github.com/cathrynlavery/diagram-design), version 2.6 | Only to draw a diagram: [Diagrams](#diagrams) |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
 | Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec on a Mac: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 
 When the plugin `mattpocock-skills` is installed too, Claude Code shows each skill two times. Turn the
 plugin off for the work in this repository.
 
-**Update the skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
-[`skills-lock.json`](../skills-lock.json) names the source and the commit of each skill. The author adds
-and changes skills often, so do this as a small change of its own:
+**Update the copied skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
+[`skills-lock.json`](../skills-lock.json) names the source and the commit of each copied skill. The two
+own skills are not in this file: change them by hand. The author adds and changes skills often, so do
+an update as a small change of its own:
 
 1. Run the update in the root directory:
 
@@ -74,7 +91,7 @@ and changes skills often, so do this as a small change of its own:
    npx skills@latest update --project --yes --no-telemetry
    ```
 
-2. Read the diff. A skill runs with all rights of the agent.
+2. Read the diff. A skill runs with all rights of the agent. The diff must not change an own skill.
 3. Compare the templates in `.claude/skills/setup-matt-pocock-skills/` with `docs/agents/`.
 4. Run `tools/check.sh`, and open the pull request.
 
@@ -131,22 +148,55 @@ make the branch again from the new `main`:
 
 [Sandcastle](https://www.aihero.dev/sandcastle) builds the tickets of one spec in rounds, in
 sandboxes on the computer of the developer. The rules for the session that prepares and ends the
-build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The picture in
-[Development workflow](#development-workflow) shows the flow with the own decisions. The next picture shows
-what happens after an error. The own decisions do not change it.
+build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The pictures in
+[Development workflow](#development-workflow) show the flow. The next picture shows what happens after an error.
 
-![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)
+[![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)](sandcastle-errors.png)
+
+Sandcastle does not try a failed step again. `main.mts` catches an error of one ticket and continues with the other
+tickets. It does not catch an error of the planner or of the merger, so the program ends. Without the local session of
+[Start the build from a cloud session](#start-the-build-from-a-cloud-session), nobody gets a message about the end.
+
+| Error | What Sandcastle does | What stays |
+| --- | --- | --- |
+| Usage limit or network error of an agent | The agent fails at once. The next round can fail for the same reason. | The commits on the branch of the ticket |
+| An agent gives no output for 10 minutes | The agent fails. The option `idleTimeoutSeconds` in `main.mts` changes the time. | The commits on the branch of the ticket |
+| The install of the packages of `ui/` in a sandbox fails or takes more than 15 minutes | The ticket fails before its implementer starts. | The branch of the ticket |
+| The plan of the planner has a wrong form | The run ends. | All merged tickets |
+| The merger fails | The run ends. The next start plans each ticket that is still open again. | The branches of the tickets |
+| The process stops, or the computer starts again | The run ends. The next start removes the old locks in `.sandcastle/locks/`. | The branches, and the changes without a commit in `.sandcastle/worktrees/` |
+| Not sufficient memory or disk space | Sandcastle does not check this before the start. The step that needs it fails. | The same as for the error of this step |
+
+The log of each agent is in `.sandcastle/logs/`.
 
 The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 `parallel-planner-with-review` of Sandcastle with the own decisions of
-[spec #515](https://github.com/stackread/beancount-plugin/issues/515). This command shows the own
-decisions. Commit `f39b53b` has the unchanged template:
+[spec #515](https://github.com/stackread/beancount-plugin/issues/515). S7, S10 and Q1 also apply to a build with
+`/implement-spec`:
+
+| Decision | What | Place |
+| --- | --- | --- |
+| S1 | The sandbox is Seatbelt. | `.sandcastle/main.mts` |
+| S2 | The template is `parallel-planner-with-review`. | `.sandcastle/main.mts` |
+| S3 | The label of a ticket for the agents is `ready-for-agent`, not `Sandcastle`. | The prompts in `.sandcastle/` |
+| S4 | The agents run the short tests of the change. `tools/check.sh` does not run in the sandbox. | The prompts in `.sandcastle/` |
+| S5 | Each new sandbox installs the packages of `ui/`. | `.sandcastle/main.mts`, `onSandboxReady` |
+| S6 | The reviewer uses the standards of this repository. | `.sandcastle/CODING_STANDARDS.md` |
+| S7 | An issue has one of the statuses Draft, Backlog, Todo, In progress, In review and Done. | [Statuses](../docs/agents/issue-tracker.md#statuses), `.sandcastle/main.mts`, `.sandcastle/review-prompt.md` |
+| S8 | The implementer sets `needs-info` when it needs an answer. | `.sandcastle/implement-prompt.md` |
+| S9 | The GitHub token of the agents has access only to the issues of this repository. | `.sandcastle/.env`, not in git |
+| S10 | A fresh subagent reviews the spec before `/to-tickets`. | [`AGENTS.md`](../AGENTS.md#review-of-a-spec-before-its-tickets) |
+| Q1 | The work branch is squash-merged into the spec branch, so that `main` gets only verified commits. | [`AGENTS.md`](../AGENTS.md#release-with-each-merge) |
+| R1 | When each ticket is blocked, the plan is empty and the run ends. | `.sandcastle/plan-prompt.md` |
+| R2 | A ticket with `needs-info` gets no commit and no merge. | `.sandcastle/implement-prompt.md`, `.sandcastle/merge-prompt.md` |
+
+This command shows the changes to the template. Commit `f39b53b` has the unchanged template:
 
 ```bash
 git diff f39b53b -- .sandcastle
 ```
 
-A change of an own decision updates the pictures in the same pull request. An edit of
+A change of an own decision updates this table and the pictures in the same pull request. An edit of
 `.sandcastle/main.mts` needs the approval of the developer.
 
 **Set up, one time.** The developer does these steps. Sandcastle needs macOS 14 or later for the
@@ -222,7 +272,10 @@ The cloud session of the spec cannot start a program on your Mac. A local sessio
 partners: the local session is not a subagent of the cloud session. They use GitHub to tell each other what
 happens. **Not tested yet:** the first large spec tests these steps.
 
-![Build loop: the cloud session writes the build into the spec, the local session sees it, starts Sandcastle, pushes the result and reports, and the cloud session checks it and opens the pull requests](sandcastle-build-loop.png)
+The picture shows only the exchange between the two sessions. The rounds inside Sandcastle are in the picture "Build" of
+[Development workflow](#development-workflow).
+
+[![Build loop: the cloud session writes the build into the spec on GitHub and sets the label. The local session on the Mac looks every 10 minutes, runs Sandcastle, pushes the work branch and reports with a comment and a message. The cloud session checks the result and prepares the next build when a ticket is still open](sandcastle-build-loop.png)](sandcastle-build-loop.png)
 
 **You, one time for each spec:**
 
@@ -286,27 +339,46 @@ The limits:
 
 ### Rules for the developer docs
 
-These rules apply to the documentation for developers of the
-[table of audiences](language-standard.md#audiences). The rules for the language are in the section
-[Developer text](language-standard.md#developer-text).
+The rules are in the skill [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md).
 
-- Each fact has exactly one home. Each other place that needs the fact links to the home, with at
-  most one line of summary.
-- Update each document that the change makes wrong. Each command, path, name and number in a changed
-  document exists and is spelled as in the code.
-- When a change adds a file or a folder that a developer must know, add one line to the
-  [structure of the repository](#structure-of-the-repository).
-- A diagram uses the names of its source of truth. A diagram of a part that is not built says
-  "Planned" and names the spec.
-- After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
-  Commit both files.
-- Show each diagram as a picture in the section that explains it. A link alone is not enough. Its text must be
-  readable at the width of a GitHub page (about 880 px).
-- Do not use the identifier of a removed rule of a standard again.
-- A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
-  decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
-  line. When the new ADR replaces the old one, write the old approach into its section "Considered
-  Options". Then delete the old file. A line in an old ADR that points to the newer ADR is allowed.
+### Diagrams
+
+[`diagram-style.md`](diagram-style.md) is the style of each diagram, for the developer docs and for the user docs. It has the
+colours, the fonts, the sizes, and the commands that write and check a PNG.
+
+| Folder | Content |
+| --- | --- |
+| `dev/` | The HTML source of each diagram, also of a diagram for the user docs. The PNG files of the developer docs. |
+| `docs/images/` | The PNG files of the user docs, and the pictures of the app. The docs site does not publish a source. |
+
+**Set up.**
+
+1. To draw a new diagram, install the plugin `diagram-design` in Claude Code:
+
+   ```text
+   /plugin marketplace add cathrynlavery/diagram-design
+   ```
+
+   ```text
+   /plugin install diagram-design@diagram-design
+   ```
+
+   To change a diagram, you do not need the plugin: the source is one HTML file.
+2. To write a PNG, install the packages of `ui` and Chromium: step 1 of the look step in [Tests](#tests). `npm ci` also
+   installs the fonts Inter and Roboto Mono. They are dev dependencies of `ui`, so the built page and the plugin do not hold
+   them.
+
+After a change of a colour in `diagram-style.md`, run the contrast checker of the plugin. It must pass in both modes. The CI
+does not run it, because the CI does not have the plugin:
+
+```bash
+python3 <folder of the plugin>/scripts/verify-contrast.py --style-guide dev/diagram-style.md
+```
+
+- `tools/render_diagram.mjs` writes a PNG. `tests/test_render_diagram.py` runs it on made-up sources. Without the packages of
+  `ui` or Chromium, pytest skips the tests that open a page.
+- `tools/check_diagrams.py` checks the width of the canvas, the size of each text and the size of the PNG.
+  `tests/test_check_diagrams.py` runs it on each `dev/*.html` and on made-up sources.
 
 ## Make a release
 
@@ -573,14 +645,16 @@ A confidential security fix comes from the private fork of a security advisory
 
 ## Architecture
 
-The end user has two equal entry points: Claude in the chat and the browser page of
-[`ui`](../ui/README.md). Both call the same MCP tools of one `beancount-mcp` process
-on the computer of the end user. Beancount checks each write. The decisions are in
+The end user has two equal entry points: Claude in the chat and the app "Haushaltsbuch" in the browser
+([`ui`](../ui/README.md)). Both call the same MCP tools of one `beancount-mcp` process
+on the computer of the end user: Claude over stdio, the app over HTTP on `127.0.0.1`. The tool `open_ui` opens the app.
+The plugin brings the commands, the skills, the app and the MCP server, and installs Beancount as a Python package.
+`bean-check` checks each write of a `.beancount` file, and the tool `run_query` calculates with `bean-query`. The decisions are in
 [spec #71](https://github.com/stackread/beancount-plugin/issues/71).
 [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) records the decisions, the interfaces I1 to
 I4 and the layers of the code.
 
-![Architecture: Claude in the chat and the browser page call the same MCP tools; Beancount checks and calculates on the computer of the end user](architecture-v4.png)
+[![Architecture: the end user asks Claude or uses the app, and the commands and skills guide Claude. Claude and the app call the same MCP server on the computer. The server writes the book folder, Beancount reads and checks it, and each change is one commit in the git history](architecture-v4.png)](architecture-v4.png)
 
 Each diagram has an HTML source and a PNG. The column "State" tells which spec
 builds the part.
@@ -588,53 +662,101 @@ builds the part.
 | Diagram | Shows | State |
 | --- | --- | --- |
 | [Architecture](architecture-v4.png) ([source](architecture.html)) | The parts of the plugin and the flow of a request. | Spec #71 |
-| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): built in part (spec #134) |
-| [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
-| [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
-| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
-| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
-| [Skills and Sandcastle: the flow](sandcastle-flow.png) ([source](sandcastle-flow.html)) | The way from an idea to the merge into `main` with the skills and Sandcastle. A table gives the own decisions and their places. | Spec #515 |
-| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
+| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. | Spec #71. I3 (tasks for Claude): built for a message on a draft of a plan (spec #134). Planned: other kinds of tasks (spec #71, Q15) |
+| [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the app reads with the MCP tools over HTTP. | Spec #71 |
+| [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the app polls `book_version` and loads its data again. | Spec #71 |
+| [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Spec #134, for the approval of a plan. Planned: the app writes entries and rules (spec #71, Q7) |
+| [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The app stores a task, and Claude runs it in the chat with the login of the end user. | Spec #134, for a draft of a plan. Planned: other kinds of tasks, for example a receipt (spec #71, Q15) |
+| [Flow: plan](flow-plan.png) ([source](flow-plan.html)) | The way from a request to the tickets with the skills. | Specs #515 and #598 |
+| [Flow: build](flow-build.png) ([source](flow-build.html)) | The two ways to build the tickets: `/implement-spec` and Sandcastle. | Spec #515, ticket #591 |
+| [Flow: finish](flow-finish.png) ([source](flow-finish.html)) | The way from the work branch to the merge into `main`, with the repairs and the release. | Spec #515, ticket #591 |
+| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error. | Spec #515 |
 | [Sandcastle: the build loop](sandcastle-build-loop.png) ([source](sandcastle-build-loop.html)) | How the cloud session of a spec and the local session tell each other what happens. | Ticket #591. Not tested yet |
 
-The three pictures of Sandcastle are in [Development workflow](#development-workflow) and in
+The pictures of the flow and of Sandcastle are in [Development workflow](#development-workflow) and in
 [Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The other diagrams follow here.
 
 ### Components and interfaces
 
-![Components: Claude and the browser page use the same MCP process through the interfaces I1 to I4](architecture-interfaces.png)
+The end user chats with Claude and clicks in the app. Claude and the app call the same MCP tools.
+
+[![Components: the Claude desktop app over stdio and the app in the browser over HTTP call the same MCP tools of one process. Only the Claude desktop app holds the Claude login. The tools store the tasks for Claude and write the book through the ledger, with one commit for each change](architecture-interfaces.png)](architecture-interfaces.png)
+
+This table is the current state of the interfaces. [ADR 0011](adr/0011-browser-ui-on-the-mcp-server.md) has the state of
+its date: it still calls I3 "Planned".
+
+| Interface | Contract | Who calls it | Credentials |
+| --- | --- | --- | --- |
+| I1, MCP tools | The name, the arguments and the result of each tool of `beancount-mcp`. It is the one contract for both entry points. | The Claude desktop app over stdio. The app over HTTP on `127.0.0.1`, only the tools of `HTTP_TOOLS` in `server.py`. | stdio: none, because the process is a child process of the Claude desktop app. HTTP: a token for one use, then a session cookie and an XSRF value ([the order of the checks](#open-the-page-haushaltsbuch-from-a-clone)). |
+| I2, Claude login | The connection of the Claude desktop app to the Anthropic API | Only the Claude desktop app | The Claude login of the end user. The plugin never sees it. |
+| I3, tasks for Claude | Tools of I1 that store, list, start and complete a task. A task is a message of the end user on a draft of a plan. | The app stores and lists a task. Claude lists, starts and completes it, with the command `/beancount:inbox`. | The same as I1 |
+| I4, book | Each write takes the write lock, runs `bean-check` and makes one commit. Each undo is a `revert`. | Only the MCP tools, through `ledger.py` | None: local files |
 
 ### Sequence: open the page and read the book
 
-![Sequence: the command opens the page, the browser gets a session cookie, and the page reads the book with the MCP tools](sequence-open-and-read.png)
+The tool `open_ui` starts the HTTP endpoint on its first call. The server opens the browser with a token that works
+one time, and changes the token into a session cookie. When the browser opens, the token is not in the chat.
+
+[![Sequence: the end user types /beancount:report, and Claude calls open_ui over stdio. The MCP server opens the browser, and tells Claude that the page is open. The app sends the token over HTTP and gets a session cookie. It calls report_book over HTTP, the server reads the files of the book and sends the data, and the end user sees the page "Übersicht"](sequence-open-and-read.png)](sequence-open-and-read.png)
+
+The picture leaves out these steps:
+
+- The command first calls `book_status`. Without a book or with an empty book, it does not open the page.
+- When the browser does not open, `opened` is false. Then Claude gives the end user a URL with a new token.
+- With the cookie, the browser gets the files of the app. Then the app calls `book_version`, and after it the tools
+  that the page needs. `report_book` is the most important tool of the page "Übersicht".
 
 ### Sequence: a change in the chat
 
-![Sequence: Claude writes a change after a yes, and the page loads its data again](sequence-change-in-chat.png)
+Claude shows the change and waits for a yes. The app finds the change without a click.
+
+[![Sequence: the end user asks Claude for a rule. Claude shows the rule and asks, and the end user says yes. Claude calls add_rule over stdio, and the MCP server writes the rule, checks the book and makes a commit. Each 5 seconds, the app calls book_version over HTTP. After a new version, it calls list_rules, and the end user sees the new rule on the page "Regeln"](sequence-change-in-chat.png)](sequence-change-in-chat.png)
+
+- The server holds the write lock of the book during the three steps. When `bean-check` finds an error, the server
+  gives back the old files and makes no commit.
+- The app also calls `working_state_version` each 5 seconds. A hidden tab calls nothing
+  ([Data of the book](../ui/README.md#data-of-the-book)).
 
 ### Sequence: write from the browser
 
-This part is planned. The table above has its state.
+The click on "Plan freigeben" is the yes of the end user: the page of the draft is the preview. The change is one commit,
+so the toast offers the undo.
 
-![Sequence: a click in the page writes one commit, and a toast offers the undo](sequence-write-from-browser.png)
+[![Sequence: the end user clicks "Plan freigeben". The app calls approve_plan 2 times over HTTP, and the MCP server checks the cookie, the XSRF value and the origin of each request. The server writes the plan, checks the book and makes a commit, and the end user sees the toast "Plan freigegeben". Optional: the end user clicks "Rückgängig machen", the app calls revert with the commit, and the server makes a new commit and checks the book](sequence-write-from-browser.png)](sequence-write-from-browser.png)
+
+- The first call of `approve_plan` writes nothing and gives a `preview_id`. The second call writes with this
+  `preview_id`. The server refuses it when the draft or the plan changed after the first call.
+- [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone) has the checks of a request, and
+  the steps for a new tool that writes.
+- When the check after a revert finds an error, the server removes the new commit.
+- The app has two more writes. `delete_plan_draft` and `request_claude_task` change the working state, not the entries of
+  the book. So a deleted draft has no undo: the app asks the end user before the delete.
 
 ### Sequence: an action that needs Claude
 
-This part is built in part. The table above has its state.
+The app has no model and no login of Claude. So it stores a task, and the end user starts Claude with the prepared
+message.
 
-![Sequence: the page stores a task, and Claude runs it in the chat](sequence-claude-task.png)
+[![Sequence: the end user writes a goal and clicks "Plan erstellen". The app calls request_claude_task over HTTP, and the MCP server stores a draft and a task in the folder .plugin. The app opens a new chat in the Claude desktop app, and the end user sends the prepared message. Claude calls list_claude_tasks, start_claude_task and get_plan_draft, answers with ask_plan_question or save_plan_proposal, and calls complete_claude_task. The app calls list_plan_drafts over HTTP, and the end user sees the question or the proposal](sequence-claude-task.png)](sequence-claude-task.png)
+
+- The prepared message names the draft and the command `/beancount:inbox`
+  ([`inbox.md`](../plugin/commands/inbox.md)).
+- Claude calls the tools over stdio. For a proposal, it also calls the tools that calculate the plan.
+- The app finds the answer with `working_state_version`. An answer of the end user to a question is a new task.
+- While the task runs, the tools that change the files of the book refuse
+  ([Working state of a book](#working-state-of-a-book)).
 
 ## Install for development
 
 You want to run the plugin from your clone in Claude Code, to test a change before a release. The
-install for end users is in the
-[quick start for the desktop app](../docs/quick-start/claude-desktop.md).
+install for end users is in
+[Get started](../docs/quick-start/claude-desktop.md).
 
 Before you start:
 
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) in a terminal or an IDE.
-- uv. See [Before you start](../docs/quick-start/claude-desktop.md#before-you-start) in the quick
-  start. The plugin needs no git program: it keeps the history of a book with the package
+- uv. See [Install uv](../docs/quick-start/claude-desktop.md#install-uv) in "Get
+  started". The plugin needs no git program: it keeps the history of a book with the package
   `dulwich`. You need git only to work on this repository.
 - A clone of this repository.
 
@@ -981,9 +1103,11 @@ Coverage, both ways:
 Links:
 
 - Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
-  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/**/*.md` and `dev/README.md` resolves.
+  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, `docs/**/*.md`, `dev/README.md`,
+  `dev/diagram-style.md`, the core and the module `docs.md` of the language standard and the two
+  writing skills in `.claude/skills/` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
-  [Rules of this repository for `docs/`](#rules-of-this-repository-for-docs).
+  [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md#links-and-addresses).
 - The check ignores links in code blocks and code spans. These links are examples.
 
 Community files:
@@ -1173,12 +1297,14 @@ npm --prefix docs-site run serve
 ```
 
 The description of a page for search engines comes from its first paragraph
-([rule](#rules-of-this-repository-for-docs)).
+([rule](../.claude/skills/write-user-docs/SKILL.md#links-and-addresses)).
 
 | File | Content |
 | --- | --- |
 | `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
 | `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here. |
+| `docs-site/addresses.txt` | The list of the [published addresses](#keep-the-old-addresses). A command writes it. |
+| `docs-site/redirects.json` | The [redirects](#keep-the-old-addresses): old address, new address. |
 | `docs-site/src/`, `docs-site/plugins/` | The corrections of the theme and of Docusaurus. The comment of each one gives its reason and the condition to remove it. |
 | `docs-site/plugins/siteLicenses.js` | The build of `LICENSES.txt`, the file with the licence notices. The footer links to it. |
 
@@ -1190,8 +1316,8 @@ site.
 1. It installs the packages, only when it is necessary ([Tests](#tests)).
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
-3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation, the links "Edit this page", the search, the descriptions, the licence notices, the
+3. It runs `tests/docs_site/` on the built site: the addresses, the
+   [old addresses](#keep-the-old-addresses), the anchors of GitHub, the navigation, the links "Edit this page", the search, the descriptions, the licence notices, the
    tables and the text without JavaScript. Small builds check that a broken link fails.
 
 `LICENSES.txt` lists the packages whose code is in the scripts and styles of the site. The preview does
@@ -1215,6 +1341,68 @@ npm --prefix docs-site run build
 ```bash
 uv run --project plugin --group test pytest tests/docs_site
 ```
+
+### Keep the old addresses
+
+An end user can have a link or a bookmark to each page and each heading of the site. Each of these
+addresses must work after a page or a heading moves (spec #598).
+
+`docs-site/addresses.txt` is the list of these addresses. Each line is a page, for example `/learn/`, or
+an anchor of a page, for example `/learn/#the-book`. The list only grows.
+`tests/docs_site/test_site_addresses.py` fails in each of these cases:
+
+- A page of the list is gone, and it has no redirect.
+- An anchor of the list is gone, and it has no alias.
+- The site has a page or an anchor that is not in the list. The anchors of the changelog do not
+  count, because each release adds some.
+
+The message of the test gives the repair.
+
+**When you add a page or a heading**, build the site. Then write the list again:
+
+```bash
+npm --prefix docs-site run build
+```
+
+```bash
+uv run --project plugin python tools/docs_addresses.py
+```
+
+The command keeps each old address. It changes no file when an old address does not work.
+
+**When you change a heading**, add an alias on a line of its own before the heading. The alias is an
+empty HTML anchor with the old anchor as its `id`:
+
+```markdown
+<a id="old-heading"></a>
+
+## New heading
+```
+
+- For the title of a page, add the alias below the title. An alias above it breaks the title in the
+  navigation.
+- When you move a section to a different page, add the alias to the old page, before the text that
+  links to the new place.
+
+**When you move or remove a page:**
+
+1. Add the redirect to `docs-site/redirects.json`. Write both addresses as in the list. The new address
+   has no anchor:
+
+   ```json
+   {
+     "/guides/old-page/": "/guides/new-page/"
+   }
+   ```
+
+2. The redirect keeps the anchor of the old link. So add an alias to the new page for each anchor of
+   the old page that the new page does not have.
+3. When a redirect goes to a page that you move, change its new address too. A redirect to a redirect
+   fails the build.
+
+The package `@docusaurus/plugin-client-redirects` writes the page of each redirect. A redirect works only
+on the site and not in the preview. A reader with an old link to a file on GitHub sees "not found". So keep
+the path of a file where it is possible. An alias works on the site and on GitHub.
 
 ### Change the packages of the docs site
 
@@ -1255,22 +1443,7 @@ A merge into `main` deploys the site at once, before the release. When the site 
 
 ### Rules of this repository for `docs/`
 
-The general rules for end-user docs are in the module
-[`docs.md`](language-standard/docs.md) of the language standard. These are the facts and the rules of
-this repository (spec #408, Q5):
-
-- The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
-  **Code** tab), also from the phone through Dispatch. The mode has one quick start. Do not write
-  a quick start for Claude Code in a terminal: its install is for developers and lives in
-  [Install for development](#install-for-development).
-- The [advanced parts](language-standard/docs.md#structure-of-the-end-user-docs-folder) have these
-  names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
-  environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
-  guide needs a terminal.
-- The start of the first paragraph of a page, in whole sentences, is its description for search
-  engines. Write this paragraph so that it says what the page is about. Two pages must not start with
-  the same paragraph.
-- `docs/agents/` is not a part of the site and has no entry in `docs-site/navigation.json`.
+The rules are in the skill [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md).
 
 ## Testbuch
 
@@ -1311,6 +1484,38 @@ To read a Testbuch in the page "Haushaltsbuch", set `BEANCOUNT_BOOK` to the abso
 `plugin/mcp/beancount_mcp/demo` ([Start the server](#start-the-server)). Then
 follow the steps in [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone):
 the client calls `open_ui`.
+
+## Pictures of the app
+
+`tools/app_pictures.mjs` makes the pictures of the app "Haushaltsbuch" for the docs. It builds the
+page into a temporary folder and serves it with a temporary home folder and a new Testbuch. It
+writes PNG files with 2 pixels for each px into `docs/images/`. A normal session or a session of
+`/implement-spec` runs it, not Sandcastle.
+
+1. Install Playwright and its Chromium in `ui`: step 1 of the look step in [Tests](#tests). Install
+   the font Inter on the computer.
+2. Make the pictures:
+
+   ```bash
+   node tools/app_pictures.mjs
+   ```
+
+3. Look at each new picture. It must show no path, no name of a person and no real data.
+4. The developer looks at each picture before the commit.
+
+- To add a picture, add one entry to the list `PICTURES` in the script: the name, the address of the
+  page, the size of the window, and optional steps and crop. To make only one picture, give its name.
+- To try a picture, write it into another folder with `--out <folder>`.
+- The script stops when `ui/src/data/local.json` exists (the export of a local book). It also stops when
+  a page shows a path or a name of this computer.
+- The dates are fixed: the Testbuch ends on 30 November 2026, and the browser has this date. So a new run
+  changes a picture only when the app or the Testbuch changes. The fonts of another computer can also
+  change it.
+- The comment block at the top of the script is the home of the details, for example the values that
+  still move.
+
+`tests/test_app_pictures.py` runs a copy of the script on made-up page builds. Without uv or the
+Chromium of the Playwright of `ui`, pytest skips the tests that make a picture.
 
 ## Files of a book
 
@@ -1422,19 +1627,29 @@ tools/                            Testbuch generator, acceptance test for real e
                                   page), check_page_build.mjs (compares the shipped page with a fresh build,
                                   for check.sh --page), check_page_run.mjs and page_run_server.py (open each
                                   page of a fresh build with a Testbuch, for check.sh --page-run),
+                                  app_pictures.mjs (the pictures of the app for the docs, see "Pictures of the
+                                  app"), page_server.mjs (starts page_run_server.py for these two scripts),
+                                  chromium.mjs (starts the Chromium of the Playwright of ui for each script
+                                  that opens a page),
                                   check_size.mjs (the size limits of the built page and of plugin/, see "Size
                                   limits"), page_build.mjs (the build of the page into a temporary folder, for
-                                  check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  check_size.mjs, check_page_build.mjs, check_page_run.mjs and app_pictures.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   check_branch.py (the changelog fragment of a branch and the content of a
                                   release PR, for check.sh, see "Checks of a branch"),
+                                  render_diagram.mjs (writes the PNG of a diagram) and check_diagrams.py (checks the
+                                  size of a diagram and of its text), see "Diagrams",
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
-                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
+                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md),
+                                  docs_addresses.py (writes the list of the published addresses of the docs
+                                  site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
-.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
+.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up"), and two own skills:
+                                  write-user-docs (docs for end users, with the page templates) and
+                                  write-dev-docs (docs for developers)
 skills-lock.json                  source and commit of each copied skill
 .sandcastle/                      Sandcastle: main.mts (the build), the prompts of the agents and CODING_STANDARDS.md
                                   (see "Build a spec with Sandcastle")
@@ -1444,14 +1659,16 @@ changelog.d/                      changelog fragments, one for each change of pl
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
-dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md: the end-user docs,
-                                  with the templates in docs-templates/)
+dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md holds only
+                                  old addresses and a licence notice)
 dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
+dev/diagram-style.md              style guide of all diagrams, for the plugin diagram-design (see "Diagrams")
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
-dev/sandcastle-*.html             sources of the three pictures of the skills and Sandcastle (dev/sandcastle-*.png)
+dev/flow-*.html                   sources of the three pictures of the way of a spec: plan, build, finish (dev/flow-*.png)
+dev/sandcastle-*.html             sources of the two pictures of Sandcastle: errors, build loop (dev/sandcastle-*.png)
 .claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
 ```

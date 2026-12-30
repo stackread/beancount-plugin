@@ -508,7 +508,8 @@ Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-doe
 ## `propose_transactions`
 
 Reads a bank or card statement for one account and makes a proposal. It does not change the
-book. The rows do not go through Claude. Thus, the size of the statement is not a problem for
+book. Claude does not copy the rows. It gets a summary: the names and IBANs of the shops and
+people, their totals and the rows to check. Thus, the size of the statement is not a problem for
 Claude.
 
 | Parameter | Meaning | Default |

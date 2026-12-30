@@ -99,8 +99,10 @@ Single-context: `GLOSSARY.md` at the root, ADRs in `dev/adr/`. See `docs/agents/
 ## Work with the mattpocock skills
 
 Each change (function, view, report, import, check, message, fix, refactoring, docs) uses the skills
-in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`mattpocock/skills`). An
-agent that does not load this folder, for example Codex or Cursor, follows the other rules of this file.
+in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`mattpocock/skills`), and two own
+skills for the docs, `write-user-docs` and `write-dev-docs` (ADR [0598](dev/adr/0598-two-writing-skills.md)). Some
+agents do not load this folder, for example Codex or Cursor. Such an agent follows the other rules of this file. It
+reads the two own skills through their path ([Way of working](#way-of-working)).
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
   `/to-tickets`. Then build it in one of two ways:
@@ -118,8 +120,8 @@ The rules for this work:
 
 - When a skill calls another skill, use the skill in `.claude/skills/`. Use it also when the plugin
   `mattpocock-skills` is installed: `code-review`, not `mattpocock-skills:code-review`.
-- Do not change a file in `.claude/skills/` by hand. The command for an update is in
-  [Set up](dev/README.md#set-up).
+- Do not change a copied skill in `.claude/skills/` by hand. [`skills-lock.json`](skills-lock.json) names the
+  copied skills. The command for an update is in [Set up](dev/README.md#set-up).
 - Only a person can start some skills, for example `/grill-with-docs`, `/to-spec`, `/to-tickets`,
   `/implement`, `/implement-spec` and `/triage`. When the work needs one of them, ask the developer to type it, or to
   allow the work without it.
@@ -129,6 +131,8 @@ The rules for this work:
 - **Changed view:** render each changed view, for example with `tools/check.sh --look <url>`
   ([Tests](dev/README.md#tests)). Open the picture, name at least one defect and repair it. Do this at
   most 2 times.
+- **Picture of the app in the docs:** when a change alters a page that `docs/images/` shows, make its
+  picture again in the same PR ([Pictures of the app](dev/README.md#pictures-of-the-app)).
 - **Problem beside the task:** create an issue with the labels `finding` and `needs-triage`, and
   set its status to Draft. The developer sorts it with `/triage`, which removes only `needs-triage`.
   A gap of the workflow is such a problem too.
@@ -210,11 +214,10 @@ It investigates each problem first: the cause, the ticket and the severity. Then
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of a document, find its audience in the
   [table of audiences](dev/language-standard.md#audiences).
-- For the documentation for end users, follow
-  [`dev/language-standard/docs.md`](dev/language-standard/docs.md). The facts of this
-  repository for `docs/` are in `dev/README.md`, section "Rules of this repository for `docs/`".
-- For the documentation for developers, follow
-  [Rules for the developer docs](dev/README.md#rules-for-the-developer-docs).
+- For the documentation for end users, read and follow
+  [`.claude/skills/write-user-docs/SKILL.md`](.claude/skills/write-user-docs/SKILL.md).
+- For the documentation for developers, read and follow
+  [`.claude/skills/write-dev-docs/SKILL.md`](.claude/skills/write-dev-docs/SKILL.md).
 - Load both cores and the modules of their load matrices. List them in the plan or the ticket.
 - Run `python3 tools/check_ui_standard.py <changed files>` on each changed UI file. Repair each finding.
 - For the research of a design, start with the code of this
