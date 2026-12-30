@@ -325,6 +325,13 @@ def test_all_checks_the_skills_of_the_plugin():
     assert "plugin/skills/beancount-accounting/SKILL.md" in files
 
 
+def test_all_checks_the_overrides_of_the_docs_site():
+    files = {p.relative_to(ROOT).as_posix() for p in checker._default_files()}
+    overrides = {p.relative_to(ROOT).as_posix() for p in (ROOT / "docs-site/src").rglob("*") if p.is_file()}
+    assert "docs-site/src/theme/SearchBar/index.js" in overrides
+    assert overrides <= files
+
+
 def test_markdown_reads_an_indented_block_and_skips_a_block_with_a_different_language(tmp_path):
     source = (
         "1. A step:\n\n"
