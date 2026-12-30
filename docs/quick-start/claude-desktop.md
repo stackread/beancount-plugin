@@ -120,7 +120,8 @@ Next steps:
 
 - Try the commands on a book with example data:
   [Try the plugin with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md).
-- Give the transactions their categories in the app, or in the chat.
+- Give the entries their categories in the chat: tell Claude which category fits. The app shows
+  the categories, but you can't change them there.
 - Import a new bank statement: [Import a bank statement](../guides/import-a-bank-statement.md).
 - Import a receipt: [Import a receipt](../guides/import-a-receipt.md).
 - See your book in the browser: type `/beancount:report`.

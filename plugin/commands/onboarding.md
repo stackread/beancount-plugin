@@ -299,7 +299,7 @@ Do the steps in this order.
       sentence of `/beancount:ingest` if the scan found no PDF file and no image.
 
       ```text
-      Dein Haushaltsbuch hat jetzt <Anzahl> Buchungen von <Zeitraum>. <Anzahl> Buchungen sind noch ohne Kategorie. Kategorien ordnest du in der App oder im Chat zu. <Dokumente> übernimmst du später mit `/beancount:ingest`.
+      Dein Haushaltsbuch hat jetzt <Anzahl> Buchungen von <Zeitraum>. <Anzahl> Buchungen sind noch ohne Kategorie. Kategorien ordnest du im Chat zu. <Dokumente> übernimmst du später mit `/beancount:ingest`.
       ```
 
     - Route a without an import (no statement, or each account left out):
