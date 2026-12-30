@@ -31,7 +31,7 @@ The text column of the docs site has 738 px in a window of 1280 px, and 818 px i
 smaller than in the source.
 
 - **Only the diagram is in the picture.** Write the title, the explanation and each table into the text of the page.
-  The legend stays in the picture, below the boxes.
+  A legend is in the picture, below the boxes, when the picture has more than one type of box or arrow. It has no title.
 - **A name has 16 px. Each other text has at least 13 px.** These sizes replace the type sizes of the plugin.
 - **A diagram has at most 9 boxes.** When a diagram does not fit, make two or more diagrams. A smaller text is not a
   solution.
@@ -39,6 +39,12 @@ smaller than in the source.
   no CSS width, no `min-width` and no scale: 1 px in the source is 1 px in the picture. Leave out the heading, the
   cards, the footer and the scroll container of the templates of the plugin.
 - Keep 16 px between the content and the edge of the canvas.
+- **A box has a name in plain words, and its path or command below it.** Example: "Release script", then
+  `tools/release.py`. When the path is the only name, it is the name of the box. A box has at most one more line, in the
+  style of the second line.
+- **A label above a horizontal arrow needs space.** Make the gap between the boxes as wide as the label plus 24 px. This
+  replaces the table of gaps of the plugin. An arrow ends at the border of the box, not below it.
+- **Leave out these parts of the plugin:** the tag for the type in a box, the commit in the eyebrow and the list of claims.
 - The colour is never the only sign for a meaning. Add a word, a line type or an entry in the legend.
 - For a page of the user docs, write this line into the `<head>` of the source. The render command and the check read
   it:
@@ -52,6 +58,8 @@ Write the PNG with this command. It has 2 pixels for each px:
 ```bash
 node tools/render_diagram.mjs dev/<name>.html
 ```
+
+Do not use the export commands of the plugin. For a test, the source can be outside `dev/`: the PNG goes beside it.
 
 Check the size of the canvas, of the text and of the PNG with this command:
 
