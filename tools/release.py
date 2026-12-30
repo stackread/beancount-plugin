@@ -8,7 +8,7 @@ Usage:
     uv run --project plugin python tools/release.py --notes <version>
 
 The script works on the working tree. It does not commit, push or tag. The procedure around it is
-in dev/README.md, section "Make a release" (spec #336, decision Q13).
+in dev/README.md, section "Make a release" (spec #513, ADR 0513).
 
 Mode without a version: prepare the release of the next version (spec #513, decisions C1 and C3).
 It does these steps:
