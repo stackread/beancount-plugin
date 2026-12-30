@@ -26,10 +26,13 @@ const textLinkStyles = ({ euiTheme }) => ({
   textDecoration: 'underline',
 });
 
+// The bar at the top hides a target without this margin. The theme gives it only to a heading.
+const targetStyles = { scrollMarginBlockStart: 'var(--ifm-navbar-height)' };
+
 function InternalLink(props) {
   const link = useEuiMemoizedStyles(euiLinkStyles);
   const textLink = useEuiMemoizedStyles(textLinkStyles);
-  const styles = [link.euiLink, link.text, textLink];
+  const styles = [link.euiLink, link.text, textLink, props.href === undefined && targetStyles];
   return <Link {...props} css={styles} />; // ui-standard-ignore: IM-2 b: the theme 2.9.0 does not use Link of Docusaurus
 }
 

@@ -1179,6 +1179,8 @@ The description of a page for search engines comes from its first paragraph
 | --- | --- |
 | `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
 | `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here. |
+| `docs-site/addresses.txt` | The list of the [published addresses](#keep-the-old-addresses). A command writes it. |
+| `docs-site/redirects.json` | The [redirects](#keep-the-old-addresses): old address, new address. |
 | `docs-site/src/`, `docs-site/plugins/` | The corrections of the theme and of Docusaurus. The comment of each one gives its reason and the condition to remove it. |
 | `docs-site/plugins/siteLicenses.js` | The build of `LICENSES.txt`, the file with the licence notices. The footer links to it. |
 
@@ -1190,8 +1192,8 @@ site.
 1. It installs the packages, only when it is necessary ([Tests](#tests)).
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
-3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation, the links "Edit this page", the search, the descriptions, the licence notices, the
+3. It runs `tests/docs_site/` on the built site: the addresses, the
+   [old addresses](#keep-the-old-addresses), the anchors of GitHub, the navigation, the links "Edit this page", the search, the descriptions, the licence notices, the
    tables and the text without JavaScript. Small builds check that a broken link fails.
 
 `LICENSES.txt` lists the packages whose code is in the scripts and styles of the site. The preview does
@@ -1215,6 +1217,68 @@ npm --prefix docs-site run build
 ```bash
 uv run --project plugin --group test pytest tests/docs_site
 ```
+
+### Keep the old addresses
+
+An end user can have a link or a bookmark to each page and each heading of the site. Each of these
+addresses must work after a page or a heading moves (spec #598).
+
+`docs-site/addresses.txt` is the list of these addresses. Each line is a page, for example `/learn/`, or
+an anchor of a page, for example `/learn/#the-book`. The list only grows.
+`tests/docs_site/test_site_addresses.py` fails in each of these cases:
+
+- A page of the list is gone, and it has no redirect.
+- An anchor of the list is gone, and it has no alias.
+- The site has a page or an anchor that is not in the list. The anchors of the changelog do not
+  count, because each release adds some.
+
+The message of the test gives the repair.
+
+**When you add a page or a heading**, build the site. Then write the list again:
+
+```bash
+npm --prefix docs-site run build
+```
+
+```bash
+uv run --project plugin python tools/docs_addresses.py
+```
+
+The command keeps each old address. It changes no file when an old address does not work.
+
+**When you change a heading**, add an alias on a line of its own before the heading. The alias is an
+empty HTML anchor with the old anchor as its `id`:
+
+```markdown
+<a id="old-heading"></a>
+
+## New heading
+```
+
+- For the title of a page, add the alias below the title. An alias above it breaks the title in the
+  navigation.
+- When you move a section to a different page, add the alias to the old page, before the text that
+  links to the new place.
+
+**When you move or remove a page:**
+
+1. Add the redirect to `docs-site/redirects.json`. Write both addresses as in the list. The new address
+   has no anchor:
+
+   ```json
+   {
+     "/guides/old-page/": "/guides/new-page/"
+   }
+   ```
+
+2. The redirect keeps the anchor of the old link. So add an alias to the new page for each anchor of
+   the old page that the new page does not have.
+3. When a redirect goes to a page that you move, change its new address too. A redirect to a redirect
+   fails the build.
+
+The package `@docusaurus/plugin-client-redirects` writes the page of each redirect. A redirect works only
+on the site and not in the preview. A reader with an old link to a file on GitHub sees "not found". So keep
+the path of a file where it is possible. An alias works on the site and on GitHub.
 
 ### Change the packages of the docs site
 
@@ -1431,7 +1495,9 @@ tools/                            Testbuch generator, acceptance test for real e
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
-                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
+                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md),
+                                  docs_addresses.py (writes the list of the published addresses of the docs
+                                  site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
 .claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
