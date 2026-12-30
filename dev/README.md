@@ -21,6 +21,11 @@ the ADRs [0515](adr/0515-skills-and-sandcastle.md) and [0585](adr/0585-copy-of-t
 | Review a diff | `/code-review <base>` |
 | Collect improvements after a session | `/retro` |
 
+The picture shows the way from an idea to the merge into `main`. The table in the picture explains the marks
+S1 to S10, Q1, R1 and R2.
+
+![Flow: the developer plans with the skills, Sandcastle builds, reviews and merges the tickets in rounds, and the developer reviews the pull request to main](sandcastle-flow.png)
+
 The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
 [`docs/agents/`](../docs/agents/). The standards for all changes are the
 [design standard](design-standard.md) and the [language standard](language-standard.md).
@@ -122,9 +127,11 @@ make the branch again from the new `main`:
 
 [Sandcastle](https://www.aihero.dev/sandcastle) builds the tickets of one spec in rounds, in
 sandboxes on the computer of the developer. The rules for the session that prepares and ends the
-build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). Two pictures explain the
-way of work: [the flow with the own decisions](sandcastle-flow.png) and
-[the errors](sandcastle-errors.png). The own decisions do not change what happens after an error.
+build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The picture in
+[Development workflow](#development-workflow) shows the flow with the own decisions. The next picture shows
+what happens after an error. The own decisions do not change it.
+
+![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)
 
 The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 `parallel-planner-with-review` of Sandcastle with the own decisions of
@@ -221,6 +228,8 @@ These rules apply to the documentation for developers of the
   "Planned" and names the spec.
 - After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
   Commit both files.
+- Show each diagram as a picture in the section that explains it. A link alone is not enough. Its text must be
+  readable at the width of a GitHub page (about 880 px).
 - Do not use the identifier of a removed rule of a standard again.
 - A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
   decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
@@ -514,6 +523,33 @@ builds the part.
 | [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The page stores a task, and Claude runs it in the chat with the login of the end user. | Built in part (spec #134): the page stores a task for a draft of a plan. The example of the diagram, a receipt, is planned |
 | [Skills and Sandcastle: the flow](sandcastle-flow.png) ([source](sandcastle-flow.html)) | The way from an idea to the merge into `main` with the skills and Sandcastle. A table gives the own decisions and their places. | Spec #515 |
 | [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
+
+The two pictures of Sandcastle are in [Development workflow](#development-workflow) and in
+[Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The other diagrams follow here.
+
+### Components and interfaces
+
+![Components: Claude and the browser page use the same MCP process through the interfaces I1 to I4](architecture-interfaces.png)
+
+### Sequence: open the page and read the book
+
+![Sequence: the command opens the page, the browser gets a session cookie, and the page reads the book with the MCP tools](sequence-open-and-read.png)
+
+### Sequence: a change in the chat
+
+![Sequence: Claude writes a change after a yes, and the page loads its data again](sequence-change-in-chat.png)
+
+### Sequence: write from the browser
+
+This part is planned. The table above has its state.
+
+![Sequence: a click in the page writes one commit, and a toast offers the undo](sequence-write-from-browser.png)
+
+### Sequence: an action that needs Claude
+
+This part is built in part. The table above has its state.
+
+![Sequence: the page stores a task, and Claude runs it in the chat](sequence-claude-task.png)
 
 ## Install for development
 
