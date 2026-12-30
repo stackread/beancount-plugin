@@ -831,6 +831,8 @@ The part `ui` runs `npm ci` in `ui` when `node_modules` is missing or does not m
 `package-lock.json` into `ui/node_modules/.check-lock-sha256`. It compares this hash, not
 the file times. After an `npm ci` by hand, the next `tools/check.sh` runs `npm ci` once more.
 When both parts run at the same time, this install runs before the parts start, with direct output.
+The part `python` does the same in `docs-site`, with `npm ci --ignore-scripts`, in its step "Docs
+site".
 
 `tools/check.sh --help` lists the steps and all flags.
 
@@ -1160,12 +1162,56 @@ Checks:
 - `tools/check.sh`, step "Docs site", runs `mkdocs build --strict` into `site/` and
   `tests/test_docs_site.py`. A broken link, a broken anchor or a page outside `nav` (except
   `docs/agents/`) fails the step.
-  Git ignores `site/`.
+  Git ignores `site/`. Then the step checks [the new site](#the-new-docs-site-in-docs-site).
 - The workflow `.github/workflows/pages.yml` builds the site for each pull request to `main` and
   each push to `main`.
 
 Deployment: on each push to `main`, `.github/workflows/pages.yml` deploys the site to GitHub
 Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pages).
+
+### The new docs site in `docs-site/`
+
+Spec #597 replaces MkDocs with Docusaurus and the theme of EUI. Until the switch, both sites build
+from the same pages, and GitHub Pages publishes the site of MkDocs. The new site is an npm project
+of its own in `docs-site/`. Users do not get it.
+
+Install its packages once, and again after each change of `docs-site/package-lock.json`:
+
+```bash
+npm --prefix docs-site ci --ignore-scripts
+```
+
+To preview the site, use this command:
+
+```bash
+npm --prefix docs-site start
+```
+
+Then open <http://localhost:3000/beancount-plugin/>. The preview updates when you save a page.
+
+| File | Content |
+| --- | --- |
+| `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
+| `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here and to `nav` of `mkdocs.yml`. |
+| `docs-site/src/`, `docs-site/plugins/` | The corrections of the theme and of Docusaurus. The comment of each one gives its reason and the condition to remove it. |
+
+`tools/check.sh`, step "Docs site", checks the new site after the site of MkDocs:
+
+1. It installs the packages, only when `package-lock.json` changed.
+2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
+   anchor fails the build.
+3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
+   navigation and the links "Edit this page". Small builds check that a broken link fails.
+
+To run only these tests, build the site first:
+
+```bash
+npm --prefix docs-site run build
+```
+
+```bash
+uv run --project plugin --group test pytest tests/docs_site
+```
 
 ### Rules of this repository for `docs/`
 
@@ -1370,6 +1416,7 @@ tools/                            anonymizer for books, Testbuch generator, acce
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
                                   dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
 mkdocs.yml                        configuration of the docs site (docs/ on GitHub Pages)
+docs-site/                        the new docs site with Docusaurus (see "The new docs site in `docs-site/`")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
 .claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
 skills-lock.json                  source and commit of each copied skill
