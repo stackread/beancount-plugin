@@ -13,7 +13,7 @@ const noLine = { '.navbar__inner div:has(> .navbar__brand)': { borderRight: 'non
 export default function Logo(props) {
   return (
     <>
-      <Global styles={noLine} /> {/* ui-standard-ignore: IM-2 b: the logo of the theme 2.9.0 has no prop for the line */}
+      <Global styles={noLine} /> {/* ui-standard-ignore: IM-2 b: @elastic/eui-docusaurus-theme 2.9.0 draws the line also without a version switcher */}
       <ThemeLogo {...props} />
     </>
   );

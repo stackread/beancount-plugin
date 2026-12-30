@@ -32,7 +32,7 @@ const searchStyles = ({ euiTheme }) => ({
   '.navbar__search .search-icon': { display: 'none' },
   // On a narrower phone, a wider field covers the name of the site.
   '@media (min-width: 375px) and (max-width: 996px)': {
-    '.navbar__search .navbar__search-input': { minInlineSize: '10.5rem' },
+    '.navbar__search .navbar__search-input': { minInlineSize: `calc(${euiTheme.size.base} * 9.2)` },
   },
 });
 
@@ -40,7 +40,7 @@ export default function SearchBar(props) {
   const styles = useEuiMemoizedStyles(searchStyles);
   return (
     <>
-      <Global styles={styles} /> {/* ui-standard-ignore: IM-2 b: the search of the plugin has no props for its colors */}
+      <Global styles={styles} /> {/* ui-standard-ignore: IM-2 b: @elastic/eui-docusaurus-theme 2.9.0 leaves fixed colors and a too narrow field in the search */}
       <ThemeSearchBar {...props} />
     </>
   );

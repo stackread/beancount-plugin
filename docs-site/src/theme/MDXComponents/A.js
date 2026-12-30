@@ -8,6 +8,10 @@
 // Remove this file when the build fails for a broken anchor without it after an update of the
 // theme (tests/docs_site/test_site_links.py).
 //
+// euiLinkStyles comes from an internal file of @elastic/eui 123: EUI does not export the styles of
+// EuiLink. An update of EUI can move or change this file. Then the build fails, or the links look
+// different. Look at the links of a page after each update of EUI in docs-site/.
+//
 // EUI page: https://eui.elastic.co/docs/components/navigation/link/
 
 import Link from '@docusaurus/Link';
