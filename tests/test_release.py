@@ -442,8 +442,8 @@ def test_the_release_sets_the_version_in_both_files(root: Path) -> None:
 
 
 @pytest.mark.parametrize(("link", "address"), [
-    ("[Learn](learn.md)", "[Learn](https://stackread.github.io/beancount-plugin/learn/)"),
-    ("[Guides](README.md#guides)", "[Guides](https://stackread.github.io/beancount-plugin/#guides)"),
+    ("[How it works](learn.md)", "[How it works](https://stackread.github.io/beancount-plugin/learn/)"),
+    ("[Features](README.md#features)", "[Features](https://stackread.github.io/beancount-plugin/#features)"),
     ("[`list_debts`](reference/mcp-tools.md#list_debts)",
      "[`list_debts`](https://stackread.github.io/beancount-plugin/reference/mcp-tools/#list_debts)"),
     ("[Ref](reference/README.md)", "[Ref](https://stackread.github.io/beancount-plugin/reference/)"),
@@ -456,9 +456,9 @@ def test_the_printed_section_has_absolute_links(link: str, address: str) -> None
 
 def test_the_changelog_keeps_relative_links(root: Path, capsys) -> None:
     (root / "changelog.d" / "337.md").write_text(
-        "Impact: minor\n\n### Added\n\n- See [Learn](learn.md#the-book).\n", encoding="utf-8")
+        "Impact: minor\n\n### Added\n\n- See [How it works](learn.md#the-book).\n", encoding="utf-8")
     assert _run(root, "0.4.0", "--date", "2026-12-20") == 0
-    assert "- See [Learn](learn.md#the-book).\n" in _changelog(root)
+    assert "- See [How it works](learn.md#the-book).\n" in _changelog(root)
     assert "(https://stackread.github.io/beancount-plugin/learn/#the-book)" in capsys.readouterr().out
 
 
@@ -607,7 +607,7 @@ NOTES_CHANGELOG = """\
 
 ### Added
 
-- See [Learn](learn.md#the-book).
+- See [How it works](learn.md#the-book).
 
 ### Fixed
 
@@ -626,7 +626,7 @@ def test_notes_print_the_section_without_its_heading(root: Path, capsys) -> None
     assert _run(root, "--notes", "0.4.0") == 0
     assert capsys.readouterr().out == (
         "### Added\n\n"
-        "- See [Learn](https://stackread.github.io/beancount-plugin/learn/#the-book).\n\n"
+        "- See [How it works](https://stackread.github.io/beancount-plugin/learn/#the-book).\n\n"
         "### Fixed\n\n"
         "- A fix.\n")
 

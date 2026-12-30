@@ -93,9 +93,6 @@ The end-user docs have these parts, in this order. Each part has one page type a
 | Advanced | Reference | `docs/reference/mcp-tools.md`, `docs/reference/environment.md` | The MCP tools and the environment variables, and each page that needs a terminal |
 | Changelog | — | `docs/changelog.md` | What changed in each release. The release writes it. |
 
-**Until #599 is built, the parts "Learn" and "Guides" stay in place of "How it works" and "Features".** Write a new
-page for its new part now, and put it into the part of today that has the same path. In a link, use the new name of the part.
-
 - The parts are complete. `tests/test_docs.py` checks the commands, tools and variables.
   - Each feature has a page and a line in the list.
   - Each concept has a heading in "How it works".

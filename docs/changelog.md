@@ -181,32 +181,32 @@ The changes of the plugin that you can see, for each release. The newest release
   in the browser, with the report "Jahresbericht", the accounts with their balances "Kontenplan",
   the list of all entries "Journal", the events "Ereignisse" and the list "Regeln". The page stays
   current while the Claude desktop app runs. See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - The page "Übersicht" in the section "Budget" of the page "Haushaltsbuch": the categories of a
   period of whole months by group, each with its budget, the spent amount and the remaining
   amount. Select the period next to the title, for example "Letzter Monat"; the default is the
   running year. A category over its budget has the mark "Über Budget". The page "Haushaltsbuch"
-  opens with this page. See [The page in the browser](learn.md#the-page-in-the-browser).
+  opens with this page. See [The page in the browser](guides/see-where-your-money-goes.md).
 - A search and filters on the page "Übersicht": search the categories with the search syntax of
   the list "Journal", for example `gruppe:variabel`. The filters "Über Budget" and "Ohne Budget"
   and the menu "Gruppe" write their condition into the search. A reload keeps the search and the
-  collapsed groups. See [The page in the browser](learn.md#the-page-in-the-browser).
+  collapsed groups. See [The page in the browser](guides/see-where-your-money-goes.md).
 - A line chart on the page "Übersicht": the booked amount of each month, with one line for each
   group. With a search or a filter, the chart shows the categories of the result, at most the 5
   largest. A period of 1 month has no chart. See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - The page "Übersicht" without a budget: a period without months with a budget shows only the
   booked amounts, without the columns "Budget", "Übrig" and "Status". If only some months of the
   period have a budget, a line under the tables names these months, and the status counts only
-  them. See [The page in the browser](learn.md#the-page-in-the-browser).
+  them. See [The page in the browser](guides/see-where-your-money-goes.md).
 - A note on the page "Übersicht" when your last booking is older than today: it tells how many
-  days ago it was. See [The page in the browser](learn.md#the-page-in-the-browser).
+  days ago it was. See [The page in the browser](guides/see-where-your-money-goes.md).
 - A period and a line chart on the page "Kontenplan". See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - The page "Forecast" in the section "Budget". It shows each category with the booked amount up
   to your last booking. It adds the amounts of your active plan up to the end of the plan. The
   chart shows this part as dashed lines. Without an active plan, the page leads you to "Plan
-  erstellen". See [The page in the browser](learn.md#the-page-in-the-browser).
+  erstellen". See [The page in the browser](guides/see-where-your-money-goes.md).
 - The page "Kennzahlen" in the section "Berichte": a line chart of your income and your expenses
   for each complete month of a period, and cards with the key figures of the period: "Einnahmen",
   "Ausgaben", "Überschuss" and "Ausgaben pro Monat". Select the title of a card with an arrow to
@@ -221,7 +221,7 @@ The changes of the plugin that you can see, for each release. The newest release
   [The cards of the outlook](guides/see-the-key-figures-of-your-book.md#the-cards-of-the-outlook).
 - A note on the page "Übersicht" for a period without a budget: it tells you when your plan
   starts, or that no plan is active. See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - Write a goal for a plan in the page "Haushaltsbuch": "Neuer Plan" has a field for the goal
   and example goals. On a draft, answer a question of Claude with a button or in your own
   words. "Chat öffnen" opens the Claude desktop app with the message that starts Claude. See
@@ -233,7 +233,7 @@ The changes of the plugin that you can see, for each release. The newest release
 - The page "Haushaltsbuch" shows each draft of a plan with its chat: your messages, the
   questions and the answers of Claude, and the state of the draft. The menu has one link for
   each draft in the section "Plan". See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - The book keeps the interest rate and the minimum payment of a debt. Claude reads them with
   [`list_debts`](reference/mcp-tools.md#list_debts) and writes them, after a preview, with
   [`set_debt_data`](reference/mcp-tools.md#set_debt_data).
@@ -257,12 +257,12 @@ The changes of the plugin that you can see, for each release. The newest release
 - The page "Haushaltsbuch" shows the proposal of a draft below its chat: the month of the goal,
   a chart of each debt for each month of the plan, and 3 tabs with your numbers of today next to
   the proposal. If the goal is not reachable, a message names the month that you wanted and the
-  earliest month. See [The page in the browser](learn.md#the-page-in-the-browser).
+  earliest month. See [The page in the browser](guides/see-where-your-money-goes.md).
 - A search and filters on the tabs "Ausgaben" and "Einnahmen" of the page "Jahresbericht":
   search the categories with the search syntax of the list "Journal", for example
   `unterschied>0`, or select the filter "Status › Über Budget". The row "Summe" and the group
   rows add only the categories of the result. "Spalten auswählen" hides a year column. See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - The page "Einstellungen > Allgemein" of the page "Haushaltsbuch": the name, the folder and the
   currency of the book, the number of accounts and transactions, the first and the last
   transaction, the last change, and your name. The header of the page shows the name of the book
@@ -305,7 +305,7 @@ The changes of the plugin that you can see, for each release. The newest release
 - The page "Jahresbericht" keeps the search of the tabs "Ausgaben", "Einnahmen", "Unterschiede"
   and "Forecast" in its address. A reload or a link shows the same search. The search stays when
   you select another year and drops when you select another tab. See
-  [The page in the browser](learn.md#the-page-in-the-browser).
+  [The page in the browser](guides/see-where-your-money-goes.md).
 - Claude answers in the same way in each command and in a chat about the book: friendly, patient
   and short, in plain words. Claude answers in the language of your message. Claude says
   "Buchung", not "transaction", and "Umsatzliste", not "CSV". The plan to pay off debts uses

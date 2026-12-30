@@ -4,11 +4,15 @@ tools/app_pictures.mjs.
 Usage, from the root directory of the repository:
 
     uv run --project plugin python tools/page_run_server.py <folder of the built page>
-        [--home <folder>] [--today <YYYY-MM-DD>]
+        [--home <folder>] [--today <YYYY-MM-DD>] [--rule <kind> <pattern> <account>]
+        [--draft <name>]
 
 --home: use this empty folder as the home directory. The caller deletes it. --today: the day for
 the dates of the Testbuch. Its last transaction is in the last full month before this day. The
-default is the current day. The option does not change the clock of the server.
+default is the current day. The option does not change the clock of the server. --rule: add this
+categorisation rule to the Testbuch, which has none (`add_rule`). Repeat the option for more rules.
+--draft: add a draft with this name: a plan that pays the debts of the Testbuch in 2 years, as Claude
+stores it after a goal in the chat. Its dates come from --today.
 
 The script makes a temporary home directory with a new Testbuch (`create_demo_book`). It starts
 the HTTP server of the page (`webui.start(HTTP_TOOLS, folder)`) for the folder. It prints one line
@@ -28,7 +32,7 @@ import os
 import sys
 import tempfile
 from contextlib import nullcontext
-from datetime import date
+from datetime import date, datetime, time, timezone
 from pathlib import Path
 
 
@@ -44,11 +48,39 @@ async def serve(page: Path) -> None:
         await webui.stop()
 
 
+def add_draft(name: str, today: date) -> None:
+    """The draft of a debt plan for the Testbuch: the data of its 2 debts, then a calculated proposal.
+
+    The functions behind `set_debt_data`, `plan_debt_payoff` and `save_plan_proposal`, with a fixed day.
+    The text follows step 9 of the skill debt-plan.
+    """
+    from beancount_mcp import debt_plan_book, debts, plans, server
+
+    book = server._book()
+    for account, rate, payment in (("Liabilities:Bank:Kredit", "5,9", "285"),
+                                   ("Liabilities:Kreditkarte", "13,5", "50")):
+        debts.commit(book, debts.propose(book, account, rate, payment)["proposal_id"])
+    # The whole saving amount: the Testbuch saves its special payments of the autumn, so its usual month
+    # has no surplus.
+    plan = debt_plan_book.plan_payoff(book, f"{today.year + 2}-12", surplus_share=100, saving_share=100,
+                                      saving_accounts=["Assets:Bank:Sparkonto"], today=today)
+    fields = plan.model_dump(mode="json", include=set(plans.Proposal.model_fields))
+    plans.save_proposal(
+        book, {"goal_kind": "schulden", "goal_text": "Ich will in 2 Jahren schuldenfrei sein.", **fields},
+        f"{plan.message} Zuerst zahlt der Plan die Kreditkarte ab, weil sie mit 13,5\u00a0% den höchsten "
+        "Zinssatz hat. Danach geht ihre Rate an den Kredit. Der Plan rechnet mit den Zahlen deines "
+        "Haushaltsbuchs. Er ist keine Finanzberatung. Prüf die Beträge vor der Freigabe.",
+        name=name, today=today, now=datetime.combine(today, time(9), timezone.utc))
+
+
 def main(arguments: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="python tools/page_run_server.py")
     parser.add_argument("page", help="the folder of the built page")
     parser.add_argument("--home", help="an empty folder for the home directory")
     parser.add_argument("--today", type=date.fromisoformat, help="the day for the dates of the Testbuch")
+    parser.add_argument("--rule", nargs=3, action="append", default=[], metavar=("KIND", "PATTERN", "ACCOUNT"),
+                        help="a categorisation rule for the Testbuch")
+    parser.add_argument("--draft", metavar="NAME", help="the name of a draft of a debt plan for the Testbuch")
     options = parser.parse_args(arguments)
     page = Path(options.page).resolve()
     if not (page / "index.html").is_file():
@@ -70,6 +102,10 @@ def main(arguments: list[str]) -> int:
         # The function of the tool create_demo_book. It saves the Testbuch as the book location in the
         # temporary home.
         server._create_demo_book(str(Path(home) / ".beancount" / "testbuch"), options.today)
+        for rule in options.rule:
+            server.add_rule(*rule)
+        if options.draft:
+            add_draft(options.draft, options.today or date.today())
         try:
             asyncio.run(serve(page))
         except RuntimeError as error:

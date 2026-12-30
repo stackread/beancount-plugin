@@ -684,9 +684,12 @@ builds the part.
 | [Flow: finish](flow-finish.png) ([source](flow-finish.html)) | The way from the work branch to the merge into `main`, with the repairs and the release. | Spec #515, ticket #591 |
 | [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error. | Spec #515 |
 | [Sandcastle: the build loop](sandcastle-build-loop.png) ([source](sandcastle-build-loop.html)) | How the cloud session of a spec and the local session tell each other what happens. | Ticket #591. Not tested yet |
+| [How the plugin works](../docs/images/user-how-it-works.png) ([source](user-how-it-works.html)) | For the end user: what is on the computer, and what goes to Anthropic. In [How it works](../docs/learn.md#what-the-plugin-does-for-you). | Spec #599 |
+| [From a bank statement to the book](../docs/images/user-statement-to-book.png) ([source](user-statement-to-book.html)) | For the end user: the seven steps of an import. In [How it works](../docs/learn.md#you-see-it-before-its-saved). | Spec #599 |
 
 The pictures of the flow and of Sandcastle are in [Development workflow](#development-workflow) and in
-[Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The other diagrams follow here.
+[Build a spec with Sandcastle](#build-a-spec-with-sandcastle). The two pictures for the end user are in the user docs.
+The other diagrams follow here.
 
 ### Components and interfaces
 
@@ -1547,8 +1550,13 @@ writes PNG files with 2 pixels for each px into `docs/images/`. A normal session
 3. Look at each new picture. It must show no path, no name of a person and no real data.
 4. The developer looks at each picture before the commit.
 
+The picture for the social preview of the repository on GitHub is `dev/social-preview.png`, made from
+`docs/images/app-yearly-report.png`. No page shows it. An owner uploads it in the settings of the repository (#632).
+
 - To add a picture, add one entry to the list `PICTURES` in the script: the name, the address of the
   page, the size of the window, and optional steps and crop. To make only one picture, give its name.
+- The Testbuch has no rules and no draft of a plan. When a picture needs them, add the field `rules`
+  or the field `draft` (the name of the draft) to its entry. This picture then has its own Testbuch.
 - To try a picture, write it into another folder with `--out <folder>`.
 - The script stops when `ui/src/data/local.json` exists (the export of a local book). It also stops when
   a page shows a path or a name of this computer.
@@ -1710,6 +1718,7 @@ dev/diagram-style.md              style guide of all diagrams, for the plugin di
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
+dev/user-*.html                   sources of the two pictures of "How it works" in the user docs (docs/images/user-*.png)
 dev/flow-*.html                   sources of the three pictures of the way of a spec: plan, build, finish (dev/flow-*.png)
 dev/sandcastle-*.html             sources of the two pictures of Sandcastle: errors, build loop (dev/sandcastle-*.png)
 .claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
