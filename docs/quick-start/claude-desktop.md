@@ -126,8 +126,9 @@ one from then on.
    ```
 
    The first time, the plugin needs about 30 seconds to start. If Claude asks whether it may use the plugin, allow it.
-4. Claude asks how you want to start and shows numbered choices. The number is enough as an answer. Claude asks in German.
-   If you'd rather go on in English, write that to Claude. Choose „Eigene Umsatzlisten übernehmen“ (import your own bank statements).
+4. Claude asks how you want to start and shows numbered choices. Answer „Eigene Umsatzlisten
+   übernehmen“ (import your own bank statements). The number is enough. Claude asks in German. If you'd rather go on in
+   English, write that to Claude.
 5. Claude asks for the folder. Copy its path (its exact place on your computer), paste it into the chat and send it.
    - On a Mac, right-click the folder in Finder, hold the Option key and select "Copy … as Pathname".
    - On Windows, right-click the folder in File Explorer and select "Copy as path". Delete the quotes around the path.
@@ -160,8 +161,9 @@ Anthropic, as in every chat with Claude. [How it works](../learn.md#the-role-of-
 ### Give your entries a category
 
 Your entries don't have a category yet. The app shows them as „Expenses Unclassified“ (money out) and „Income
-Unclassified“ (money in). You set categories in the chat, not in the app. The plugin does it during an import, so let
-Claude import the statement once more:
+Unclassified“ (money in). You set categories in the chat, not in the app, and only while Claude imports a
+statement: the plugin can't change the category of an entry that's already in your book. So let Claude take the import
+back and do it once more, this time with categories:
 
 1. In the same Cowork task, send this message:
 
