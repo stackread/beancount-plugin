@@ -189,7 +189,7 @@ the statements are now in `Umsatzlisten/Girokonto/2026` and the other two files 
 entries from October to November 2026. You import them, open the app and find, for example, the groceries of 3 November
 with „−54,20 €“ in the „Journal“.
 
-The bill and the receipt aren't entries yet. To add them, see [Import a receipt](../guides/import-a-receipt.md).
+The bill and the receipt aren't entries yet. To add them, see [Add a receipt](../guides/import-a-receipt.md).
 
 ## Where to work
 
