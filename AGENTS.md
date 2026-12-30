@@ -104,9 +104,11 @@ agent that does not load this folder, for example Codex or Cursor, follows the o
 
 - **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
   `/to-tickets`. Then build it in one of two ways:
-  - `/implement-spec <n>`: the developer starts it by hand in a session, and the session stays open.
+  - `/implement-spec <n>`: the developer starts it by hand. It builds in this session, in the cloud or on a computer.
     Follow [Build a spec with /implement-spec](#build-a-spec-with-implement-spec).
-  - [Sandcastle](#build-a-spec-with-sandcastle): it runs without the developer, on a Mac.
+  - [Sandcastle](#build-a-spec-with-sandcastle): it builds on a Mac, with a sandbox and a review for each ticket.
+    A cloud session can start it through a local session
+    ([steps](dev/README.md#start-the-build-from-a-cloud-session)).
 - **Small change:** use the section [Merge a small change](dev/README.md#merge-a-small-change) of
   `dev/README.md`. Create the two branches with its steps 1 and 2. Run `/implement` in one session on
   the work branch. Then push and continue with step 3.
