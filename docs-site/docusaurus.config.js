@@ -12,6 +12,7 @@
 // npm cannot install it. The site has no live code examples, so it does not need the patch.
 // Remove the entry when `npm install` works without it after an update of the theme.
 
+const describePage = require('./plugins/describePage');
 const restoreTextDirectives = require('./plugins/restoreTextDirectives');
 
 const REPOSITORY = 'https://github.com/stackread/beancount-plugin';
@@ -29,6 +30,7 @@ module.exports = {
   markdown: {
     // A .md file is CommonMark, not MDX: GitHub reads the same files.
     format: 'detect',
+    parseFrontMatter: describePage,
     hooks: { onBrokenMarkdownLinks: 'throw', onBrokenMarkdownImages: 'throw' },
   },
 
