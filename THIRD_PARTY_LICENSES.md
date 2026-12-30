@@ -54,6 +54,44 @@ writes it ([The shipped page](ui/README.md#the-shipped-page)).
 | `moment` | MIT | <https://github.com/moment/moment> |
 | `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
 
+## Packages of the docs site
+
+`npm ci` installs these packages from the npm registry into `docs-site/node_modules`. The table
+lists each entry of `dependencies` in [`docs-site/package.json`](docs-site/package.json).
+`tests/docs_site/test_site_licences.py` compares both. The notice of the `@elastic` packages is
+`LICENSE.txt`, as for the [packages of ui](#packages-of-ui).
+
+The scripts and styles of the docs site contain code of these packages and of the packages that they
+need. The site publishes the file `LICENSES.txt`, and the footer of each page links to it. The file
+lists each package with code in the scripts and styles, with its version, its licence and the text of
+its licence notice. The build writes it
+([The new docs site](dev/README.md#the-new-docs-site-in-docs-site)).
+
+| Package | Licence | Project |
+| --- | --- | --- |
+| `@docusaurus/core` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-content-docs` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-content-pages` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-sitemap` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-svgr` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/theme-classic` | MIT | <https://github.com/facebook/docusaurus> |
+| `@elastic/charts` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/elastic-charts> |
+| `@elastic/eui` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@elastic/eui-docusaurus-preset` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@elastic/eui-docusaurus-theme` | Elastic License 2.0 or SSPL v1 | <https://github.com/elastic/eui> |
+| `@emotion/css` | MIT | <https://github.com/emotion-js/emotion> |
+| `@emotion/react` | MIT | <https://github.com/emotion-js/emotion> |
+| `docusaurus-lunr-search` | MIT | <https://github.com/lelouch77/docusaurus-lunr-search> |
+| `mdast-util-from-markdown` | MIT | <https://github.com/syntax-tree/mdast-util-from-markdown> |
+| `mdast-util-to-string` | MIT | <https://github.com/syntax-tree/mdast-util-to-string> |
+| `null-loader` | MIT | <https://github.com/webpack-contrib/null-loader> |
+| `react` | MIT | <https://github.com/facebook/react> |
+| `react-dom` | MIT | <https://github.com/facebook/react> |
+
+The package `inline-style-parser` 0.1.1 contains no licence notice. Its README names the notice of the
+project [`css`](https://github.com/reworkcss/css/blob/v2.2.4/LICENSE) 2.2.4 (MIT licence). The
+folder `docs-site/plugins/notices/` holds an unchanged copy of this notice for `LICENSES.txt`.
+
 ## Copied skills
 
 The folder `.claude/skills/` holds unchanged copies of 27 skills from the repository

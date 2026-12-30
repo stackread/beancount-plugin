@@ -1,0 +1,136 @@
+// Docusaurus plugin: write LICENSES.txt with the licence notices of the packages on the site (#603).
+//
+// Reason: the scripts and styles of the site contain code of npm packages, and the build removes
+// their licence comments. The licences ask for the text next to a copy of the code.
+// The file comes from the modules that webpack puts into the files for the browser. So a new
+// package gets its entry without a change here. The build fails for a package without a notice.
+// The shipped page of the app has the same file: ui/scripts/pageLicenses.mjs (Vite). docs-site/
+// does not import it: a change in ui/ changes the shipped page.
+
+const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
+const { dirname, join } = require('node:path');
+
+const FILE = 'LICENSES.txt';
+// The notices of the packages that do not contain one: <name>-<version>.txt, with "__" for "/".
+const NOTICES = join(__dirname, 'notices');
+// The last folder node_modules of a path, and the package in it.
+const PACKAGE = /^.*[\\/]node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+(?=[\\/])/;
+const NOTICE_FILE = /^(licen[sc]e|notice|copying)/i;
+const RULE = '-'.repeat(78);
+
+const readText = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n').trim();
+
+/** The notice files of a package: the files in its root and the files of its folder `licenses`. */
+function noticeFiles(directory) {
+  return readdirSync(directory)
+    .filter((name) => NOTICE_FILE.test(name))
+    .sort()
+    .map((name) => join(directory, name))
+    .flatMap((path) =>
+      statSync(path).isDirectory() ? readdirSync(path).sort().map((file) => join(path, file)) : [path],
+    )
+    .filter((path) => statSync(path).isFile());
+}
+
+/** The text below the heading "License" of the README, when it holds a copyright line. */
+function noticeOfReadme(directory) {
+  const readme = readdirSync(directory).find((name) => /^readme(\.md)?$/i.test(name));
+  if (!readme) return [];
+  const [, section] = readText(join(directory, readme)).split(/^#+ *licen[sc]e *#*$/im);
+  const notice = section?.split(/^#+ /m)[0].trim() ?? '';
+  return /copyright/i.test(notice) ? [notice] : [];
+}
+
+/** The notices of a package: its files, else its README, else the file in plugins/notices/. */
+function noticesOf(directory, title) {
+  const notices = noticeFiles(directory).map(readText).filter(Boolean);
+  if (notices.length > 0) return notices;
+  const own = join(NOTICES, `${title.replaceAll('/', '__').replace(' ', '-')}.txt`);
+  return existsSync(own) ? [readText(own)] : noticeOfReadme(directory);
+}
+
+/** A module without code of its package in the scripts and styles. */
+function isEmpty(module) {
+  const loaders = module.loaders?.map(({ loader }) => loader) ?? [];
+  // null-loader replaces a file with an empty one, for example the styles of Infima.
+  if (loaders.some((loader) => /[\\/]null-loader[\\/]/.test(loader))) return true;
+  // The script of a style file has only class names. The style itself is a module of its own.
+  if (loaders.some((loader) => /[\\/]mini-css-extract-plugin[\\/]/.test(loader))) return true;
+  return module.type === 'css/mini-extract' && module.size() === 0;
+}
+
+/** The folder of each package with code in the files that webpack writes. */
+function packageFolders({ chunks, chunkGraph }) {
+  const folders = new Set();
+  const add = (module) => {
+    // webpack joins modules into one. The parts name the packages.
+    if (module.modules) return module.modules.forEach(add);
+    // The code that loads the scripts is from webpack itself.
+    if (module.type === 'runtime') return folders.add(dirname(require.resolve('webpack/package.json')));
+    if (isEmpty(module)) return undefined;
+    const folder = PACKAGE.exec(module.nameForCondition() ?? '')?.[0];
+    return folder && folders.add(folder);
+  };
+  for (const chunk of chunks) for (const module of chunkGraph.getChunkModulesIterable(chunk)) add(module);
+  return folders;
+}
+
+/** The text of the file, and the packages without a notice. */
+function licenceText(folders) {
+  // One entry for each version: the site can have two versions of one package.
+  const packages = new Map(); // "name version" -> its folder and its licence
+  for (const folder of folders) {
+    const { name, version, license } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
+    packages.set(`${name} ${version}`, { folder, license });
+  }
+  const seen = new Map(); // text of a notice -> the first package that has it
+  const missing = [];
+  const parts = [
+    'Licences of the packages on this site\n\n' +
+      'The scripts and styles in assets/ contain code of the npm packages below. The build of the\n' +
+      'site writes this file (docs-site/plugins/siteLicenses.js). Do not change it by hand.',
+  ];
+  for (const title of [...packages.keys()].sort()) {
+    const { folder, license } = packages.get(title);
+    const notices = noticesOf(folder, title);
+    if (notices.length === 0) missing.push(title);
+    const body = notices.map((notice) => {
+      const first = seen.get(notice);
+      if (first !== undefined && first !== title) return `The same text as for ${first}.`;
+      seen.set(notice, title);
+      return notice;
+    });
+    parts.push(`${title}\nLicence: ${license}\n\n${body.join('\n\n')}`);
+  }
+  return { text: `${parts.join(`\n\n${RULE}\n\n`)}\n`, missing };
+}
+
+class LicencesOfTheBundle {
+  apply(compiler) {
+    const { Compilation, sources } = compiler.webpack;
+    compiler.hooks.thisCompilation.tap('site-licenses', (compilation) => {
+      const stage = Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL;
+      compilation.hooks.processAssets.tap({ name: 'site-licenses', stage }, () => {
+        const { text, missing } = licenceText(packageFolders(compilation));
+        for (const title of missing) {
+          compilation.errors.push(new Error(
+            `${FILE}: the package ${title} has no licence notice. Copy the notice of its project into ` +
+              'docs-site/plugins/notices/ (see siteLicenses.js).',
+          ));
+        }
+        compilation.emitAsset(FILE, new sources.RawSource(text));
+      });
+    });
+  }
+}
+
+module.exports = function siteLicenses() {
+  return {
+    name: 'site-licenses',
+    configureWebpack(_config, isServer) {
+      // The preview has other packages, for example for the reload. It publishes nothing.
+      if (isServer || process.env.NODE_ENV !== 'production') return {};
+      return { plugins: [new LicencesOfTheBundle()] };
+    },
+  };
+};

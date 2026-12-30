@@ -17,11 +17,12 @@ const restoreTextDirectives = require('./plugins/restoreTextDirectives');
 const searchWithIntroductions = require('./plugins/searchWithIntroductions');
 
 const REPOSITORY = 'https://github.com/stackread/beancount-plugin';
+const BASE_URL = '/beancount-plugin/';
 
 module.exports = {
   title: 'Beancount plugin',
   url: 'https://stackread.github.io',
-  baseUrl: '/beancount-plugin/',
+  baseUrl: BASE_URL,
   trailingSlash: true,
 
   // The build fails for each of these defects.
@@ -55,6 +56,7 @@ module.exports = {
   ],
 
   plugins: [
+    './plugins/siteLicenses',
     // The search: the build makes the index, and the browser searches in it. No search service gets
     // the terms. Without `indexBaseUrl`, the index leaves out the start page.
     // Without `disableVersioning`, each result shows the name of the docs version, "Next".
@@ -62,7 +64,16 @@ module.exports = {
     [searchWithIntroductions, { indexBaseUrl: true, disableVersioning: true }],
   ],
 
-  headTags: [],
+  headTags: [
+    // Without JavaScript, show the text of the page (spec #597, P12). Reason:
+    // @elastic/eui-docusaurus-theme 2.9.0 hides each page until its scripts run (its Root.js).
+    // Remove the entry when a page is visible without it after an update of the theme.
+    {
+      tagName: 'noscript',
+      attributes: {},
+      innerHTML: '<style>#__docusaurus > div[style]{display:flex !important}</style>',
+    },
+  ],
 
   themeConfig: {
     navbar: {
@@ -75,7 +86,8 @@ module.exports = {
       ],
     },
     footer: {
-      copyright: 'Beancount plugin',
+      // plugins/siteLicenses.js writes the file. The theme shows no `links`, but HTML in `copyright`.
+      copyright: `Beancount plugin · <a href="${BASE_URL}LICENSES.txt">Licences of the packages</a>`,
     },
   },
 };
