@@ -80,7 +80,7 @@ in the list.
 | „Kennzahlen“ (key figures) | If you spend less than you earn | [See your key figures](see-the-key-figures-of-your-book.md) |
 | „Forecast“, „Neuer Plan“ (new plan), „Aktiver Plan“ (active plan) | Your plan and what it means for the next months | [Plan to pay off debts](create-a-plan-to-pay-off-debts.md) |
 | „Ereignisse“ (events) | Dated facts that aren't payments, for example a move. Tell Claude in the chat to add one. | — |
-| „Regeln“ (rules) | Which category the plugin suggests for which payee | [How it works](../learn.md#categorisation-rules) |
+| „Regeln“ (rules) | Which category the plugin suggests for which payee | [Let the plugin remember your categories](let-the-plugin-remember-your-categories.md) |
 | „Allgemein“ (general) | The name, the folder and the size of your book, and its last change | [Choose the folder of your book](use-a-different-directory.md) |
 
 ### What the app can change

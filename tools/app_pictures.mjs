@@ -69,6 +69,16 @@ const PICTURES = [
   // docs/guides/see-the-key-figures-of-your-book.md, step 2: the chart and the first cards of „Kennzahlen“.
   { name: 'app-key-figures', hash: '#berichte/kennzahlen', viewport: { width: 768, height: 1000 },
     crop: { x: 0, y: 0, width: 768, height: 909 } },
+  // guides/let-the-plugin-remember-your-categories.md, "See your rules in the app": the list with RULES.
+  { name: 'app-rules', hash: '#regeln', viewport: { width: 1080, height: 680 } },
+];
+
+/** The rules for the picture app-rules: the Testbuch has none. No other picture shows them. */
+const RULES = [
+  ['payee', 'Bäckerei Exempel', 'Expenses:Nahrung:Lebensmittel-Drogerie'],
+  ['payee', 'Apotheke Beispiel', 'Expenses:Gesundheit'],
+  ['iban', 'AT61 1904 3002 3457 3201', 'Expenses:Wohnen:Energie:Strom'],
+  ['text', 'Streamingdienst', 'Expenses:Kommunikation:Abos-Mitgliedschaften'],
 ];
 
 const LOCAL_BOOK = join(UI, 'src', 'data', 'local.json');
@@ -194,7 +204,9 @@ async function makePictures(pictures, { out, built }) {
     if (!built && !buildPage(folder)) throw new Stop('The script made no picture.');
     const home = join(temporary, 'home');
     mkdirSync(home);
-    server = await startServer(folder, ['--home', home, '--today', TESTBUCH_DAY]).catch((error) => {
+    server = await startServer(folder, [
+      '--home', home, '--today', TESTBUCH_DAY, ...RULES.flatMap((rule) => ['--rule', ...rule]),
+    ]).catch((error) => {
       throw new Stop(`The server of the page did not start (tools/page_run_server.py): ${error.message}. The script needs uv.`);
     });
     // Write the files only when each picture passed.
