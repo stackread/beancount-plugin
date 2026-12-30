@@ -63,11 +63,28 @@ cannot book a row twice.
 
 ## Money owed to them
 
-An invoice is a transaction that debits `Assets:Receivable:<Customer>` (open it
-first), with metadata `invoice: "<number>"`, `due: <date>` and
-`counterparty: "<name>"`. A payment credits the same account with the same
-`invoice:`. If they ask you to chase someone, draft the message for them to
-send. Never contact anyone yourself.
+Money that comes back later is not an expense. Debit an account for it instead:
+
+- **An expense that the employer pays back:** `Assets:Verrechnung:Spesen` in a
+  German book, `Assets:Receivable:Expenses` in an English book. The starter
+  charts have these accounts.
+- **Money lent to a person:** an account of that person beside it, for example
+  `Assets:Verrechnung:Anna` or `Assets:Receivable:Anna`.
+
+If the account is not in `list_accounts`, open it before the first use.
+
+When the money comes back, also as a row of a statement:
+
+1. Read the open entries of the account first:
+   `SELECT date, payee, narration, position WHERE account = 'Assets:Verrechnung:Anna'`.
+   An entry is open until a credit pays it back.
+2. If the amount matches exactly one open entry, propose a credit to the same
+   account, not to `Income`.
+3. If it is a part payment, or the amount does not match exactly one open
+   entry, ask which entry it pays back.
+
+If they want a reminder, draft a friendly message for them to send. Never
+contact anyone yourself.
 
 ## Undo and history
 

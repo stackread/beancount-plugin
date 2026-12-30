@@ -198,7 +198,7 @@ section.
 - Put a choice into a table or a list, not into a paragraph. The reader looks for the one row that
   fits.
 - Do not name a person. State the fact.
-- Do not show real data of the end user. Use the demo data and anonymized fixtures.
+- Do not show real data of the end user. Use the demo data and synthetic fixtures.
 
 ## Steps of a change
 
