@@ -4,6 +4,12 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.5.3 - 2026-12-30
+
+### Changed
+
+- Changes inside the plugin. Nothing that you see is different.
+
 ## 0.5.2 - 2026-12-28
 
 ### Fixed
