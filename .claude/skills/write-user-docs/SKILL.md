@@ -167,6 +167,7 @@ section.
 - Link each command to its page at its first use on a page.
 - Keep the path of a page and the text of a heading where you can. Readers have bookmarks. A page that goes away gets
   a redirect. A heading that changes gets its old anchor as an empty HTML anchor before it: `<a id="old-anchor"></a>`.
+  The steps, also for a new page or heading, are in [Keep the old addresses](../../../dev/README.md#keep-the-old-addresses).
 - The start of the first paragraph is the description of the page for search engines. Write it in whole sentences that say
   what the page is about. Give each page a different first paragraph.
 
