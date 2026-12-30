@@ -9,7 +9,7 @@ repo_url: https://github.com/stackread/beancount-plugin
 repo_name: stackread/beancount-plugin
 edit_uri: edit/main/docs/
 docs_dir: docs
-# The settings of the skills of the plugin mattpocock-skills are not for end users (spec #515, O4).
+# The settings of the skills in .claude/skills/ are not for end users (spec #515, O4).
 exclude_docs: |
   /agents/
 site_dir: site

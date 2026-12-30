@@ -1,6 +1,7 @@
 """Nothing of the old workflow package is left in the tracked files (spec #515, D1; ticket #567).
 
-The repository plans with the skills of the plugin mattpocock-skills and builds with Sandcastle.
+The repository plans with the skills of Matt Pocock in .claude/skills/ and builds with Sandcastle.
+The names grilling and retro are not forbidden: his skills have these names too (ADR 0585).
 The workflow develop and its package agent-dev-workflow are gone (ADR 0515). These checks fail when
 a file of the package comes back, when a text names a part of it, or when a text names the file of
 an ADR that ADR 0515 replaced.
@@ -26,12 +27,12 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 THIS_FILE = "tests/test_no_workflow_package.py"
 
-SKILLS = "develop|feature-design|grilling|release|retro|review|sweep|write-docs"
+SKILLS = "develop|feature-design|release|review|sweep|write-docs"
 PACKAGE_FILE = re.compile(rf"^\.claude/(workflow/|skills/({SKILLS})/)")
 PACKAGE_NAME = re.compile(
     rf"\.claude/workflow|\.claude/skills/({SKILLS})\b|agent-dev-workflow|session-facts\.sh"
     r"|frontier\.mjs|write-docs|feature-design|`/?develop\b|\b(skill|workflow) develop\b"
-    r"|`/(grilling|release|sweep)\b|\bskill `(grilling|release|review|sweep)`")
+    r"|`/(release|sweep)\b|\bskill `(release|review|sweep)`")
 PACKAGE_LINK = re.compile(rf"\]\([^)\s]*\.claude/(workflow|skills/({SKILLS})\b)")
 # The ten ADRs that ADR 0515 replaced (spec #515, D9).
 REPLACED_ADR = re.compile(
@@ -94,7 +95,6 @@ def test_a_file_of_the_package_is_found(name: str) -> None:
     "See [`rules.md`](../.claude/skills/develop/rules.md).",
     "the package stackread/agent-dev-workflow",
     "Type `/sweep` for the report.",
-    "| Get questions about a plan | `/grilling <plan>` |",
     "Do not follow the steps of the skill `release`.",
     "[ADR 0408](adr/0408-switch-to-agent-dev-workflow.md)",
     "[ADR 0003](adr/0003-develop-workflow-afk.md)",
@@ -106,6 +106,7 @@ def test_a_text_that_names_the_package_is_found(text: str) -> None:
 @pytest.mark.parametrize(("name", "text"), [
     (".claude/settings.json", "bash tools/set_commit_author.sh"),
     (".claude/skills/my-own-skill/SKILL.md", "# A skill for another task"),
+    (".claude/skills/grilling/SKILL.md", "Run the skill `grilling`."),
     ("dev/README.md", "How to develop the product. Follow [Make a release](#make-a-release)."),
     ("dev/design/references.md", "`modelcontextprotocol.io/docs/develop/connect-local-servers`"),
     ("dev/adr/0021-faster-tests.md", "One spec with one ticket for each lever, through `develop`."),
