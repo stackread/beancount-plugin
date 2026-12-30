@@ -15,11 +15,12 @@
 const restoreTextDirectives = require('./plugins/restoreTextDirectives');
 
 const REPOSITORY = 'https://github.com/stackread/beancount-plugin';
+const BASE_URL = '/beancount-plugin/';
 
 module.exports = {
   title: 'Beancount plugin',
   url: 'https://stackread.github.io',
-  baseUrl: '/beancount-plugin/',
+  baseUrl: BASE_URL,
   trailingSlash: true,
 
   // The build fails for each of these defects.
@@ -51,7 +52,7 @@ module.exports = {
     ],
   ],
 
-  plugins: [],
+  plugins: ['./plugins/siteLicenses'],
 
   headTags: [],
 
@@ -64,7 +65,8 @@ module.exports = {
       ],
     },
     footer: {
-      copyright: 'Beancount plugin',
+      // plugins/siteLicenses.js writes the file. The theme shows no `links`, but HTML in `copyright`.
+      copyright: `Beancount plugin · <a href="${BASE_URL}LICENSES.txt">Licences of the packages</a>`,
     },
   },
 };
