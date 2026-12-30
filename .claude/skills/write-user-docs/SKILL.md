@@ -100,7 +100,7 @@ page for its new part now, and put it into the part of today that has the same p
   works", and each command, tool and variable has its place in Reference or Advanced. `tests/test_docs.py` checks the commands, tools and
   variables.
 - The docs cover one way to use the plugin: the Claude desktop app (Cowork, the new Claude experience, the
-  **Code** tab), also from the phone through Dispatch. The install for Claude Code in a terminal is for developers.
+  **Code** tab). The install for Claude Code in a terminal is for developers.
   Its home is [Install for development](../../../dev/README.md#install-for-development).
 - The index `docs/README.md` and the navigation `docs-site/navigation.json` have the same order. Add each new page
   to both. `docs/agents/` is for agents and is in neither.
