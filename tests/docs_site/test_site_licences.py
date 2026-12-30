@@ -1,12 +1,14 @@
-"""The licence notices of the docs site: LICENSES.txt and its link."""
+"""The licence notices of the docs site: LICENSES.txt, its link and the table of the packages."""
 
 from __future__ import annotations
 
 import json
 import re
 
-from built_site import SOURCE, Site, build_small_site
+from built_site import ROOT, SOURCE, Site, build_small_site
+from test_docs import table_rows
 
+SECTION = "Packages of the docs site"
 RULE = "\n\n" + "-" * 78 + "\n\n"
 
 
@@ -99,3 +101,24 @@ def test_the_footer_of_each_page_links_to_licenses_txt(site) -> None:
         # The last footer is the one of the site. The text of a page has a footer of its own.
         footer = re.findall(r"<footer.*?</footer>", page.read_text(encoding="utf-8"), re.S)[-1]
         assert re.findall(r'href="([^"]*)"', footer) == ["/beancount-plugin/LICENSES.txt"], page
+
+
+def _row(name: str) -> str:
+    """The row of a package in the table, from its installed package.json."""
+    manifest = _manifest(name)
+    licence = manifest["license"].replace("SEE LICENSE IN LICENSE.txt", "Elastic License 2.0 or SSPL v1")
+    repository = manifest["repository"]
+    url = repository if isinstance(repository, str) else repository["url"]
+    project = re.search(r"(?:github\.com[/:]|^github:|^)([\w.-]+/[\w.-]+?)(?:\.git)?(?:/|$)", url)
+    assert project, f"{name}: no GitHub project in {url}"
+    return f"| `{name}` | {licence} | <https://github.com/{project[1]}> |"
+
+
+def test_the_third_party_list_has_a_row_for_each_direct_package() -> None:
+    packages = json.loads((SOURCE / "package.json").read_text(encoding="utf-8"))["dependencies"]
+    expected = {_row(name) for name in packages}
+    rows = {f"| {' | '.join(cells)} |" for cells in table_rows(ROOT / "THIRD_PARTY_LICENSES.md", SECTION)}
+    where = f"in the table '## {SECTION}' of THIRD_PARTY_LICENSES.md"
+    gaps = [f"add this row {where}: {row}" for row in sorted(expected - rows)]
+    gaps += [f"remove or correct this row {where}: {row}" for row in sorted(rows - expected)]
+    assert not gaps, "\n".join(gaps)

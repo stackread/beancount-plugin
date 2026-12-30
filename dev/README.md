@@ -1194,6 +1194,7 @@ Then open <http://localhost:3000/beancount-plugin/>. The preview updates when yo
 | `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
 | `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here and to `nav` of `mkdocs.yml`. |
 | `docs-site/src/`, `docs-site/plugins/` | The corrections of the theme and of Docusaurus. The comment of each one gives its reason and the condition to remove it. |
+| `docs-site/plugins/siteLicenses.js` | The build of `LICENSES.txt`, the file with the licence notices. The footer links to it. |
 
 `tools/check.sh`, step "Docs site", checks the new site after the site of MkDocs:
 
@@ -1201,7 +1202,16 @@ Then open <http://localhost:3000/beancount-plugin/>. The preview updates when yo
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
 3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation and the links "Edit this page". Small builds check that a broken link fails.
+   navigation, the links "Edit this page" and the licence notices. Small builds check that a broken
+   link fails.
+
+`LICENSES.txt` lists the packages whose code is in the scripts and styles of the site. The preview does
+not have the file. When you add or update a package:
+
+- When the build fails because a package has no licence notice, copy the notice of its project
+  into `docs-site/plugins/notices/<name>-<version>.txt`. Write `__` for a `/` in the name. Name the
+  source in `THIRD_PARTY_LICENSES.md`.
+- When the test of the third-party list fails, its message gives the row to add or to remove.
 
 To run only these tests, build the site first:
 
