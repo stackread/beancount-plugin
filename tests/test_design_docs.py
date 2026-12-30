@@ -134,7 +134,8 @@ def test_adr_numbers_are_unique() -> None:
     duplicates = duplicate_adr_numbers(ADR_DIR)
     assert not duplicates, (
         f"ADR numbers used by more than one file in dev/adr/: {duplicates}. Give the ADR of your "
-        "spec the number of its spec issue, with 4 digits, and change each link to it.")
+        "spec the number of its spec issue, with 4 digits, and change each link to it. A second "
+        "decision of one spec gets the number of its ticket.")
 
 
 @pytest.mark.parametrize("name, pattern", [("patterns.md", PATTERN_DEF), ("references.md", REF_DEF)])

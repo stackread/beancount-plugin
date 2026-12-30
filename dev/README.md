@@ -1183,6 +1183,9 @@ Community files:
 `tests/test_design_docs.py` checks the relative links of the standards, the catalogs, the ADRs,
 `AGENTS.md` and `CLAUDE.md`, without anchors.
 
+`tests/test_adr_references.py` fails when a tracked file names an ADR that is not in `dev/adr/`, or a part
+of an ADR. Its docstring lists the files that it does not check.
+
 `tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
 used before spec #515. Its docstring lists the places that keep the old names.
 

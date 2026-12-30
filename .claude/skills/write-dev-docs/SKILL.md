@@ -45,11 +45,11 @@ A text for the end user has another reader and another style: use
 
 ### ADR
 
-- A spec has one ADR. Its number is the number of the spec. Write a second decision of the same spec into that ADR.
-- Do not change the decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status line. A
-  line in the old ADR that points to the new ADR is allowed.
-- When the new ADR replaces the old one, write the old approach into its section "Considered Options". Then delete the old
-  file.
+- [`ADR-FORMAT.md`](../domain-modeling/ADR-FORMAT.md) tells when a decision gets an ADR, its form, and what to do when a
+  decision changes.
+- This repository has two exceptions from that file: the folder and the number. They are in the
+  [domain docs](../../../docs/agents/domain.md#rules-of-this-repository).
+- Name an ADR in another text only when it gives the reason for that text, and only with its number.
 
 ## Diagrams
 
