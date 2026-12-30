@@ -5,18 +5,18 @@ them for normal use.
 
 ## `BEANCOUNT_BOOK`
 
-Overrides the saved directory of the book. This variable is for developers.
+Overrides the saved folder of the book. This variable is for developers.
 
 | Value | Meaning | Default |
 | --- | --- | --- |
-| The full path of a directory | The directory of the book. `~` is expanded. | Not set |
+| The full path of a folder | The folder of the book. `~` is expanded. | Not set |
 
 The plugin uses the first available value in this sequence:
 
 1. The variable `BEANCOUNT_BOOK`.
-2. The directory that you saved with [`/beancount:location`](commands/location.md) or
+2. The folder that you saved with [`/beancount:location`](commands/location.md) or
    [`/beancount:onboarding`](commands/onboarding.md).
-3. The default directory `~/.beancount/main`.
+3. The default folder `~/.beancount/main`.
 
 Set the variable before you start the Claude desktop app. You can also set it in the `env` block
 of the plugin file `.mcp.json`.
@@ -34,17 +34,18 @@ setx BEANCOUNT_BOOK "D:\finance\books"
 ```
 
 While the variable is set, [`set_book_location`](mcp-tools.md#set_book_location) and
-[`create_book`](mcp-tools.md#create_book) save a directory, but the tools still use the
-variable. Their result warns you. Remove the variable and restart the application to use the
-saved directory. To see the directory that the plugin uses, ask Claude "where is my book?".
+[`create_book`](mcp-tools.md#create_book) save a folder, but the tools still use the
+variable. Their result warns you. Remove the variable and restart the Claude desktop app to use the
+saved folder. To see the folder that the plugin uses, ask Claude "where is my book?".
 Claude uses [`book_location`](mcp-tools.md#book_location).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Location of your data](../learn.md#location-of-your-data). Feature:
+[Choose the folder of your book](../guides/use-a-different-directory.md)
 
 ## `BEANCOUNT_UI_NO_BROWSER`
 
 If it is set, [`open_ui`](mcp-tools.md#open_ui) does not open the browser. The tool still starts
-the local web server and returns the address of the page. This variable is for developers and
+the local web server and returns the address of the app. This variable is for developers and
 for automatic tests.
 
 | Value | Meaning | Default |
@@ -54,21 +55,21 @@ for automatic tests.
 Set the variable before you start the Claude desktop app. You can also set it in the `env` block
 of the plugin file `.mcp.json`.
 
-Concept: [Where the plugin works](../learn.md#where-the-plugin-works)
+Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 
 ## `BEANCOUNT_DISABLE_LOAD_CACHE`
 
 A variable of Beancount. If it is set, Beancount does not use its load cache
 (`.main.beancount.picklecache`). The plugin sets it to `1` for each check of a write:
 `bean-check` and the check of the postings. Thus, the check always reads the current files of
-the book, also in a copied or restored book directory.
+the book, also in a copied or restored book folder.
 
 | Value | Meaning | Default |
 | --- | --- | --- |
 | Any value, also `0` | Beancount does not use the load cache. | Not set |
 
 Queries and reports keep the cache: on a large book they are faster with it. If you set the
-variable yourself before you start the application, all reads also run without the cache. They
+variable yourself before you start the Claude desktop app, all reads also run without the cache. They
 give the same results, but they are slower on a large book. Git ignores the cache file
 (`*.picklecache` in the `.gitignore` of the book).
 

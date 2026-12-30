@@ -2,54 +2,64 @@
 
 ## What it does
 
-`/beancount:undo` takes back a change from the history of the book. The plugin adds a new change
-that reverts the old one. The old change stays in the history, and you can see it.
+`/beancount:undo` takes back a change to your book, or puts your bank files back after a sort. Nothing disappears from the
+history: the undo is a new change, and the old one stays in the list.
 
-## When to reach for it
+<a id="when-to-reach-for-it"></a>
 
-Type `/beancount:undo [id]`. The id is the short code of a change, for example `3f2a9c1`. Use this when an import
-or an entry was wrong. Without an id, Claude shows the recent changes and asks which change to
-undo.
+## When to use it
 
-## Prerequisites
+Type `/beancount:undo` when an import or an entry was wrong, and do it soon. Undo works best for your newest change. An
+older one often can't go back while there are newer ones.
 
-- A book with at least one change after its creation.
+Claude shows you the latest changes and asks which one you mean. If you know the id of the change, its short code, add it:
+`/beancount:undo 3f2a9c1`.
 
-## The revert
+<a id="prerequisites"></a>
 
-1. Claude shows the recent changes.
-2. You select a change.
-3. The plugin reverts the change and checks the book with Beancount. If the book is not valid
-   after the revert, the plugin cancels the revert. The book does not change.
-4. Claude shows the new state of the book.
+## What you need
+
+- A book with at least one change. You can't undo the creation of the book itself.
+
+<a id="the-revert"></a>
+
+## The undo of a change
+
+The plugin takes the change back and lets Beancount check your book. If something is wrong, the plugin puts everything
+back, and your book is as it was before the undo.
+
+This is what an undo covers:
+
+| You undo | What happens |
+| --- | --- |
+| An import | All its entries go away at once, and the accounts and categories that it created. Rules that you saved with it stay: they're a change of their own. |
+| An entry, a new account, a rule or an approved plan | This one change goes away. The draft of the plan doesn't come back. |
+| An older change | This works only if no newer change is at the same place in the files of your book. Two entries in a row are usually at the same place. Undo the newer changes first, the newest one first. |
+| An undo | The change is back. |
 
 ## The undo of a sort
 
-[`/beancount:onboarding`](onboarding.md) can sort your bank files into folders. If the history
-has a sort, Claude offers its undo first. You can also write „Mach das Sortieren rückgängig“.
+If [`/beancount:onboarding`](onboarding.md) sorted your bank files, Claude offers to undo this first. You can also write
+„Mach das Sortieren rückgängig“ (undo the sorting).
 
-1. The plugin moves each file of the last sort back to its old place. A file stays in the new
-   folder if you moved it, or if a different file is at its old place. Claude names each such
-   file.
-2. The plugin removes the empty folders of the sort.
-
-The undo of a sort moves files only. The transactions of the import stay in the book. A revert of
-the commit of the sort does not move the files back. Thus, Claude uses the undo of the sort for it.
+The files go back to their old place, and the folders of the sort go away when they're empty. The entries in your book
+stay. Claude names each file that can't go back.
+[Sort your bank files, and undo it](../../guides/sort-your-bank-files.md#when-a-file-doesnt-go-back) has the reasons.
 
 ## It's working if
 
-- Claude shows the id of the new change.
-- The history shows the new change with the message `Revert "<message of the old change>"`.
-- [`/beancount:status`](status.md) shows the numbers without the reverted change.
-- After the undo of a sort: Claude names the number of files at their old place. The folders
-  `Umsatzlisten` and `Belege` are gone if they are empty.
+- Claude tells you the id of the new change. In the list of changes, it's called `Revert` with the name of the old one.
+- [`/beancount:status`](status.md) shows the numbers without the change.
+- After the undo of a sort, Claude says how many files are back.
 
 ## Where it fits
 
-A command for any time, usually after a wrong [`/beancount:ingest`](ingest.md).
+A command for the moment when something went wrong, usually right after [`/beancount:ingest`](ingest.md).
 
-Details for the curious (MCP tools): [`history`](../mcp-tools.md#history),
-[`revert`](../mcp-tools.md#revert),
+For the curious, the [MCP tools](../mcp-tools.md) behind it:
+[`history`](../mcp-tools.md#history), [`revert`](../mcp-tools.md#revert),
 [`book_status`](../mcp-tools.md#book_status), [`undo_sort`](../mcp-tools.md#undo_sort).
 
-Concept: [Git history and undo](../../learn.md#git-history-and-undo).
+Features: [Undo a change](../../guides/undo-a-change.md),
+[Sort your bank files, and undo it](../../guides/sort-your-bank-files.md). Concept:
+[the history of your book](../../learn.md#git-history-and-undo).

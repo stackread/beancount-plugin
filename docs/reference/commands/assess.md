@@ -2,44 +2,61 @@
 
 ## What it does
 
-`/beancount:assess` examines the book and reports the run rate, the categories, the changes,
-the unusual entries and the gaps in the data. If the data is not sufficient for a number, the
-report says which data is missing. It does not give an estimate.
+`/beancount:assess` goes through your book and tells you what the numbers show: your largest categories, what
+changed, what you spend in an average month, unusual expenses, and what's missing. It never estimates. If your data
+isn't enough for a number, the report says what's missing instead.
 
-## When to reach for it
+<a id="when-to-reach-for-it"></a>
 
-Type `/beancount:assess [focus]`, for example `/beancount:assess groceries`. Use this when you
-want to know what the numbers show over several months. For the current numbers, use
-[`/beancount:status`](status.md).
+## When to use it
 
-## Prerequisites
+Type `/beancount:assess`, or ask Claude to check your book. It's for the big picture over several months. To look at one
+topic first, add it: `/beancount:assess groceries`.
 
-- A book with transactions of at least one complete month.
-- "What changed" needs 2 complete months. The run rate needs 3 complete months.
+For today's numbers or for one question, use [`/beancount:status`](status.md).
+
+<a id="prerequisites"></a>
+
+## What you need
+
+- A book with entries for at least one full month. A month is full when your entries cover it from the first to the last
+  day.
+- For the comparison of two months, two full months.
+- For the monthly average, three full months.
 
 ## The report
 
-| Part | Content |
+| Part | How the plugin finds it |
 | --- | --- |
-| Window | The first and the last date of the data. Each finding is about this window. |
-| Where the money went | The largest categories, with their shares. |
-| What changed | The categories that changed most between the last two complete months. |
-| Run rate | The average of the complete months, if the data is sufficient. |
-| Worth a look | Postings that are large for their account. Such a posting is not an error. |
-| Gaps | Missing data, for example transactions without a category. |
+| The time | The first and the last day with income or an expense. Everything in the report is about this time. |
+| Where the money went | Each category with its share of all expenses, the largest first |
+| What changed | The last two full months, compared category by category |
+| Monthly average | Only from full months. The current month is on its own line. If you spend more than you earn, the report also says how many months your money lasts if nothing changes. |
+| Worth a look | An expense of at least four times the usual amount of its category. The category needs at least four expenses. It can still be correct. |
+| Gaps | Expenses without the name of a shop, expenses in a category whose name ends with "Misc", "Other" or "Uncategorized", more than one currency, or no income at all |
 
-Only complete months go into an average. The current month is a separate line.
+With income or expenses in more than one currency, the shares and the monthly average are missing, because the plugin
+doesn't add up different currencies.
+
+## Common questions
+
+**Does the report find entries without a category?**
+
+No. Entries that came from an import without a category aren't in the part about the gaps. Ask Claude: *which entries
+have no category?*
 
 ## It's working if
 
-- The report starts with the window of the data.
-- A number that the data cannot support is not shown. The report names the missing data.
+- The report starts with the first and the last day of your data.
+- It says what's missing when it can't give you a number.
 
 ## Where it fits
 
-A check for any time, after some months of [`/beancount:ingest`](ingest.md). Repair a gap with
-`/beancount:ingest`, then run `/beancount:assess` again.
+A check for any time, after you've imported a few months with [`/beancount:ingest`](ingest.md). It only reads your book.
+When months are missing, import their statements and type `/beancount:assess` again.
 
-Details for the curious (MCP tools): [`assess_book`](../mcp-tools.md#assess_book).
+For the curious, the [MCP tools](../mcp-tools.md) behind it:
+[`assess_book`](../mcp-tools.md#assess_book).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+Feature: [Let Claude check your book](../../guides/let-claude-check-your-book.md). Concept:
+[why Beancount calculates and Claude doesn't](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
