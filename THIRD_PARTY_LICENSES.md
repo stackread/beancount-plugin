@@ -103,19 +103,49 @@ version 2.0.0-alpha.36, which has this copyright line, for `LICENSES.txt`.
 
 ## Copied skills
 
-The folder `.claude/skills/` holds unchanged copies of 27 skills from the repository
-[`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT licence).
+The folder `.claude/skills/` holds unchanged copies of 27 skills and two own skills. The copies are
+from the repository [`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt
+Pocock (MIT licence).
 [`skills-lock.json`](skills-lock.json) names the commit of each one. The licence notice is in
 [`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
 
 ## Adapted texts
 
-The module [`dev/language-standard/docs.md`](dev/language-standard/docs.md) and the templates in
-`dev/language-standard/docs-templates/` adapt text from the repository
+The skill [`write-user-docs`](.claude/skills/write-user-docs/SKILL.md) with its templates in
+`.claude/skills/write-user-docs/templates/` and the skill
+[`write-dev-docs`](.claude/skills/write-dev-docs/SKILL.md) adapt text from the repository
 [`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT licence):
 `.agents/writing-docs.md` and `skills/in-progress/perfect-docs/`. The source and the licence notice
-are in its section
-["Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+are in [`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+
+The same two skills also adapt parts of the skill
+[`technical-writer`](https://github.com/curiositech/some_claude_skills/blob/f3688811a5be25896a1522bb3161532728d2db30/.claude/skills/technical-writer/SKILL.md)
+by Erich Owens (MIT licence), commit `f368881`: the four types of pages, the needs at the start, all steps,
+tested examples, the help for problems and current pictures. Its licence notice:
+
+```
+MIT License
+
+Copyright (c) 2025 Erich Owens
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 The files in `docs/agents/` adapt the templates of the skill `setup-matt-pocock-skills`
 (`skills/engineering/setup-matt-pocock-skills/`, version 1.3.2) of the same repository and the same

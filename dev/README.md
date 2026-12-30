@@ -57,6 +57,7 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Part | Where | What you do |
 | --- | --- | --- |
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
+| Own skills | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md) | Nothing. An agent starts them by itself. An agent that does not load skills reads them through their path. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
 | Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec on a Mac: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
@@ -64,9 +65,10 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 When the plugin `mattpocock-skills` is installed too, Claude Code shows each skill two times. Turn the
 plugin off for the work in this repository.
 
-**Update the skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
-[`skills-lock.json`](../skills-lock.json) names the source and the commit of each skill. The author adds
-and changes skills often, so do this as a small change of its own:
+**Update the copied skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
+[`skills-lock.json`](../skills-lock.json) names the source and the commit of each copied skill. The two
+own skills are not in this file: change them by hand. The author adds and changes skills often, so do
+an update as a small change of its own:
 
 1. Run the update in the root directory:
 
@@ -74,7 +76,7 @@ and changes skills often, so do this as a small change of its own:
    npx skills@latest update --project --yes --no-telemetry
    ```
 
-2. Read the diff. A skill runs with all rights of the agent.
+2. Read the diff. A skill runs with all rights of the agent. The diff must not change an own skill.
 3. Compare the templates in `.claude/skills/setup-matt-pocock-skills/` with `docs/agents/`.
 4. Run `tools/check.sh`, and open the pull request.
 
@@ -286,27 +288,7 @@ The limits:
 
 ### Rules for the developer docs
 
-These rules apply to the documentation for developers of the
-[table of audiences](language-standard.md#audiences). The rules for the language are in the section
-[Developer text](language-standard.md#developer-text).
-
-- Each fact has exactly one home. Each other place that needs the fact links to the home, with at
-  most one line of summary.
-- Update each document that the change makes wrong. Each command, path, name and number in a changed
-  document exists and is spelled as in the code.
-- When a change adds a file or a folder that a developer must know, add one line to the
-  [structure of the repository](#structure-of-the-repository).
-- A diagram uses the names of its source of truth. A diagram of a part that is not built says
-  "Planned" and names the spec.
-- After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
-  Commit both files.
-- Show each diagram as a picture in the section that explains it. A link alone is not enough. Its text must be
-  readable at the width of a GitHub page (about 880 px).
-- Do not use the identifier of a removed rule of a standard again.
-- A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
-  decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
-  line. When the new ADR replaces the old one, write the old approach into its section "Considered
-  Options". Then delete the old file. A line in an old ADR that points to the newer ADR is allowed.
+The rules are in the skill [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md).
 
 ## Make a release
 
@@ -981,9 +963,10 @@ Coverage, both ways:
 Links:
 
 - Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
-  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/**/*.md` and `dev/README.md` resolves.
+  `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, `docs/**/*.md`, `dev/README.md`, the core and the
+  module `docs.md` of the language standard and the two writing skills in `.claude/skills/` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
-  [Rules of this repository for `docs/`](#rules-of-this-repository-for-docs).
+  [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md#links-and-addresses).
 - The check ignores links in code blocks and code spans. These links are examples.
 
 Community files:
@@ -1173,7 +1156,7 @@ npm --prefix docs-site run serve
 ```
 
 The description of a page for search engines comes from its first paragraph
-([rule](#rules-of-this-repository-for-docs)).
+([rule](../.claude/skills/write-user-docs/SKILL.md#links-and-addresses)).
 
 | File | Content |
 | --- | --- |
@@ -1319,22 +1302,7 @@ A merge into `main` deploys the site at once, before the release. When the site 
 
 ### Rules of this repository for `docs/`
 
-The general rules for end-user docs are in the module
-[`docs.md`](language-standard/docs.md) of the language standard. These are the facts and the rules of
-this repository (spec #408, Q5):
-
-- The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
-  **Code** tab), also from the phone through Dispatch. The mode has one quick start. Do not write
-  a quick start for Claude Code in a terminal: its install is for developers and lives in
-  [Install for development](#install-for-development).
-- The [advanced parts](language-standard/docs.md#structure-of-the-end-user-docs-folder) have these
-  names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
-  environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
-  guide needs a terminal.
-- The start of the first paragraph of a page, in whole sentences, is its description for search
-  engines. Write this paragraph so that it says what the page is about. Two pages must not start with
-  the same paragraph.
-- `docs/agents/` is not a part of the site and has no entry in `docs-site/navigation.json`.
+The rules are in the skill [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md).
 
 ## Testbuch
 
@@ -1375,6 +1343,38 @@ To read a Testbuch in the page "Haushaltsbuch", set `BEANCOUNT_BOOK` to the abso
 `plugin/mcp/beancount_mcp/demo` ([Start the server](#start-the-server)). Then
 follow the steps in [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone):
 the client calls `open_ui`.
+
+## Pictures of the app
+
+`tools/app_pictures.mjs` makes the pictures of the app "Haushaltsbuch" for the docs. It builds the
+page into a temporary folder and serves it with a temporary home folder and a new Testbuch. It
+writes PNG files with 2 pixels for each px into `docs/images/`. A normal session or a session of
+`/implement-spec` runs it, not Sandcastle.
+
+1. Install Playwright and its Chromium in `ui`: step 1 of the look step in [Tests](#tests). Install
+   the font Inter on the computer.
+2. Make the pictures:
+
+   ```bash
+   node tools/app_pictures.mjs
+   ```
+
+3. Look at each new picture. It must show no path, no name of a person and no real data.
+4. The developer looks at each picture before the commit.
+
+- To add a picture, add one entry to the list `PICTURES` in the script: the name, the address of the
+  page, the size of the window, and optional steps and crop. To make only one picture, give its name.
+- To try a picture, write it into another folder with `--out <folder>`.
+- The script stops when `ui/src/data/local.json` exists (the export of a local book). It also stops when
+  a page shows a path or a name of this computer.
+- The dates are fixed: the Testbuch ends on 30 November 2026, and the browser has this date. So a new run
+  changes a picture only when the app or the Testbuch changes. The fonts of another computer can also
+  change it.
+- The comment block at the top of the script is the home of the details, for example the values that
+  still move.
+
+`tests/test_app_pictures.py` runs a copy of the script on made-up page builds. Without uv or the
+Chromium of the Playwright of `ui`, pytest skips the tests that make a picture.
 
 ## Files of a book
 
@@ -1486,9 +1486,11 @@ tools/                            Testbuch generator, acceptance test for real e
                                   page), check_page_build.mjs (compares the shipped page with a fresh build,
                                   for check.sh --page), check_page_run.mjs and page_run_server.py (open each
                                   page of a fresh build with a Testbuch, for check.sh --page-run),
+                                  app_pictures.mjs (the pictures of the app for the docs, see "Pictures of the
+                                  app"), page_server.mjs (starts page_run_server.py for these two scripts),
                                   check_size.mjs (the size limits of the built page and of plugin/, see "Size
                                   limits"), page_build.mjs (the build of the page into a temporary folder, for
-                                  check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  check_size.mjs, check_page_build.mjs, check_page_run.mjs and app_pictures.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   check_branch.py (the changelog fragment of a branch and the content of a
                                   release PR, for check.sh, see "Checks of a branch"),
@@ -1500,7 +1502,9 @@ tools/                            Testbuch generator, acceptance test for real e
                                   site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
-.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up")
+.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up"), and two own skills:
+                                  write-user-docs (docs for end users, with the page templates) and
+                                  write-dev-docs (docs for developers)
 skills-lock.json                  source and commit of each copied skill
 .sandcastle/                      Sandcastle: main.mts (the build), the prompts of the agents and CODING_STANDARDS.md
                                   (see "Build a spec with Sandcastle")
@@ -1510,8 +1514,8 @@ changelog.d/                      changelog fragments, one for each change of pl
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
-dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md: the end-user docs,
-                                  with the templates in docs-templates/)
+dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md holds only
+                                  old addresses and a licence notice)
 dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
