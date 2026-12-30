@@ -1,8 +1,8 @@
 """The docs and the plugin do not name a removed group or part (spec #595; ticket #612).
 
 The plugin is only for private persons and households (ADR 0595). Not checked: the shipped page
-`plugin/mcp/beancount_mcp/webui/` and the released entries in `docs/changelog.md`, which the
-release fills from `changelog.d/`.
+`plugin/mcp/beancount_mcp/webui/` and the released entries in `docs/changelog.md`. The part of
+the changelog before its first released version is checked.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ REMOVED = [
     # The parts
     "Steuern:SVS", "generate_report", "report excel", "openpyxl", "anonymize_book",
 ]
+RELEASED = re.compile(r"^## \d+\.\d+\.\d+", re.M)
 PATTERN = re.compile("|".join(re.escape(name).replace(r"\ ", r"\s+") for name in REMOVED), re.I)
 
 
@@ -34,7 +35,13 @@ def _files() -> list[str]:
     out = subprocess.run(["git", "ls-files", "-z", "--", *CHECKED], cwd=ROOT, check=True,
                          capture_output=True).stdout.decode()
     return [name for name in out.split("\0")
-            if name and name != CHANGELOG and not name.startswith(SHIPPED_PAGE)]
+            if name and not name.startswith(SHIPPED_PAGE)]
+
+
+def checked_text(name: str, text: str) -> str:
+    """The text of a file without the released entries of the changelog."""
+    released = RELEASED.search(text) if name == CHANGELOG else None
+    return text[:released.start()] if released else text
 
 
 def matches(text: str) -> list[tuple[int, str]]:
@@ -70,11 +77,26 @@ def test_matches_finds_each_removed_name(text: str, expected: list[tuple[int, st
     assert matches(text) == expected
 
 
+@pytest.mark.parametrize(("name", "text", "expected"), [
+    # The entries of the changelog without a release
+    ("docs/changelog.md", "# Changelog\n\n## Unreleased\n\n- openpyxl\n\n## 0.4.0 - 2026-12-19\n\n- Acme\n",
+     [(5, "openpyxl")]),
+    ("docs/changelog.md", "# Changelog\n\n## 0.4.0 - 2026-12-19\n\n- openpyxl\n", []),
+    ("docs/changelog.md", "# Changelog\n\n## Unreleased\n\n- openpyxl\n", [(5, "openpyxl")]),
+    # A heading with a version in another file ends nothing
+    ("docs/learn.md", "## 0.4.0 - 2026-12-19\n\nopenpyxl\n", [(3, "openpyxl")]),
+])
+def test_only_the_released_entries_of_the_changelog_are_skipped(
+        name: str, text: str, expected: list[tuple[int, str]]) -> None:
+    assert matches(checked_text(name, text)) == expected
+
+
 def test_the_docs_and_the_plugin_do_not_name_a_removed_group_or_part() -> None:
     names = _files()
-    for name in ("README.md", "dev/README.md", "docs/README.md", "docs/reference/mcp-tools.md",
+    for name in ("README.md", "dev/README.md", "docs/README.md", CHANGELOG, "docs/reference/mcp-tools.md",
                  "plugin/.claude-plugin/plugin.json", "plugin/mcp/beancount_mcp/charts.py"):
         assert name in names
     found = [f"{name}:{line} ({text})" for name in names if (ROOT / name).is_file()
-             for line, text in matches((ROOT / name).read_text(encoding="utf-8", errors="replace"))]
+             for line, text in matches(checked_text(
+                 name, (ROOT / name).read_text(encoding="utf-8", errors="replace")))]
     assert found == [], "Remove these names (spec #595, ADR 0595): " + ", ".join(found)

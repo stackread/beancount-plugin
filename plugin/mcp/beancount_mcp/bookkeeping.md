@@ -80,8 +80,8 @@ When the money comes back, also as a row of a statement:
    An entry is open until a credit pays it back.
 2. If the amount matches exactly one open entry, propose a credit to the same
    account, not to `Income`.
-3. If it is a part payment, or the amount does not match exactly one open
-   entry, ask which entry it pays back.
+3. For a part payment, or without exactly one match, ask which entry it pays
+   back.
 
 If they want a reminder, draft a friendly message for them to send. Never
 contact anyone yourself.
