@@ -349,7 +349,7 @@ The changes of the plugin that you can see, for each release. The newest release
 
 - The HTML report. `/beancount:report` opens the page in the browser instead. The balance sheet
   and the income statement are in the Excel workbook: type `/beancount:report excel`. See
-  [`generate_report`](reference/mcp-tools.md#generate_report).
+  `generate_report`.
 
 ## 0.3.0 - 2026-12-06
 

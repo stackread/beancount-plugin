@@ -81,13 +81,6 @@ def test_a_receipt_is_private(isolated_home):
     assert mode(Path(stored["key"])) == 0o600
 
 
-def test_a_report_is_private(book, isolated_home):
-    book.generate_report(format="xlsx")
-    reports = isolated_home / ".beancount" / "main" / "reports"
-    assert reports.is_dir() and list(reports.iterdir())
-    assert_private_tree(reports)
-
-
 def test_the_working_state_is_private(server, isolated_home):
     target = isolated_home / "testbuch"
     server._create_demo_book(str(target))

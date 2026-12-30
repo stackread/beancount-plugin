@@ -1,6 +1,7 @@
 # ADR 0011: The browser page and the chat use the same MCP tools of one process
 
 Status: accepted, 2026-12-12
+[ADR 0595](0595-only-private-persons-and-households.md) replaces decision Q13 (2026-12-30).
 
 Since [ADR 0455](0455-ui-source-outside-the-plugin.md) the UI source is in `ui/`.
 

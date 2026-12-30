@@ -1016,6 +1016,10 @@ Community files:
 `tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
 used before spec #515. Its docstring lists the places that keep the old names.
 
+`tests/test_removed_names.py` fails when `docs/`, `plugin/`, `README.md` or this file names a removed
+target group or a removed part ([ADR 0595](adr/0595-only-private-persons-and-households.md)). Its constant
+`REMOVED` holds the names.
+
 `tests/test_repository_name.py` checks each file that git tracks for the three old names of the
 repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
 lists the three places that keep one.
@@ -1186,8 +1190,8 @@ this repository (spec #408, Q5):
 ## Testbuch
 
 The Testbuch is a book with the test data of a made-up household in Austria (spec #48,
-[ADR 0048](adr/0048-synthetic-private-testbuch.md)). The plugin serves only private households,
-so there is one Testbuch. It is package data of the MCP server in
+[ADR 0595](adr/0595-only-private-persons-and-households.md)). The plugin serves only private persons
+and households, so there is one Testbuch. It is package data of the MCP server in
 `plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
 `accounts.beancount`, `transactions.beancount`, `prices.beancount`, `rules.beancount`). The
 generator `tools/generate_demo_book.py` makes it with the seed 54. The tool `create_demo_book`
@@ -1205,6 +1209,10 @@ Commit the generator and the new files together. Do not edit the generated files
 Rules:
 
 - The tests use the Testbuch. Do not make a second set of test books.
+- One fixture book stays beside the Testbuch: `tests/fixtures/book_private/`. It is a book with
+  metadata, notes and documents, which the Testbuch does not have. The tests of the book
+  information (`tests/test_book_info.py`) and of the report book (`tests/test_report_book.py`)
+  use it. Its data is made up. It is not a Testbuch.
 - `tests/test_demo_books.py` checks the Testbuch in `demo/`: `bean-check` passes, the period is
   Jänner 2025 to November 2026, the account names are German, the package data of
   `plugin/pyproject.toml` includes the files, no payee and no narration names a month or a year (see below).
@@ -1281,35 +1289,6 @@ pure functions without access to the book (`plugin/mcp/beancount_mcp/debt_plan.p
 [`debt-plan.md`](debt-plan.md) explains the usual month, the payment of a month, the order of
 the debts, the rounding and the limits.
 
-## Test data from a real book
-
-No Testbuch comes from this tool any more: the generator makes the Testbuch
-([ADR 0048](adr/0048-synthetic-private-testbuch.md)). Do not copy its output into
-`plugin/mcp/beancount_mcp/demo/`. Finding #416 decides about the tool.
-
-`tools/anonymize_book.py` makes an anonymized copy of a Beancount book. Run it
-on your own computer, on your own book. It writes to `tmp/anonymized/`. It refuses an output
-folder in a git repository that git does not ignore.
-
-```bash
-uv run --project plugin --group test python tools/anonymize_book.py ~/path/to/book/main.beancount
-```
-
-The tool keeps only generic words in payees, narrations, account names and tags. It replaces all
-other words. It multiplies all amounts by one factor. It moves all dates into the period Jänner
-2025 to November 2026. It removes metadata, comments, links, documents, notes and `custom` directives
-(rules). The docstring of the tool has the full list. The output has the files `main.beancount`,
-`accounts.beancount`, `transactions.beancount` and `prices.beancount`. The tool checks them with
-Beancount.
-
-1. Read `tmp/anonymized/review.txt`. It lists each kept word and each replaced value.
-2. If a kept word is a name, add it to `"replace"` in `tmp/names.json`. Run the tool again with
-   `--names tmp/names.json --seed <n>`. The first line of `review.txt` gives the seed.
-3. Do not commit `review.txt`: it contains real names.
-
-`tests/fixtures/book_private/` is a synthetic input for the tests of the tool only. It has fake
-names, IBANs and metadata, which a Testbuch must not have. It is not a Testbuch.
-
 ## Acceptance test
 
 `tools/acceptance_bank_austria.py` imports real exports into a separate test book and compares
@@ -1349,7 +1328,7 @@ ui/                               the source of the page: the app "Haushaltsbuch
                                   catalog page (ui/README.md). It is outside plugin/, so an installation does not
                                   hold it (dev/adr/0455-ui-source-outside-the-plugin.md)
 tests/                            tests and synthetic test data (tests/fixtures/)
-tools/                            anonymizer for books, Testbuch generator, acceptance test for real exports,
+tools/                            Testbuch generator, acceptance test for real exports,
                                   gen_ui_types.py (the TypeScript types of ui from the MCP tools),
                                   export_report_ui.py (a command that writes the result of reportbook.py as a
                                   local book for `npm run dev` of ui, see ui/README.md,

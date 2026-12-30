@@ -196,7 +196,8 @@ account `Expenses:Food:Groceries`, with the source `rule`.
 You can also ask Claude in your own words, for example "show my rules", "remove the rule for
 BILLA" or "put each payment to PAYPAL Spotify on `Expenses:Communication:Subscriptions`".
 
-Next: each new rule is a change of the book, and [the history records it](#git-history-and-undo).
+Next: some payments are not an expense, because
+[the money comes back to you](#money-that-comes-back-to-you).
 
 <details markdown="1">
 <summary>Details for the curious</summary>
@@ -205,6 +206,26 @@ The kinds of rules and their priority are in the section "Advanced: how the plug
 [`add_rule`](reference/mcp-tools.md#add_rule).
 
 </details>
+
+## Money that comes back to you
+
+You lend a friend 50 EUR, or you pay for a train ticket that your employer pays back. If the book
+counts this money as an expense, your expenses are too high. You also cannot see who still owes you
+money.
+
+The plugin puts this money on an account of the kind `Assets`: you still have it, but a different
+person holds it. The amount on this account is the **open amount**. When the money comes back, it
+goes to the same account, and the open amount goes to zero. It is not an income.
+
+For example, you write "I lent a friend 50 euro". Claude proposes an account for this friend and the
+entry. After you agree, the account shows 50 EUR. Later, a bank statement has a row with 50 EUR from
+your friend. Claude matches the row to the open amount, and the account shows 0 EUR.
+
+If your friend pays back only a part, or if the match is not clear, Claude asks you. Claude can also
+write a friendly reminder. You send it yourself: Claude contacts nobody.
+
+Next: each entry and each new rule is a change of the book, and
+[the history records it](#git-history-and-undo).
 
 ## Git history and undo
 
@@ -263,7 +284,7 @@ book.
 <summary>Details for the curious</summary>
 
 - On the first start, uv installs Beancount (`beancount`, with `bean-check`), `beanquery`
-  (`bean-query`), `openpyxl`, `mcp`, `uvicorn`, `starlette` and `dulwich`. The versions are in
+  (`bean-query`), `mcp`, `uvicorn`, `starlette` and `dulwich`. The versions are in
   `plugin/pyproject.toml`.
 - `dulwich` keeps the history of the book in the hidden `.git` folder. A git program on your
   computer can read the same history.
@@ -282,7 +303,7 @@ You want to know which files the plugin writes, and where, for example for a bac
 | Data | Location |
 |---|---|
 | The book (a folder of `.beancount` files with its history) | With „Eigene Umsatzlisten übernehmen“ of [`/beancount:onboarding`](reference/commands/onboarding.md): the folder of your bank files. Else the default: `~/.beancount/main`. On Windows: `C:\Users\<you>\.beancount\main`. You can select a different folder: see the guide [Use a different folder for the book](guides/use-a-different-directory.md). |
-| Excel workbooks of [`/beancount:report excel`](reference/commands/report.md) | `<book>/reports/`. The history does not save these files (`*.xlsx`). |
+| Excel workbooks: only earlier versions made them | `<book>/reports/`. The plugin does not delete them. The history does not save these files (`*.xlsx`). |
 | Statements and import proposals before the import | `<book>/.git/beancount-imports/`. The history does not save these files. |
 | The approved plan (the budget) | `<book>/plan.beancount`. The history saves this file. See [`approve_plan`](reference/mcp-tools.md#approve_plan). |
 | Drafts of a plan | `<book>/.plugin/plans/`, one file for each draft. The history does not save these files. |

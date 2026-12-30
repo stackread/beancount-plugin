@@ -320,7 +320,12 @@ def _create_demo_book(path: str = "", today: date | None = None) -> str:
 
 @mcp.tool(**_tool("Book summary", 'read', destructive=False, idempotent=True))
 def book_status() -> str:
-    """Summarise the current book: location, account count, balances, last commits."""
+    """Summarise the current book: location, account count, balances, last commits.
+
+    An amount that has no price in the currency of the book is not in the net worth or
+    the net income. The summary then names each such amount with its account and its
+    currency. Tell the user these amounts together with the totals.
+    """
     ledger = _book()
     if not ledger.exists():
         return f"No book yet at {ledger.root}. Call create_book to start."
@@ -336,6 +341,7 @@ def book_status() -> str:
         # Year to date, not since inception — the label says which.
         f"Net income {data['period_start']} to {data['as_of']}: "
         f"{t['net_income']:,.2f} {data['currency']}",
+        *reporting.left_out(data),
         "Recent commits:",
         *[f"  {h['commit']} {h['date']} {h['message']}" for h in hist],
     ]
@@ -711,7 +717,7 @@ def commit_proposal(
 
     `overrides` is a JSON object with the accounts you chose:
       {"payees": {"DE89370400440532013000": "Expenses:Groceries",
-                  "SALARY ACME LTD": "Income:Salary"},
+                  "SALARY EMPLOYER LTD": "Income:Salary"},
        "rows":   {"cb1:0123abcd4567ef89": "Expenses:Travel"}}
     Payee keys are the `payee` values the proposal listed: an IBAN when the
     statement has one, otherwise a name. One IBAN with several `names` (a
@@ -1074,41 +1080,6 @@ def active_plan() -> approval.ActivePlanResult:
     one German line for the user.
     """
     return approval.active_plan(_require(_book()))
-
-
-# ---------------------------------------------------------------- reports ----
-@mcp.tool(**_tool("Make the Excel workbook", 'read', destructive=False, idempotent=True))
-def generate_report(format: str = "xlsx", as_of: str = "", period_start: str = "") -> str:
-    """Make the Excel workbook of the book: the balance sheet and the income statement.
-
-    The workbook has the sheets Balance sheet, Income statement, Transactions
-    and To check. For the report in the browser, call `open_ui`, not this tool.
-
-    format: 'xlsx' (or 'excel'). This is the only format.
-    as_of: balance-sheet date, YYYY-MM-DD (default today).
-    period_start: first day of the income statement, YYYY-MM-DD (default
-    1 January of the as_of year — the income statement is year to date).
-    Returns the path to the written file (under the book's `reports/` folder).
-    """
-    ledger = _require(_book())
-    fmt = format.strip().lower()
-    if fmt in ("html", "htm"):
-        raise LedgerError(
-            "The format 'html' does not exist any more. For the report in the browser, call "
-            "the tool open_ui. For the Excel workbook, use format='xlsx'."
-        )
-    if fmt not in ("xlsx", "excel"):
-        raise LedgerError(
-            f"The format '{format}' does not exist. For the Excel workbook, use format='xlsx'. "
-            "For the report in the browser, call the tool open_ui."
-        )
-    out_dir = ledger.root / "reports"
-    filemodes.private_umask()
-    out_dir.mkdir(exist_ok=True)
-    stamp = (as_of or "latest").replace(":", "-")
-    path = reporting.generate_xlsx(ledger, str(out_dir / f"report-{stamp}.xlsx"),
-                                   as_of or None, period_start or None)
-    return f"Report written to {path}"
 
 
 # --------------------------------------------------------------- receipts ----
