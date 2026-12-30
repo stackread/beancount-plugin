@@ -79,7 +79,8 @@ When the money comes back, also as a row of a statement:
    `SELECT date, payee, narration, position WHERE account = 'Assets:Verrechnung:Anna'`.
    An entry is open until a credit pays it back.
 2. If the amount matches exactly one open entry, propose a credit to the same
-   account, not to `Income`.
+   account, not to `Income`. Save no rule for it: the next payment from the
+   same person can be something else.
 3. For a part payment, or without exactly one match, ask which entry it pays
    back.
 
