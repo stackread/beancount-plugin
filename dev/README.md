@@ -1016,6 +1016,10 @@ Community files:
 `tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
 used before spec #515. Its docstring lists the places that keep the old names.
 
+`tests/test_removed_names.py` fails when `docs/`, `plugin/`, `README.md` or this file names a removed
+target group or a removed part ([ADR 0595](adr/0595-only-private-persons-and-households.md)). Its constant
+`REMOVED` holds the names.
+
 `tests/test_repository_name.py` checks each file that git tracks for the three old names of the
 repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
 lists the three places that keep one.
@@ -1186,8 +1190,8 @@ this repository (spec #408, Q5):
 ## Testbuch
 
 The Testbuch is a book with the test data of a made-up household in Austria (spec #48,
-[ADR 0048](adr/0048-synthetic-private-testbuch.md)). The plugin serves only private households,
-so there is one Testbuch. It is package data of the MCP server in
+[ADR 0595](adr/0595-only-private-persons-and-households.md)). The plugin serves only private persons
+and households, so there is one Testbuch. It is package data of the MCP server in
 `plugin/mcp/beancount_mcp/demo/`, with the file layout of a new book (`main.beancount`,
 `accounts.beancount`, `transactions.beancount`, `prices.beancount`, `rules.beancount`). The
 generator `tools/generate_demo_book.py` makes it with the seed 54. The tool `create_demo_book`

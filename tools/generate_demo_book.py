@@ -2,7 +2,7 @@
 
 The Testbuch is package data of the MCP server, in
 plugin/mcp/beancount_mcp/demo/, with the file layout of Ledger.init. The tests
-read the same files. Spec #48, decisions Q25, Q26, Q43, Q48; ADR 0048.
+read the same files. Spec #48, decisions Q25, Q26, Q43, Q48; ADR 0595.
 
 Usage (in the root directory of the repository):
 

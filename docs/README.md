@@ -1,7 +1,10 @@
 # Documentation for end users
 
-This is the index of the documentation for end users of the Beancount plugin. For a short
-introduction, read the [README of the repository](https://github.com/stackread/beancount-plugin#readme).
+The Beancount plugin is for private persons and households that keep track of their own money. It is
+not for the books of a business or for a project.
+
+This is the index of the documentation for end users. For a short introduction, read the
+[README of the repository](https://github.com/stackread/beancount-plugin#readme).
 
 ## Quick start
 
