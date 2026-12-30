@@ -542,7 +542,7 @@ read 2026-12-07.
   not fail. A baseline exempts old examples.
 
 The decisions that this repository took from REF-D1 to REF-D4 are in
-[`dev/adr/0001-design-workflow.md`](../adr/0001-design-workflow.md).
+[`dev/adr/0515-skills-and-sandcastle.md`](../adr/0515-skills-and-sandcastle.md).
 
 ## Voice of a chat assistant
 

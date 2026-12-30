@@ -2,11 +2,9 @@
 
 These rules apply to each agent that works in this repository: Claude, Codex, Cursor and others.
 
-This file holds the rules of this repository. The workflow `develop` is the package
-`stackread/agent-dev-workflow`, a read-only copy in `.claude/skills/` and `.claude/workflow/`. Its
-own rules are in `.claude/skills/develop/rules.md`, and its facts are in
-`.claude/workflow/config.md`. No rule of this file needs the package, except the sections and the
-rules that name `develop`.
+This file holds the rules of this repository. The way of work is in the section
+[Work with the mattpocock skills](#work-with-the-mattpocock-skills): plan with the skills of the
+plugin `mattpocock-skills`, build a spec with Sandcastle.
 
 ## Replies to the developer
 
@@ -34,9 +32,9 @@ The full rules for all text of this repository, with the language for each audie
 - Think from the user's point of view. Check the path the user takes.
 - Prototypes: check briefly. Start `npm run dev`, open the changed page, read the console, click the changed feature once.
 - Prototypes: no fresh clone, no full test suite, no clicking through every page.
-- Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds, copy
-  check of the workflow, size limits, changelog fragment of the branch, content of a release PR)
-  and the path of the end user once. The CI runs the same command.
+- Code for `main`: check fully. Run `tools/check.sh` (tests, UI standards checker, builds, size
+  limits, changelog fragment of the branch, content of a release PR) and the path of the end user
+  once. The CI runs the same command.
 - Do not skip, delete or weaken a test to get a pass. Do not add an entry to a baseline or an
   exception list of a check, unless the ticket says so.
 - Before every commit, run `git status --short --ignored` to check that git ignores no needed file.
@@ -54,6 +52,9 @@ Each of these rules prevents a permission prompt for the developer.
 - Do not run Python from a heredoc or `-c`. Write the script to a temporary file, then run the file.
 - If your agent has a sandbox, run each command in it. Leave the sandbox only after a command
   failed because of the sandbox. Never leave it for diagnosis.
+- In a sandbox, `tools/check.sh` needs the hosts `registry.npmjs.org`, `pypi.org` and
+  `files.pythonhosted.org`. A `gh` command that fails with "x509: OSStatus -26276" failed because of
+  the sandbox.
 - `tests/test_webui.py` and `tests/test_shipped_page.py` open a local port. When one of them
   fails with "PermissionError: [Errno 1] Operation not permitted", run it again with the sandbox
   off.
@@ -80,30 +81,6 @@ These rules keep an agent from acting on a PR comment of another author or on th
 - A PR is from a fork when the two repository names that this command prints differ:
   `gh api repos/stackread/beancount-plugin/pulls/<pr> --jq '[.head.repo.full_name, .base.repo.full_name] | @tsv'`.
 
-## Skills
-
-The skills of this repository are folders in `.claude/skills/`. Each `SKILL.md` has the steps.
-To start a skill, call it with the skill tool of your agent. If your agent has no skill tool, read
-its `SKILL.md` and follow the steps.
-
-| Skill | Path |
-| --- | --- |
-| `develop` | `.claude/skills/develop/SKILL.md` |
-| `grilling` | `.claude/skills/grilling/SKILL.md` |
-| `feature-design` | `.claude/skills/feature-design/SKILL.md` |
-| `write-docs` | `.claude/skills/write-docs/SKILL.md` |
-| `review` | `.claude/skills/review/SKILL.md` |
-| `release` | `.claude/skills/release/SKILL.md` |
-| `sweep` | `.claude/skills/sweep/SKILL.md` |
-| `retro` | `.claude/skills/retro/SKILL.md` |
-
-Do not change a file in `.claude/skills/` or `.claude/workflow/scripts/` by hand. The copy check
-and the update steps are in `dev/README.md`, section "Update the workflow".
-
-File a gap of the workflow as an issue with the label `finding` in `stackread/beancount-plugin`.
-The skill `retro` files each gap of the workflow there too, not in the package repository (key
-"Package repository" of `.claude/workflow/config.md`). This rule wins over the text of the skill.
-
 ## Agent skills
 
 ### Issue tracker
@@ -121,23 +98,27 @@ Single-context: `GLOSSARY.md` at the root, ADRs in `dev/adr/`. See `docs/agents/
 
 ## Work with the mattpocock skills
 
-The skills of the plugin `mattpocock-skills` and Sandcastle run beside the workflow `develop`
-(spec #515). The rules of this section apply to a session with one of these skills and to a run of
-Sandcastle. The other rules of this file apply too.
+Each change (function, view, report, import, check, message, fix, refactoring, docs) uses the skills
+of the plugin `mattpocock-skills`. An agent without the plugin, for example Codex or Cursor, follows
+the other rules of this file.
 
-- **Exception for `develop`:** follow the skill or the prompt, and do not start `develop`, in these
-  cases:
-  - The session runs `/grill-with-docs`, `/to-spec`, `/to-tickets`, `/implement` or `/triage`.
-  - The prompt comes from Sandcastle.
-- When a mattpocock skill calls another skill, use the skill of the same plugin. Example: "grilling"
-  is `mattpocock-skills:grilling`, not the skill `grilling` of this repository.
-- **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
-  The design follows [`dev/design-standard.md`](dev/design-standard.md).
+- **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
+  `/to-tickets`. Then [build it with Sandcastle](#build-a-spec-with-sandcastle), or run `/implement` in
+  one session for each ticket.
 - **Small change:** use the section [Merge a small change](dev/README.md#merge-a-small-change) of
   `dev/README.md`. Create the two branches with its steps 1 and 2. Run `/implement` in one session on
   the work branch. Then push and continue with step 3.
+- **Finding:** the developer sorts it with `/triage`. Its fix is a small change or a spec.
+
+The rules for this work:
+
+- When a skill of the plugin calls another skill, use the skill of the same plugin. Example:
+  "code-review" is `mattpocock-skills:code-review`.
+- **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
+  The design follows [`dev/design-standard.md`](dev/design-standard.md).
 - **Problem beside the task:** create an issue with the labels `finding` and `needs-triage`, and
   set its status to Draft. The developer sorts it with `/triage`, which removes only `needs-triage`.
+  A gap of the way of work is such a problem too.
   - Search for a duplicate first:
     `gh api -X GET search/issues -f q='repo:stackread/beancount-plugin is:issue is:open <terms>'`.
     On a match, write a comment on that issue and create no second one.
@@ -157,8 +138,9 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
 1. Create the spec branch and its work branch ([names](#release-with-each-merge)). When the line
    "Release impact" of the spec names a level, create the
    [changelog fragment](changelog.d/README.md#line-impact) with this level.
-2. Before each start, the developer compares the tickets of this run with the tickets that they
-   approved. Then the session sets `ready-for-agent` on the tickets of this run, and no other ticket
+2. Before each start, check each open ticket against the commits on `main` since the spec was created.
+   Tell the developer each ticket that is out of date. Then the developer compares the tickets of this run with the tickets that they
+   approved. After that, the session sets `ready-for-agent` on the tickets of this run, and no other ticket
    has this label. The developer uses a GitHub token with a short lifetime for the agents.
 3. After the build, push the work branch. Open a pull request from it into the spec branch and
    squash-merge it. Then open the pull request from the spec branch to `main`.
@@ -168,10 +150,7 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
 
 ## Way of working
 
-- For each change (function, view, report, import, check, message, fix, refactoring, docs),
-  start the skill `develop` (`.claude/skills/develop/SKILL.md`) before you write code. It
-  calls `feature-design` for the UI classes K1 to K3. The exception is in
-  [Work with the mattpocock skills](#work-with-the-mattpocock-skills).
+- Work with the skills of the plugin ([Work with the mattpocock skills](#work-with-the-mattpocock-skills)).
 - Follow `dev/design-standard.md` for the design and `dev/language-standard.md` for all text.
 - For each change of a document, find its audience in the
   [table of audiences](dev/language-standard.md#audiences).
@@ -209,6 +188,8 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
   documentation for developers into `dev/`: design and language standards, design catalogs, ADRs,
   research, architecture.
 - Update the docs in the same PR as the code.
+- Stop and ask the developer when a change needs real book data. Do the same when it can change or
+  delete data of the end user without a preview and a confirmation.
 - Real book data stays local. Example: `ui/src/data/local.json` is in `.gitignore`.
 - Only the release builds and commits `plugin/mcp/beancount_mcp/webui/` (the shipped page). A
   ticket PR and a spec PR do not commit it.
@@ -229,7 +210,7 @@ These rules win over the text of each skill (spec #513, ADR
 [0513](dev/adr/0513-release-with-each-merge.md)).
 
 - For a release, follow only [`dev/README.md`](dev/README.md#make-a-release), section "Make a
-  release", also when the developer typed `/release`. Do not follow the steps of the skill `release`.
+  release".
 - For each merge into `main`, follow that section from step 1. When the branch has a changelog
   fragment, make the release directly after the merge. The approval of a merge covers its
   release only for the version that the question named. When the version changes, ask again.

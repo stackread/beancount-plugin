@@ -5,40 +5,34 @@ The docs for end users are in [`docs/`](../docs/README.md).
 
 ## Development workflow
 
-Each change goes through the workflow `develop`
-([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
-pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
-agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
-spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
-one ticket, one session, one PR to `main` ([Merge a small change](#merge-a-small-change)).
+The developer plans each change with the skills of the plugin `mattpocock-skills`. Sandcastle or the
+skill `/implement` builds it. The reasons are in ADR
+[0515](adr/0515-skills-and-sandcastle.md).
 
-The skills of the plugin `mattpocock-skills` run beside `develop` and do not start it (spec #515).
-Their rules are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). Their settings are in
-[`docs/agents/`](../docs/agents/).
+| Situation | Call |
+| --- | --- |
+| Plan a new change | `/grill-with-docs <request>`, then `/to-spec` |
+| Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
+| Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
+| Build a spec | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Build one ticket, or a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
+| Sort the findings | `/triage` |
+| Review a diff | `/code-review <base>` |
+| Collect improvements after a session | `/retro` |
+
+The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills), also the
+review of a spec before its tickets. The settings of the skills are in
+[`docs/agents/`](../docs/agents/). The standards for all changes are the
+[design standard](design-standard.md) and the [language standard](language-standard.md).
 
 Each PR to `main` gets a merge commit
 ([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
 fragment, the same session makes the release directly after the merge
 ([Make a release](#make-a-release)).
 
-The workflow is the package
-[`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow). Its README
-describes the skills, the phases and the scripts. This repository holds a read-only copy of
-version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, ADR
-[0408](adr/0408-switch-to-agent-dev-workflow.md)):
-
-| Path | Content |
-| --- | --- |
-| `.claude/skills/` | The 8 skills of the package. |
-| [`.claude/skills/develop/rules.md`](../.claude/skills/develop/rules.md) | The rules of the workflow: branch names, merges, commits, issues and PRs, findings. |
-| [`.claude/workflow/config.md`](../.claude/workflow/config.md) | The facts of this repository for the skills. Only this file of the copy changes in this repository. |
-| `.claude/workflow/scripts/` | `update.sh`, `session-facts.sh`, `frontier.mjs`, `check.mjs`. |
-| `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
-| `.claude/settings.json` | The `SessionStart` hook of the package: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
-
-`.claude/settings.json` has a second `SessionStart` hook, which is not a part of the package. At
-each start, resume, compaction and clear of a session, it runs
-[`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision A7):
+`.claude/settings.json` has one `SessionStart` hook. At each start, resume, compaction and clear of a
+session, it runs [`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision
+A7):
 
 - In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
   writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
@@ -48,8 +42,6 @@ each start, resume, compaction and clear of a session, it runs
 
 The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills), point
 "Problem beside the task", and in its section [Security findings](../AGENTS.md#security-findings).
-A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule
-is in [`AGENTS.md`](../AGENTS.md#skills).
 
 ### Merge a small change
 
@@ -95,7 +87,8 @@ as a parent. For a spec branch, stop and ask the developer. For a branch `ticket
 make the branch again from the new `main`:
 
 1. Create the work branch from `origin/ticket/<n>-<slug>`, as in step 2. Run
-   `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push.
+   `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push. In
+   `plugin/mcp/beancount_mcp/webui/`, take the side of `main`: the release builds the page again.
 2. Delete the branch: `git push origin --delete ticket/<n>-<slug>`. GitHub closes its PR.
 3. Do steps 1, 3 and 4 again. The new PR names the closed PR.
 
@@ -186,60 +179,6 @@ The build ends when no ticket is left that is not blocked, or after 10 rounds. A
 the cause and start again with step 1. Then continue with step 3 of
 [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
 
-### Update the workflow
-
-Do not change a copied file by hand. `node .claude/workflow/scripts/check.mjs` (step "Workflow
-copy" of `tools/check.sh`) fails on each changed or missing file. An update is a [small change](#merge-a-small-change):
-
-1. Clone the package: `git clone https://github.com/stackread/agent-dev-workflow <folder>`.
-2. Run `bash .claude/workflow/scripts/update.sh v<version> --from <folder>`.
-3. Read the changelog entries that the script prints. Write them into the PR. For a MAJOR version,
-   write the migration steps into the PR.
-4. Add each new key of the package config to `.claude/workflow/config.md`.
-5. Run `tools/check.sh`.
-
-`update.sh` keeps `.github/workflows/release.yml`: this repository adapted its copy.
-
-### Skills and standards
-
-| Item | Use it for |
-| --- | --- |
-| Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the merge into `main`. |
-| Skill [`grilling`](../.claude/skills/grilling/SKILL.md) | The questions to the developer about the open decisions of a request. |
-| Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
-| Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Only when `develop` calls it. The rules for the docs are in [`docs.md`](language-standard/docs.md) and in [Rules for the developer docs](#rules-for-the-developer-docs). |
-| Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
-| Skill [`release`](../.claude/skills/release/SKILL.md) | The command `/release` of the developer. The steps are in [Make a release](#make-a-release), not in the skill. |
-| Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
-| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow as a `finding` issue in `stackread/beancount-plugin` ([`AGENTS.md`](../AGENTS.md#skills)). |
-| [`design-standard.md`](design-standard.md) | Design rules. |
-| [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
-| [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
-
-To call a skill, type its slash command in the chat, for example `/develop`. Write the request
-after the command. The steps of each phase are in
-[`develop`](../.claude/skills/develop/SKILL.md).
-
-| Situation | Call |
-| --- | --- |
-| Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
-| Get questions about a plan | `/grilling <plan>` |
-| Start the design phase directly when you know the class (K1 to K3) | `/feature-design <request>` |
-| Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
-| Work in the review comments (phase C) | In the coordinator session: `Arbeite die Review-Kommentare von PR #<n> ein` |
-| Approve the spec PR (phase C) | In the coordinator session: `approved` |
-| Fix a finding | In a new session: `/develop fix finding #<n>`. Approve its PR in that session: `approved` |
-| Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
-| Review a diff | `/review <branch or PR>` |
-| Make a version release | `/release` or `/release <version>` |
-| Clean up sessions, branches and issues | `/sweep` |
-| Collect the gaps of a finished spec | `/retro <spec-n>` |
-
-An agent with skill support also starts each skill without the slash command when the request
-matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
-Only the developer starts the skills `release`, `sweep` and `retro`. A merge with a changelog
-fragment starts a release without the skill ([Make a release](#make-a-release)).
-
 ### Rules for the developer docs
 
 These rules apply to the documentation for developers of the
@@ -252,9 +191,11 @@ These rules apply to the documentation for developers of the
   document exists and is spelled as in the code.
 - When a change adds a file or a folder that a developer must know, add one line to the
   [structure of the repository](#structure-of-the-repository).
-- A diagram uses the names of its source of truth.
+- A diagram uses the names of its source of truth. A diagram of a part that is not built says
+  "Planned" and names the spec.
 - After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
   Commit both files.
+- Do not use the identifier of a removed rule of a standard again.
 - A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
   decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
   line. When the new ADR replaces the old one, write the old approach into its section "Considered
@@ -734,7 +675,7 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
-pytest, the docs site, the copy check of the workflow, the size of the plugin and the two
+pytest, the docs site, the size of the plugin and the two
 [checks of a branch](#checks-of-a-branch). The part `ui`
 has the build, the size of the page and the tests of `ui`, and the steps of the flags `--page`
 and `--page-run`. In the part `ui`, the tests run at the same time as the build and the size of
@@ -812,7 +753,7 @@ an exact version. To run the look step:
 4. Open the screenshot. `tools/check.sh` prints its path.
 
 GitHub Actions does not run the look step,
-because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
+because it needs a running page.
 
 `tests/test_ui_look.py` uses the same Chromium. When the Playwright of `ui` cannot start
 its Chromium, pytest skips these tests and gives the error of the start. A cloud session of Claude
@@ -933,14 +874,15 @@ Community files:
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
 `docs`. `tools/check.sh` runs them in the step "Docs site".
 
-`tests/test_design_docs.py` checks the relative links of the workflow files of this repository
-(standards, catalogs, ADRs, `AGENTS.md`, `CLAUDE.md`, `.claude/workflow/config.md`), without
-anchors. It does not check the copied skills: the package checks them, and the step "Workflow
-copy" of `tools/check.sh` checks the copy.
+`tests/test_design_docs.py` checks the relative links of the standards, the catalogs, the ADRs,
+`AGENTS.md` and `CLAUDE.md`, without anchors.
+
+`tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
+used before spec #515. Its docstring lists the places that keep the old names.
 
 `tests/test_repository_name.py` checks each file that git tracks for the three old names of the
 repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
-lists the four places that keep one.
+lists the three places that keep one.
 
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
@@ -1303,14 +1245,12 @@ dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
 dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md: the end-user docs,
                                   with the templates in docs-templates/)
-dev/design/                       pattern catalog and research references of the design workflow
+dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
 dev/sandcastle-*.html             sources of the two pictures of the skills and Sandcastle (dev/sandcastle-*.png)
-.claude/skills/                   the 8 skills of the package agent-dev-workflow (read-only copy, see "Development workflow")
-.claude/workflow/                 config.md (the facts of this repository), the scripts, VERSION and checksums of the package
-.claude/settings.json             permissions and two SessionStart hooks: the facts of the session, and the commit author in a cloud session
+.claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
 ```

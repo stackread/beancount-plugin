@@ -3,7 +3,7 @@
 Status: accepted, 2026-12-29. Replaces Q3 of [ADR 0016](0016-ci-macos-only-for-main.md): a push to
 `spec/**` starts no run. Changes Q11 of [ADR 0021](0021-faster-tests.md), detail 2 of
 [ADR 0512](0512-ci-macos-only-for-a-release.md) and one consequence of
-[ADR 0006](0006-spec-branch-and-coordinator.md): see
+ADR 0006 (now [ADR 0515](0515-skills-and-sandcastle.md)): see
 [Text of other ADRs that this ADR changes](#text-of-other-adrs-that-this-adr-changes).
 Spec [#515](https://github.com/stackread/beancount-plugin/issues/515), decision O7. Ticket #562.
 The number is the number of the ticket, because spec #515 plans a second ADR for the workflow (D9).
@@ -62,7 +62,7 @@ text.
 
 | ADR | Text | Now |
 | --- | --- | --- |
-| [0006](0006-spec-branch-and-coordinator.md) | Consequences: the CI runs on each PR, also on a PR to a spec branch. | A PR to a spec branch has no run. |
+| 0006 | Consequences: the CI runs on each PR, also on a PR to a spec branch. | A PR to a spec branch has no run. |
 | [0016](0016-ci-macos-only-for-main.md) | Q3: a push starts a run only on `main` and on `spec/**`. Other branches run through their pull request. | A push starts a run only on `main`. A pull request starts a run only with the target `main`. |
 | 0016, 0021 and 0512 | Consequences: a ticket PR and a push to a spec branch run on Ubuntu, and a ticket PR shows the jobs `python (ubuntu-latest)` and `ui`. | They have no run. |
 | [0021](0021-faster-tests.md) | Q11: a second push to a spec branch cancels the older run. | The rule stays for a pull request and for a run by hand. A push to a spec branch starts no run. |

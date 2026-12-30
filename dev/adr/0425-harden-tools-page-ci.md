@@ -1,6 +1,7 @@
 # ADR 0425: Harden the tools, the page and the CI
 
-Status: accepted, 2026-12-20
+Status: accepted, 2026-12-20. [ADR 0515](0515-skills-and-sandcastle.md) removed the package `agent-dev-workflow`: the login of
+rule 1 is now in the line "Commit author" of `AGENTS.md`, and the two rules stay there.
 
 ## Context
 
@@ -15,7 +16,7 @@ tickets are #426 to #437.
 The agents of this repository have two gaps of the same kind. The workflow `develop` reads all
 comments and reviews of a PR, from each author. `.claude/settings.json` of this repository allows
 commands without a prompt that run the code of the checked-out branch. Since spec #408, `.claude/skills/` is a read-only copy of the package
-`stackread/agent-dev-workflow` ([ADR 0408](0408-switch-to-agent-dev-workflow.md)). The rules for
+`stackread/agent-dev-workflow` (ADR 0408, now [ADR 0515](0515-skills-and-sandcastle.md)). The rules for
 these two gaps therefore go into `AGENTS.md`.
 
 ## Decision
@@ -68,4 +69,4 @@ before the task is the confirmation of the user on the page.
 
 - Spec #425 and its tickets #426 to #437.
 - PR #448 (ticket #436), section "Assumptions".
-- [ADR 0408](0408-switch-to-agent-dev-workflow.md).
+- [ADR 0515](0515-skills-and-sandcastle.md), which replaced ADR 0408.

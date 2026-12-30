@@ -194,14 +194,6 @@ def test_a_session_start_hook_runs_the_script_for_each_source():
     assert hook["type"] == "command" and 0 < hook["timeout"] <= 30
 
 
-def test_the_hook_for_the_facts_of_the_session_does_not_change():
-    assert session_start_hooks()[0] == {
-        "matcher": "resume|compact",
-        "hooks": [
-            {
-                "type": "command",
-                "command": 'bash "$CLAUDE_PROJECT_DIR"/.claude/workflow/scripts/session-facts.sh',
-                "timeout": 5,
-            }
-        ],
-    }
+def test_no_other_session_start_hook_runs():
+    """The resume hook of the old workflow is gone (spec #515)."""
+    assert [h["command"] for e in session_start_hooks() for h in e["hooks"]] == [COMMAND]

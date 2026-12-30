@@ -63,18 +63,6 @@ The module [`dev/language-standard/docs.md`](dev/language-standard/docs.md) and 
 are in its section
 ["Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
 
-These skill files are part of the copy of the package
-[`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow) (MIT licence,
-`.claude/workflow/VERSION`). They adapt text from the repository
-[`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt Pocock (MIT
-licence). The linked section is the home of the source and the licence notice.
-
-| Files | Source | Licence notice |
-| --- | --- | --- |
-| `.claude/skills/write-docs/`: `end-user.md`, `developer.md`, `review.md`, `templates/` | `.agents/writing-docs.md`, `skills/productivity/writing-for-agents/`, `skills/in-progress/perfect-docs/` | [`write-docs/SKILL.md`, "Sources and licence"](.claude/skills/write-docs/SKILL.md#sources-and-licence) |
-| `.claude/skills/grilling/SKILL.md` | `skills/productivity/grilling/SKILL.md` | [`grilling/SKILL.md`, "Licence of the original"](.claude/skills/grilling/SKILL.md#licence-of-the-original) |
-| `.claude/skills/feature-design/prototype.md` | the skill `prototype` | [`feature-design/prototype.md`](.claude/skills/feature-design/prototype.md), first paragraph: names the source and the licence. The file has no copy of the licence notice. |
-
 The files in `docs/agents/` adapt the templates of the skill `setup-matt-pocock-skills`
 (`skills/engineering/setup-matt-pocock-skills/`, version 1.3.2) of the same repository and the same
 licence. The licence notice is in

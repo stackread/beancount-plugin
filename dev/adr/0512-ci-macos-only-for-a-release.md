@@ -3,8 +3,7 @@
 Status: accepted, 2026-12-28. Replaces Q2 of [ADR 0016](0016-ci-macos-only-for-main.md) and Q6 of
 [ADR 0359](0359-vitest-5-and-ui-on-macos.md). macOS no longer runs for a push to `main` and for
 each pull request to `main`. Replaces in part Q5 and Q11 of [ADR 0021](0021-faster-tests.md),
-Q10 of [ADR 0408](0408-switch-to-agent-dev-workflow.md) and one line of
-[ADR 0336](0336-workflow-review-parallel-specs-and-releases.md): see
+Q10 of ADR 0408 and one line of ADR 0336 (both now [ADR 0515](0515-skills-and-sandcastle.md)): see
 [Text of other ADRs that this ADR replaces](#text-of-other-adrs-that-this-adr-replaces).
 Spec [#512](https://github.com/stackread/beancount-plugin/issues/512), decision A3. Ticket #518.
 Detail 2 is changed by [ADR 0562](0562-ci-only-for-main.md): no `manual-` in the group of a run.
@@ -101,8 +100,8 @@ line in the ADRs 0016 and 0359.
 | [0016](0016-ci-macos-only-for-main.md) | 29 to 30, 47 to 48 | Q2: macOS runs for a push to `main` and for a pull request to `main`. A problem that only macOS shows appears first in the spec PR. | macOS runs for a pull request from `release/*` and for a run that the developer or an agent starts by hand. Such a problem appears first in the release PR. |
 | [0359](0359-vitest-5-and-ui-on-macos.md) | 48 to 49, 69 to 71 | Q6: the job `ui` runs on macOS for a push to `main` and a pull request to `main`. | The job `ui` keeps the matrix of the job `python`, with the new rule. The other decisions of ADR 0359 stay. |
 | [0021](0021-faster-tests.md) | 44, 56 | Q5: the rule "macOS only for `main`" of ADR 0016 stays. Q11: the job `python` runs on "Ubuntu, plus macOS for `main`". | "macOS only for a release" for both jobs. |
-| [0408](0408-switch-to-agent-dev-workflow.md) | 23 | Q10: the ruleset of `main` has "the 4 required checks". | The ruleset has 2 required status checks, the two Ubuntu jobs. The other parts of Q10 stay. |
-| [0336](0336-workflow-review-parallel-specs-and-releases.md) | 194 | The ruleset of `main` stays with "the 4 required checks". | The ruleset has 2 required status checks, the two Ubuntu jobs. |
+| 0408 | 23 | Q10: the ruleset of `main` has "the 4 required checks". | The ruleset has 2 required status checks, the two Ubuntu jobs. The other parts of Q10 stay. |
+| 0336 | 194 | The ruleset of `main` stays with "the 4 required checks". | The ruleset has 2 required status checks, the two Ubuntu jobs. |
 
 ## Sources
 
