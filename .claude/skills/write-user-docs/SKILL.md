@@ -22,6 +22,8 @@ standard.
 2. **Learn the facts from the product.** Read the command file in `plugin/commands/`, the tool in
    `plugin/mcp/beancount_mcp/server.py` or the page in `ui/`. When the page has steps, do the steps once with a
    Testbuch. Write down what you see after each step.
+   Without the Claude desktop app, call the functions of `server.py` from a script, with `HOME` set to a temporary
+   folder. Say in the pull request that you did not see the answers of Claude in the chat.
 3. **Find the problems of real readers** with the [question hunt](#question-hunt).
 4. **Find the [home](#one-home-for-each-fact) of each fact.** Then select the page type and its
    [template](#page-types). If a fact has two places today, keep the home and put a link into the other place.
@@ -51,7 +53,7 @@ standard.
 - **Write a German label exactly as in the app,** with a short English explanation at its first use on the page:
   „Kontenplan“ (the list of your accounts). The [glossary](../../../dev/language-standard/glossary.md) has the
   terms.
-- **Write the page in English.**
+- **Write the page in English, also the sentences that the reader types into the chat.** Claude understands each language.
 - **Put a choice into a table or a list.** The reader looks for the one row that fits.
 - **Use believable values in an example,** for example "12.40 EUR at the bakery". Take them from the Testbuch or make
   them up.
@@ -65,6 +67,7 @@ One word for one thing:
 | folder | A folder on the computer. The name of a tool, a parameter or a file stays as it is. | directory |
 | your book | The files with the entries of the reader | ledger, database |
 | entry | One payment or income in the book. The pages in "Advanced" keep the words of the tools. | transaction, posting |
+| change | One saved step in the history of the book, with its id | commit, revision |
 | Testbuch | The example book with made-up data | demo, sample book |
 
 ### Before and after
@@ -74,7 +77,7 @@ Compare your text with these pairs. The left column is correct, but it is not fo
 | Before | After |
 | --- | --- |
 | "Put a payment into the book from a sentence, without a statement or a receipt." | "Paid cash at the bakery? Just tell Claude. It suggests an entry, you check it, and it's in your book." |
-| "Read the list of recent changes that Claude shows. Find the change that you want to undo." | "Claude shows your latest changes, the newest one first. Tell Claude which one to undo, for example: *undo the import of the November statement*." |
+| "Read the list of recent changes that Claude shows. Find the change that you want to undo." | "Claude shows your latest changes, the newest one first. Tell Claude which one to undo, for example: *undo the newest change*." |
 | "If the book is not valid after the undo, the plugin cancels the undo. The book does not change." | "**Claude says that the undo didn't work.** The plugin checks your book after each undo. If the check fails, it puts everything back. Your book is as it was before." |
 
 ## Structure of the docs
@@ -91,7 +94,7 @@ The end-user docs have these parts, in this order. Each part has one page type a
 | Changelog | — | `docs/changelog.md` | What changed in each release. The release writes it. |
 
 **Until #599 is built, the parts "Learn" and "Guides" stay in place of "How it works" and "Features".** Write a new
-page for its new part now, and put it into the part of today that has the same path.
+page for its new part now, and put it into the part of today that has the same path. In a link, use the new name of the part.
 
 - The parts are complete: each feature has a page and a line in the list, each concept has a heading in "How it
   works", and each command, tool and variable has its place in Reference or Advanced. `tests/test_docs.py` checks the commands, tools and
@@ -151,9 +154,10 @@ Find what real readers ask before you write "If something goes wrong" or "Common
    the question "where is it now?".
 3. Read the release commits: `git log --oneline --grep='release' -i`, and the tags: `git tag --list`.
 4. Search the code of the feature for its messages and refusals. Each message that the reader can see is a
-   possible problem.
+   possible problem. Claude tells it in its own words. So name the problem by what the reader notices, and quote no
+   message.
 
-Write only problems and questions that you found there. Put the most frequent one first. If you found none, leave out the
+Write only problems and questions that you found there. Put the one that most readers can meet first. If you found none, leave out the
 section.
 
 ## Links and addresses
