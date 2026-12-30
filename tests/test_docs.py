@@ -4,8 +4,11 @@ Coverage, both ways:
 
 - each command in plugin/commands/ has a page in docs/reference/commands/, and each page names a
   command that exists;
+- each command has a link from a feature page in docs/guides/ that is in the list "Features" of
+  docs/README.md (spec #599);
+- each command page has a link to a feature page in docs/guides/ or to "How it works" (docs/learn.md);
 - each MCP tool in server.py has an entry in docs/reference/mcp-tools.md, and each entry names a
-  tool that exists;
+  tool that exists; no page names the number of the tools;
 - each BEANCOUNT_* variable that the code reads has an entry in docs/reference/environment.md,
   and each entry names a variable that the code reads;
 - each dependency of plugin/pyproject.toml has a row in THIRD_PARTY_LICENSES.md, and each row names
@@ -59,6 +62,9 @@ REF_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:[ \t]*<?([^\s>]+)>?", re.M)
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$", re.M)
 HTML_ANCHOR = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"", re.I)
 ENTRY = re.compile(r"^## `([^`]+)`[ \t]*$", re.M)
+FEATURES_SECTION = re.compile(r"^## Features[ \t]*$(.*?)(?=^## |\Z)", re.M | re.S)
+TOOL_NUMBER = re.compile(
+    r"\b(?:\d+|(?:twen|thir|for|fif|six|seven|eigh|nine)ty(?:-\w+)?)[*_]*\s+\[?(?:MCP\s+)?tools\b", re.I)
 ENV_NAME = re.compile(r"BEANCOUNT_[A-Z0-9_]+")
 
 
@@ -89,6 +95,39 @@ def command_gaps(commands: Path, pages: Path) -> list[str]:
         if first != [f"# /beancount:{name}"]:
             gaps.append(f"page {_rel(pages)}/{name}.md must start with '# /beancount:{name}'")
     return gaps
+
+
+def _linked_files(path: Path, text: str) -> set[Path]:
+    """The files that the relative links of the text name. The path is the file of the text."""
+    return {(path.parent / target.partition("#")[0]).resolve() for target in LINK.findall(_without_code(text))}
+
+
+def feature_gaps(commands: Path, index: Path, guides: Path) -> list[str]:
+    """Each command needs a link from a feature page that is in the section "Features" of the index.
+
+    A feature page is a page in guides/. The link goes to the page of the command in reference/commands/.
+    """
+    section = FEATURES_SECTION.search(_without_fences(index.read_text(encoding="utf-8")))
+    if not section:
+        return [f"{_rel(index)} has no section '## Features'"]
+    listed = _linked_files(index, section.group(1)) & {page.resolve() for page in guides.glob("*.md")}
+    linked = {file for page in listed for file in _linked_files(page, page.read_text(encoding="utf-8"))}
+    pages = (index.parent / "reference" / "commands").resolve()
+    return [f"command {name} has no link from a feature page in the list of {_rel(index)}"
+            for name in sorted(p.stem for p in commands.glob("*.md")) if pages / f"{name}.md" not in linked]
+
+
+def command_link_gaps(pages: Path, guides: Path, concepts: Path) -> list[str]:
+    """Each command page needs a link to a feature page in guides/ or to the page "How it works" (spec #599)."""
+    targets = {page.resolve() for page in guides.glob("*.md")} | {concepts.resolve()}
+    return [f"{_rel(page)} has no link to a feature page or to {_rel(concepts)}"
+            for page in sorted(pages.glob("*.md"))
+            if not _linked_files(page, page.read_text(encoding="utf-8")) & targets]
+
+
+def tool_numbers(page: Path) -> list[str]:
+    """Each place of a page that names a number of tools: "51 tools", "51 MCP tools", "fifty-one tools"."""
+    return [" ".join(found.split()) for found in TOOL_NUMBER.findall(page.read_text(encoding="utf-8"))]
 
 
 def server_tools(server: Path) -> set[str]:
@@ -153,6 +192,10 @@ def test_each_command_has_a_page_and_each_page_a_command() -> None:
     assert not gaps, "Add or remove the page, or correct its title: " + "; ".join(gaps)
 
 
+def test_each_command_is_on_a_feature_page_in_the_list() -> None:
+    assert feature_gaps(COMMANDS, DOCS / "README.md", DOCS / "guides") == []
+
+
 def test_each_mcp_tool_has_an_entry_and_each_entry_a_tool() -> None:
     tools = server_tools(SERVER)
     assert tools, f"No @mcp.tool found in {_rel(SERVER)}."
@@ -160,12 +203,16 @@ def test_each_mcp_tool_has_an_entry_and_each_entry_a_tool() -> None:
     assert not gaps, "Add or remove the entry: " + "; ".join(gaps)
 
 
-def test_each_page_that_names_the_number_of_the_tools_names_the_correct_number() -> None:
-    count = len(server_tools(SERVER))
-    wrong = [f"{_rel(page)}: {found}" for page in sorted(DOCS.rglob("*.md")) if page.name != "changelog.md"
-             for found in re.findall(r"\b(\d+) tools\b", page.read_text(encoding="utf-8"))
-             if int(found) != count]
-    assert not wrong, f"The server has {count} tools. Repair: " + "; ".join(wrong)
+def test_no_page_names_the_number_of_the_tools() -> None:
+    found = [f"{_rel(page)}: {number}" for page in sorted(DOCS.rglob("*.md")) if page.name != "changelog.md"
+             for number in tool_numbers(page)]
+    assert not found, ("A number of tools is wrong after the next new tool (spec #599). "
+                       "Remove the number: " + "; ".join(found))
+
+
+def test_each_command_page_links_to_a_feature_page_or_to_how_it_works() -> None:
+    gaps = command_link_gaps(COMMAND_PAGES, DOCS / "guides", DOCS / "learn.md")
+    assert not gaps, "Add the link as the last line of the page: " + "; ".join(gaps)
 
 
 def test_each_environment_variable_has_an_entry_and_each_entry_a_variable() -> None:
@@ -390,6 +437,91 @@ def test_commands_fail_for_a_page_with_a_wrong_title(commands: tuple[Path, Path]
     cmd, pages = commands
     _write(pages / "status.md", "# /beancount:onboarding\n")
     assert any("must start with '# /beancount:status'" in g for g in command_gaps(cmd, pages))
+
+
+@pytest.fixture
+def features(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """The commands status and undo, the index of the docs and the folder of the feature pages."""
+    cmd, docs = tmp_path / "commands", tmp_path / "docs"
+    for name in ("status", "undo"):
+        _write(cmd / f"{name}.md", "---\ndescription: x\n---\n")
+        _write(docs / "reference" / "commands" / f"{name}.md", f"# /beancount:{name}\n")
+    _write(docs / "guides" / "ask.md", "# Ask\n\n[`/beancount:status`](../reference/commands/status.md#the-summary)\n")
+    _write(docs / "guides" / "undo.md", "# Undo\n\n[`/beancount:undo`](../reference/commands/undo.md)\n")
+    index = _write(docs / "README.md", "# Docs\n\n## Features\n\n- [Ask](guides/ask.md)\n- [Undo](guides/undo.md#steps)\n"
+                                       "\n## Reference\n\n[`/beancount:undo`](reference/commands/undo.md)\n")
+    return cmd, index, docs / "guides"
+
+
+def test_features_fail_for_a_command_without_a_link_from_a_feature_page(features: tuple[Path, Path, Path]) -> None:
+    _write(features[2] / "undo.md", "# Undo\n\nType `[/beancount:undo](../reference/commands/undo.md)`.\n")
+    assert feature_gaps(*features) == ["command undo has no link from a feature page in the list of README.md"]
+
+
+def test_features_fail_for_a_link_from_a_page_that_is_not_in_the_list(features: tuple[Path, Path, Path]) -> None:
+    _, index, _ = features
+    text = index.read_text(encoding="utf-8")
+    # A link in a different section of the index does not put the page into the list.
+    _write(index, text.replace("- [Undo](guides/undo.md#steps)\n", "") + "\n[Undo](guides/undo.md)\n")
+    assert feature_gaps(*features) == ["command undo has no link from a feature page in the list of README.md"]
+
+
+def test_features_pass_when_each_command_is_on_a_page_in_the_list(features: tuple[Path, Path, Path]) -> None:
+    assert feature_gaps(*features) == []
+
+
+def test_features_fail_for_an_index_without_the_list(features: tuple[Path, Path, Path]) -> None:
+    _write(features[1], "# Docs\n\n[Undo](guides/undo.md)\n")
+    assert feature_gaps(*features) == ["README.md has no section '## Features'"]
+
+
+@pytest.fixture
+def command_page(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """The folder of the command pages with one page, the folder of the feature pages and "How it works"."""
+    docs = tmp_path / "docs"
+    _write(docs / "guides" / "undo.md", "# Undo\n")
+    _write(docs / "reference" / "commands" / "undo.md", "# /beancount:undo\n")
+    return docs / "reference" / "commands", docs / "guides", _write(docs / "learn.md", "# How it works\n")
+
+
+@pytest.mark.parametrize("link", [
+    "Feature: [Undo](../../guides/undo.md).",
+    "Feature: [Undo](../../guides/undo.md#steps).",
+    "Concept: [History](../../learn.md#history).",
+])
+def test_a_command_page_passes_with_a_link_to_a_feature_page_or_to_how_it_works(
+        command_page: tuple[Path, Path, Path], link: str) -> None:
+    _write(command_page[0] / "undo.md", f"# /beancount:undo\n\n{link}\n")
+    assert command_link_gaps(*command_page) == []
+
+
+@pytest.mark.parametrize("text", [
+    "No link.",
+    "[`/beancount:status`](status.md)",
+    "[MCP tools](../mcp-tools.md#revert)",
+    "[Home](../../README.md#features)",
+    "[Undo](../../guides/no-such-page.md)",
+    "`[Undo](../../guides/undo.md)` in a code span",
+    "```\n[Undo](../../guides/undo.md)\n```",
+])
+def test_a_command_page_fails_without_such_a_link(command_page: tuple[Path, Path, Path], text: str) -> None:
+    _write(command_page[0] / "undo.md", f"# /beancount:undo\n\n{text}\n")
+    assert command_link_gaps(*command_page) == ["undo.md has no link to a feature page or to learn.md"]
+
+
+@pytest.mark.parametrize(("text", "found"), [
+    ("The server has 51 tools.", ["51 tools"]),
+    ("The server has 51 MCP tools.", ["51 MCP tools"]),
+    ("The server has 51\ntools.", ["51 tools"]),
+    ("The server has 51 [MCP tools](mcp-tools.md).", ["51 [MCP tools"]),
+    ("The server has **51** tools.", ["51** tools"]),
+    ("The server has fifty-one tools.", ["fifty-one tools"]),
+    ("Fifty tools. Later: 7 tools.", ["Fifty tools", "7 tools"]),
+    ("The MCP tools that Claude calls.", []),
+    ("Version 0.3 has 2 new pages about tools.", []),
+])
+def test_a_number_of_tools_is_found(tmp_path: Path, text: str, found: list[str]) -> None:
+    assert tool_numbers(_write(tmp_path / "page.md", f"# Page\n\n{text}\n")) == found
 
 
 SERVER_SOURCE = '''

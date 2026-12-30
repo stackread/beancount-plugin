@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="diagram-png" content="../docs/images/user-how-it-works.png">
+<title>How the plugin works</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/user-how-it-works.html -->
+<style>
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .group { font-size: 13px; font-weight: 600; fill: #516381; }
+  .note { font-size: 13px; font-weight: 400; fill: #516381; }
+  .end { text-anchor: end; }
+  .frame { fill: #FFFFFF; stroke: #CAD3E2; stroke-width: 1; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .external { fill: #F6F9FC; stroke: #516381; stroke-width: 1.2; }
+  .data { fill: #E3E8F2; stroke: #516381; stroke-width: 1.2; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#user-how-it-works-arrow); }
+  .focus { fill: none; stroke: #0B64DD; stroke-width: 1.6; marker-end: url(#user-how-it-works-focus); }
+  .dashed { stroke-dasharray: 5 4; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="624" viewBox="0 0 680 624" role="img" aria-labelledby="user-how-it-works-title user-how-it-works-desc">
+  <title id="user-how-it-works-title">How the plugin works</title>
+  <desc id="user-how-it-works-desc">The Claude desktop app, the app in the browser, the plugin with Beancount and the book are on your computer. What Claude reads goes to Anthropic.</desc>
+  <defs>
+    <marker id="user-how-it-works-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+    <marker id="user-how-it-works-focus" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#0B64DD"/></marker>
+  </defs>
+  <rect width="680" height="624" fill="#F6F9FC"/>
+
+  <!-- Group: your computer -->
+  <rect class="frame" x="16" y="168" width="648" height="384" rx="8"/>
+  <text class="group" x="40" y="192">On your computer</text>
+
+  <!-- Arrows -->
+  <path class="focus" d="M204 208V88"/>
+  <path class="arrow dashed" d="M244 88V208"/>
+  <text class="label end" x="194" y="132">What Claude reads</text>
+  <text class="label" x="254" y="132">Its answers</text>
+  <path class="arrow" d="M164 280V336"/>
+  <path class="arrow dashed" d="M204 336V280"/>
+  <path class="arrow" d="M476 280V336"/>
+  <path class="arrow dashed" d="M516 336V280"/>
+  <path class="arrow" d="M340 408V464"/>
+  <text class="label" x="352" y="440">Reads and writes</text>
+
+  <!-- Boxes -->
+  <rect class="external" x="40" y="16" width="288" height="72" rx="6"/>
+  <text class="name" x="184" y="46">Anthropic</text>
+  <text class="sub" x="184" y="66">Runs Claude, the AI</text>
+  <rect class="box" x="40" y="208" width="288" height="72" rx="6"/>
+  <text class="name" x="184" y="238">Claude desktop app</text>
+  <text class="sub" x="184" y="258">You write to Claude here</text>
+  <rect class="box" x="352" y="208" width="288" height="72" rx="6"/>
+  <text class="name" x="496" y="238">App in your browser</text>
+  <text class="sub" x="496" y="258">You look at your book here</text>
+  <rect class="box" x="40" y="336" width="600" height="72" rx="6"/>
+  <text class="name" x="340" y="366">Plugin with Beancount</text>
+  <text class="sub" x="340" y="386">Reads bank files, checks each entry and calculates each number</text>
+  <rect class="data" x="196" y="464" width="288" height="72" rx="6"/>
+  <text class="name" x="340" y="494">Your book</text>
+  <text class="sub" x="340" y="514">A folder with your entries</text>
+
+  <!-- Note -->
+  <text class="group" x="360" y="32">What goes to Anthropic, for example</text>
+  <text class="note" x="360" y="56">Your messages</text>
+  <text class="note" x="360" y="76">Receipts and PDF statements</text>
+  <text class="note" x="360" y="96">Names, IBANs and totals of a bank file</text>
+  <text class="note" x="360" y="116">Entries and numbers for an answer</text>
+
+  <!-- Legend -->
+  <path class="separator" d="M16 576H664"/>
+  <path class="focus" d="M16 600H48"/>
+  <text class="label" x="56" y="605">Leaves your computer</text>
+  <path class="arrow" d="M232 600H264"/>
+  <text class="label" x="272" y="605">Request</text>
+  <path class="arrow dashed" d="M352 600H384"/>
+  <text class="label" x="392" y="605">Answer</text>
+  <rect class="data" x="464" y="592" width="20" height="16" rx="4"/>
+  <text class="label" x="492" y="605">Your files</text>
+</svg>
+</body>
+</html>

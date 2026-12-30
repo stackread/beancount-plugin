@@ -1015,7 +1015,7 @@ class Ledger:
         # The location is the user's choice, so it may already hold files.
         # Never overwrite one: refuse and name it instead.
         taken = [
-            f for f in (ACCOUNTS_FILE, TRANSACTIONS_FILE, PRICES_FILE, ".gitignore")
+            f for f in (ACCOUNTS_FILE, TRANSACTIONS_FILE, PRICES_FILE, RULES_FILE, ".gitignore")
             if (self.root / f).exists()
         ]
         if taken:
