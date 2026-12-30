@@ -32,7 +32,7 @@ decisions are the difference between a report and a guess.
 
 6. **Do not advise on tax, or tell the user what to do with their money.** Describe what the
    book shows. If they ask what to do about it, answer as a bookkeeper would — what the numbers
-   mean — and suggest their accountant for anything that turns on jurisdiction or intent.
+   mean — and suggest a tax adviser for anything that turns on jurisdiction or intent.
 
 ## Shape of the report
 

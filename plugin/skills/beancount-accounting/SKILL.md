@@ -15,14 +15,14 @@ Every account starts with one of these roots. Sign convention matters:
 
 | Root | Normal balance | Goes up when… |
 |------|----------------|---------------|
-| `Assets` | positive (debit) | money comes in (cash, bank, receivables) |
+| `Assets` | positive (debit) | money comes in (cash, bank, money owed to you) |
 | `Liabilities` | negative (credit) | you owe more (credit card, loans) |
 | `Equity` | negative (credit) | opening balances, retained earnings |
 | `Income` | negative (credit) | you earn (income is recorded as a **negative** number) |
 | `Expenses` | positive (debit) | you spend |
 
 Accounts are `Colon:Separated:Title-Case`, each segment starting with a capital letter or digit,
-e.g. `Assets:Checking`, `Expenses:Food:Groceries`, `Income:Consulting`, `Liabilities:Visa`.
+e.g. `Assets:Checking`, `Expenses:Food:Groceries`, `Income:Salary`, `Liabilities:Visa`.
 
 ## The one rule: postings must sum to zero
 
@@ -38,9 +38,9 @@ Beancount infers it.
 Income example — note the negative on the Income leg:
 
 ```beancount
-2026-08-01 * "Stripe" "Invoice #204"
+2026-08-01 * "Employer" "Salary July"
   Assets:Checking    1800.00 USD
-  Income:Consulting              ; inferred as -1800.00 USD
+  Income:Salary                  ; inferred as -1800.00 USD
 ```
 
 Paying a credit card (transfer between two of your accounts, no income/expense):
@@ -62,8 +62,8 @@ Paying a credit card (transfer between two of your accounts, no income/expense):
 Open an account **before** it's first used (the server routes `open` directives automatically):
 
 ```beancount
-2026-01-01 open Assets:Checking   USD
-2026-01-01 open Expenses:Software  USD
+2026-01-01 open Assets:Checking        USD
+2026-01-01 open Expenses:Housing:Rent  USD
 ```
 
 Set a starting balance with a `pad` + `balance` against Equity, or an explicit opening transaction
@@ -130,6 +130,7 @@ These are recommendations, not checks. The household charts of `starter_chart` f
 | Abfertigung (AT) | The fund as `Assets:Vorsorge:Abfertigung:<Kasse>`; the employer's contributions as `Income:Vorsorge:Abfertigung-Beitraege`, the gains as `Income:Vorsorge:Abfertigung-Veranlagung`. |
 | 13th/14th salary | Own income account `Income:Gehalt:Sonderzahlungen`, so the monthly salary stays comparable. |
 | Sinking funds | Sub-accounts of the bank account (`Assets:Bank:Giro:Urlaub`). A `balance` on the parent includes them, so the bank balance check stays valid. |
+| Money owed to you | An expense that the employer pays back: debit `Assets:Verrechnung:Spesen` (German chart) or `Assets:Receivable:Expenses` (English chart), not an expense account. Money lent to a person: an account beside it, for example `Assets:Verrechnung:<Name>`. Open the account before the first use. The money that comes back credits the same account. Read its open entries first. For a part payment, or when the amount does not match exactly one open entry, ask. |
 | Annual payments | Book them in the month they are paid. Planning spreads them, not the ledger. |
 | Cash | A withdrawal is `Expenses:Bargeld` unless the user keeps a cash account. |
 | Unclear rows | Leave them on `Expenses:Unclassified` / `Income:Unclassified` or flag with `!`. Do not invent a "to check" category. |
@@ -147,12 +148,12 @@ account, record the price:
 
 **Currencies with no minor unit — VND, JPY, KRW, IDR.** Their amounts are whole numbers, so a
 converted amount almost never lands exactly. Write the rate **exactly as the source gives it**
-(every digit on the bank line or invoice), and the account amount the bank actually posted:
+(every digit on the bank line or payslip), and the account amount the bank actually posted:
 
 ```beancount
-2026-08-04 * "Acme" "Invoice 204"
+2026-08-04 * "Employer" "Salary July"
   Assets:Bank:VCB     85963610 VND
-  Income:Sales        -3396.63 USD @ 25308.5 VND
+  Income:Salary       -3396.63 USD @ 25308.5 VND
 ```
 
 3396.63 × 25308.5 is 85,963,610.355, so the book adds `Expenses:Rounding  0.355 VND` to the
