@@ -3,7 +3,7 @@
 The concepts of the plugin, in learning order. Each section starts with a problem and gives the
 concept that solves it. Read the sections in order: a section uses only the concepts before it.
 
-For the steps of one task, see the [Guides](README.md#guides). For each command, see the
+For the steps of one task, see the [Features](README.md#features). For each command, see the
 [Reference](README.md#reference).
 
 ## What the plugin does for you
@@ -211,7 +211,7 @@ Next: some payments are not an expense, because
 <details markdown="1">
 <summary>Details for the curious</summary>
 
-The kinds of rules and their priority are in the section "Advanced: how the plugin works", entry
+The kinds of rules and their priority are in the part "Advanced", entry
 [`add_rule`](reference/mcp-tools.md#add_rule).
 
 </details>

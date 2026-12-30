@@ -3,37 +3,55 @@
 The Beancount plugin is for private persons and households that keep track of their own money. It is
 not for the books of a business or for a project.
 
-This is the index of the documentation for end users. For a short introduction, read the
+This page lists everything that you can do with the plugin. For a short introduction, read the
 [README of the repository](https://github.com/stackread/beancount-plugin#readme).
 
 <a id="quick-start"></a>
 
 ## Get started
 
-Install the plugin in the Claude desktop app and import your first bank statement:
-[Get started](quick-start/claude-desktop.md).
+New here? [Get started](quick-start/claude-desktop.md) takes you from the install in the Claude desktop app to your
+first bank statement in your book.
 
-## Learn
+<a id="guides"></a>
 
-[Learn](learn.md) explains the ideas behind the plugin, in learning order: double-entry
-bookkeeping, the book, the checks of Beancount, the part that Claude does, proposal and preview,
-categorisation rules, the history of changes, where the plugin and your data are, and the page
-in the browser.
+## Features
 
-## Guides
+You tell Claude in the chat what you want. The app „Haushaltsbuch“ (household book) shows your book in the browser.
 
-One task in each guide:
+- [Try it with a Testbuch](guides/try-the-plugin-with-a-testbuch.md): look around in an example book with made-up
+  data, before you use your own.
+- [Sort your bank files](reference/commands/onboarding.md#your-own-book): your statements go into one folder for each
+  account and year. You can [undo the sort](reference/commands/undo.md#the-undo-of-a-sort).
+- [Import a bank statement](guides/import-a-bank-statement.md): all payments of a CSV, OFX or QFX file are in your
+  book, without typing. For a file from Bank Austria, see
+  [Import a Bank Austria export](guides/import-a-bank-austria-export.md).
+- [Add a receipt](guides/import-a-receipt.md): a photo or a PDF file becomes an entry in your book.
+- [Tell Claude about a payment](guides/record-a-payment-in-your-own-words.md): one sentence is enough, for example
+  for cash at the bakery.
+- [Let the plugin remember your categories](learn.md#categorisation-rules): the next import suggests the
+  same category for the same shop.
+- [Ask Claude about your money](reference/commands/status.md): get an answer from your book, or see your net worth
+  and your latest changes.
+- [See where your money goes](learn.md#the-page-in-the-browser): the app shows your spending by month and category,
+  each account, each entry and your recurring payments.
+- [See your key figures](guides/see-the-key-figures-of-your-book.md): find out if you spend less than you earn.
+- [Let Claude check your book](reference/commands/assess.md): get a report about your largest categories, what
+  changed, unusual entries and missing data.
+- [Plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md): get a plan with the month in which your debts
+  are paid, and make it your budget.
+- [Undo a change](guides/undo-a-change.md): take back a wrong import or a wrong entry.
+- [Choose the folder of your book](guides/use-a-different-directory.md): keep your book where you want it, for example
+  in your documents.
+- [Use it from your phone](guides/use-the-plugin-from-your-phone.md): there's no tested way at the moment. See what
+  you can do now.
 
-- [Try the plugin with a Testbuch](guides/try-the-plugin-with-a-testbuch.md)
-- [Import a bank statement](guides/import-a-bank-statement.md) (CSV, OFX, QFX)
-- [Import a Bank Austria export](guides/import-a-bank-austria-export.md)
-- [Import a receipt](guides/import-a-receipt.md)
-- [Record a payment in your own words](guides/record-a-payment-in-your-own-words.md)
-- [Create a plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md)
-- [See the key figures of your book](guides/see-the-key-figures-of-your-book.md)
-- [Undo a change](guides/undo-a-change.md)
-- [Use a different folder for the book](guides/use-a-different-directory.md)
-- [Use the plugin from your phone](guides/use-the-plugin-from-your-phone.md) (no tested way at the moment)
+<a id="learn"></a>
+
+## How it works
+
+Curious? [How it works](learn.md) explains the ideas behind the plugin: double-entry bookkeeping, what Beancount does,
+what Claude does, and where your data is. You don't need it for any task.
 
 ## Reference
 
@@ -49,11 +67,13 @@ One entry for each command that you type in the chat:
 - [`/beancount:undo`](reference/commands/undo.md): revert a change.
 - [`/beancount:inbox`](reference/commands/inbox.md): let Claude run the messages that you wrote on a draft of a plan.
 
-## Advanced: how the plugin works
+<a id="advanced-how-the-plugin-works"></a>
+
+## Advanced
 
 These pages are for the curious. You do not need them to keep your book.
 
-- [MCP tools](reference/mcp-tools.md): the 51 tools that Claude calls for you.
+- [MCP tools](reference/mcp-tools.md): the tools that Claude calls for you.
 - [Environment variables](reference/environment.md): `BEANCOUNT_BOOK`,
   `BEANCOUNT_UI_NO_BROWSER` and `BEANCOUNT_DISABLE_LOAD_CACHE`.
 

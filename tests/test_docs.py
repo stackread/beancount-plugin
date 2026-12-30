@@ -4,6 +4,8 @@ Coverage, both ways:
 
 - each command in plugin/commands/ has a page in docs/reference/commands/, and each page names a
   command that exists;
+- each command has a link from a feature page in docs/guides/ that is in the list "Features" of
+  docs/README.md (spec #599; only on made-up files until ticket #628);
 - each MCP tool in server.py has an entry in docs/reference/mcp-tools.md, and each entry names a
   tool that exists;
 - each BEANCOUNT_* variable that the code reads has an entry in docs/reference/environment.md,
@@ -59,6 +61,7 @@ REF_DEFINITION = re.compile(r"^ {0,3}\[[^\]]+\]:[ \t]*<?([^\s>]+)>?", re.M)
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)[ \t#]*$", re.M)
 HTML_ANCHOR = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"", re.I)
 ENTRY = re.compile(r"^## `([^`]+)`[ \t]*$", re.M)
+FEATURES_SECTION = re.compile(r"^## Features[ \t]*$(.*?)(?=^## |\Z)", re.M | re.S)
 ENV_NAME = re.compile(r"BEANCOUNT_[A-Z0-9_]+")
 
 
@@ -89,6 +92,26 @@ def command_gaps(commands: Path, pages: Path) -> list[str]:
         if first != [f"# /beancount:{name}"]:
             gaps.append(f"page {_rel(pages)}/{name}.md must start with '# /beancount:{name}'")
     return gaps
+
+
+def _linked_files(path: Path, text: str) -> set[Path]:
+    """The files that the relative links of the text name. The path is the file of the text."""
+    return {(path.parent / target.partition("#")[0]).resolve() for target in LINK.findall(_without_code(text))}
+
+
+def feature_gaps(commands: Path, index: Path, guides: Path) -> list[str]:
+    """Each command needs a link from a feature page that is in the section "Features" of the index.
+
+    A feature page is a page in guides/. The link goes to the page of the command in reference/commands/.
+    """
+    section = FEATURES_SECTION.search(_without_fences(index.read_text(encoding="utf-8")))
+    if not section:
+        return [f"{_rel(index)} has no section '## Features'"]
+    listed = _linked_files(index, section.group(1)) & {page.resolve() for page in guides.glob("*.md")}
+    linked = {file for page in listed for file in _linked_files(page, page.read_text(encoding="utf-8"))}
+    pages = (index.parent / "reference" / "commands").resolve()
+    return [f"command {name} has no link from a feature page in the list of {_rel(index)}"
+            for name in sorted(p.stem for p in commands.glob("*.md")) if pages / f"{name}.md" not in linked]
 
 
 def server_tools(server: Path) -> set[str]:
@@ -151,6 +174,9 @@ def coverage_gaps(kind: str, in_code: set[str], doc: Path) -> list[str]:
 def test_each_command_has_a_page_and_each_page_a_command() -> None:
     gaps = command_gaps(COMMANDS, COMMAND_PAGES)
     assert not gaps, "Add or remove the page, or correct its title: " + "; ".join(gaps)
+
+
+# Ticket #628 adds the test for the real pages here: feature_gaps(COMMANDS, DOCS / "README.md", DOCS / "guides") == [].
 
 
 def test_each_mcp_tool_has_an_entry_and_each_entry_a_tool() -> None:
@@ -390,6 +416,42 @@ def test_commands_fail_for_a_page_with_a_wrong_title(commands: tuple[Path, Path]
     cmd, pages = commands
     _write(pages / "status.md", "# /beancount:onboarding\n")
     assert any("must start with '# /beancount:status'" in g for g in command_gaps(cmd, pages))
+
+
+@pytest.fixture
+def features(tmp_path: Path) -> tuple[Path, Path, Path]:
+    """The commands status and undo, the index of the docs and the folder of the feature pages."""
+    cmd, docs = tmp_path / "commands", tmp_path / "docs"
+    for name in ("status", "undo"):
+        _write(cmd / f"{name}.md", "---\ndescription: x\n---\n")
+        _write(docs / "reference" / "commands" / f"{name}.md", f"# /beancount:{name}\n")
+    _write(docs / "guides" / "ask.md", "# Ask\n\n[`/beancount:status`](../reference/commands/status.md#the-summary)\n")
+    _write(docs / "guides" / "undo.md", "# Undo\n\n[`/beancount:undo`](../reference/commands/undo.md)\n")
+    index = _write(docs / "README.md", "# Docs\n\n## Features\n\n- [Ask](guides/ask.md)\n- [Undo](guides/undo.md#steps)\n"
+                                       "\n## Reference\n\n[`/beancount:undo`](reference/commands/undo.md)\n")
+    return cmd, index, docs / "guides"
+
+
+def test_features_fail_for_a_command_without_a_link_from_a_feature_page(features: tuple[Path, Path, Path]) -> None:
+    _write(features[2] / "undo.md", "# Undo\n\nType `[/beancount:undo](../reference/commands/undo.md)`.\n")
+    assert feature_gaps(*features) == ["command undo has no link from a feature page in the list of README.md"]
+
+
+def test_features_fail_for_a_link_from_a_page_that_is_not_in_the_list(features: tuple[Path, Path, Path]) -> None:
+    _, index, _ = features
+    text = index.read_text(encoding="utf-8")
+    # A link in a different section of the index does not put the page into the list.
+    _write(index, text.replace("- [Undo](guides/undo.md#steps)\n", "") + "\n[Undo](guides/undo.md)\n")
+    assert feature_gaps(*features) == ["command undo has no link from a feature page in the list of README.md"]
+
+
+def test_features_pass_when_each_command_is_on_a_page_in_the_list(features: tuple[Path, Path, Path]) -> None:
+    assert feature_gaps(*features) == []
+
+
+def test_features_fail_for_an_index_without_the_list(features: tuple[Path, Path, Path]) -> None:
+    _write(features[1], "# Docs\n\n[Undo](guides/undo.md)\n")
+    assert feature_gaps(*features) == ["README.md has no section '## Features'"]
 
 
 SERVER_SOURCE = '''

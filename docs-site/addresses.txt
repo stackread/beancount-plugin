@@ -1,11 +1,14 @@
 # The published addresses of the docs site: each page and each anchor that a link of an end user can have.
 # Do not delete a line. Write the list again: uv run --project plugin python tools/docs_addresses.py
 /
+/#advanced
 /#advanced-how-the-plugin-works
 /#changelog
 /#documentation-for-end-users
+/#features
 /#get-started
 /#guides
+/#how-it-works
 /#learn
 /#quick-start
 /#reference
