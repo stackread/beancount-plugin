@@ -53,6 +53,18 @@ writes it ([The shipped page](ui/README.md#the-shipped-page)).
 | `moment` | MIT | <https://github.com/moment/moment> |
 | `moment-timezone` | MIT | <https://github.com/moment/moment-timezone> |
 
+## Fonts of the diagrams
+
+`npm ci` in `ui` also installs these two fonts, as dev dependencies. Only
+[`tools/render_diagram.mjs`](tools/render_diagram.mjs) uses them, to draw the text in the PNG of a
+diagram. The repository, the shipped page and the plugin contain no font file. Each installed package
+keeps its licence notice in its file `LICENSE`.
+
+| Package | Font | Licence | Project |
+| --- | --- | --- | --- |
+| `@fontsource/inter` | Inter, © 2020 The Inter Project Authors | OFL-1.1 | <https://github.com/rsms/inter> |
+| `@fontsource/roboto-mono` | Roboto Mono, © 2015 The Roboto Mono Project Authors | OFL-1.1 | <https://github.com/googlefonts/robotomono> |
+
 ## Packages of the docs site
 
 `npm ci` installs these packages from the npm registry into `docs-site/node_modules`. The table
@@ -69,6 +81,7 @@ its licence notice. The build writes it
 | Package | Licence | Project |
 | --- | --- | --- |
 | `@docusaurus/core` | MIT | <https://github.com/facebook/docusaurus> |
+| `@docusaurus/plugin-client-redirects` | MIT | <https://github.com/facebook/docusaurus> |
 | `@docusaurus/plugin-content-docs` | MIT | <https://github.com/facebook/docusaurus> |
 | `@docusaurus/plugin-content-pages` | MIT | <https://github.com/facebook/docusaurus> |
 | `@docusaurus/plugin-sitemap` | MIT | <https://github.com/facebook/docusaurus> |
@@ -126,6 +139,35 @@ tested examples, the help for problems and current pictures. Its licence notice:
 MIT License
 
 Copyright (c) 2025 Erich Owens
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The style guide of the diagrams, [`dev/diagram-style.md`](dev/diagram-style.md), is a changed copy of
+`skills/diagram-design/references/style-guide.md` of the plugin
+[`diagram-design`](https://github.com/cathrynlavery/diagram-design), version 2.6, by Cathryn Lavery (MIT
+licence). The repository contains no code of the plugin. Its licence notice:
+
+```
+MIT License
+
+Copyright (c) 2025 Cathryn Lavery
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

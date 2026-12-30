@@ -59,6 +59,7 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
 | Own skills | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md) | Nothing. An agent starts them by itself. An agent that does not load skills reads them through their path. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
+| Plugin `diagram-design` | [`github.com/cathrynlavery/diagram-design`](https://github.com/cathrynlavery/diagram-design), version 2.6 | Only to draw a diagram: [Diagrams](#diagrams) |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
 | Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec on a Mac: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 
@@ -289,6 +290,46 @@ The limits:
 ### Rules for the developer docs
 
 The rules are in the skill [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md).
+
+### Diagrams
+
+[`diagram-style.md`](diagram-style.md) is the style of each diagram, for the developer docs and for the user docs. It has the
+colours, the fonts, the sizes, and the commands that write and check a PNG.
+
+| Folder | Content |
+| --- | --- |
+| `dev/` | The HTML source of each diagram, also of a diagram for the user docs. The PNG files of the developer docs. |
+| `docs/images/` | The PNG files of the user docs, and the pictures of the app. The docs site does not publish a source. |
+
+**Set up.**
+
+1. To draw a new diagram, install the plugin `diagram-design` in Claude Code:
+
+   ```text
+   /plugin marketplace add cathrynlavery/diagram-design
+   ```
+
+   ```text
+   /plugin install diagram-design@diagram-design
+   ```
+
+   To change a diagram, you do not need the plugin: the source is one HTML file.
+2. To write a PNG, install the packages of `ui` and Chromium: step 1 of the look step in [Tests](#tests). `npm ci` also
+   installs the fonts Inter and Roboto Mono. They are dev dependencies of `ui`, so the built page and the plugin do not hold
+   them.
+
+After a change of a colour in `diagram-style.md`, run the contrast checker of the plugin. It must pass in both modes. The CI
+does not run it, because the CI does not have the plugin:
+
+```bash
+python3 <folder of the plugin>/scripts/verify-contrast.py --style-guide dev/diagram-style.md
+```
+
+- `tools/render_diagram.mjs` writes a PNG. `tests/test_render_diagram.py` runs it on made-up sources. Without the packages of
+  `ui` or Chromium, pytest skips the tests that open a page.
+- `tools/check_diagrams.py` checks the width of the canvas, the size of each text and the size of the PNG.
+  `tests/test_check_diagrams.py` runs it on made-up sources. Its constant `REAL_DIAGRAMS` is empty until ticket #619: the old
+  diagrams do not have the new style yet.
 
 ## Make a release
 
@@ -1162,6 +1203,8 @@ The description of a page for search engines comes from its first paragraph
 | --- | --- |
 | `docs-site/docusaurus.config.js` | The configuration. It reads the pages of `docs/` without `docs/agents/`. |
 | `docs-site/navigation.json` | The navigation. Add each new page of `docs/` here. |
+| `docs-site/addresses.txt` | The list of the [published addresses](#keep-the-old-addresses). A command writes it. |
+| `docs-site/redirects.json` | The [redirects](#keep-the-old-addresses): old address, new address. |
 | `docs-site/src/`, `docs-site/plugins/` | The corrections of the theme and of Docusaurus. The comment of each one gives its reason and the condition to remove it. |
 | `docs-site/plugins/siteLicenses.js` | The build of `LICENSES.txt`, the file with the licence notices. The footer links to it. |
 
@@ -1173,8 +1216,8 @@ site.
 1. It installs the packages, only when it is necessary ([Tests](#tests)).
 2. It builds the site into `docs-site/build/`. Git ignores this folder. A broken link or a broken
    anchor fails the build.
-3. It runs `tests/docs_site/` on the built site: the addresses, the anchors of GitHub, the
-   navigation, the links "Edit this page", the search, the descriptions, the licence notices, the
+3. It runs `tests/docs_site/` on the built site: the addresses, the
+   [old addresses](#keep-the-old-addresses), the anchors of GitHub, the navigation, the links "Edit this page", the search, the descriptions, the licence notices, the
    tables and the text without JavaScript. Small builds check that a broken link fails.
 
 `LICENSES.txt` lists the packages whose code is in the scripts and styles of the site. The preview does
@@ -1198,6 +1241,68 @@ npm --prefix docs-site run build
 ```bash
 uv run --project plugin --group test pytest tests/docs_site
 ```
+
+### Keep the old addresses
+
+An end user can have a link or a bookmark to each page and each heading of the site. Each of these
+addresses must work after a page or a heading moves (spec #598).
+
+`docs-site/addresses.txt` is the list of these addresses. Each line is a page, for example `/learn/`, or
+an anchor of a page, for example `/learn/#the-book`. The list only grows.
+`tests/docs_site/test_site_addresses.py` fails in each of these cases:
+
+- A page of the list is gone, and it has no redirect.
+- An anchor of the list is gone, and it has no alias.
+- The site has a page or an anchor that is not in the list. The anchors of the changelog do not
+  count, because each release adds some.
+
+The message of the test gives the repair.
+
+**When you add a page or a heading**, build the site. Then write the list again:
+
+```bash
+npm --prefix docs-site run build
+```
+
+```bash
+uv run --project plugin python tools/docs_addresses.py
+```
+
+The command keeps each old address. It changes no file when an old address does not work.
+
+**When you change a heading**, add an alias on a line of its own before the heading. The alias is an
+empty HTML anchor with the old anchor as its `id`:
+
+```markdown
+<a id="old-heading"></a>
+
+## New heading
+```
+
+- For the title of a page, add the alias below the title. An alias above it breaks the title in the
+  navigation.
+- When you move a section to a different page, add the alias to the old page, before the text that
+  links to the new place.
+
+**When you move or remove a page:**
+
+1. Add the redirect to `docs-site/redirects.json`. Write both addresses as in the list. The new address
+   has no anchor:
+
+   ```json
+   {
+     "/guides/old-page/": "/guides/new-page/"
+   }
+   ```
+
+2. The redirect keeps the anchor of the old link. So add an alias to the new page for each anchor of
+   the old page that the new page does not have.
+3. When a redirect goes to a page that you move, change its new address too. A redirect to a redirect
+   fails the build.
+
+The package `@docusaurus/plugin-client-redirects` writes the page of each redirect. A redirect works only
+on the site and not in the preview. A reader with an old link to a file on GitHub sees "not found". So keep
+the path of a file where it is possible. An alias works on the site and on GitHub.
 
 ### Change the packages of the docs site
 
@@ -1430,10 +1535,14 @@ tools/                            Testbuch generator, acceptance test for real e
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   check_branch.py (the changelog fragment of a branch and the content of a
                                   release PR, for check.sh, see "Checks of a branch"),
+                                  render_diagram.mjs (writes the PNG of a diagram) and check_diagrams.py (checks the
+                                  size of a diagram and of its text), see "Diagrams",
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
-                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md)
+                                  dev/adr/0012-mcp-sampling-in-the-claude-desktop-app.md),
+                                  docs_addresses.py (writes the list of the published addresses of the docs
+                                  site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
 .claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up"), and two own skills:
@@ -1453,6 +1562,7 @@ dev/language-standard.md          language standard for all text, modules in dev
 dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
+dev/diagram-style.md              style guide of all diagrams, for the plugin diagram-design (see "Diagrams")
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)

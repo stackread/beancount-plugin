@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
-from built_site import build_small_site
+from built_site import ROOT, build_small_site
 from test_docs import anchors
 
 LEARN = "# Learn\n\n## Notes\n\n## Notes\n"
@@ -26,6 +28,18 @@ def test_the_build_passes_for_good_links_and_keeps_the_anchors_of_github(tmp_pat
     expected = anchors(small.docs / "changelog.md")
     assert {"added-1", "konto-für-ausgaben", "use-viewer", "old-name"} <= expected
     assert expected <= small.ids("changelog.md")
+
+
+def test_a_picture_with_a_link_to_its_own_file_opens_the_file(tmp_path) -> None:
+    """A diagram links to its PNG, so that a reader on a phone can enlarge it (spec #598)."""
+    (tmp_path / "docs" / "images").mkdir(parents=True)
+    (tmp_path / "docs" / "images" / "a.png").write_bytes((ROOT / "dev" / "architecture-v4.png").read_bytes())
+    small = build_small_site(tmp_path, {"README.md": "# Home\n\n[![A diagram](images/a.png)](images/a.png)\n"})
+    assert small.returncode == 0, small.output
+    links = re.findall(r'<a [^>]*href="/beancount-plugin/(assets/files/[^"]+)"', small.html("README.md"))
+    assert len(links) == 1, "The picture needs one link to its file."
+    assert not links[0].endswith("/"), f"{links[0]}: the \"/\" at the end breaks the link to the file."
+    assert (small.built / links[0]).is_file(), f"The site has no file {links[0]}."
 
 
 @pytest.mark.parametrize(("link", "target", "message"), [
