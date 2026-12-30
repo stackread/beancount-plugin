@@ -8,7 +8,7 @@ Rules:
 
 - each file is valid YAML;
 - each form sets exactly one label, `bug` or `enhancement`, never `spec`, `ticket` or
-  `ready-for-agent` (the labels of the workflow develop);
+  `ready-for-agent` (labels that only the developer or an agent sets);
 - the first element of each form is the privacy notice: the repository is public;
 - config.yml turns off blank issues and links to the private security report.
 

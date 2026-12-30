@@ -1,17 +1,15 @@
-"""Keep the design and language standards, the workflow files of this repository and AGENTS.md in sync.
+"""Keep the design and language standards, the ADRs and AGENTS.md in sync.
 
 These tests fail when a rule identifier is defined twice or referenced but not defined, when two
 ADRs in dev/adr/ have the same number, when a PT number of dev/design/patterns.md or a REF
 identifier of dev/design/references.md is defined twice, when a relative link breaks, when a core
 of a standard or a module grows past its size limit, when a load matrix and the module files
-differ, when dev/README.md misses the slash command of a skill, when the glossary of the language
+differ, when the glossary of the language
 standard loses its one column of German terms or the load matrix, when the skill beancount-voice of the plugin
 (a module of the language standard) loses its rules CH-1 to CH-9, its row in the load matrix or
-the table "Words of the tools" of the glossary, when AGENTS.md no longer points to the workflow
-or loses a rule of this repository, or when CLAUDE.md no longer imports AGENTS.md.
+the table "Words of the tools" of the glossary, when AGENTS.md no longer points to the standards
+and the skills or loses a rule of this repository, or when CLAUDE.md no longer imports AGENTS.md.
 
-The skills in .claude/skills/ are a read-only copy of the package agent-dev-workflow. The package
-checks their content; node .claude/workflow/scripts/check.mjs checks the copy (spec #408, Q2).
 Each assertion message says what to repair.
 """
 
@@ -28,8 +26,6 @@ STANDARDS = {
     "design": (ROOT / "dev" / "design-standard.md", ROOT / "dev" / "design-standard"),
     "language": (ROOT / "dev" / "language-standard.md", ROOT / "dev" / "language-standard"),
 }
-SKILLS = ROOT / ".claude" / "skills"
-WORKFLOW_CONFIG = ROOT / ".claude" / "workflow" / "config.md"
 DESIGN = ROOT / "dev" / "design"
 ADR_DIR = ROOT / "dev" / "adr"
 AGENTS_MD = ROOT / "AGENTS.md"
@@ -63,10 +59,10 @@ def _standard_files() -> list[Path]:
     return files + [VOICE_SKILL]
 
 
-def _workflow_files() -> list[Path]:
-    """The workflow files of this repository, without the copy of the package in .claude/skills/."""
+def _linked_files() -> list[Path]:
+    """The standards, the design catalogs, the ADRs and the rules for agents."""
     files = _standard_files() + sorted(DESIGN.glob("*.md")) + sorted(ADR_DIR.glob("*.md"))
-    return files + [AGENTS_MD, CLAUDE_MD, WORKFLOW_CONFIG]
+    return files + [AGENTS_MD, CLAUDE_MD]
 
 
 def _definitions() -> dict[str, list[str]]:
@@ -95,7 +91,7 @@ def test_standard_has_rules() -> None:
 def test_referenced_rule_ids_exist() -> None:
     defs = _definitions()
     missing: dict[str, set[str]] = {}
-    for path in _workflow_files():
+    for path in _linked_files():
         for m in REFERENCE.finditer(path.read_text(encoding="utf-8")):
             if m.group(1) not in defs:
                 missing.setdefault(m.group(1), set()).add(_rel(path))
@@ -106,7 +102,7 @@ def test_referenced_patterns_exist() -> None:
     defined = set(PATTERN_DEF.findall((DESIGN / "patterns.md").read_text(encoding="utf-8")))
     assert defined, "dev/design/patterns.md defines no pattern (## PT-n: …)."
     missing: dict[str, set[str]] = {}
-    for path in _workflow_files():
+    for path in _linked_files():
         for ref in PATTERN_REF.findall(path.read_text(encoding="utf-8")):
             if ref not in defined:
                 missing.setdefault(ref, set()).add(_rel(path))
@@ -163,7 +159,7 @@ README_FILES = [ROOT / "README.md", ROOT / "dev" / "README.md", ROOT / "plugin" 
                 *sorted((ROOT / "docs").rglob("*.md"))]
 
 
-@pytest.mark.parametrize("path", _workflow_files() + README_FILES, ids=_rel)
+@pytest.mark.parametrize("path", _linked_files() + README_FILES, ids=_rel)
 def test_relative_links_resolve(path: Path) -> None:
     broken = []
     for target in LINK.findall(path.read_text(encoding="utf-8")):
@@ -241,6 +237,21 @@ def _table_after(text: str, marker: str) -> list[list[str]]:
     return [r for r in rows if not all(set(c) <= set("-: ") for c in r)]
 
 
+def test_standards_name_no_class_of_the_old_workflow() -> None:
+    for path in [*_standard_files(), DESIGN / "patterns.md"]:
+        classes = re.findall(r"(?<![\w-])K[0-3](?![\w-])", path.read_text(encoding="utf-8"))
+        assert not classes, (
+            f"{_rel(path)} names the UI classes {sorted(set(classes))}. Name the kind of change: "
+            "the table is in dev/language-standard.md, section \"Load matrix\" (spec #515, Q4).")
+
+
+def test_end_user_docs_module_keeps_the_licence_of_its_source() -> None:
+    text = (STANDARDS["language"][1] / "docs.md").read_text(encoding="utf-8")
+    for needle in ("Copyright (c) 2026 Matt Pocock", "Permission is hereby granted, free of charge",
+                   "THE SOFTWARE IS PROVIDED"):
+        assert needle in text, f"docs.md lost a part of the MIT licence notice: {needle!r}."
+
+
 def test_language_standard_describes_the_end_user() -> None:
     text = STANDARDS["language"][0].read_text(encoding="utf-8")
     audiences = text.split("## Audiences", 1)[1].split("\n## ", 1)[0]
@@ -293,35 +304,35 @@ def test_voice_skill_repeats_the_words_of_the_tools() -> None:
         "Change both tables together.")
 
 
-def test_agents_md_points_to_the_workflow() -> None:
+def test_agents_md_points_to_the_standards_and_the_skills() -> None:
     text = AGENTS_MD.read_text(encoding="utf-8")
-    for needle in ("develop", "write-docs", "dev/design-standard.md", "dev/language-standard.md",
+    for needle in ("mattpocock-skills", "Sandcastle", "dev/language-standard/docs.md",
+                   "dev/design-standard.md", "dev/language-standard.md",
                    "tools/check_ui_standard.py", "tools/check.sh"):
         assert needle in text, f"AGENTS.md must mention {needle}, so that each session finds it."
-    for skill in sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")):
-        assert f".claude/skills/{skill}/SKILL.md" in text, (
-            f"AGENTS.md must name the path .claude/skills/{skill}/SKILL.md, so that an agent "
-            "without skill support can read the skill.")
 
 
 def test_agents_md_has_the_rules_of_this_repository() -> None:
     text = AGENTS_MD.read_text(encoding="utf-8")
     for needle, why in (
-        (".claude/skills/develop/rules.md", "the rules of the workflow, also for findings"),
-        (".claude/workflow/config.md", "the facts of this repository for the workflow"),
+        ("Never commit on `main`. Never push to `main`.", "rule 1 for main"),
+        ("Each change reaches `main` through a pull request.", "rule 2 for main"),
+        ("Merge into `main` only after the approval of the developer in the session.",
+         "rule 3 for main"),
+        ("A branch name never contains \"claude\".", "rule 4 for main"),
         ("b0r1sp <b0r1sp@users.noreply.github.com>", "the commit author"),
         ("plugin/mcp/beancount_mcp/webui/", "the rule that only the release commits the page"),
         ("ui/src/data/local.json", "the rule that real book data stays local"),
         ("tests/test_webui.py", "the sandbox rule for the tests that open a port"),
     ):
         assert needle in text, (
-            f"AGENTS.md must name {needle}: {why} (spec #408, Q5 and Q8).")
+            f"AGENTS.md must name {needle}: {why} (spec #408, Q5 and Q8; spec #515).")
 
 
 def test_agents_md_has_the_rules_for_pull_requests() -> None:
     text = AGENTS_MD.read_text(encoding="utf-8")
-    login = re.search(r"Commit author: `(\S+) <", WORKFLOW_CONFIG.read_text(encoding="utf-8"))
-    assert login, f"{_rel(WORKFLOW_CONFIG)} lost the key \"Commit author\"."
+    login = re.search(r"^- Commit author: `(\S+) <", text, re.M)
+    assert login, "AGENTS.md lost the line \"- Commit author: \"."
     for needle, why in (
         (f"select(.user.login == \"{login.group(1)}\")",
          "the --jq filter that keeps only the PR comments of the developer"),
@@ -337,19 +348,7 @@ def test_claude_md_imports_agents_md() -> None:
         "CLAUDE.md must import the working rules with the line @AGENTS.md. AGENTS.md is their home.")
 
 
-def test_dev_readme_names_the_slash_command_of_each_skill() -> None:
-    text = (ROOT / "dev" / "README.md").read_text(encoding="utf-8")
-    section = re.search(r"^### Skills and standards\n.+?(?=^##)", text, re.M | re.S)
-    assert section, "dev/README.md lost the section \"Skills and standards\"."
-    for skill in sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md")):
-        assert f"`/{skill}" in section.group(0), (
-            f"dev/README.md, section \"Skills and standards\", must name the slash command "
-            f"/{skill}, so that a developer knows how to call the skill.")
-
-
-# Only the files of this repository. The package agent-dev-workflow checks its skills (spec #408,
-# Q2).
-@pytest.mark.parametrize("path", [AGENTS_MD, STANDARDS["language"][0], WORKFLOW_CONFIG], ids=_rel)
+@pytest.mark.parametrize("path", [AGENTS_MD, STANDARDS["language"][0]], ids=_rel)
 def test_no_rule_fixes_german_for_replies_to_the_developer(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert not re.search(r"(summar|repl|talk)\w* to the (user|developer) in German", text, re.I), (

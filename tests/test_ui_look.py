@@ -1,8 +1,8 @@
 """Adversarial tests for tools/ui_look.mjs (render and look).
 
 The tests need Node, and Playwright with its Chromium in ui (dev/README.md, section "Tests").
-Without them they are skipped; the workflow then writes "automatisch geprüft, nicht visuell geprüft"
-into the review.
+Without them they are skipped; the agent then writes "automatisch geprüft, nicht visuell geprüft"
+into the pull request.
 """
 
 from __future__ import annotations

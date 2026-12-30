@@ -21,10 +21,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-# tools/check.sh is the same command that the AFK sessions run (.claude/skills/develop/afk.md).
-# Each job runs one part of it (ADR 0021): python (pytest, docs site, copy check of the package
-# agent-dev-workflow, size of the plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests of ui). The
-# two jobs run at the same time.
+# tools/check.sh is the same command that a developer or an agent runs before a merge.
+# Each job runs one part of it (ADR 0021): python (pytest, docs site, size of the
+# plugin, fragment of the branch, content of a release PR) and ui (build, size of the page and tests
+# of ui). The two jobs run at the same time.
 jobs:
   python:
     strategy:
@@ -48,12 +48,11 @@ jobs:
       # Same start-up path as the plugin: uv provisions Python and the
       # dependencies from plugin/pyproject.toml. The test group adds pytest.
       - uses: astral-sh/setup-uv@v6
-      # tests/test_shipped_page.py runs ui/scripts/page-hash.mjs with Node.js. The copy
-      # check runs .claude/workflow/scripts/check.mjs with Node.js.
+      # tests/test_shipped_page.py runs ui/scripts/page-hash.mjs with Node.js.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # Steps 5 and 6 of tools/check.sh compare the branch with its base (spec #513, decisions C2,
+      # Steps 4 and 5 of tools/check.sh compare the branch with its base (spec #513, decisions C2,
       # C16 and C18). The base is the base branch of a pull request, or main for a run by hand.
       # The checkout is shallow and has no base commit. So this step fetches the base branch and the full history
       # of both, to find their shared commit. The repository is public: the fetch needs no

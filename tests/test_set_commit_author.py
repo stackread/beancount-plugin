@@ -1,6 +1,6 @@
 """The commit author of a cloud session (ticket #520, spec #512, decision A7).
 
-`tools/set_commit_author.sh` writes the commit author of `.claude/workflow/config.md` into the
+`tools/set_commit_author.sh` writes the commit author of `AGENTS.md` (spec #515) into the
 local git config of the repository, only in a cloud session. A `SessionStart` hook of
 `.claude/settings.json` runs it. Each test runs a copy of the script in a temporary git
 repository, so no test changes the config of this repository.
@@ -20,18 +20,19 @@ SCRIPT = ROOT / "tools" / "set_commit_author.sh"
 SETTINGS = ROOT / ".claude" / "settings.json"
 COMMAND = 'bash "$CLAUDE_PROJECT_DIR"/tools/set_commit_author.sh'
 
-CONFIG = """# Workflow config
+RULES = """# Working rules for this repository
 
-## Repository
+## Way of working
 
-- Owner/repo: `example/book`
+- Follow the standards.
 - Commit author: `Test Author <test-author@users.noreply.example.org>`
+  Commit only as this author.
 """
-CONFIG_WITHOUT_AUTHOR = """# Workflow config
+RULES_WITHOUT_AUTHOR = """# Working rules for this repository
 
-## Repository
+## Way of working
 
-- Owner/repo: `example/book`
+- Follow the standards.
 """
 
 pytestmark = pytest.mark.skipif(
@@ -56,14 +57,13 @@ def environment(tmp_path: Path, remote: str | None) -> dict[str, str]:
     return env
 
 
-def repository(tmp_path: Path, config: str | None) -> Path:
-    """A temporary git repository with a copy of the script and a config of the workflow."""
+def repository(tmp_path: Path, rules: str | None) -> Path:
+    """A temporary git repository with a copy of the script and an AGENTS.md."""
     repo = tmp_path / "repo"
     (repo / "tools").mkdir(parents=True)
     shutil.copy(SCRIPT, repo / "tools" / SCRIPT.name)
-    if config is not None:
-        (repo / ".claude" / "workflow").mkdir(parents=True)
-        (repo / ".claude" / "workflow" / "config.md").write_text(config, encoding="utf-8")
+    if rules is not None:
+        (repo / "AGENTS.md").write_text(rules, encoding="utf-8")
     subprocess.run(["git", "init", "--quiet", str(repo)], check=True, env=environment(tmp_path, None))
     return repo
 
@@ -91,8 +91,8 @@ def one_line(result) -> str:
     return lines[0]
 
 
-def test_a_cloud_session_gets_the_commit_author_of_the_config(tmp_path):
-    repo = repository(tmp_path, CONFIG)
+def test_a_cloud_session_gets_the_commit_author_of_agents_md(tmp_path):
+    repo = repository(tmp_path, RULES)
     line = one_line(run(repo, tmp_path, "true"))
     assert "Test Author <test-author@users.noreply.example.org>" in line
     assert local(repo, tmp_path) == {
@@ -102,8 +102,8 @@ def test_a_cloud_session_gets_the_commit_author_of_the_config(tmp_path):
     }
 
 
-def test_a_commit_after_the_script_has_the_author_and_the_committer_of_the_config(tmp_path):
-    repo = repository(tmp_path, CONFIG)
+def test_a_commit_after_the_script_has_the_author_and_the_committer_of_agents_md(tmp_path):
+    repo = repository(tmp_path, RULES)
     run(repo, tmp_path, "true")
     env = environment(tmp_path, "true")
     subprocess.run(["git", "-C", str(repo), "add", "."], check=True, env=env)
@@ -117,7 +117,7 @@ def test_a_commit_after_the_script_has_the_author_and_the_committer_of_the_confi
 
 
 def test_a_second_run_changes_nothing(tmp_path):
-    repo = repository(tmp_path, CONFIG)
+    repo = repository(tmp_path, RULES)
     run(repo, tmp_path, "true")
     before = (repo / ".git" / "config").read_bytes()
     one_line(run(repo, tmp_path, "true"))
@@ -125,14 +125,14 @@ def test_a_second_run_changes_nothing(tmp_path):
 
 
 def test_the_script_uses_its_own_repository_from_another_working_directory(tmp_path):
-    repo = repository(tmp_path, CONFIG)
+    repo = repository(tmp_path, RULES)
     one_line(run(repo, tmp_path, "true", cwd=tmp_path))
     assert local(repo, tmp_path)["user.name"] == "Test Author"
 
 
 @pytest.mark.parametrize("remote", [None, "", "false", "1"])
 def test_outside_a_cloud_session_the_config_of_the_repository_does_not_change(tmp_path, remote):
-    repo = repository(tmp_path, CONFIG)
+    repo = repository(tmp_path, RULES)
     before = (repo / ".git" / "config").read_bytes()
     line = one_line(run(repo, tmp_path, remote))
     assert "no change" in line and "CLAUDE_CODE_REMOTE" in line
@@ -140,26 +140,26 @@ def test_outside_a_cloud_session_the_config_of_the_repository_does_not_change(tm
 
 
 @pytest.mark.parametrize(
-    "config",
+    "rules",
     [
-        CONFIG_WITHOUT_AUTHOR,
+        RULES_WITHOUT_AUTHOR,
         None,
-        CONFIG.replace("`Test Author <test-author@users.noreply.example.org>`", "`Test Author`"),
-        CONFIG.replace("<test-author@users.noreply.example.org>", "<no-address>"),
+        RULES.replace("`Test Author <test-author@users.noreply.example.org>`", "`Test Author`"),
+        RULES.replace("<test-author@users.noreply.example.org>", "<no-address>"),
     ],
     ids=["no key", "no file", "no address", "address without @"],
 )
-def test_without_a_commit_author_in_the_config_the_script_sets_nothing(tmp_path, config):
-    repo = repository(tmp_path, config)
+def test_without_a_commit_author_in_agents_md_the_script_sets_nothing(tmp_path, rules):
+    repo = repository(tmp_path, rules)
     before = (repo / ".git" / "config").read_bytes()
     line = one_line(run(repo, tmp_path, "true"))
-    assert "no change" in line and "config.md" in line
+    assert "no change" in line and "AGENTS.md" in line
     assert (repo / ".git" / "config").read_bytes() == before
     assert local(repo, tmp_path) == {}
 
 
 def test_outside_a_git_repository_the_script_ends_with_exit_code_0(tmp_path):
-    repo = repository(tmp_path, CONFIG)
+    repo = repository(tmp_path, RULES)
     shutil.rmtree(repo / ".git")
     env = environment(tmp_path, "true")
     env["GIT_CEILING_DIRECTORIES"] = str(tmp_path)
@@ -169,12 +169,17 @@ def test_outside_a_git_repository_the_script_ends_with_exit_code_0(tmp_path):
     assert "not a git repository" in one_line(result)
 
 
-def test_the_script_reads_the_commit_author_of_this_repository():
-    """The line of the real config has the format that the script reads."""
-    config = (ROOT / ".claude" / "workflow" / "config.md").read_text(encoding="utf-8")
-    lines = [line for line in config.splitlines() if line.startswith("- Commit author: ")]
-    assert len(lines) == 1
-    assert lines[0].endswith(">`") and " <" in lines[0] and "@" in lines[0]
+def test_the_script_reads_the_commit_author_of_this_repository(tmp_path):
+    """The script finds the commit author in the real AGENTS.md, which has the line only once."""
+    rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert len([line for line in rules.splitlines() if line.startswith("- Commit author: ")]) == 1
+    repo = repository(tmp_path, rules)
+    one_line(run(repo, tmp_path, "true"))
+    assert local(repo, tmp_path) == {
+        "user.name": "b0r1sp",
+        "user.email": "b0r1sp@users.noreply.github.com",
+        "commit.gpgsign": "false",
+    }
 
 
 def session_start_hooks() -> list[dict]:
@@ -189,14 +194,6 @@ def test_a_session_start_hook_runs_the_script_for_each_source():
     assert hook["type"] == "command" and 0 < hook["timeout"] <= 30
 
 
-def test_the_hook_for_the_facts_of_the_session_does_not_change():
-    assert session_start_hooks()[0] == {
-        "matcher": "resume|compact",
-        "hooks": [
-            {
-                "type": "command",
-                "command": 'bash "$CLAUDE_PROJECT_DIR"/.claude/workflow/scripts/session-facts.sh',
-                "timeout": 5,
-            }
-        ],
-    }
+def test_no_other_session_start_hook_runs():
+    """The resume hook of the old workflow is gone (spec #515)."""
+    assert [h["command"] for e in session_start_hooks() for h in e["hooks"]] == [COMMAND]

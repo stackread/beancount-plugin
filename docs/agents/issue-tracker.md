@@ -22,6 +22,8 @@ File issues only into the user's own repo. Never file into `mattpocock/skills` (
 
 These rules win over the text of a skill and over the other sections of this file.
 
+In a cloud session, `gh issue` does not work. Use the same call with `gh api` (REST), as `AGENTS.md` says.
+
 ### Specs
 
 - A spec gets the label `spec`, never `ready-for-agent`. This applies to `/to-spec` too.
@@ -30,7 +32,7 @@ These rules win over the text of a skill and over the other sections of this fil
 
 ### Tickets
 
-- Only the tickets of the spec in work have `ready-for-agent`. `/to-tickets` sets the label `ticket` and the status Todo, and never `ready-for-agent`: that label comes when the build starts (see **Statuses** below). `/triage` sets it on an issue outside of the spec in work only after the developer confirms it.
+- Only the tickets of the spec in work, or a ticket that a session builds by hand, have `ready-for-agent`. `/to-tickets` sets the label `ticket` and the status Todo, and never `ready-for-agent`: that label comes when the build starts (see **Statuses** below). `/triage` sets it on an issue outside of the spec in work only after the developer confirms it.
 - `/to-tickets` sets `ready-for-human` on a ticket whose work needs the developer.
 - Each ticket has the section "Blocked by" in its text, also when a native link exists. It names each blocker as `#<n>`, or "None (can start immediately)". The planner of Sandcastle does not read the native links.
 
@@ -54,7 +56,8 @@ spec branch, it stays In progress without a label. When the pull request to `mai
 The label `ready-for-agent` is separate from the status. `/to-tickets` creates the tickets with the label
 `ticket`, the status Todo and without `ready-for-agent`. The label `ticket` stays, also after the close. `ready-for-agent` comes when the build starts: the session that prepares the build
 (R7) sets it on the tickets of this run, after the comparison of R4. For a ticket built by hand, the
-session sets it at its start.
+session sets it at its start. Exception: while a run of Sandcastle is active, do not set it, because the run
+would build this ticket too. The status In progress is then enough.
 
 The status says how far a ticket is. The label says who acts next, and only when they can act now:
 

@@ -5,7 +5,7 @@ A pattern is a fixed combination of components that solves one frequent design p
 in this repository, examples from other products and the rules. Start each design from a
 pattern. If no pattern fits, record a new one here after the decision.
 
-The workflow that uses this catalog: `.claude/skills/feature-design/SKILL.md`.
+The design of each new view and each new element uses this catalog.
 
 ## Overview
 
@@ -56,7 +56,7 @@ pattern. They are examples, not a model to copy.
 
 - **Structure:** an MCP tool in `server.py`, a command in `plugin/commands/<name>.md` that calls
   it, and the chat answer that Claude writes from the result.
-- **Rules:** the messages of the tool and the text of the command are UI text (class K1):
+- **Rules:** the messages of the tool and the text of the command are UI text (a change of text only):
   `text`, `numbers`, `messages`. A tool that changes the book shows the change first and waits for a
   "yes" (server instructions, FL-6).
 - **Typical decisions:** Who starts the function (command, scheduled task, other tool)? Does it
@@ -84,7 +84,7 @@ pattern. They are examples, not a model to copy.
   primary button (TB-4, S-9). A summary line with the counts. After the action: a toast with the
   count and "Rückgängig machen" (ST-6, FL-1). The list uses PT-10.
 - **Base:** `propose_transactions` (proposal with duplicate key, `skipped_as_already_imported`),
-  `commit_proposal`. In the chat today; a page would be class K3.
+  `commit_proposal`. In the chat today; a page would be a new view.
 - **Rules:** `pages` (TB, PG), `flows` (FL-1, FL-6, ST-6), `numbers`, `messages`.
 - **Typical decisions:** Which statuses? What is a duplicate (key, date tolerance)? Does a
   match with a manual entry keep the amount of the bank?
@@ -682,12 +682,13 @@ of the book. A click on a card opens the page that explains the number
 ## Examples: from a request to patterns
 
 These examples show how a request leads to patterns and to the first question. They are not a
-fixed list. Classify each request on its own (`classify.md`).
+fixed list. Find the kind of change of each request on its own
+([kinds of change](../language-standard.md#load-matrix)).
 
-| Request of the developer | Class | Patterns | First question of the grilling |
+| Request of the developer | Kind of change | Patterns | First question of the grilling |
 | --- | --- | --- | --- |
-| "Erstelle einen Import für eine neue Datenquelle" | K1 (new source in the chat) or K3 (import page) | PT-0, PT-3, PT-2 | A new source in the existing flow, or a new view? |
-| "Erstelle eine Funktion, die regelmäßig Daten prüft" | K1 or K2 | PT-0, PT-6, PT-4 | Who starts the checks, and where does the result appear? |
-| "Erstelle eine Übersicht eines Kontos" | K3, or K2 as a tab of the report | PT-1, PT-4 | Is the primary goal the balance, the upcoming payments or the spending? |
-| "Füge eine Seite für die Kategorisierungsregeln hinzu" | K3 | PT-5, PT-2 | Does the end user edit rules, or only check the proposals of the rules? |
-| "Erstelle eine Seite, auf der Claude einen Plan für ein Ziel vorschlägt" | K3 | PT-14, PT-0, PT-12 | Which tool calculates the result, and which action applies it? |
+| "Erstelle einen Import für eine neue Datenquelle" | Text only (new source in the chat) or new view (import page) | PT-0, PT-3, PT-2 | A new source in the existing flow, or a new view? |
+| "Erstelle eine Funktion, die regelmäßig Daten prüft" | Text only or new element | PT-0, PT-6, PT-4 | Who starts the checks, and where does the result appear? |
+| "Erstelle eine Übersicht eines Kontos" | New view, or new element as a tab of the report | PT-1, PT-4 | Is the primary goal the balance, the upcoming payments or the spending? |
+| "Füge eine Seite für die Kategorisierungsregeln hinzu" | New view | PT-5, PT-2 | Does the end user edit rules, or only check the proposals of the rules? |
+| "Erstelle eine Seite, auf der Claude einen Plan für ein Ziel vorschlägt" | New view | PT-14, PT-0, PT-12 | Which tool calculates the result, and which action applies it? |

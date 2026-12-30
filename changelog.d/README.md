@@ -26,12 +26,12 @@ follows.
 
 Who writes the line:
 
-- For a spec, the coordinator creates the fragment with this line when it creates the spec
+- For a spec, the session of the spec creates the fragment with this line when it creates the spec
   branch. The level comes from the line "Release impact" of the spec. The tickets only add
-  entries. The coordinator checks the level before it opens the spec PR.
+  entries. The session of the spec checks the level before it opens the spec PR.
 - For a spec that Sandcastle builds, the session that prepares the build creates the fragment with
   this line, in the same way.
-- In the fast lane and in a finding fix, the session of the change writes the line.
+- For a small change and for the fix of a finding, the session of the change writes the line.
 - For a confidential security fix, the session that writes the fix writes the line.
 
 ## Levels
@@ -67,10 +67,25 @@ bullet line. A long entry continues on lines with two leading spaces. Do not wri
 In the section of a version, the entries of the fragments with a number come first, in rising
 order of the numbers. The entries of the advisory fragments follow, in the order of their names.
 
-The template for the groups is
-[`changelog-entry.md`](../.claude/skills/write-docs/templates/changelog-entry.md). The template
-is a read-only copy of the workflow package and does not have the line `Impact:`. Add the line
-yourself.
+The template for the groups. Write each link as seen from `docs/changelog.md`.
+
+```
+### Added
+
+- <What the end user can do now.> See [`<item>`](reference/<page>.md#<anchor>).
+
+### Changed
+
+- <What works differently now, and what the end user must do, if anything.>
+
+### Removed
+
+- <What is gone, and what to use instead.>
+
+### Fixed
+
+- <What was wrong and is correct now.>
+```
 
 `tests/test_changelog_fragments.py` checks the format: the name, the line `Impact:`, the groups
 and the entries.

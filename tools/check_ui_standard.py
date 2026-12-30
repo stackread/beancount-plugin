@@ -28,7 +28,7 @@ reads only literal sizes; a spread {...props} can set each size. JSX in a templa
 example and is not checked.
 
 It finds only these patterns. It cannot judge the quality of a layout, the order of heading
-levels or a chart; the review in .claude/skills/feature-design/review.md does that.
+levels or a chart; the review of the change does that.
 
 It also finds a table without the search toolbar (TB-13): a .tsx/.jsx file that renders `<EuiTable`
 or `<EuiBasicTable` and imports neither `ListTable` nor `TableToolbar`. The finding is on the line

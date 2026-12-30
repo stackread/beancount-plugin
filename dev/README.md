@@ -5,70 +5,74 @@ The docs for end users are in [`docs/`](../docs/README.md).
 
 ## Development workflow
 
-Each change goes through the workflow `develop`
-([`.claude/skills/develop/SKILL.md`](../.claude/skills/develop/SKILL.md)). It follows the AFK
-pattern ("away from keyboard"): the developer works with the agent before and after a run, and the
-agents build all tickets of a spec alone in between, on one spec branch. The developer reviews the
-spec PR; after the approval, the agent merges it into `main`. A small change takes the fast lane:
-one ticket, one session, one PR to `main` ([Merge a small change](#merge-a-small-change)).
+The developer plans each change with the skills of the plugin `mattpocock-skills`. Sandcastle or the
+skill `/implement` builds it. The reasons are in ADR
+[0515](adr/0515-skills-and-sandcastle.md).
 
-The skills of the plugin `mattpocock-skills` run beside `develop` and do not start it (spec #515).
-Their rules are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). Their settings are in
-[`docs/agents/`](../docs/agents/).
+| Situation | Call |
+| --- | --- |
+| Plan a new change | `/grill-with-docs <request>`, then `/to-spec` |
+| Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
+| Review a spec | [Review of a spec before its tickets](../AGENTS.md#review-of-a-spec-before-its-tickets) |
+| Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
+| Build a spec | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
+| Build one ticket, or a small change | `/implement <n>` in a new session ([Merge a small change](#merge-a-small-change)) |
+| Sort the findings | `/triage` |
+| Review a diff | `/code-review <base>` |
+| Collect improvements after a session | `/retro` |
+
+The rules for this work are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills). The settings of the skills are in
+[`docs/agents/`](../docs/agents/). The standards for all changes are the
+[design standard](design-standard.md) and the [language standard](language-standard.md).
 
 Each PR to `main` gets a merge commit
 ([`AGENTS.md`](../AGENTS.md#release-with-each-merge)). When the merged branch has a changelog
 fragment, the same session makes the release directly after the merge
 ([Make a release](#make-a-release)).
 
-The workflow is the package
-[`stackread/agent-dev-workflow`](https://github.com/stackread/agent-dev-workflow). Its README
-describes the skills, the phases and the scripts. This repository holds a read-only copy of
-version [`.claude/workflow/VERSION`](../.claude/workflow/VERSION) (spec #408, ADR
-[0408](adr/0408-switch-to-agent-dev-workflow.md)):
-
-| Path | Content |
-| --- | --- |
-| `.claude/skills/` | The 8 skills of the package. |
-| [`.claude/skills/develop/rules.md`](../.claude/skills/develop/rules.md) | The rules of the workflow: branch names, merges, commits, issues and PRs, findings. |
-| [`.claude/workflow/config.md`](../.claude/workflow/config.md) | The facts of this repository for the skills. Only this file of the copy changes in this repository. |
-| `.claude/workflow/scripts/` | `update.sh`, `session-facts.sh`, `frontier.mjs`, `check.mjs`. |
-| `.claude/workflow/checksums` | The SHA-256 checksum of each copied file. |
-| `.claude/settings.json` | The `SessionStart` hook of the package: after a resume or a compaction, `session-facts.sh` prints the facts of the session. |
-
-`.claude/settings.json` has a second `SessionStart` hook, which is not a part of the package. At
-each start, resume, compaction and clear of a session, it runs
-[`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision A7):
+`.claude/settings.json` has one `SessionStart` hook. At each start, resume, compaction and clear of a
+session, it runs [`tools/set_commit_author.sh`](../tools/set_commit_author.sh) (spec #512, decision
+A7):
 
 - In a cloud session, the environment variable `CLAUDE_CODE_REMOTE` is `true`. The script then
   writes `user.name`, `user.email` and `commit.gpgsign false` into the local git config. The name
-  and the address are the key "Commit author" of `.claude/workflow/config.md`.
+  and the address are the line "Commit author" of [`AGENTS.md`](../AGENTS.md#way-of-working).
 - On the computer of the developer, the script changes nothing.
 - The rules for the agent and for the commits of a cloud session are in [`AGENTS.md`](../AGENTS.md#way-of-working).
 
-The rules for a finding are in [`develop`, section "Findings"](../.claude/skills/develop/SKILL.md#findings).
-A gap of the workflow itself is a `finding` issue in `stackread/beancount-plugin` too. The rule
-is in [`AGENTS.md`](../AGENTS.md#skills).
+The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpocock-skills), point
+"Problem beside the task", and in its section [Security findings](../AGENTS.md#security-findings).
 
 ### Merge a small change
 
-A small change is a fast-lane ticket or a finding fix. The agent commits on a work branch. The rule
-and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
-reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of a
-fast-lane ticket. For a finding fix, use `finding` and `finding-work`. These steps replace the steps "Branch", "PR" and
-"Merge" of the fast lane in [`spec.md`](../.claude/skills/develop/spec.md#fast-lane-and-finding-fix).
+A small change is one ticket without a spec, or the fix of a finding. It needs a spec instead in each
+of these cases: it needs more than one session or a design decision, it adds a new view or a new
+element ([kinds of change](language-standard.md#load-matrix)), or it touches an area of an open spec.
+
+Before step 1, the issue exists and the developer approved it. For a ticket, write its text into a
+file outside the repository and create it:
+`gh api repos/stackread/beancount-plugin/issues -f title='<title>' -F body=@<file> -f 'labels[]=ticket'`.
+
+The agent commits on a work branch. The rule and the names of the branches are in [`AGENTS.md`](../AGENTS.md#release-with-each-merge), the
+reason is in ADR [0513](adr/0513-release-with-each-merge.md), C20. The commands show the names of
+a ticket. For the fix of a finding, use `finding` and `finding-work`.
 
 1. Create the branch from `main` without a commit: `git fetch origin main`, then
    `git push origin origin/main:refs/heads/ticket/<n>-<slug>`.
 2. Create the work branch: `git fetch origin ticket/<n>-<slug>`, then
    `git checkout -B ticket-work/<n>-<slug> origin/ticket/<n>-<slug>`. Build, check and review the
-   change there (steps 6 to 9 of `develop`, or `/implement`). Push it.
-3. Open a PR from the work branch into `ticket/<n>-<slug>`. No CI run starts for it
-   ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
+   change there with `/implement`. A change in `plugin/` or `ui/` needs a
+   [changelog fragment](../changelog.d/README.md). Run `tools/check.sh`: it must pass. Push it:
+   `git push -u origin ticket-work/<n>-<slug>`.
+3. Open a PR from the work branch into `ticket/<n>-<slug>`. Write its text into a file outside the
+   repository first:
+   `gh api repos/stackread/beancount-plugin/pulls -f title='<title>' -f head=ticket-work/<n>-<slug> -f base=ticket/<n>-<slug> -F body=@<file>`.
+   No CI run starts for it ([Tests](#tests)): `tools/check.sh` passed in step 2. Squash-merge it:
    `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=squash`. GitHub
    deletes the work branch.
-4. Open the PR from `ticket/<n>-<slug>` to `main`. Its body starts with `Closes #<n>`. Give the
-   developer the URL.
+4. Open the PR from `ticket/<n>-<slug>` to `main`:
+   `gh api repos/stackread/beancount-plugin/pulls -f title='<title>' -f head=ticket/<n>-<slug> -f base=main -F body=@<file>`.
+   Its body starts with `Closes #<n>`. Give the developer the URL.
 5. For a repair after this, do steps 2 and 3 again.
 6. Merge the PR with [the steps of a release](#before-the-merge), from step 1.
 
@@ -76,14 +80,15 @@ fast-lane ticket. For a finding fix, use `finding` and `finding-work`. These ste
 
 Use the call "update branch" of GitHub for the PR to `main`, so that GitHub makes the merge commit:
 `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/update-branch`. Then run
-`git fetch origin ticket/<n>-<slug>` and check it out:
-`git checkout -B ticket/<n>-<slug> origin/ticket/<n>-<slug>`.
+`git fetch origin <branch>` and check it out: `git checkout -B <branch> origin/<branch>`.
 
 With a conflict, the call fails. A squash merge cannot resolve it, because it does not record `main`
-as a parent. Then make the branch again from the new `main`:
+as a parent. For a spec branch, stop and ask the developer. For a branch `ticket/*` or `finding/*`,
+make the branch again from the new `main`:
 
 1. Create the work branch from `origin/ticket/<n>-<slug>`, as in step 2. Run
-   `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push.
+   `git merge origin/main` there, resolve the conflict, run `tools/check.sh`, commit and push. In
+   `plugin/mcp/beancount_mcp/webui/`, take the side of `main`: the release builds the page again.
 2. Delete the branch: `git push origin --delete ticket/<n>-<slug>`. GitHub closes its PR.
 3. Do steps 1, 3 and 4 again. The new PR names the closed PR.
 
@@ -121,7 +126,7 @@ sandbox (Seatbelt).
 
 **Start a build.** Do these steps in the clone before each start.
 
-1. Check out the work branch `spec-work/<n>-<slug>`. Sandcastle merges the tickets into the branch
+1. Run `git fetch origin`. Check out the work branch `spec-work/<n>-<slug>`. Sandcastle merges the tickets into the branch
    that is checked out.
 2. Read the changes that an earlier build made to the files that run on your computer. `<commit>` is
    the commit of the last check. For the first check, it is `origin/spec/<n>-<slug>`.
@@ -136,7 +141,7 @@ sandbox (Seatbelt).
    git status --short --ignored
    ```
 
-3. Compare the tickets ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then set
+3. Check and compare the tickets ([`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), step 2). Then set
    the label on the tickets of this run:
 
    ```bash
@@ -174,59 +179,27 @@ The build ends when no ticket is left that is not blocked, or after 10 rounds. A
 the cause and start again with step 1. Then continue with step 3 of
 [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
 
-### Update the workflow
+### Rules for the developer docs
 
-Do not change a copied file by hand. `node .claude/workflow/scripts/check.mjs` (step "Workflow
-copy" of `tools/check.sh`) fails on each changed or missing file. An update is a fast-lane change:
+These rules apply to the documentation for developers of the
+[table of audiences](language-standard.md#audiences). The rules for the language are in the section
+[Developer text](language-standard.md#developer-text).
 
-1. Clone the package: `git clone https://github.com/stackread/agent-dev-workflow <folder>`.
-2. Run `bash .claude/workflow/scripts/update.sh v<version> --from <folder>`.
-3. Read the changelog entries that the script prints. Write them into the PR. For a MAJOR version,
-   write the migration steps into the PR.
-4. Add each new key of the package config to `.claude/workflow/config.md`.
-5. Run `tools/check.sh`.
-
-`update.sh` keeps `.github/workflows/release.yml`: this repository adapted its copy.
-
-### Skills and standards
-
-| Item | Use it for |
-| --- | --- |
-| Skill [`develop`](../.claude/skills/develop/SKILL.md) | Each change, from the request to the merge into `main`. |
-| Skill [`grilling`](../.claude/skills/grilling/SKILL.md) | The questions to the developer about the open decisions of a request. |
-| Skill [`feature-design`](../.claude/skills/feature-design/SKILL.md) | The design phase of `develop` for a visible change (UI class K1 to K3). |
-| Skill [`write-docs`](../.claude/skills/write-docs/SKILL.md) | Each change of documentation, for end users and for developers. |
-| Skill [`review`](../.claude/skills/review/SKILL.md) | The automated review of a diff or of a merge commit by sub-agents. |
-| Skill [`release`](../.claude/skills/release/SKILL.md) | The command `/release` of the developer. The steps are in [Make a release](#make-a-release), not in the skill. |
-| Skill [`sweep`](../.claude/skills/sweep/SKILL.md) | A report of the sessions, branches and issues that the workflow leaves behind. |
-| Skill [`retro`](../.claude/skills/retro/SKILL.md) | The gaps of a finished spec. It files each gap of the workflow as a `finding` issue in `stackread/beancount-plugin` ([`AGENTS.md`](../AGENTS.md#skills)). |
-| [`design-standard.md`](design-standard.md) | Design rules. |
-| [`language-standard.md`](language-standard.md) | Rules for all text, with the language for each audience. |
-| [`AGENTS.md`](../AGENTS.md) | Working rules for each agent in this repository. [`CLAUDE.md`](../CLAUDE.md) imports it for Claude. |
-
-To call a skill, type its slash command in the chat, for example `/develop`. Write the request
-after the command. The steps of each phase are in
-[`develop`](../.claude/skills/develop/SKILL.md).
-
-| Situation | Call |
-| --- | --- |
-| Start a new change (phase A) | `/develop <request>`, for example `/develop Demobuch als Testdaten` |
-| Get questions about a plan | `/grilling <plan>` |
-| Start the design phase directly when you know the class (K1 to K3) | `/feature-design <request>` |
-| Build a released ticket (phase B) | `/develop setze Ticket <n> um`, for example `/develop setze Ticket 12 um` |
-| Work in the review comments (phase C) | In the coordinator session: `Arbeite die Review-Kommentare von PR #<n> ein` |
-| Approve the spec PR (phase C) | In the coordinator session: `approved` |
-| Fix a finding | In a new session: `/develop fix finding #<n>`. Approve its PR in that session: `approved` |
-| Write, change or review docs | `/write-docs <request>`, for example `/write-docs prüfe docs/learn.md` |
-| Review a diff | `/review <branch or PR>` |
-| Make a version release | `/release` or `/release <version>` |
-| Clean up sessions, branches and issues | `/sweep` |
-| Collect the gaps of a finished spec | `/retro <spec-n>` |
-
-An agent with skill support also starts each skill without the slash command when the request
-matches the `description` of the skill. Usually, `feature-design` starts from step 2 of `develop`.
-Only the developer starts the skills `release`, `sweep` and `retro`. A merge with a changelog
-fragment starts a release without the skill ([Make a release](#make-a-release)).
+- Each fact has exactly one home. Each other place that needs the fact links to the home, with at
+  most one line of summary.
+- Update each document that the change makes wrong. Each command, path, name and number in a changed
+  document exists and is spelled as in the code.
+- When a change adds a file or a folder that a developer must know, add one line to the
+  [structure of the repository](#structure-of-the-repository).
+- A diagram uses the names of its source of truth. A diagram of a part that is not built says
+  "Planned" and names the spec.
+- After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it.
+  Commit both files.
+- Do not use the identifier of a removed rule of a standard again.
+- A spec has one ADR. Write a second decision of the same spec into that ADR. Do not change the
+  decisions of an accepted ADR. Write a new ADR that changes it, and name the old ADR in its status
+  line. When the new ADR replaces the old one, write the old approach into its section "Considered
+  Options". Then delete the old file. A line in an old ADR that points to the newer ADR is allowed.
 
 ## Make a release
 
@@ -234,25 +207,22 @@ A release brings the changes on `main` to the end user. Claude Code keeps an ins
 its cached copy until the version in `plugin/.claude-plugin/plugin.json` changes. Each merge into
 `main` that brings a changelog fragment gets a release, directly after the merge. One approval of
 the developer covers the merge and its release (spec #513, ADR
-[0513](adr/0513-release-with-each-merge.md)). A release of a version is not the release of tickets
-in step 5 of `develop`.
+[0513](adr/0513-release-with-each-merge.md)).
 
-This section is the only source of the release steps. The skill
-[`release`](../.claude/skills/release/SKILL.md) has other steps: do not follow them
+This section is the only source of the release steps
 ([`AGENTS.md`](../AGENTS.md#release-with-each-merge)).
 
 - **Which merge gets a release:** a merge of a branch with a fragment. Each change of a file in
   `plugin/` or `ui/` has one
   ([Which change has a fragment](../changelog.d/README.md#which-change-has-a-fragment)).
-- **Who writes the line `Impact:`:** the coordinator of a spec, or the session of a change without
+- **Who writes the line `Impact:`:** the session of the spec, or the session of a change without
   a spec ([Line `Impact:`](../changelog.d/README.md#line-impact)). The line sets the level of the
   release ([Levels](../changelog.d/README.md#levels)).
-- **The agent of the release:** the session that merges the PR into `main`. It is the coordinator
-  of a spec, or the session of a fast-lane ticket or of a finding fix. In the steps, "the agent" is
-  this session.
-- **`/release` of the developer** starts the same steps. A session with a PR that is not merged
+- **The agent of the release:** the session that merges the PR into `main`. It is the session
+  of the spec or of the small change. In the steps, "the agent" is this session.
+- **The developer asks for a release:** the same steps apply. A session with a PR that is not merged
   starts at step 1. Each other session starts at [A release that is open](#a-release-that-is-open).
-- **`/release <version>`** is for version 1.0.0 only. The approval then names this version. In steps
+- **The developer names a version:** this is for version 1.0.0 only. The approval then names this version. In steps
   4.1, 6.3 and 7.2, `--next-version` must pass, but do not compare its version. Step 7.6 runs
   `uv run --project plugin python tools/release.py <version>`.
 
@@ -276,9 +246,8 @@ as verified (ADR 0513, C8).
 2. **Agent: bring `main` into the branch and run the checks.**
    1. Get the history and the tags: `git fetch origin main --tags`. In a shallow clone, for
       example in a cloud session, run `git fetch --unshallow origin main --tags` instead.
-   2. If `git log --oneline HEAD..origin/main` prints a commit, bring `main` into the branch. For a
-      spec branch, run `git merge --no-edit origin/main` and push. For a branch `ticket/*` or
-      `finding/*`, follow [Bring `main` into the branch](#bring-main-into-the-branch).
+   2. If `git log --oneline HEAD..origin/main` prints a commit, bring `main` into the branch:
+      follow [Bring `main` into the branch](#bring-main-into-the-branch).
    3. Run `tools/check.sh`. It must pass.
 3. **Agent: run the checks of the release PR now.** So a problem shows before the merge.
    1. Start the workflow `tests` by hand on the pushed branch. Only such a run and a release PR
@@ -300,12 +269,13 @@ as verified (ADR 0513, C8).
       holds the new build. It passed in step 2.
    6. Discard the build: `git checkout -- plugin/mcp/beancount_mcp/webui`, then
       `git clean -f plugin/mcp/beancount_mcp/webui`. Only the release commits it.
-4. **Agent: get the version and list the security findings.**
+4. **Agent: get the version and list the open findings.**
    1. Run `uv run --project plugin python tools/release.py --next-version`. It prints the version.
    2. List each security finding of the session with the result of its probe
       ([`AGENTS.md`](../AGENTS.md#security-findings)). Write the list only in the session.
+   3. List each finding of the code review that is not repaired, with the reason.
 5. **Agent: ask for the one approval. Developer: answer in the session.** The question names the
-   PR, the version and each security finding. Example of the answer: "approved: merge spec PR #n
+   PR, the version, each security finding and each open review finding. Example of the answer: "approved: merge spec PR #n
    and release 0.6.0". A GitHub comment is not an approval.
 
    A branch without a fragment gets no release. For it, steps 3, 4.1, 6.3 and 7 to 14 do not run,
@@ -313,17 +283,22 @@ as verified (ADR 0513, C8).
 6. **Agent: check again and merge.**
    1. Do step 1 again. If a release is open now, stop.
    2. If `main` moved, do step 2 again. A merge without a conflict keeps the approval. After a
-      conflict that you resolved by hand, ask for the approval again.
+      conflict that you resolved by hand, or after another change on the branch, ask for the
+      approval again.
    3. Do step 4.1 again. If the version is not the approved version, stop and ask again.
-   4. Check that the CI of the PR passes: recipe "Read the CI checks of a PR" of
-      [`recipes.md`](../.claude/skills/develop/recipes.md).
+   4. Read the newest commit of the PR and its merge state. The base must be `main`, and
+      `mergeable` must be `true`:
+      `gh api repos/stackread/beancount-plugin/pulls/<pr> --jq '[.head.sha, .base.ref, .mergeable, .mergeable_state] | @tsv'`.
+      Then read its CI. Each `conclusion` must be `success`. Only the job `deploy` of `pages.yml` has
+      `skipped`:
+      `gh api repos/stackread/beancount-plugin/commits/<head sha>/check-runs --jq '.check_runs[] | [.name, .status, .conclusion] | @tsv'`.
    5. Merge with a merge commit:
       `gh api -X PUT repos/stackread/beancount-plugin/pulls/<pr>/merge -f merge_method=merge`.
 
 ### After the merge
 
-Do the release directly after the merge. The other items of step 14 of `develop`, for example the
-broadcast, come after step 14 of this list.
+Do the release directly after the merge. Each other step of the work, for example the deletion of the
+old branches, comes after step 14 of this list.
 
 7. **Agent: prepare the release on the work branch.**
    1. Do step 2.1 again.
@@ -701,7 +676,7 @@ tools/check.sh
 ```
 
 `tools/check.sh` runs two parts at the same time: `python` and `ui`. The part `python` has
-pytest, the docs site, the copy check of the workflow, the size of the plugin and the two
+pytest, the docs site, the size of the plugin and the two
 [checks of a branch](#checks-of-a-branch). The part `ui`
 has the build, the size of the page and the tests of `ui`, and the steps of the flags `--page`
 and `--page-run`. In the part `ui`, the tests run at the same time as the build and the size of
@@ -779,7 +754,7 @@ an exact version. To run the look step:
 4. Open the screenshot. `tools/check.sh` prints its path.
 
 GitHub Actions does not run the look step,
-because it needs a running page ([ADR 0003](adr/0003-develop-workflow-afk.md)).
+because it needs a running page.
 
 `tests/test_ui_look.py` uses the same Chromium. When the Playwright of `ui` cannot start
 its Chromium, pytest skips these tests and gives the error of the start. A cloud session of Claude
@@ -900,14 +875,15 @@ Community files:
 `tests/test_issue_forms.py` and `tests/test_workflows.py` need PyYAML from the dependency group
 `docs`. `tools/check.sh` runs them in the step "Docs site".
 
-`tests/test_design_docs.py` checks the relative links of the workflow files of this repository
-(standards, catalogs, ADRs, `AGENTS.md`, `CLAUDE.md`, `.claude/workflow/config.md`), without
-anchors. It does not check the copied skills: the package checks them, and the step "Workflow
-copy" of `tools/check.sh` checks the copy.
+`tests/test_design_docs.py` checks the relative links of the standards, the catalogs, the ADRs,
+`AGENTS.md` and `CLAUDE.md`, without anchors.
+
+`tests/test_no_workflow_package.py` fails for a leftover of the workflow package that this repository
+used before spec #515. Its docstring lists the places that keep the old names.
 
 `tests/test_repository_name.py` checks each file that git tracks for the three old names of the
 repository and of the docs site. Its constant `OLD_NAMES` holds the old names. Its docstring
-lists the four places that keep one.
+lists the three places that keep one.
 
 `tools/generate_bank_austria_fixture.py` makes the Bank Austria fixture in
 `tests/fixtures/bank_austria/` (`rows.jsonl` and `sample.xls`). It uses only synthetic data and a
@@ -955,7 +931,7 @@ The repair of each failure of the step "Fragment of the branch":
 
 | Message | Repair |
 | --- | --- |
-| "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the coordinator adds it to the spec branch: tell the coordinator. |
+| "The branch changes what the plugin ships", and `changelog.d/` holds no fragment | Add the fragment `changelog.d/<n>.md`. For a ticket of a spec, the session of the spec adds it to the spec branch: tell that session. |
 | "The branch adds a fragment (…) and changes no file in plugin/ and no file in ui/" | Delete the fragment. Only a pull request to `main` fails. Each other run prints a note, because a spec branch has its fragment before its first change of such a file. |
 | "The pull request from release-work/… has the target main" | Close the pull request. Open it into `release/<version>` ([Make a release](#after-the-merge), step 8.6). |
 | "The branch changes the shipped page" | Restore each named file that the base has: `git checkout <base> -- <file>`. Delete each named file that the base does not have. Only a release commits the shipped page. |
@@ -1015,7 +991,7 @@ Only a spec raises a limit:
    - the numbers of the tests in `tests/test_check_size.py`.
 3. The ADR of the spec records the decision. ADR 0455 keeps the numbers of its date.
 
-Do not raise a limit in a ticket, a finding fix or a release to make the check pass.
+Do not raise a limit in a ticket, the fix of a finding or a release to make the check pass.
 
 ## Docs site
 
@@ -1058,33 +1034,19 @@ Pages. The Pages source of the repository must be "GitHub Actions" (Settings, Pa
 
 ### Rules of this repository for `docs/`
 
-The skill `write-docs` holds the general rules for end-user docs
-([`end-user.md`](../.claude/skills/write-docs/end-user.md)). These are the facts and the rules of
+The general rules for end-user docs are in the module
+[`docs.md`](language-standard/docs.md) of the language standard. These are the facts and the rules of
 this repository (spec #408, Q5):
 
 - The end-user docs have one mode: the Claude desktop app (Cowork, the new Claude experience, the
   **Code** tab), also from the phone through Dispatch. The mode has one quick start. Do not write
   a quick start for Claude Code in a terminal: its install is for developers and lives in
   [Install for development](#install-for-development).
-- The index of `docs/` and the `nav` of `mkdocs.yml` have the same order: Quick start, Learn,
-  Guides, Reference (the commands only), "Advanced: how the plugin works", Changelog. Add the
-  section "Advanced (needs a terminal)" after Reference only when a guide needs a terminal. The
-  Reference pages for the MCP tools and the environment variables go into "Advanced: how the
-  plugin works".
-- When you add a page to `docs/`, add it to `nav` in `mkdocs.yml`. `docs/agents/` is not a part of
-  the site and has no entry in `nav`.
-- In `docs/`, write relative links only to files of `docs/`. For a file outside `docs/`, write its
-  GitHub URL.
-- Reference has one entry for each item:
-
-  | Item | Source of truth | Entry |
-  | --- | --- | --- |
-  | Command `/beancount:<name>` | `plugin/commands/<name>.md` | A page in `docs/reference/commands/` |
-  | MCP tool | The tools in `plugin/mcp/beancount_mcp/server.py` | `docs/reference/mcp-tools.md` |
-  | Environment variable `BEANCOUNT_*` | The code that reads the variable | `docs/reference/environment.md` |
-
-  The coverage check `tests/test_docs.py` fails when an item has no entry, or when an entry names
-  an item that does not exist.
+- The [advanced parts](language-standard/docs.md#structure-of-the-end-user-docs-folder) have these
+  names. "Advanced: how the plugin works" holds the Reference pages for the MCP tools and the
+  environment variables. Add the section "Advanced (needs a terminal)" after Reference only when a
+  guide needs a terminal.
+- `docs/agents/` is not a part of the site and has no entry in `nav` of `mkdocs.yml`.
 
 ## Testbuch
 
@@ -1282,15 +1244,14 @@ changelog.d/                      changelog fragments, one for each change of pl
 dev/                              documentation for developers
 dev/README.md                     entry for developers (this file)
 dev/design-standard.md            design standard (core rules), modules in dev/design-standard/
-dev/language-standard.md          language standard for all text, modules in dev/language-standard/
-dev/design/                       pattern catalog and research references of the design workflow
+dev/language-standard.md          language standard for all text, modules in dev/language-standard/ (docs.md: the end-user docs,
+                                  with the templates in docs-templates/)
+dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
 dev/sandcastle-*.html             sources of the two pictures of the skills and Sandcastle (dev/sandcastle-*.png)
-.claude/skills/                   the 8 skills of the package agent-dev-workflow (read-only copy, see "Development workflow")
-.claude/workflow/                 config.md (the facts of this repository), the scripts, VERSION and checksums of the package
-.claude/settings.json             permissions and two SessionStart hooks: the facts of the session, and the commit author in a cloud session
+.claude/settings.json             permissions, and the SessionStart hook for the commit author in a cloud session
 ```
