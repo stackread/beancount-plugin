@@ -1321,6 +1321,38 @@ To read a Testbuch in the page "Haushaltsbuch", set `BEANCOUNT_BOOK` to the abso
 follow the steps in [Open the page "Haushaltsbuch" from a clone](#open-the-page-haushaltsbuch-from-a-clone):
 the client calls `open_ui`.
 
+## Pictures of the app
+
+`tools/app_pictures.mjs` makes the pictures of the app "Haushaltsbuch" for the docs. It builds the
+page into a temporary folder and serves it with a temporary home folder and a new Testbuch. It
+writes PNG files with 2 pixels for each px into `docs/images/`. A normal session or a session of
+`/implement-spec` runs it, not Sandcastle.
+
+1. Install Playwright and its Chromium in `ui`: step 1 of the look step in [Tests](#tests). Install
+   the font Inter on the computer.
+2. Make the pictures:
+
+   ```bash
+   node tools/app_pictures.mjs
+   ```
+
+3. Look at each new picture. It must show no path, no name of a person and no real data.
+4. The developer looks at each picture before the commit.
+
+- To add a picture, add one entry to the list `PICTURES` in the script: the name, the address of the
+  page, the size of the window, and optional steps and crop. To make only one picture, give its name.
+- To try a picture, write it into another folder with `--out <folder>`.
+- The script stops when `ui/src/data/local.json` exists (the export of a local book). It also stops when
+  a page shows a path or a name of this computer.
+- The dates are fixed: the Testbuch ends on 30 November 2026, and the browser has this date. So a new run
+  changes a picture only when the app or the Testbuch changes. The fonts of another computer can also
+  change it.
+- The comment block at the top of the script is the home of the details, for example the values that
+  still move.
+
+`tests/test_app_pictures.py` runs a copy of the script on made-up page builds. Without uv or the
+Chromium of the Playwright of `ui`, pytest skips the tests that make a picture.
+
 ## Files of a book
 
 A new book has the files `main.beancount`, `accounts.beancount`, `transactions.beancount`,
@@ -1431,9 +1463,11 @@ tools/                            Testbuch generator, acceptance test for real e
                                   page), check_page_build.mjs (compares the shipped page with a fresh build,
                                   for check.sh --page), check_page_run.mjs and page_run_server.py (open each
                                   page of a fresh build with a Testbuch, for check.sh --page-run),
+                                  app_pictures.mjs (the pictures of the app for the docs, see "Pictures of the
+                                  app"), page_server.mjs (starts page_run_server.py for these two scripts),
                                   check_size.mjs (the size limits of the built page and of plugin/, see "Size
                                   limits"), page_build.mjs (the build of the page into a temporary folder, for
-                                  check_size.mjs, check_page_build.mjs and check_page_run.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
+                                  check_size.mjs, check_page_build.mjs, check_page_run.mjs and app_pictures.mjs), vitest_slowest.mjs (the 10 slowest Vitest tests for check.sh),
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   check_branch.py (the changelog fragment of a branch and the content of a
                                   release PR, for check.sh, see "Checks of a branch"),

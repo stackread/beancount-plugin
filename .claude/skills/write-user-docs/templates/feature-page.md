@@ -7,7 +7,7 @@ searches for: "Import a bank statement", not "The import".
 | --- | --- | --- |
 | First paragraph | What the reader gets. The first sentence is a situation or a result that the reader knows. | Never |
 | What you need | Everything that must be ready before step 1: a book, a file, a program. | Never. Without a need, write "Nothing but the plugin." |
-| Steps | One action in each step. The exact text to type. What the reader sees after an important step. A choice as a list under its step. | Never |
+| Steps | One action in each step. The exact text to type. What the reader sees after an important step. A choice as a list under its step. A second, small task of the same feature gets a `###` heading here. | Never |
 | Example | One case with believable values from start to end: what the reader writes, what Claude answers, what is in the book. | Never |
 | If something goes wrong | A problem in bold, in the words of the reader. Then the cause, if it helps, and what to do. Only from the [question hunt](../SKILL.md#question-hunt). | The hunt found nothing |
 | Related features | One to three pages, each with the reason to go there. The page of the command comes last. | Never |

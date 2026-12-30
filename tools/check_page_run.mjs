@@ -51,21 +51,18 @@
 //
 // Exit code 0: each page opens without an error. 1: a page has an error, or the build, the server
 // or Chromium did not start. 2: usage error.
-import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline';
 
-import { buildPage, ROOT, UI } from './page_build.mjs';
+import { buildPage, UI } from './page_build.mjs';
+import { startServer, stopServer } from './page_server.mjs';
 
 const MENU = join(UI, 'src', 'app', 'menu.ts');
-const SERVER = join(ROOT, 'tools', 'page_run_server.py');
 const SETUP = 'Run "npm ci" and then "npx playwright install chromium" in ui '
   + '(dev/README.md, section "Tests").';
 
-const SERVER_START_MS = 180_000; // the first `uv run` can install the packages of the plugin
 const PAGE_MS = 30_000;
 const QUIET_MS = 500;
 const STATE_MS = 5_000; // one state of a page: a click and its requests
@@ -93,35 +90,6 @@ function fail(message) {
 /** The number of links in ui/src/app/menu.ts: each link has one key `hash`. */
 function menuLinkCount() {
   return (readFileSync(MENU, 'utf8').match(/\bhash:/g) ?? []).length;
-}
-
-/** Start the server of the page for `folder`. Gives the process and the URL with a token. */
-async function startServer(folder) {
-  const child = spawn(
-    'uv', ['run', '--project', 'plugin', 'python', SERVER, folder],
-    { cwd: ROOT, stdio: ['pipe', 'pipe', 'inherit'] });
-  const lines = createInterface({ input: child.stdout });
-  const url = await new Promise((done, refuse) => {
-    const timer = setTimeout(
-      () => refuse(new Error(`no URL after ${SERVER_START_MS / 1000} s`)), SERVER_START_MS);
-    lines.once('line', (line) => { clearTimeout(timer); done(line.trim()); });
-    child.once('error', (error) => { clearTimeout(timer); refuse(error); });
-    child.once('exit', (code) => { clearTimeout(timer); refuse(new Error(`exit code ${code}`)); });
-  }).catch((error) => {
-    child.kill();
-    throw error;
-  });
-  return { child, url };
-}
-
-/** Stop the server: it ends when its stdin closes. */
-async function stopServer(child) {
-  if (child.exitCode !== null) return;
-  const ended = new Promise((done) => child.once('exit', done));
-  child.stdin.end();
-  const timer = setTimeout(() => child.kill(), 10_000);
-  await ended;
-  clearTimeout(timer);
 }
 
 /**
