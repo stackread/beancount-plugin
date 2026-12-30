@@ -111,8 +111,8 @@ gives the same result. The LLM does not do these steps:
   change.
 - **Calculation.** Balances, totals, currency conversions and reports come from Beancount. The
   LLM does not calculate a number.
-- **Statement import.** The plugin reads the CSV, OFX and QFX files of your bank itself and writes
-  the rows into the book. The LLM does not copy them. Thus, it cannot change an amount or a date.
+- **Statement import.** The plugin reads the CSV, OFX and QFX files and the Bank Austria
+  exports itself and writes the rows into the book. The LLM does not copy them. Thus, it cannot change an amount or a date.
 - **History.** The plugin saves each accepted change in the history. You can see each change and
   [undo it](#git-history-and-undo).
 
