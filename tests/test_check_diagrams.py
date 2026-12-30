@@ -24,8 +24,8 @@ assert _spec.loader is not None
 sys.modules["check_diagrams"] = checker
 _spec.loader.exec_module(checker)
 
-# Ticket #619 switches the check on for the real diagrams: write checker.real_sources() here.
-REAL_DIAGRAMS: list[Path] = []
+# Each diagram of the repository, without an exception (ticket #619).
+REAL_DIAGRAMS = checker.real_sources()
 
 USER_DOCS = '<meta name="diagram-png" content="../docs/images/way.png">'
 

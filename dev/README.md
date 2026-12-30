@@ -151,7 +151,23 @@ sandboxes on the computer of the developer. The rules for the session that prepa
 build are in [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle). The pictures in
 [Development workflow](#development-workflow) show the flow. The next picture shows what happens after an error.
 
-![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)
+[![Errors: an error in one ticket is logged and the next round plans it again; an error of the planner or the merger ends the run, and the developer starts it again](sandcastle-errors.png)](sandcastle-errors.png)
+
+Sandcastle does not try a failed step again. `main.mts` catches an error of one ticket and continues with the other
+tickets. It does not catch an error of the planner or of the merger, so the program ends. Without the local session of
+[Start the build from a cloud session](#start-the-build-from-a-cloud-session), nobody gets a message about the end.
+
+| Error | What Sandcastle does | What stays |
+| --- | --- | --- |
+| Usage limit or network error of an agent | The agent fails at once. The next round can fail for the same reason. | The commits on the branch of the ticket |
+| An agent gives no output for 10 minutes | The agent fails. The option `idleTimeoutSeconds` in `main.mts` changes the time. | The commits on the branch of the ticket |
+| The install of the packages of `ui/` in a sandbox fails or takes more than 15 minutes | The ticket fails before its implementer starts. | The branch of the ticket |
+| The plan of the planner has a wrong form | The run ends. | All merged tickets |
+| The merger fails | The run ends. The next start plans each ticket that is still open again. | The branches of the tickets |
+| The process stops, or the computer starts again | The run ends. The next start removes the old locks in `.sandcastle/locks/`. | The branches, and the changes without a commit in `.sandcastle/worktrees/` |
+| Not sufficient memory or disk space | Sandcastle does not check this before the start. The step that needs it fails. | The same as for the error of this step |
+
+The log of each agent is in `.sandcastle/logs/`.
 
 The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 `parallel-planner-with-review` of Sandcastle with the own decisions of
@@ -256,7 +272,10 @@ The cloud session of the spec cannot start a program on your Mac. A local sessio
 partners: the local session is not a subagent of the cloud session. They use GitHub to tell each other what
 happens. **Not tested yet:** the first large spec tests these steps.
 
-![Build loop: the cloud session writes the build into the spec, the local session sees it, starts Sandcastle, pushes the result and reports, and the cloud session checks it and opens the pull requests](sandcastle-build-loop.png)
+The picture shows only the exchange between the two sessions. The rounds inside Sandcastle are in the picture "Build" of
+[Development workflow](#development-workflow).
+
+[![Build loop: the cloud session writes the build into the spec on GitHub and sets the label. The local session on the Mac looks every 10 minutes, runs Sandcastle, pushes the work branch and reports with a comment and a message. The cloud session checks the result and prepares the next build when a ticket is still open](sandcastle-build-loop.png)](sandcastle-build-loop.png)
 
 **You, one time for each spec:**
 
@@ -359,8 +378,7 @@ python3 <folder of the plugin>/scripts/verify-contrast.py --style-guide dev/diag
 - `tools/render_diagram.mjs` writes a PNG. `tests/test_render_diagram.py` runs it on made-up sources. Without the packages of
   `ui` or Chromium, pytest skips the tests that open a page.
 - `tools/check_diagrams.py` checks the width of the canvas, the size of each text and the size of the PNG.
-  `tests/test_check_diagrams.py` runs it on made-up sources. Its constant `REAL_DIAGRAMS` is empty until ticket #619: the old
-  diagrams do not have the new style yet.
+  `tests/test_check_diagrams.py` runs it on each `dev/*.html` and on made-up sources.
 
 ## Make a release
 
@@ -644,7 +662,7 @@ builds the part.
 | Diagram | Shows | State |
 | --- | --- | --- |
 | [Architecture](architecture-v4.png) ([source](architecture.html)) | The parts of the plugin and the flow of a request. | Spec #71 |
-| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. A table gives the contract, the callers and the credentials of each interface. | Spec #71. I3 (tasks for Claude): built in part (spec #134) |
+| [Components and interfaces](architecture-interfaces.png) ([source](architecture-interfaces.html)) | The two entry points, the one process and the interfaces I1 to I4. | Spec #71. I3 (tasks for Claude): built for a message on a draft of a plan (spec #134) |
 | [Sequence: open the page and read the book](sequence-open-and-read.png) ([source](sequence-open-and-read.html)) | `/beancount:report` calls `open_ui`, the browser gets a session cookie, the page reads with the MCP tools over HTTP. | Spec #71 |
 | [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the page polls `book_version` and loads its data again. | Spec #71 |
 | [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Planned: a later spec (spec #71, Q7). The XSRF check is built (spec #134) |
@@ -652,7 +670,7 @@ builds the part.
 | [Flow: plan](flow-plan.png) ([source](flow-plan.html)) | The way from a request to the tickets with the skills. | Specs #515 and #598 |
 | [Flow: build](flow-build.png) ([source](flow-build.html)) | The two ways to build the tickets: `/implement-spec` and Sandcastle. | Spec #515, ticket #591 |
 | [Flow: finish](flow-finish.png) ([source](flow-finish.html)) | The way from the work branch to the merge into `main`, with the repairs and the release. | Spec #515, ticket #591 |
-| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error, and what stays. | Spec #515 |
+| [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error. | Spec #515 |
 | [Sandcastle: the build loop](sandcastle-build-loop.png) ([source](sandcastle-build-loop.html)) | How the cloud session of a spec and the local session tell each other what happens. | Ticket #591. Not tested yet |
 
 The pictures of the flow and of Sandcastle are in [Development workflow](#development-workflow) and in
@@ -660,7 +678,14 @@ The pictures of the flow and of Sandcastle are in [Development workflow](#develo
 
 ### Components and interfaces
 
-![Components: Claude and the browser page use the same MCP process through the interfaces I1 to I4](architecture-interfaces.png)
+[![Components: the Claude desktop app over stdio and the app in the browser over HTTP call the same MCP tools of one process. Only the Claude desktop app holds the Claude login. The tools store the tasks for Claude and write the book through the ledger, with one commit for each change](architecture-interfaces.png)](architecture-interfaces.png)
+
+| Interface | Contract | Who calls it | Credentials |
+| --- | --- | --- | --- |
+| I1, MCP tools | The name, the arguments and the result of each tool of `beancount-mcp`. It is the one contract for both entry points. | The Claude desktop app over stdio. The app over HTTP on `127.0.0.1`, only the tools of `HTTP_TOOLS` in `server.py`. | stdio: none, because the process is a child process of the Claude desktop app. HTTP: a token for one use, then a session cookie and an XSRF value ([the order of the checks](#open-the-page-haushaltsbuch-from-a-clone)). |
+| I2, Claude login | The connection of the Claude desktop app to the Anthropic API | Only the Claude desktop app | The Claude login of the end user. The plugin never sees it. |
+| I3, tasks for Claude | Tools of I1 that store, list, start and complete a task. A task is a message of the end user on a draft of a plan. | The app stores and lists a task. Claude lists, starts and completes it, with the command `/beancount:inbox`. | The same as I1 |
+| I4, book | Each write takes the write lock, runs `bean-check` and makes one commit. Each undo is a `revert`. | Only the MCP tools, through `ledger.py` | None: local files |
 
 ### Sequence: open the page and read the book
 
