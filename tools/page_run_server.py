@@ -4,11 +4,12 @@ tools/app_pictures.mjs.
 Usage, from the root directory of the repository:
 
     uv run --project plugin python tools/page_run_server.py <folder of the built page>
-        [--home <folder>] [--today <YYYY-MM-DD>]
+        [--home <folder>] [--today <YYYY-MM-DD>] [--rule <kind> <pattern> <account>]
 
 --home: use this empty folder as the home directory. The caller deletes it. --today: the day for
 the dates of the Testbuch. Its last transaction is in the last full month before this day. The
-default is the current day. The option does not change the clock of the server.
+default is the current day. The option does not change the clock of the server. --rule: add this
+categorisation rule to the Testbuch, which has none (`add_rule`). Repeat the option for more rules.
 
 The script makes a temporary home directory with a new Testbuch (`create_demo_book`). It starts
 the HTTP server of the page (`webui.start(HTTP_TOOLS, folder)`) for the folder. It prints one line
@@ -49,6 +50,8 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("page", help="the folder of the built page")
     parser.add_argument("--home", help="an empty folder for the home directory")
     parser.add_argument("--today", type=date.fromisoformat, help="the day for the dates of the Testbuch")
+    parser.add_argument("--rule", nargs=3, action="append", default=[], metavar=("KIND", "PATTERN", "ACCOUNT"),
+                        help="a categorisation rule for the Testbuch")
     options = parser.parse_args(arguments)
     page = Path(options.page).resolve()
     if not (page / "index.html").is_file():
@@ -70,6 +73,8 @@ def main(arguments: list[str]) -> int:
         # The function of the tool create_demo_book. It saves the Testbuch as the book location in the
         # temporary home.
         server._create_demo_book(str(Path(home) / ".beancount" / "testbuch"), options.today)
+        for rule in options.rule:
+            server.add_rule(*rule)
         try:
             asyncio.run(serve(page))
         except RuntimeError as error:

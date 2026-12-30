@@ -30,14 +30,14 @@ You tell Claude in the chat what you want. The app „Haushaltsbuch“ (househol
 - [Add a receipt](guides/import-a-receipt.md): a photo or a PDF file becomes an entry in your book.
 - [Tell Claude about a payment](guides/record-a-payment-in-your-own-words.md): one sentence is enough, for example
   for cash at the bakery.
-- [Let the plugin remember your categories](learn.md#categorisation-rules): the next import suggests the
-  same category for the same shop.
-- [Ask Claude about your money](reference/commands/status.md): get an answer from your book, or see your net worth
-  and your latest changes.
+- [Let the plugin remember your categories](guides/let-the-plugin-remember-your-categories.md): the next import
+  suggests the same category for the same shop.
+- [Ask Claude about your money](guides/ask-claude-about-your-money.md): get an answer from your book, or see
+  your net worth and your latest changes.
 - [See where your money goes](learn.md#the-page-in-the-browser): the app shows your spending by month and category,
   each account, each entry and your recurring payments.
 - [See your key figures](guides/see-the-key-figures-of-your-book.md): find out if you spend less than you earn.
-- [Let Claude check your book](reference/commands/assess.md): get a report about your largest categories, what
+- [Let Claude check your book](guides/let-claude-check-your-book.md): get a report about your largest categories, what
   changed, unusual entries and missing data.
 - [Plan to pay off debts](guides/create-a-plan-to-pay-off-debts.md): get a plan with the month in which your debts
   are paid, and make it your budget.
