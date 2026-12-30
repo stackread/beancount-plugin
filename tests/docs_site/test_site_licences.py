@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 
-from built_site import ROOT, SOURCE, Site, build_small_site
+from built_site import ROOT, SOURCE, Site, SmallBuild, build_small_site
 from test_docs import table_rows
 
 SECTION = "Packages of the docs site"
@@ -70,15 +70,19 @@ def test_licenses_txt_names_infima_whose_styles_the_theme_copies(site) -> None:
     assert "MIT License\n\nCopyright (c) Facebook, Inc. and its affiliates.\n\nPermission is hereby" in notice
 
 
-def _package(name: str, **files: str) -> dict[str, str]:
-    """A made-up package in the docs folder of a small site, as files for build_small_site."""
-    manifest = {"name": name, "version": "1.2.3", "license": "MIT", "main": "index.js"}
+def _package(name: str, licence: dict | None = None, **files: str) -> dict[str, str]:
+    """A made-up package in the docs folder of a small site, as files for build_small_site.
+
+    licence: the keys of its package.json that name the licence. The default is the MIT licence.
+    """
+    manifest = {"name": name, "version": "1.2.3", "main": "index.js",
+                **({"license": "MIT"} if licence is None else licence)}
     return {f"node_modules/{name}/package.json": json.dumps(manifest),
             f"node_modules/{name}/index.js": f"export const text = 'code of {name}';\n",
             **{f"node_modules/{name}/{file.replace('_', '.')}": content for file, content in files.items()}}
 
 
-def _small_site_with(tmp_path, packages: dict[str, dict[str, str]]):
+def _small_site_with(tmp_path, packages: dict[str, dict[str, str]]) -> SmallBuild:
     imports = "".join(f"import {{ text as t{i} }} from '{name}';\n" for i, name in enumerate(packages))
     uses = "".join(f"{{t{i}}}\n\n" for i in range(len(packages)))
     files = {file: text for package in packages.values() for file, text in package.items()}
@@ -90,19 +94,27 @@ def test_a_new_package_gets_its_entry_without_a_change_by_hand(tmp_path) -> None
     small = _small_site_with(tmp_path, {
         "with-file": _package("with-file", LICENSE="Copyright (c) File\n"),
         "with-readme": _package("with-readme", README_md=readme),
+        # The two old forms of the licence in a package.json.
+        "old-list": _package("old-list", {"licenses": [{"type": "Apache-2.0", "url": "https://example.com/"}]},
+                             LICENSE="Copyright (c) List\n"),
+        "old-object": _package("old-object", {"license": {"type": "ISC"}}, LICENSE="Copyright (c) Object\n"),
     })
     assert small.returncode == 0, small.output
     entries = _entries(small)
     assert entries["with-file 1.2.3"] == "with-file 1.2.3\nLicence: MIT\n\nCopyright (c) File"
     assert entries["with-readme 1.2.3"].strip() == "with-readme 1.2.3\nLicence: MIT\n\nCopyright (c) Readme"
+    assert entries["old-list 1.2.3"].strip() == "old-list 1.2.3\nLicence: Apache-2.0\n\nCopyright (c) List"
+    assert entries["old-object 1.2.3"].strip() == "old-object 1.2.3\nLicence: ISC\n\nCopyright (c) Object"
 
 
-def test_the_build_fails_for_a_package_without_a_licence_notice(tmp_path) -> None:
+def test_the_build_fails_for_a_package_without_a_licence_notice_or_name(tmp_path) -> None:
     small = _small_site_with(tmp_path, {
         "no-notice": _package("no-notice", README_md="# No notice\n\n## License\n\nMIT\n"),
+        "no-name": _package("no-name", {}, LICENSE="Copyright (c) No name\n"),
     })
     assert small.returncode != 0, "The build must fail for a package without a licence notice"
     assert "the package no-notice 1.2.3 has no licence notice" in small.output, small.output
+    assert "the package no-name 1.2.3 names no licence in its package.json" in small.output, small.output
 
 
 def test_the_footer_of_each_page_links_to_licenses_txt(site) -> None:

@@ -3,7 +3,8 @@
 // Reason: the scripts and styles of the site contain code of npm packages, and the build removes
 // their licence comments. The licences ask for the text next to a copy of the code.
 // The file comes from the modules that webpack puts into the files for the browser. So a new
-// package gets its entry without a change here. The build fails for a package without a notice.
+// package gets its entry without a change here. The build fails for a package without a notice or
+// without the name of its licence.
 // The shipped page of the app has the same file: ui/scripts/pageLicenses.mjs (Vite). docs-site/
 // does not import it: a change in ui/ changes the shipped page.
 
@@ -53,6 +54,18 @@ function noticesOf(directory, title) {
   return existsSync(own) ? [readText(own)] : noticeOfReadme(directory);
 }
 
+/**
+ * The name of the licence in a package.json: `license`, or one of the two old forms of npm,
+ * `license: { type }` and `licenses: [{ type }]`. Empty when the package names no licence.
+ */
+function licenceName({ license, licenses }) {
+  return [license ?? licenses ?? []]
+    .flat()
+    .map((licence) => licence?.type ?? licence)
+    .filter((name) => typeof name === 'string')
+    .join(', ');
+}
+
 /** A module without code of its package in the scripts and styles. */
 function isEmpty(module) {
   const loaders = module.loaders?.map(({ loader }) => loader) ?? [];
@@ -79,13 +92,15 @@ function packageFolders({ chunks, chunkGraph }) {
   return folders;
 }
 
-/** The text of the file, and the packages without a notice. */
+/** The text of the file, and an error for each package without a notice or the name of its licence. */
 function licenceText(folders) {
   // One entry for each version: the site can have two versions of one package.
   const packages = new Map(); // "name version" -> its licence and its notices
   for (const folder of folders) {
-    const { name, version, license } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
-    packages.set(`${name} ${version}`, { license, notices: noticesOf(folder, `${name} ${version}`) });
+    const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
+    const { name, version } = manifest;
+    const title = `${name} ${version}`;
+    packages.set(title, { license: licenceName(manifest), notices: noticesOf(folder, title) });
     const copy = COPIED_INTO[name];
     if (copy) {
       const notices = [readText(join(NOTICES, `${copy.name}.txt`))];
@@ -93,7 +108,7 @@ function licenceText(folders) {
     }
   }
   const seen = new Map(); // text of a notice -> the first package that has it
-  const missing = [];
+  const errors = [];
   const parts = [
     'Licences of the packages on this site\n\n' +
       'The scripts and styles in assets/ contain code of the npm packages below. The build of the\n' +
@@ -101,7 +116,18 @@ function licenceText(folders) {
   ];
   for (const title of [...packages.keys()].sort()) {
     const { license, notices } = packages.get(title);
-    if (notices.length === 0) missing.push(title);
+    if (notices.length === 0) {
+      errors.push(
+        `the package ${title} has no licence notice. Copy the notice of its project into ` +
+          'docs-site/plugins/notices/ (see siteLicenses.js).',
+      );
+    }
+    if (!license) {
+      errors.push(
+        `the package ${title} names no licence in its package.json. Look for the licence in its project. ` +
+          'Then add the name to licenceName() in docs-site/plugins/siteLicenses.js, or remove the package.',
+      );
+    }
     const body = notices.map((notice) => {
       const first = seen.get(notice);
       if (first !== undefined && first !== title) return `The same text as for ${first}.`;
@@ -110,7 +136,7 @@ function licenceText(folders) {
     });
     parts.push(`${title}\nLicence: ${license}\n\n${body.join('\n\n')}`);
   }
-  return { text: `${parts.join(`\n\n${RULE}\n\n`)}\n`, missing };
+  return { text: `${parts.join(`\n\n${RULE}\n\n`)}\n`, errors };
 }
 
 class LicencesOfTheBundle {
@@ -119,13 +145,8 @@ class LicencesOfTheBundle {
     compiler.hooks.thisCompilation.tap('site-licenses', (compilation) => {
       const stage = Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL;
       compilation.hooks.processAssets.tap({ name: 'site-licenses', stage }, () => {
-        const { text, missing } = licenceText(packageFolders(compilation));
-        for (const title of missing) {
-          compilation.errors.push(new Error(
-            `${FILE}: the package ${title} has no licence notice. Copy the notice of its project into ` +
-              'docs-site/plugins/notices/ (see siteLicenses.js).',
-          ));
-        }
+        const { text, errors } = licenceText(packageFolders(compilation));
+        for (const error of errors) compilation.errors.push(new Error(`${FILE}: ${error}`));
         compilation.emitAsset(FILE, new sources.RawSource(text));
       });
     });
