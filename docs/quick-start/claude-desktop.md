@@ -17,8 +17,9 @@ You don't need to know anything about bookkeeping, and you don't need a terminal
   [paid plans](https://claude.com/pricing).
 - **uv**, a small free helper program that starts the plugin. Claude installs it for you in the first part of the steps.
 - **An internet connection.** The plugin downloads the rest itself at its first start.
-- **A statement from your bank**, as a CSV, OFX or QFX file. You find it in your online banking, often under "Export"
-  or „Umsätze“ (payments). The „Umsatzliste“ (list of payments) of Bank Austria works too, as an `.xls` file.
+- **A statement from your bank**, as a CSV, OFX or QFX file (file types for bank data). You find it in your online banking,
+  often under "Export" or „Umsätze“ (payments). The „Umsatzliste“ (list of payments) of Bank Austria works too, as an
+  `.xls` file.
 
 No statement at hand? You can start with a [Testbuch](#look-around-with-a-testbuch), an example book with made-up data.
 
@@ -156,7 +157,7 @@ one from then on.
 <a id="result"></a>
 
 That's it: your first statement is in your book. The plugin stores your book on your computer. What
-Claude reads to help you goes to Anthropic, as in every chat with Claude. [How it works](../learn.md#the-role-of-the-llm-a-translator) tells you more.
+Claude reads to help you goes to Anthropic, as in every chat with Claude. [How it works](../learn.md#what-goes-to-anthropic) tells you more.
 
 ### Give your entries a category
 
@@ -189,7 +190,7 @@ the statements are now in `Umsatzlisten/Girokonto/2026` and the other two files 
 entries from October to November 2026. You import them, open the app and find, for example, the groceries of 3 November
 with „−54,20 €“ in the „Journal“.
 
-The bill and the receipt aren't entries yet. To add them, see [Import a receipt](../guides/import-a-receipt.md).
+The bill and the receipt aren't entries yet. To add them, see [Add a receipt](../guides/import-a-receipt.md).
 
 ## Where to work
 
@@ -245,13 +246,14 @@ Buchungstext."
 
 **The browser doesn't open**
 
-Claude gives you an address. Open it in the browser of the same computer. It works once, for 10 minutes. For a new one,
-type [`/beancount:report`](../reference/commands/report.md).
+Claude gives you an address. Open it soon, in the browser of the same computer.
+[See where your money goes](../guides/see-where-your-money-goes.md#if-something-goes-wrong) tells you more about it.
 
 **You want your files back where they were**
 
-Write „Mach das Sortieren rückgängig“ (undo the sorting) in the chat. The entries stay in your book. To take back an
-import, see [Undo a change](../guides/undo-a-change.md).
+Write „Mach das Sortieren rückgängig“ (undo the sorting) in the chat. The entries stay in your book.
+[Sort your bank files, and undo it](../guides/sort-your-bank-files.md#undo-the-sort) tells you which files can't go
+back. To take back an import, see [Undo a change](../guides/undo-a-change.md).
 
 ## Get a new version
 
@@ -269,5 +271,5 @@ The [changelog](../changelog.md) tells you what's new.
 ## Related features
 
 - [Import a bank statement](../guides/import-a-bank-statement.md): add the statement of the next month.
-- [Try the plugin with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md): try more commands with made-up data.
+- [Try it with a Testbuch](../guides/try-the-plugin-with-a-testbuch.md): try more commands with made-up data.
 - [`/beancount:onboarding`](../reference/commands/onboarding.md): all questions and choices of the start.

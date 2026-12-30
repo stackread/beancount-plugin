@@ -2,43 +2,49 @@
 
 ## What it does
 
-`/beancount:location` shows the folder of the book, or sets a new folder. It does not move
-or copy a book.
+`/beancount:location` shows you the folder of your book, or tells Claude to use a different one.
+It doesn't move or copy any file.
 
-## When to reach for it
+<a id="when-to-reach-for-it"></a>
 
-Type `/beancount:location [path | default]`, or ask Claude in your own words, for example "keep
-my book in D:\finance\books". Use this when you want to see where the book is, or when you keep
-the book in a different folder. To create a new book, use [`/beancount:onboarding`](onboarding.md).
+## When to use it
 
-| Argument | Result |
+Type `/beancount:location`, or say it in your own words, for example "keep my book in D:\finance\books". Use it when you
+want to know where your book is, after you moved it, or to change between two books.
+
+For a new book, use [`/beancount:onboarding`](onboarding.md).
+
+## What you can add
+
+| You type | What happens |
 | --- | --- |
-| None | Claude shows the folder, the source of the setting and whether a book exists there. |
-| A full path, for example `/Users/<you>/Documents/books` or `D:\finance\books` | The plugin saves the folder. The plugin uses it from now on. |
-| `default` | The plugin removes the saved folder. The book is again in `~/.beancount/main`. |
+| `/beancount:location` | Claude tells you the folder, why it uses this one, and if there's a book in it. |
+| `/beancount:location /Users/<you>/Documents/Bank` | Claude uses this folder from now on. If there's no book in it, Claude offers to create one. |
+| `/beancount:location default` | Claude goes back to the default folder, `.beancount/main` in your home folder. |
+
+The path must be the full one, from the start of the disk. A short one such as `Bank` doesn't work.
 
 ## The setting
 
-The plugin saves the folder in `~/.beancount/config.json`. You do not have to restart the
-application. Give the full path: the exact place of the folder on your computer, from the start
-of the disk. A short path such as `books` is not accepted.
+The plugin remembers the folder in the file `.beancount/config.json` in your home folder. It counts at once, so you don't
+have to start anything again.
 
-A setting on your computer, the environment variable
-[`BEANCOUNT_BOOK`](../environment.md#beancount_book), can override the saved folder. If it
-is set, Claude tells you.
+One thing is stronger than this choice: the setting [`BEANCOUNT_BOOK`](../environment.md#beancount_book) of your
+computer. If somebody has set it, Claude tells you.
 
 ## It's working if
 
-- Claude shows the new folder and tells you whether a book exists there.
-- A next command, for example [`/beancount:status`](status.md), shows the book in the new
-  folder.
-- The page "Einstellungen > Allgemein" of [`/beancount:report`](report.md) shows the folder, with
-  the button "Pfad kopieren" and the source of the setting.
+- Claude names the new folder and says that there's a book in it.
+- [`/beancount:status`](status.md) shows the numbers of the book in this folder.
+- The app shows the folder under „Einstellungen“ (settings) > „Allgemein“ (general).
 
 ## Where it fits
 
-A command for any time. [`/beancount:onboarding`](onboarding.md) sets the folder when it creates
-a book. See [Use a different folder for the book](../../guides/use-a-different-directory.md).
+A command for any time, but you rarely need it: [`/beancount:onboarding`](onboarding.md) already sets the folder when it
+creates your book or a Testbuch.
 
-Details for the curious (MCP tools): [`book_location`](../mcp-tools.md#book_location),
-[`set_book_location`](../mcp-tools.md#set_book_location).
+For the curious, the [MCP tools](../mcp-tools.md) behind it:
+[`book_location`](../mcp-tools.md#book_location), [`set_book_location`](../mcp-tools.md#set_book_location).
+
+Feature: [Choose the folder of your book](../../guides/use-a-different-directory.md). Concept:
+[where your data is](../../learn.md#where-your-data-is).

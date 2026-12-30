@@ -1,84 +1,128 @@
-# See the key figures of your book
+# See your key figures
 
-The page "Kennzahlen" shows whether you spend less than you earn. A line chart shows your income
-and your expenses for each month of a period. Cards below the chart show the key figures of the
-period and of the running month, and an outlook.
+<a id="see-the-key-figures-of-your-book"></a>
 
-## Before you start
+Do you spend less than you earn? The page „Kennzahlen“ (key figures) of the app answers it in one look. It also shows
+what you own minus what you owe, and how low your current account can fall in the next months.
 
-- Read [The page in the browser](../learn.md#the-page-in-the-browser).
-- You need a book with bookings. To try the page on example data, use a Testbuch:
-  [Try the plugin with a Testbuch](try-the-plugin-with-a-testbuch.md).
+<a id="before-you-start"></a>
+
+## What you need
+
+- A book with entries, for example from [a bank statement](import-a-bank-statement.md). The chart needs at least 2 full
+  months.
+- A new task in **Cowork**, or a session in the **Code** tab. The plugin doesn't run in **Chat**. See
+  [Where to work](../quick-start/claude-desktop.md#where-to-work).
+- Only want to try it? A [Testbuch](try-the-plugin-with-a-testbuch.md) is enough.
 
 ## Steps
 
-1. Open the page "Haushaltsbuch". Type [`/beancount:report`](../reference/commands/report.md) in
-   the chat.
-2. In the menu, select "Berichte › Kennzahlen". The page shows the running year: from January to
-   the month of your last booking.
-3. To show a different period, select the button with the period, for example
-   "Jänner–Dezember 2026". Select a range, for example "Letzter Monat" or "Letztes Jahr". Or select
-   the months in the fields "Erster Monat" and "Letzter Monat".
-4. Point to a month in the chart. The chart shows the income and the expenses of that month.
-5. To see the categories of a month, select the link "Jahresbericht ansehen" in the header of the
-   chart.
-6. To see the categories behind a key figure, select the title of its card, for example
-   "Einnahmen". A card that opens a page has an arrow in its upper-right corner.
+1. Open the app. Type this in the chat:
 
-## Result
+   ```text
+   /beancount:report
+   ```
 
-The page shows these parts:
+2. In the menu on the left, select „Kennzahlen“, under „Berichte“ (reports). You see the year of your last entry.
 
-| Part | What it shows |
+   [![The page „Kennzahlen“: a chart with one line for the income and one line for the spending of each month, and below it the cards „Einnahmen“ and „Ausgaben“](../images/app-key-figures.png)](../images/app-key-figures.png)
+
+3. Compare the two lines of the chart: „Einnahmen“ (income) and „Ausgaben“ (spending). Point to a month to see its
+   amounts. „Jahresbericht ansehen“ (see the yearly report) above the chart opens the page with each category.
+4. Read the cards below the chart. [What the cards mean](#what-the-cards-mean) explains each one.
+5. To see other months, select the button with the period, for example „Jänner–November 2026“ (January to November).
+   „Dieser Monat“ (this month) is the month of your last entry, and „Letzter Monat“ (last month) is the month before it.
+   You can also choose the first and the last month yourself. There's no chart for a single month.
+6. To see what is behind a number, select its card. A card with an arrow in its corner opens the page with the details.
+
+<a id="result"></a>
+
+### What the cards mean
+
+The cards are in three rows. The first row follows the period that you choose. The second row is about the month of
+your last entry. The app shows it only when your period has this month and at least one more. The third row,
+„Ausblick“ (outlook), looks ahead from your last entry.
+
+<a id="the-cards-of-the-period"></a>
+<a id="the-cards-of-the-running-month"></a>
+<a id="the-cards-of-the-outlook"></a>
+
+| Row | Card | What it means |
+| --- | --- | --- |
+| Period | „Einnahmen“ (income) | Everything that came in. |
+| Period | „Ausgaben“ (spending) | Everything that went out, also money that you moved to savings or paid for a loan or a card bill. „Fixkosten“ (fixed costs) is the part of it that goes to categories with a [recurring payment](see-where-your-money-goes.md#see-the-payments-that-come-back). |
+| Period | „Überschuss“ (surplus) | Income minus spending. With a minus, more went out than came in. „Sparquote“ (savings rate) is the surplus in percent of your income. |
+| Period | „Ausgaben pro Monat“ (spending per month) | The average of the full months of the period. |
+| Month | „Ausgaben im …“ (spending in …) | Your spending of the month so far, compared with the same days of the month before. |
+| Month | „Unterschied zum Budget“ (difference to the budget) | How far the month will be above (+) or below (−) the budget of your plan. |
+| Month | „Ausgaben pro Monat“ (spending per month) | The average of the last 3 full months. |
+| Month | „Nettovermögen“ (net worth) | The money in all your accounts minus all your debts. |
+| „Ausblick“ | „Schuldenfrei in“ (free of debt in) | The months until your debts are paid, if you keep paying what you usually pay and add your usual surplus. |
+| „Ausblick“ | „Ziel des aktiven Plans“ (goal of your active plan) | How much of your plan is done: for a debt plan the part of the debts that you paid, for another plan the part of its months that is over. |
+| „Ausblick“ | „Erwarteter Überschuss bis Jahresende“ (expected surplus until the end of the year) | Income minus spending of the whole year: what is in your book, plus your plan for the rest. |
+| „Ausblick“ | „Tiefster Kontostand“ (lowest balance) | The lowest balance to expect in your current account in the next 6 months. |
+
+Income and spending count for one account: the bank account with the most entries. Money that you move from it to
+savings counts as spending, so a surplus near 0 can be good news. „Nettovermögen“ counts all accounts.
+
+<details>
+<summary>How the app calculates it in detail</summary>
+
+- **Full months.** The month of your last entry isn't complete. So the chart, the averages and the gray area behind a
+  number leave it out. The sums count it, and the card tells you up to which day: „Gebucht bis …“ (booked until …).
+- **„Unterschied zum Budget“.** Each category counts with its budget, or with its spending when that is already
+  higher. The card also says „Im Budget“ (within the budget) or „Über Budget“ (over the budget).
+- **„Schuldenfrei in“.** The app starts with the balance, the interest rate and the minimum payment of each debt. The
+  amount for each month is what you usually pay for your debts plus your usual surplus, on average over the last 3 full
+  months, and at least all minimum payments. The card shows this amount. Each month, the app adds the interest and pays
+  each minimum payment. The rest goes to the debt with the highest interest rate. Without debts, the card says „Keine
+  Schulden“ (no debts).
+- **„Erwarteter Überschuss bis Jahresende“.** The month of your last entry counts with the budget or with the amount
+  in your book, whichever is higher, for each category.
+- **Arrows.** An arrow down stands next to a surplus, a net worth or a balance below 0. At „Ausgaben im …“, the arrow
+  only shows if you spent more or less than in the month before.
+- **Where the cards lead.** „Einnahmen“, „Ausgaben“ and „Ausgaben pro Monat“ of the period and „Tiefster Kontostand“
+  open „Jahresbericht“. „Ausgaben im …“ and „Unterschied zum Budget“ open „Übersicht“. „Nettovermögen“ opens
+  „Kontenplan“. „Schuldenfrei in“ and „Ziel des aktiven Plans“ open your active plan. „Erwarteter Überschuss bis
+  Jahresende“ opens „Forecast“. „Überschuss“ and the average of the last 3 months open nothing.
+- **Bookmark.** The address in the browser keeps the period. When you load the page again, it shows the same months.
+
+</details>
+
+## Example
+
+In the Testbuch, from January to November 2026, „Einnahmen“ shows 59.008 € and „Ausgaben“ 59.016 €. „Überschuss“ is
+−9 €. That looks bad, but a large part went to the savings account. „Nettovermögen“ shows 41.469 €: 50.511 € in the
+bank minus 9.042 € of debts. The app rounds each number by itself, so a difference of 1 € is normal.
+
+## If something goes wrong
+
+**A card shows „k. A.“ (not available)**
+
+The app can't calculate the number. The small text on the card often says why:
+
+| Text on the card | What to do |
 | --- | --- |
-| Description of the page | The date of your last booking: "Buchungen bis 7. Dezember 2026." |
-| Line chart | One line for the income and one line for the expenses of each complete month of the period. The month of your last booking is not complete, so the chart does not show it. |
-| "Noch zu wenige abgeschlossene Monate" | The period has fewer than 2 complete months, for example "Letzter Monat". Select a longer period. |
-| "Keine Buchungen im Zeitraum …" | The period has no bookings. Select "Dieses Jahr anzeigen", or select a different period. |
-| "Kennzahlen …" | The cards of the period, for example "Kennzahlen Jänner–Dezember 2026". See [The cards of the period](#the-cards-of-the-period). |
-| "Kennzahlen im …" | The cards of the month of your last booking, for example "Kennzahlen im Dezember 2026". The row shows only when the period holds this month and is longer than it. See [The cards of the running month](#the-cards-of-the-running-month). |
-| "Ausblick" | The cards of the outlook: your debts, your plan, the year and your balance. See [The cards of the outlook](#the-cards-of-the-outlook). |
+| „Zinssatz oder Mindestrate fehlt“ (interest rate or minimum payment missing) | Tell Claude the interest rate and the minimum payment of each debt. |
+| „Kein Plan aktiv“ (no active plan) | [Make a plan](create-a-plan-to-pay-off-debts.md) and approve it. |
+| „Noch kein Monat abgeschlossen“ (no full month yet) | Choose a longer period, or wait until a month is over and import it. |
 
-### The cards of the period
+**A card shows „Kein Budget“ (no budget) or „Kein Plan“ (no plan)**
 
-| Card | What it shows | Opens |
-| --- | --- | --- |
-| "Einnahmen" | The sum of your income in the period. | "Jahresbericht", tab "Einnahmen" |
-| "Ausgaben" | The sum of your expenses in the period, all groups. "Fixkosten 62 %" is the share of the group "Fixkosten" in the expenses. | "Jahresbericht", tab "Ausgaben" |
-| "Überschuss" | Income minus expenses, with a sign: "+1.240 €" or "−320 €". A negative value also has an arrow that points down. "Sparquote 23 %" is the surplus in percent of the income. | — |
-| "Ausgaben pro Monat" | The average expenses of the complete months of the period. The subtitle names these months, for example "Durchschnitt Jänner–November 2026". | "Jahresbericht", tab "Ausgaben" |
+You have no active plan, or your plan is for other months. Select the card to start a plan.
 
-The month of your last booking is not complete. If the period holds it, a card names your last
-booking: "Gebucht bis 7. Dezember 2026". From 2 complete months on, the gray area behind a value
-shows the complete months. "k. A." means that the value cannot be calculated, for example an
-average without a complete month.
+**There's no chart, only „Noch zu wenige abgeschlossene Monate“ (not enough full months yet)**
 
-### The cards of the running month
+Your period has fewer than 2 full months, for example „Letzter Monat“. Choose a longer period.
 
-The running month is the month of your last booking. Its cards do not follow the period.
+**The page says „Keine Buchungen im Zeitraum …“ (no entries in the period)**
 
-| Card | What it shows | Opens |
-| --- | --- | --- |
-| "Ausgaben im Dezember" | Your expenses of the running month up to your last booking. "↓ −2 % zum 1.–7. November" compares them with the same days of the last month. The arrow and the sign show the direction; the change is not good or bad by itself. | "Budget › Übersicht" of the running month |
-| "Unterschied zum Budget" | The expected expenses at the end of the month minus the budget of your active plan, with a sign: "+100 €" means 100 € more than the budget. Each category expects its budget, or its booked amount when that is higher, as on the page "Forecast". The badge "Im Budget" or "Über Budget" tells the status. | "Budget › Übersicht" of the running month |
-| "Unterschied zum Budget" with "Kein Budget" | You have no active plan, or your plan does not hold the running month. The subtitle tells why, for example "Kein Plan aktiv". | "Plan › Neuer Plan" |
-| "Ausgaben pro Monat" | The average expenses of the last 3 complete months. The subtitle names them, for example "Durchschnitt September–November 2026". | — |
-| "Nettovermögen" | Vermögen minus Schulden: the balances of today of all your asset accounts minus your debts. A negative value has an arrow that points down and the text "Mehr Schulden als Vermögen". | "Konten › Kontenplan" |
+The page shows only the year of your last entry, also when your book has earlier years. Select „Dieses Jahr anzeigen“
+(show this year). For earlier years, see
+[See where your money goes](see-where-your-money-goes.md#if-something-goes-wrong).
 
-### The cards of the outlook
+## Related features
 
-The outlook starts at your last booking. Its cards do not follow the period.
-
-| Card | What it shows | Opens |
-| --- | --- | --- |
-| "Schuldenfrei in" | The months until you have paid all your debts, for example "15 Monate". The basis is the balance, the interest rate and the minimum payment of each debt, and your usual month: the average of the last 3 complete months. Each month, you pay what you usually pay to your debts plus your usual surplus, at least the minimum payments. The subtitle names this amount and the months, for example "1.240 € pro Monat, Durchschnitt September–November 2026". Each month adds the interest, pays each minimum payment and pays the rest to the debt with the highest interest rate. Without debts, the card shows "Keine Schulden". | "Plan › Aktiver Plan", when you have an active plan |
-| "Ziel des aktiven Plans" | The progress to the goal of your active plan, in percent and as a bar. For a debt plan: the share of the debts at the start of the plan that you paid since then. For each other plan: the share of the months of the plan before the running month. | "Plan › Aktiver Plan" |
-| "Ziel des aktiven Plans" with "Kein Plan" | You have no active plan. | "Plan › Neuer Plan" |
-| "Erwarteter Überschuss bis Jahresende" | Income minus expenses of the running year, with a sign: the booked amounts up to your last booking, then the amounts of your active plan, as on the page "Forecast". A negative value has an arrow that points down and the text "Mehr Ausgaben als Einnahmen". Without an active plan, the card shows "k. A.". | "Budget › Forecast" of the running year |
-| "Tiefster Kontostand" | The lowest expected balance of your current account in the next 6 months, with its month, for example "Erwartet im März 2027, nächste 6 Monate". A negative value has an arrow that points down and the text "Unter 0 €". | "Jahresbericht", tab "Forecast" |
-
-"k. A." means that the page cannot load or calculate the value. The subtitle tells why when the
-page knows it, for example "Zinssatz oder Mindestrate fehlt".
-
-The address of the page keeps the period, for example `#berichte/kennzahlen?von=2026-01&bis=2026-03`.
-When you load the page again, it shows the same period.
+- [See where your money goes](see-where-your-money-goes.md): find the categories and entries behind the numbers.
+- [Plan to pay off debts](create-a-plan-to-pay-off-debts.md): get a plan that fills the cards of the outlook.
+- [`/beancount:report`](../reference/commands/report.md): what the command does.

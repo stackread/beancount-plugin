@@ -1,13 +1,14 @@
 # MCP tools
 
-The MCP server of the plugin has 51 tools. Claude calls them for you. You select a command or
-ask in your own words. You do not call a tool yourself.
+The MCP server of the plugin has these tools. You don't call them yourself: you type a command or ask in your own words,
+and Claude calls the right ones for you.
 
-Each tool that changes the book first checks the result with `bean-check`. If the check fails,
-the book does not change. If it passes, git records the change as a commit. Concept:
-[Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+Each tool that changes your book first checks the result with `bean-check`. If the check fails, your book doesn't change.
+If it passes, the plugin saves the change in the history (a git commit). Two tools write no Beancount file and don't need
+the check: [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Concept:
+[Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate).
 
-While Claude runs a task of the page "Haushaltsbuch", the tools that change the book refuse. See
+While Claude runs a task of the app "Haushaltsbuch", the tools that change the book refuse. See
 [`start_claude_task`](#start_claude_task).
 
 ## Overview
@@ -17,7 +18,7 @@ While Claude runs a task of the page "Haushaltsbuch", the tools that change the 
 | Book | [`book_location`](#book_location) | No |
 | Book | [`set_book_location`](#set_book_location) | No. It changes `~/.beancount/config.json`. |
 | Book | [`create_book`](#create_book) | Yes: it creates the book |
-| Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own directory and changes `~/.beancount/config.json`. |
+| Book | [`create_demo_book`](#create_demo_book) | No. It creates a Testbuch in its own folder and changes `~/.beancount/config.json`. |
 | Book | [`book_status`](#book_status) | No |
 | Book | [`starter_chart`](#starter_chart) | No |
 | Book | [`set_user_name`](#set_user_name) | No. It changes `~/.beancount/config.json`. |
@@ -60,16 +61,16 @@ While Claude runs a task of the page "Haushaltsbuch", the tools that change the 
 | Receipt import | [`propose_receipt_transaction`](#propose_receipt_transaction) | No |
 | History | [`history`](#history) | No |
 | History | [`revert`](#revert) | Yes |
-| Browser page | [`open_ui`](#open_ui) | No |
-| Browser page | [`book_version`](#book_version) | No |
-| Browser page | [`book_info`](#book_info) | No |
-| Browser page | [`list_schedules`](#list_schedules) | No |
-| Browser page | [`report_book`](#report_book) | No |
+| App | [`open_ui`](#open_ui) | No |
+| App | [`book_version`](#book_version) | No |
+| App | [`book_info`](#book_info) | No |
+| App | [`list_schedules`](#list_schedules) | No |
+| App | [`report_book`](#report_book) | No |
 
 Each tool except `book_location`, `set_book_location`, `create_book`, `create_demo_book`,
 `book_status`, `starter_chart`, `set_user_name`, `scan_folder`, `propose_sort`, `book_version`
 and `working_state_version` needs a book. Without a book, the tool stops with the message
-"No book at <directory>. Create one with `create_book` (or the /beancount:onboarding command)."
+"No book at <folder>. Create one with `create_book` (or the /beancount:onboarding command)."
 
 ### Prompt and resource
 
@@ -79,7 +80,7 @@ attach the resource.
 
 ## `book_location`
 
-Shows the directory of the book, the source of the setting and whether a book exists there.
+Shows the folder of the book, the source of the setting and whether a book exists there.
 
 No parameters.
 
@@ -87,23 +88,23 @@ The source is one of: the environment variable [`BEANCOUNT_BOOK`](environment.md
 the saved setting of [`set_book_location`](#set_book_location), or the default
 `~/.beancount/main`.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `set_book_location`
 
-Saves the directory of the book in `~/.beancount/config.json`. Each tool uses it from the next
+Saves the folder of the book in `~/.beancount/config.json`. Each tool uses it from the next
 call. It does not move or copy a book.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `path` | The full path of a directory. `~` is expanded. The directory does not have to exist. An empty value removes the setting: the book is again in `~/.beancount/main`. | Required |
+| `path` | The full path of a folder. `~` is expanded. The folder does not have to exist. An empty value removes the setting: the book is again in `~/.beancount/main`. | Required |
 
-Returns the new directory and whether a book exists there. Errors: the path is not a full path;
+Returns the new folder and whether a book exists there. Errors: the path is not a full path;
 the path is a file. If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns
 that the variable overrides the setting.
 
-Concept: [Location of your data](../learn.md#location-of-your-data). Guide:
-[Use a different directory for the book](../guides/use-a-different-directory.md)
+Concept: [Where your data is](../learn.md#where-your-data-is). Feature:
+[Choose the folder of your book](../guides/use-a-different-directory.md)
 
 ## `create_book`
 
@@ -113,51 +114,51 @@ Creates a new, empty book: a git repository with `main.beancount` and the other 
 | --- | --- | --- |
 | `name` | The name of the book, on one line. It can have letters, digits, spaces and signs such as `&` or `-`. It cannot have a quotation mark (`"`), a backslash (`\`), a line break, a tab or another control character. | `My Books` |
 | `currency` | The operating currency. | `USD` |
-| `path` | The full path of a directory for the book. If given, the tool also saves it as the location, as [`set_book_location`](#set_book_location) does. | The current location |
+| `path` | The full path of a folder for the book. If given, the tool also saves it as the location, as [`set_book_location`](#set_book_location) does. | The current location |
 
-Returns the name, the currency, the directory and the commit. Errors:
+Returns the name, the currency, the folder and the commit. Errors:
 
-- The name has a character that it cannot have. The tool creates no directory and no file.
-- A book already exists in the directory.
-- The directory has files with the names of the files of a book. The tool names them and
-  overwrites nothing.
+- The name has a character that it cannot have. The tool creates no folder and no file.
+- A book already exists in the folder.
+- The folder has one of the files `accounts.beancount`, `transactions.beancount`,
+  `prices.beancount`, `rules.beancount` and `.gitignore`. The tool names them and overwrites nothing.
 - The currency is not a currency code.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `create_demo_book`
 
-Creates the Testbuch: a book with realistic example data of a household, in its own directory.
-It saves the directory as the location, as [`set_book_location`](#set_book_location) does. Your
+Creates the Testbuch: a book with realistic example data of a household, in its own folder.
+It saves the folder as the location, as [`set_book_location`](#set_book_location) does. Your
 own book does not change.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
-| `path` | The full path of a new or empty directory. It must not be inside your book, and your book must not be inside it. | `~/.beancount/testbuch` |
+| `path` | The full path of a new or empty folder. It must not be inside your book, and your book must not be inside it. | `~/.beancount/testbuch` |
 
 The tool moves all dates by whole months. The last transaction is then in the last full month
 before today. A day that the month does not have becomes the last day of the month: 31 January
 becomes 28 February. The tool makes one commit.
 
-Returns the directory, the commit, the number of transactions and the first and the last month.
+Returns the folder, the commit, the number of transactions and the first and the last month.
 Errors:
 
-- A book already exists in the directory. The message names the command
+- A book already exists in the folder. The message names the command
   [`/beancount:location`](commands/location.md) to open it.
-- The directory is inside your book, or your book is inside the directory.
-- You cannot write to the directory.
-- The directory is not empty.
+- The folder is inside your book, or your book is inside the folder.
+- You cannot write to the folder.
+- The folder is not empty.
 - The path is not a full path, or the path is a file.
 
 If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns that the variable
 overrides the location.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `book_status`
 
-Summarises the book: name, currency, directory, number of accounts, net worth, net income of the
-year to date and the last five commits.
+Summarises the book: name, currency, folder, number of accounts with a posting, net worth, net
+income of the year to date and the last five commits.
 
 No parameters.
 
@@ -170,9 +171,9 @@ of these amounts with its account and its currency:
 
 Without such an amount, the result does not have these lines.
 
-Without a book, it returns "No book yet at <directory>".
+Without a book, it returns "No book yet at <folder>".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `starter_chart`
 
@@ -202,11 +203,11 @@ records it.
 | --- | --- | --- |
 | `name` | Your name. Spaces at the start and at the end are removed. More than one space between words becomes one space. An empty value removes the saved name. | Required |
 
-The saved book location does not change. The page "Haushaltsbuch" shows the name on the page
+The saved book location does not change. The app "Haushaltsbuch" shows the name on the page
 "Einstellungen > Allgemein" and in the user menu. Without a name, the page "Allgemein" shows
 "Kein Name" and the user menu shows "Benutzer".
 
-Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 
 ## `scan_folder`
 
@@ -242,7 +243,7 @@ than 500 files, the result says that the tool stopped after 500 files.
 Errors: the path is empty or not a full path; no folder is at the path; the path is a file; the
 path is your home folder; the path is the root of a drive.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Feature: [Sort your bank files, and undo it](../guides/sort-your-bank-files.md)
 
 ## `propose_sort`
 
@@ -275,7 +276,7 @@ start.
 Errors: the errors of [`scan_folder`](#scan_folder); an account name that cannot be a folder
 name, for example a name with `/` or `:`; two names for one account.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Feature: [Sort your bank files, and undo it](../guides/sort-your-bank-files.md)
 
 ## `sort_files`
 
@@ -301,7 +302,7 @@ the folder); an unknown `proposal_id` (a proposal lives only until the server st
 of a different folder; a proposal without moves; a target that exists; a file that is not at
 its place any more or that changed after the proposal; a `sortierung.json` that cannot be read.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Feature: [Sort your bank files, and undo it](../guides/sort-your-bank-files.md)
 
 ## `undo_sort`
 
@@ -325,7 +326,7 @@ file of the book.
 Errors: no book in the folder; no `sortierung.json` in the folder; a `sortierung.json` that
 cannot be read or that lists no sort.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Feature: [Sort your bank files, and undo it](../guides/sort-your-bank-files.md)
 
 ## `add_transactions`
 
@@ -338,10 +339,11 @@ Adds one or more transactions in Beancount syntax to the book, as one commit.
 Returns the commit. If `bean-check` rejects the text, it returns "REJECTED — ledger left
 unchanged." and the errors. The book does not change.
 
-It does not accept `custom` entries. Only [`add_rule`](#add_rule), [`remove_rule`](#remove_rule)
-and [`commit_proposal`](#commit_proposal) write rules.
+It does not accept `option`, `plugin`, `include` or `custom` lines, also when they are indented.
+Only [`add_rule`](#add_rule), [`remove_rule`](#remove_rule) and
+[`commit_proposal`](#commit_proposal) write rules.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `open_accounts`
 
@@ -352,14 +354,16 @@ Adds `open`, `close` or `commodity` entries to the book, as one commit.
 | `beancount_text` | The entries, for example `2026-01-01 open Assets:Checking EUR`. | Required |
 
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
-`custom` entries.
+`option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `add_directives`
 
-Adds entries of each kind (`open`, `balance`, transactions, prices) to the book, as one commit.
-The plugin puts each entry into the file for its kind.
+Adds entries of different kinds to the book, as one commit: transactions and the entries `open`,
+`close`, `commodity`, `note`, `document`, `balance`, `pad`, `price` and `event`. The plugin puts
+`open`, `close`, `commodity`, `note` and `document` entries into `accounts.beancount`, and each
+other entry into `transactions.beancount`.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -369,17 +373,19 @@ The plugin puts each entry into the file for its kind.
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
 `option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `list_accounts`
 
-Lists each account that is open in the book.
+Lists each account that has a posting in the book, also when the account is closed. An open account
+without a posting is not in the list: [`book_info`](#book_info) gives the number of all open
+accounts, and [`get_ledger`](#get_ledger) shows their `open` entries.
 
 No parameters.
 
 Returns one account in each line, or "(no accounts yet)".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `get_ledger`
 
@@ -387,7 +393,7 @@ Returns the full text of the book: accounts, transactions and prices.
 
 No parameters.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `run_query`
 
@@ -411,7 +417,7 @@ The tool refuses these texts and runs nothing:
 For a refused text, it returns a message that starts with "The query did not run." The message
 names the cause.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `list_transactions`
 
@@ -441,12 +447,12 @@ Each transaction has these values:
 | `payee` | The payee. Empty when the transaction has none. |
 | `narration` | The narration. Empty when the transaction has none. |
 | `tags` | The tags without `#`, in alphabetical order. |
-| `where` | The file, relative to the directory of the book, and the line. |
+| `where` | The file, relative to the folder of the book, and the line. |
 | `postings` | Each posting with `account`, `amount` and `currency`. `amount` is a decimal string with a point, for example `-64.37`. Beancount computes an amount that the book leaves out. |
 
 Errors: `date_from` or `date_to` is not an ISO date; `date_from` is after `date_to`.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `balances`
 
@@ -458,12 +464,12 @@ Shows the balance of each account.
 
 Returns one account and its balance in each line, or "(no balances)".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `account_balances`
 
-Gives the balance of today of each open account below `Assets` and `Liabilities`. The browser
-page of a plan draft shows these balances in the tab "Konten und Schulden".
+Gives the balance of today of each open account below `Assets` and `Liabilities`. The
+page of a plan draft in the app shows these balances in the tab "Konten und Schulden".
 
 No parameters.
 
@@ -483,27 +489,32 @@ No parameters.
 The tool does not convert a currency. An account that has amounts only in a different currency
 is not in the list. For the other accounts and currencies, use [`balances`](#balances).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `assess_book`
 
 Examines the book and returns calculated facts as JSON:
 
 - the window of the data,
-- income and expenses for each month, and cash,
+- income and expenses for each month, and the sums of the assets and of the debts,
 - run rate and runway,
 - the shares of the categories,
 - the largest changes between two months,
-- unusually large postings,
-- gaps in the data.
+- unusually large postings: at least 4 times the median of their account, for an account with at
+  least 4 postings,
+- gaps in the data: expenses without a payee, expenses on an account whose name ends with `Misc`,
+  `Other` or `Uncategorized`, more than one currency, no income.
 
 No parameters.
 
 Each month has the field `complete`. Only complete months go into an average. A figure with
-`sufficient: false` has too little data: the result names the missing data, not a number. If the
+`sufficient: false` has too little data: the result names the missing data, not a number. The run
+rate needs 3 complete months. With income or expenses in more than one currency, the result has no
+run rate and no shares. The gaps do not name the transactions on `Expenses:Unclassified` and
+`Income:Unclassified`: find them with [`run_query`](#run_query). If the
 book cannot be examined, it returns "Could not assess the book:" and the reason.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `propose_transactions`
 
@@ -515,13 +526,13 @@ Claude.
 | Parameter | Meaning | Default |
 | --- | --- | --- |
 | `account` | The account of the statement, for example `Assets:Bank:Giro`. A whole account name: it starts with `Assets`, `Liabilities`, `Equity`, `Income` or `Expenses`, and each part after a colon starts with a capital letter or a digit. | Required |
-| `file_path` | The full path of the statement file. It must be a regular file. The server reads the file in place. It does not copy the file into the book. Maximum 8 MB. | One source is required |
+| `file_path` | The full path of the statement file. It must be a regular file. `~` is expanded. The server reads the file in place. It does not copy the file into the book. Maximum 8 MB. | One source is required |
 | `statement_id` | The id (`stm_…`) of a statement that the plugin already keeps. | One source is required |
 | `content` | The text of the statement, or its bytes in base64. Only for a client without file access. | One source is required |
 | `content_encoding` | `auto`, `text` or `base64`: the encoding of `content`. | `auto` |
 | `filename` | The name of the file, for the record. | The name in `file_path` |
 | `file_format` | `auto`, `csv`, `ofx` or `qfx`. With `auto`, the plugin also finds a bank export by its content. | `auto` |
-| `currency` | The currency of the statement, a currency code such as `EUR`. | The currency column of the file, else the currency of the `open` entry of the account |
+| `currency` | The currency of each row that does not name its own, a currency code such as `EUR`. | The currency column of the file, else the currency of the `open` entry of the account |
 | `amount_shape` | `signed`, `debit_credit` or `balance`. | `auto` |
 | `columns` | JSON that maps the columns, for example `{"date": "Posted Date", "amount": "Amount"}`. | Found in the file |
 | `date_format` | The date format, in `strptime` syntax. | Found in the file |
@@ -535,11 +546,12 @@ Give exactly one of `file_path`, `statement_id` and `content`. Else the tool sto
 nothing.
 
 Returns a summary as JSON, not the rows: `proposal_id`, `counts`, `date_range`, `totals`, the
-column `mapping`, the `flagged` rows with the reason, and `payees`. The mapping tells what the
+column `mapping`, the number of `flagged` rows with the reasons and at most 10 examples, and at
+most 100 `payees`. `payees_not_listed` gives the number of the others. The mapping tells what the
 plugin assumed, and why: for example, whether the running balance confirmed the sign of the
 amounts.
 
-**Payees.** Each payee is shown one time, with the number of rows and the net amount. If the
+**Payees.** Each payee in the list is shown one time, with the number of rows and the net amount. If the
 statement has an IBAN column, the plugin identifies the payee by the IBAN of the counterparty.
 `names` lists the spellings of the name. The name of a counterparty can change from one booking
 to the next. The IBAN does not change. Each entry records the IBAN as `counterparty-iban`
@@ -551,7 +563,7 @@ is identified by the name.
 | Source | Meaning |
 | --- | --- |
 | `rule` | A [rule](#add_rule) applies. |
-| `history` | All earlier transactions of the account with the same counterparty (by IBAN, else by name) used this account. `seen` gives the number. |
+| `history` | All earlier transactions of the account with the same counterparty (by IBAN, else by name) used this account. `seen` gives the number. A transaction with the flag `!` or with more than two accounts does not count. |
 | `ambiguous` | Earlier transactions used different accounts. The plugin proposes no account. `alternatives` lists them, and you select one. |
 | `none` | No rule and no history. The row goes to `Expenses:Unclassified` or `Income:Unclassified`. |
 | `mixed` | The rows of one payee got different accounts, for example from a `text` rule. |
@@ -588,13 +600,13 @@ that `columns` names as `currency`, to the currency of an OFX file, to the colum
 a Bank Austria export and to the parameter `currency`. For another value, the tool stops and
 names the row. The book does not change.
 
-Errors: no account; not exactly one source; a path that is not a regular file, for example a
-directory or a named pipe; a file larger than 8 MB; a file that the plugin cannot read; the
-currency is not clear; a currency that is not a currency code; `account` or `counter_account`
-is not a whole account name, for example with a space or a line break; in a Bank Austria
-export, an amount that a book cannot hold.
+Errors: no account; not exactly one source; a path that is not a full path; no file at the path; a
+path that is not a regular file, for example a folder or a named pipe; a file larger than 8 MB; a
+file that the plugin cannot read; the currency is not clear; a currency that is not a currency code;
+`account` or `counter_account` is not a whole account name, for example with a space or a line
+break; in a Bank Austria export, an amount that a book cannot hold.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `commit_proposal`
 
@@ -606,7 +618,7 @@ accounts, but does not type an amount.
 | --- | --- | --- |
 | `proposal_id` | The id from `propose_transactions`. | Required |
 | `overrides` | JSON with the accounts that you selected: `{"payees": {"<payee>": "<account>"}, "rows": {"<import id>": "<account>"}}`. `skip` as the account leaves the payee or the row out. | None |
-| `open_new_accounts` | `true` opens the accounts of the overrides that are not open yet, in the same commit. | `false` |
+| `open_new_accounts` | `true` opens each account of the import that is not open yet, in the same commit: the account of the statement, the accounts of the overrides, `Expenses:Unclassified` and `Income:Unclassified`. | `false` |
 | `remember` | `true` also keeps each account of `overrides.payees` as a rule, in a second commit. | `false` |
 
 An account in `overrides` has priority over the rules and the history. A payee key is the
@@ -624,10 +636,12 @@ book without `rules.beancount`, see [`add_rule`](#add_rule).
 
 Returns JSON with the commit, the counts, the source of each account (`categorised_by`), the
 skipped rows and the kept rules (`remembered`). Errors: an account is not open (the tool names
-it); `bean-check` rejects the result; an unknown `proposal_id`; `overrides` is not valid JSON.
+it); `bean-check` rejects the result; an unknown `proposal_id` (the plugin keeps the last 50
+proposals); no row is left to write; `overrides` is not valid JSON, names a row that is not in the
+proposal or has a text that is not an account name.
 After an error, the book does not change.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `list_rules`
 
@@ -656,10 +670,10 @@ Returns four values:
 | `unknown_kind` | The kind is not `iban`, `payee` or `text`. |
 | `other` | A different cause, for example a missing value. `problems` tells it. |
 
-The page "Haushaltsbuch" calls this tool for its list "Regeln". The column "Reihenfolge" shows the
+The app "Haushaltsbuch" calls this tool for its list "Regeln". The column "Reihenfolge" shows the
 place of each rule in this order. The list shows a skipped rule with the status "Fehler".
 
-Concept: [Categorisation rules](../learn.md#categorisation-rules)
+Feature: [Let the plugin remember your categories](../guides/let-the-plugin-remember-your-categories.md)
 
 ## `add_rule`
 
@@ -675,8 +689,8 @@ one account. A rule with the same kind and pattern is replaced.
 | Kind | Compares |
 | --- | --- |
 | `iban` | The IBAN of the counterparty. |
-| `payee` | A regular expression in the name of the payee. Upper and lower case are the same. |
-| `text` | A regular expression in the booking text. Use it for payment providers, for example PayPal. One PayPal IBAN is used for many merchants. |
+| `payee` | A regular expression in the name of the payee. A row without a payee uses the booking text. Upper and lower case are the same. |
+| `text` | A regular expression in the booking text. Upper and lower case are the same. Use it for payment providers, for example PayPal. One PayPal IBAN is used for many merchants. |
 
 A `text` rule has priority over an `iban` rule. An `iban` rule has priority over a `payee` rule.
 If two rules of the same kind apply, the newer rule applies.
@@ -693,7 +707,7 @@ The plugin checks each rule before it writes it. Errors: an unknown kind; an acc
 open; a pattern that is not correct. If `rules.beancount` does not exist, the tool creates it and
 adds `include "rules.beancount"` to `main.beancount`.
 
-Concept: [Categorisation rules](../learn.md#categorisation-rules)
+Feature: [Let the plugin remember your categories](../guides/let-the-plugin-remember-your-categories.md)
 
 ## `remove_rule`
 
@@ -705,9 +719,10 @@ Removes the rule with this kind and pattern from `rules.beancount` and commits t
 | `pattern` | The pattern of the rule, as `list_rules` shows it. | Required |
 
 A rule in a different file of the book is named, not removed. Remove it in that file yourself.
-Error: no rule with this kind and pattern is in the book.
+Error: the book uses no rule with this kind and pattern. This applies also to a rule that the book
+skips (`skipped` in [`list_rules`](#list_rules)): remove it in the file with a text editor.
 
-Concept: [Categorisation rules](../learn.md#categorisation-rules)
+Feature: [Let the plugin remember your categories](../guides/let-the-plugin-remember-your-categories.md)
 
 ## `list_debts`
 
@@ -732,10 +747,10 @@ No parameters.
 | `other_currencies` | Each other currency in which the account has a balance. The tool does not add it to `balance`. Empty: the account has one currency. |
 
 `message` is a summary in German. Claude asks you for a missing value and writes it with
-[`set_debt_data`](#set_debt_data). The browser page of a plan draft shows the interest rate and
+[`set_debt_data`](#set_debt_data). The page of a plan draft in the app shows the interest rate and
 the minimum payment of each debt in the tab "Konten und Schulden".
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `set_debt_data`
 
@@ -749,8 +764,9 @@ call shows the change and writes nothing. The second call writes the change as o
 | `minimum_payment` | The minimum payment of a month in the currency of the account, 0 or more, with 2 decimal places at maximum. For example `150`. | Empty: the value does not change |
 | `proposal_id` | The id (`dbt_…`) from the first call. Give only this parameter in the second call. | None |
 
-The first call needs one value or both values. A comma or a point is the decimal sign. It returns
-JSON with a `proposal_id`, the `changes`, the `open` entry before and after the change
+The first call needs one value or both values. A comma or a point is the decimal sign. When the
+account already has the values, the result has no `proposal_id`: there is nothing to write. Else it
+returns JSON with a `proposal_id`, the `changes`, the `open` entry before and after the change
 (`entry_before`, `entry_after`) and a `message` in German. Claude shows you the message and waits
 for your answer.
 
@@ -766,14 +782,14 @@ It returns JSON with the commit and the two values of the account. To remove the
 undo the commit with [`revert`](#revert).
 
 Errors: an interest rate below 0 or above 100; a minimum payment below 0; a value that is not a
-number, has more than 2 decimal places or has a different unit; no value; an account that is not an open account below
-`Liabilities`; an `open` entry in a file outside the folder of the book; an unknown `proposal_id`
-or one that the tool already wrote; an `open` entry that changed after the first call;
-`bean-check` rejects the result; a task of the page runs, and no preview of the same account and
-values was on the page before the task started ([`start_claude_task`](#start_claude_task)). After an error,
-the book does not change.
+number, has more than 2 decimal places or has a different unit; no value; an account that is not an
+open account below `Liabilities`; an `open` entry in a file outside the folder of the book; an
+unknown `proposal_id` or one that the tool already wrote; an `open` entry that changed after the
+first call; `bean-check` rejects the result; a task of the app runs, and no preview of the same
+account and values existed before the task started ([`start_claude_task`](#start_claude_task)).
+After an error, the book does not change.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `plan_debt_payoff`
 
@@ -823,6 +839,7 @@ Returns JSON:
 | Field | Meaning |
 | --- | --- |
 | `reachable` | `false` if the allowed amounts do not pay all debts by the `goal_month` that you gave. |
+| `order`, `currency` | The `order` of the call, and the currency of the amounts. |
 | `first_month`, `wanted_month`, `goal_month`, `months` | The first month, the month that you gave, the month in which the plan pays the last debt, and each month of the plan. If `reachable` is `false`, `goal_month` is the earliest possible month and the plan is the plan for that month. |
 | `payment` | The sum of the debt payments of a month. The last month can have less. |
 | `usual_payment`, `extra` | The debt payments of the usual month, and the part of `payment` above them. |
@@ -833,22 +850,22 @@ Returns JSON:
 | `amounts` | The amount of each category for each month of the plan, in the form that [`save_plan_proposal`](#save_plan_proposal) needs. No amount is below 0. The amounts of a month outside `Income` are never more than the income of the usual month. |
 | `message` | A summary in German, with the amounts in whole euros. |
 
-Errors: a debt without an interest rate or a minimum payment (the message names the account;
-set the values with [`set_debt_data`](#set_debt_data)); a debt in a currency that is not the
-currency of the book; no debt; no complete month with transactions; a month that does not have
-the form `YYYY-MM`; a `goal_month` before `first_month`; a `first_month` that is not after the
-month of today; an unknown `order`; a part that is not a whole number from 0 to 100; a saving
-account that is not an open account below `Assets`; a variable account without a booked amount
-in each month of the average; minimum payments that are more than the usual month allows;
-payments that do not pay the debts in 50 years.
+Errors: a debt without an interest rate or a minimum payment (the message names the account; set the
+values with [`set_debt_data`](#set_debt_data)); a debt with an amount in a currency that is not the
+currency of the book; no debt; no complete month with transactions; a month that does not have the
+form `YYYY-MM`; a `goal_month` before `first_month`; a `first_month` that is not after the month of
+today; an unknown `order`; a part that is not a whole number from 0 to 100; a saving account that is
+not an open account below `Assets`; a variable account without a booked amount in each month of the
+average; minimum payments that are more than the usual month allows; payments that do not pay the
+debts in 50 years.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `usual_month`
 
 Gives the usual month of the book: the average of each category of income and expenses.
-[`plan_debt_payoff`](#plan_debt_payoff) calculates with the same numbers. The browser page of a
-plan draft shows them in the column "Durchschnitt", next to the proposal. The tool writes nothing.
+[`plan_debt_payoff`](#plan_debt_payoff) calculates with the same numbers. The page of a plan draft
+in the app shows them in the column "Durchschnitt", next to the proposal. The tool writes nothing.
 
 | Parameter | Meaning | Default |
 | --- | --- | --- |
@@ -863,7 +880,7 @@ plan draft shows them in the column "Durchschnitt", next to the proposal. The to
 
 Errors: a saving account that is not an open account below `Assets`.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `list_plan_drafts`
 
@@ -882,7 +899,7 @@ Returns JSON with the list `drafts`. Each draft has these fields:
 | `messages` | The chat of the draft. Each message has `author` (`du` or `claude`), `time`, `text` and, for a question of Claude, at most 3 `answers`. |
 | `proposal` | The proposal, or `null`. See [`save_plan_proposal`](#save_plan_proposal). |
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `get_plan_draft`
 
@@ -895,7 +912,7 @@ Reads one draft of a plan: its chat and its proposal.
 Returns JSON with the fields of a draft. See [`list_plan_drafts`](#list_plan_drafts). Error: the
 book has no draft with this `id`.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `save_plan_proposal`
 
@@ -907,7 +924,7 @@ does not change the budget of the book.
 | `proposal` | The proposal. See the table below. | Required |
 | `answer` | The text of Claude that explains the proposal. The tool adds it to the chat of the draft. | Required |
 | `draft_id` | The `id` of an existing draft. Empty: the tool creates a draft. | Empty |
-| `name` | The name of a new draft. With `draft_id`: the new name of the draft. | Empty |
+| `name` | The name of a new draft: required without `draft_id`. With `draft_id`: the new name of the draft. | Empty |
 
 | Field of `proposal` | Meaning |
 | --- | --- |
@@ -923,7 +940,9 @@ does not change the budget of the book.
 The tool refuses a proposal with one of these problems. The message names the problem and the
 repair. No draft changes.
 
-- An account that the book does not have, in `amounts` or in `debts`.
+- The `answer` is empty, or a new draft has no `name`.
+- A field is missing or does not have the correct form.
+- An account that is not open in the book, in `amounts` or in `debts`.
 - `reachable` is `false`, and `wanted_month` is missing.
 - An amount below 0.
 - A month before `first_month`.
@@ -936,9 +955,9 @@ repair. No draft changes.
 Returns a message with the name and the `id` of the draft. The draft gets the state `vorschlag`.
 
 A book from before this tool gets the ignore rule for `.plugin/` in one commit, on the first
-draft. The location of the drafts is in [Location of your data](../learn.md#location-of-your-data).
+draft. The location of the drafts is in [Where your data is](../learn.md#where-your-data-is).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `delete_plan_draft`
 
@@ -954,7 +973,7 @@ back, because the history does not save a draft. Returns JSON with the fields `i
 the deleted draft and `result`, one line of text for you. Error: the book has no draft with this
 `id`.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `request_claude_task`
 
@@ -986,7 +1005,7 @@ have. No file changes.
 A book from before this tool gets the ignore rule for `.plugin/` in one commit, as with
 [`save_plan_proposal`](#save_plan_proposal).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `list_claude_tasks`
 
@@ -998,7 +1017,7 @@ No parameters.
 Returns JSON with the list `tasks`. Each task has the fields of
 [`request_claude_task`](#request_claude_task).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `start_claude_task`
 
@@ -1021,14 +1040,14 @@ While a task runs, these tools refuse and do not change the book:
 [`revert`](#revert), [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Their message
 names the task and how to end it. All other tools work during a task.
 [`set_debt_data`](#set_debt_data) also works, with a limit: during a task, it writes only values
-whose preview was on the page before the task started. The task stops the other writes until
+whose preview existed before the task started. The task stops the other writes until
 one of these events:
 
 - Claude ends the task with [`complete_claude_task`](#complete_claude_task).
-- You delete the draft of the task on the page.
+- You delete the draft of the task in the app.
 - 30 minutes pass after the start of the task.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `ask_plan_question`
 
@@ -1044,7 +1063,7 @@ The draft gets the state `frage`. Returns a message with the name of the draft. 
 3 answers, an empty question or answer, a `draft_id` that the book does not have. The draft does
 not change.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `complete_claude_task`
 
@@ -1060,7 +1079,7 @@ Returns a message with the `id` of the task. A task is done one time. Errors:
 - The task is already done.
 - The chat of the draft has no question and no proposal of Claude after the message of the task.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `working_state_version`
 
@@ -1076,7 +1095,7 @@ Returns JSON with these fields:
 | `has_book` | `false`: no book exists at the location. This is not an error. |
 | `version` | A short text. It changes when a file in `<book>/.plugin/` changes. A change of the book does not change it. Empty without a book. |
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `approve_plan`
 
@@ -1143,7 +1162,7 @@ Returns JSON with these fields:
 To undo an approval, use [`revert`](#revert) with the `commit`. An undo does not bring the draft
 back.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Concept: [The history of your book](../learn.md#the-history-of-your-book)
 
 ## `active_plan`
 
@@ -1167,7 +1186,7 @@ plan. `message` is one line of text for you. `plan` has these fields:
 | `commit` | The id of the commit of the approval. Give it to [`revert`](#revert) to undo the approval. `null` if the history does not show it. |
 | `wanted_month`, `payment`, `interest_total`, `debts` | For a plan to pay off debts: the month that you wanted, the monthly payment, the sum of the interest and the path of each debt. `null` if the plugin did not keep a copy of the proposal. |
 
-Concept: [The book](../learn.md#the-book)
+Concept: [Your book](../learn.md#your-book)
 
 ## `stage_receipt`
 
@@ -1191,11 +1210,11 @@ A link to such a file or folder gets the same refusal.
 
 Returns JSON with the key and the SHA-256 hash of the file. Errors: not exactly one source; a
 relative path; a `~` path of a user that does not exist; a hidden file or a file in a hidden
-folder of the home folder; a path that is not a regular file, for example a directory or a named
+folder of the home folder; a path that is not a regular file, for example a folder or a named
 pipe; an empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type;
 the file cannot be stored.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `propose_receipt_transaction`
 
@@ -1212,15 +1231,18 @@ Claude shows you the proposal. After you agree, [`add_transactions`](#add_transa
 | `extracted_text` | The text that Claude read. | None |
 | `expense_account` | The expense account. | None |
 | `paid_from_account` | The account that paid. | None |
-| `operating_currency` | The currency of the paying account. | None |
+| `operating_currency` | The currency of the book. The entry uses it when the currency of the receipt is not legible. | None |
 | `exchange_rate` | The price of one unit of the receipt currency in the currency of the paying account. Take it from the card statement. | None |
 | `confidence_floor` | The limit for the confidence. A value below the limit is flagged, not filled in. You can raise the limit, but not lower it. | `0.6` |
 
-Returns JSON with the proposed entry in Beancount syntax and the flagged values. The tool reads
+Returns JSON with the proposed entry in Beancount syntax (`beancount`) and the flagged values. An
+entry with a flagged value has the flag `!`. Without a date, the entry has the date of today. The
+tool makes no entry when the total, the currency or one of the two accounts is missing, or when an
+account does not fit: then `beancount` is `null`, and `blockers` names each reason. The tool reads
 the `open` entries of the book. Thus, it tells you now if an account is not open or does not
 accept the currency of the receipt. Error: `line_items_json` is not a JSON array.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `history`
 
@@ -1232,7 +1254,7 @@ Shows the git history of the book. Each change is one commit.
 
 Returns one commit in each line: id, date and message.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Concept: [The history of your book](../learn.md#the-history-of-your-book)
 
 ## `revert`
 
@@ -1242,56 +1264,58 @@ Reverts a commit with a new commit. The old commit stays in the history.
 | --- | --- | --- |
 | `commit` | The id of the commit. | Required |
 
-After the revert, the plugin checks the book with `bean-check`. If the book is not valid, the
-plugin cancels the revert. Returns JSON with the fields `reverted` (the commit that you gave),
-`commit` (the id of the new commit) and `message` (one line of text for you). Errors: an unknown commit; a revert
-with a conflict (the plugin cancels it); the book is not valid after the revert. After an error,
-the book does not change. A change in the book folder that is not in a commit stays, for
-example an edit in a text editor.
+After the revert, the plugin checks the book with `bean-check`. If the book is not valid, the plugin
+cancels the revert. Returns JSON with the fields `reverted` (the commit that you gave), `commit`
+(the id of the new commit) and `message` (one line of text for you). Errors: an unknown commit; the
+first commit of the book; a newer commit changed the same place in a file; a file of the revert has
+a change that is not in a commit; the book is not valid after the revert. Two entries that were
+added one after the other are usually at the same place in the file. Thus, revert the newest commit
+first, then the older one. After an error, the book does not change. A change in the book folder
+that is not in a commit stays, for example an edit in a text editor.
 
-The page "Haushaltsbuch" ([`open_ui`](#open_ui)) uses this tool only to undo the approval of a
+The app "Haushaltsbuch" ([`open_ui`](#open_ui)) uses this tool only to undo the approval of a
 plan, and to undo that undo. It refuses every other commit and does not change the book. To
 undo a different change, use `revert` in the chat.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Feature: [Undo a change](../guides/undo-a-change.md)
 
 ## `open_ui`
 
-Opens the page "Haushaltsbuch" in the browser of your computer. The page reads the book. In the
+Opens the app "Haushaltsbuch" in the browser of your computer. The app reads the book. In the
 section "Plan", it stores your messages for Claude with
 [`request_claude_task`](#request_claude_task). It also approves a draft with
 [`approve_plan`](#approve_plan), undoes an approval with [`revert`](#revert) and deletes a draft
-with [`delete_plan_draft`](#delete_plan_draft). The page asks you before each of these changes,
+with [`delete_plan_draft`](#delete_plan_draft). The app asks you before each of these changes,
 or shows the undo after it.
 
 No parameters.
 
 On the first call, the tool starts a local web server in the MCP server of the plugin. The web
-server uses a free port of `127.0.0.1`. Thus, only your computer can get to the page. The web
+server uses a free port of `127.0.0.1`. Thus, only your computer can get to the app. The web
 server stops when the Claude desktop app stops the plugin.
 
-The browser does not get the address of the page with the token directly. The tool writes a
+The browser does not get the address of the app with the token directly. The tool writes a
 small start file that only your user account can read, in the folder for temporary files. The
-browser opens this file, and the file forwards it to the page. The tool deletes the file after
+browser opens this file, and the file forwards it to the app. The tool deletes the file after
 10 minutes, and when the plugin stops.
 
 Returns two values:
 
 | Value | Meaning |
 | --- | --- |
-| `opened` | `true` when the browser opened the page. `false` when no browser opened, or when [`BEANCOUNT_UI_NO_BROWSER`](environment.md#beancount_ui_no_browser) is set. |
-| `url` | Only when `opened` is `false`: an address of the page. It works one time, for 10 minutes, on your computer only. When the browser opened the page, the result has no address. |
+| `opened` | `true` when the browser opened the app. `false` when no browser opened, or when [`BEANCOUNT_UI_NO_BROWSER`](environment.md#beancount_ui_no_browser) is set. |
+| `url` | Only when `opened` is `false`: an address of the app. It works one time, for 10 minutes, on your computer only. When the browser opened the app, the result has no address. |
 
 An address that you used before shows the message "Diese Adresse gilt nicht mehr". Then ask
-Claude to open the page again.
+Claude to open the app again.
 
-Errors: no book in the directory, or the files of the page are missing.
+Errors: no book in the folder, or the files of the app are missing.
 
-Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 
 ## `book_version`
 
-Gives the version of the files of the book and of the page "Haushaltsbuch". The page calls this
+Gives the version of the files of the book and of the app "Haushaltsbuch". The app calls this
 tool to see a change of the book. Claude does not need it to answer you.
 
 No parameters.
@@ -1300,15 +1324,15 @@ Returns three values:
 
 | Value | Meaning |
 | --- | --- |
-| `has_book` | `false` when the directory has no book. This is not an error. |
+| `has_book` | `false` when the folder has no book. This is not an error. |
 | `version` | A text that changes with each change of a file of the book. The folders `.git` and `reports` and the load cache of Beancount do not count. |
-| `build` | A text that changes with each change of the files of the page. |
+| `build` | A text that changes with each change of the files of the app. |
 
-Concept: [The book](../learn.md#the-book)
+Concept: [Your book](../learn.md#your-book)
 
 ## `book_info`
 
-Gives the facts of the book and your name. The page "Haushaltsbuch" calls this tool for the page
+Gives the facts of the book and your name. The app "Haushaltsbuch" calls this tool for the page
 "Einstellungen > Allgemein" and for the name of the book in its header. To answer you, Claude
 uses [`book_status`](#book_status) and [`book_location`](#book_location).
 
@@ -1319,8 +1343,8 @@ Returns these values:
 | Value | Meaning |
 | --- | --- |
 | `title` | The name of the book: `option "title"` in `main.beancount`. `null` when the book has no title. |
-| `location` | The full path of the directory of the book. |
-| `locationSource` | What chose the directory: `env` for [`BEANCOUNT_BOOK`](environment.md#beancount_book), `config` for [`set_book_location`](#set_book_location), `default` for `~/.beancount/main`. |
+| `location` | The full path of the folder of the book. |
+| `locationSource` | What chose the folder: `env` for [`BEANCOUNT_BOOK`](environment.md#beancount_book), `config` for [`set_book_location`](#set_book_location), `default` for `~/.beancount/main`. |
 | `currency` | The first operating currency of the book, for example `EUR`. Empty when the book sets no operating currency. |
 | `accounts` | The number of open accounts. A closed account does not count. |
 | `transactions` | The number of transactions. |
@@ -1328,11 +1352,11 @@ Returns these values:
 | `lastChange` | The time of the last commit of the book. `null` when the book has no commit. |
 | `user` | Your name from [`set_user_name`](#set_user_name). `null` without a name. |
 
-Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 
 ## `list_schedules`
 
-Gives the payments that come back: the schedules of the book. The page "Haushaltsbuch" calls this
+Gives the payments that come back: the schedules of the book. The app "Haushaltsbuch" calls this
 tool for the page "Einstellungen > Daueraufträge". The page shows the next payment of each
 schedule and its status. To answer you, Claude uses [`report_book`](#report_book): it has the same
 schedules.
@@ -1351,13 +1375,13 @@ The schedules come from the `custom "schedule"` entries of the book. Without suc
 tool finds the monthly payments of the last 4 complete months, as [`report_book`](#report_book)
 does.
 
-Concept: [The page in the browser](../learn.md#the-page-in-the-browser)
+Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 
 ## `report_book`
 
 Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
 bank account with their categories, the budget, the payments that come back and the notes. It
-also gives the entries, the events and the accounts of the whole book. The page "Haushaltsbuch"
+also gives the entries, the events and the accounts of the whole book. The app "Haushaltsbuch"
 calls this tool for its pages "Übersicht", "Kennzahlen", "Jahresbericht", "Kontenplan", "Journal"
 and "Ereignisse". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
@@ -1398,4 +1422,4 @@ The tool uses these defaults:
 Errors: the book has no transaction on an Assets account; the book has no account `account`;
 `year` is not a year; the metadata `rahmen:` is not a number.
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)

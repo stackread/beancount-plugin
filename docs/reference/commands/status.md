@@ -2,45 +2,64 @@
 
 ## What it does
 
-`/beancount:status` shows the net worth, the net income of the year to date, the number of
-accounts and the recent changes of the book. With a question, it answers the question from the
-book.
+`/beancount:status` shows you in the chat how your book is doing: your net worth, your income minus your expenses this
+year, and the latest changes. Add a question, and you get the answer to it instead.
 
-## When to reach for it
+<a id="when-to-reach-for-it"></a>
 
-Type `/beancount:status [question]`, for example `/beancount:status how much did I spend on
-food?`. Use this for a short look at the book in the chat. For the book in the browser, use
-[`/beancount:report`](report.md). For trends and gaps, use [`/beancount:assess`](assess.md).
+## When to use it
 
-## Prerequisites
+Type `/beancount:status` for a quick look, or with a question:
 
-- A book. Without a book, Claude tells you to type [`/beancount:onboarding`](onboarding.md).
+```text
+/beancount:status How much did I spend on food?
+```
+
+You can also just ask Claude in your own words. To look around in your book, use [`/beancount:report`](report.md). For a
+report on several months, use [`/beancount:assess`](assess.md).
+
+<a id="prerequisites"></a>
+
+## What you need
+
+- A book. Without one, Claude tells you to type [`/beancount:onboarding`](onboarding.md).
 
 ## The summary
 
-Claude shows:
+| What Claude shows | What it counts |
+| --- | --- |
+| Name, folder and currency of the book | The book that Claude is using right now |
+| Number of accounts | Accounts and categories with at least one entry. An account that you haven't used yet doesn't count. |
+| Net worth | What you have minus what you owe, up to today |
+| Net income | Income minus expenses, from 1 January to today |
+| Amounts that aren't in the totals | Each amount in another currency for which your book has no exchange rate |
+| Latest changes | The last five changes of the book, the newest first |
 
-- the name, the location and the currency of the book,
-- the number of accounts,
-- the net worth (assets and liabilities),
-- the net income from 1 January to today,
-- each amount that is not in the net worth or in the net income
-  (see [`book_status`](../mcp-tools.md#book_status)),
-- the last five changes.
+The numbers come from Beancount, not from Claude.
 
-For a question about the book, Beancount calculates the numbers, not Claude.
+## Common questions
+
+**Why is an amount missing from my net worth?**
+
+Your book has no exchange rate for its currency. Since such an amount would make the total wrong, the plugin leaves it out,
+and Claude names it with its account.
+
+**Why does the app show a different number of accounts?**
+
+Under „Einstellungen“ (settings) > „Allgemein“ (general), the app counts every open account, also one without an entry.
 
 ## It's working if
 
-- The summary shows the location that you selected.
-- The last import or entry is in the list of recent changes.
+- Claude names the folder where you expect your book.
+- Your last import or entry is in the latest changes.
 
 ## Where it fits
 
-A check that runs often, for example after each [`/beancount:ingest`](ingest.md).
+A quick check that you can do often, for example after each [`/beancount:ingest`](ingest.md).
 
-Details for the curious (MCP tools): [`book_status`](../mcp-tools.md#book_status),
-[`run_query`](../mcp-tools.md#run_query),
+For the curious, the [MCP tools](../mcp-tools.md) behind it:
+[`book_status`](../mcp-tools.md#book_status), [`run_query`](../mcp-tools.md#run_query),
 [`balances`](../mcp-tools.md#balances).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+Feature: [Ask Claude about your money](../../guides/ask-claude-about-your-money.md). Concept:
+[why Beancount calculates and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate).
