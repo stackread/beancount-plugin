@@ -1,8 +1,7 @@
 """Check the issue forms in .github/ISSUE_TEMPLATE/ (spec #19, Q11; ticket #23).
 
-These tests need PyYAML. The dependency group "docs" brings it with mkdocs. Step 1 (Tests) of
-tools/check.sh leaves this file out with --ignore. Step 2 (Docs site) of tools/check.sh runs it
-with the group "docs".
+These tests need PyYAML. The dependency group "yaml" has it. Step 1 (Tests) of tools/check.sh uses
+this group. A run of pytest without the group skips this file.
 
 Rules:
 
@@ -21,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-yaml = pytest.importorskip("yaml", reason="needs PyYAML (dependency group docs): tools/check.sh, step Docs site")
+yaml = pytest.importorskip("yaml", reason="needs PyYAML (dependency group yaml): tools/check.sh, step Tests")
 
 ROOT = Path(__file__).resolve().parent.parent
 FORMS = ROOT / ".github" / "ISSUE_TEMPLATE"

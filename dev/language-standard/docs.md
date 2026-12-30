@@ -45,8 +45,8 @@ Each mode of the product has one quick start. The quick starts are first in the 
 `docs/`, before Learn. The install for development is not a quick start: it lives in the entry
 for developers, `dev/README.md`.
 
-The index of `docs/` and the navigation of the docs site (`mkdocs.yml`) have the same order: Quick
-start, Learn, Guides, Reference (the commands only), the advanced parts, Changelog. A guide that
+The index of `docs/` and the navigation of the docs site (`docs-site/navigation.json`) have the same
+order: Quick start, Learn, Guides, Reference (the commands only), the advanced parts, Changelog. A guide that
 needs a terminal goes into an advanced part. The Reference pages for the tools and the
 environment variables go into an advanced part.
 
@@ -193,7 +193,8 @@ section.
   resolve.
 - For a file outside `docs/`, write its GitHub URL, for example
   `https://github.com/stackread/beancount-plugin#readme`. The docs site publishes only `docs/`.
-- When you add a page to `docs/`, add it to the navigation of the docs site (`mkdocs.yml`).
+- When you add a page to `docs/`, add it to the navigation of the docs site
+  (`docs-site/navigation.json`).
 - Use one word for one thing: the [terms](#terms) of this file and of the product.
 - Put a choice into a table or a list, not into a paragraph. The reader looks for the one row that
   fits.

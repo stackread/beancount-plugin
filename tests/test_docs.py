@@ -13,7 +13,7 @@ Coverage, both ways:
 
 Links: each relative link and each anchor in README.md, THIRD_PARTY_LICENSES.md, CONTRIBUTING.md,
 SECURITY.md, CODE_OF_CONDUCT.md, docs/**/*.md and dev/README.md resolves. No relative link in
-docs/ leaves docs/: the docs site (mkdocs.yml) publishes only docs/.
+docs/ leaves docs/: the docs site (docs-site/) publishes only docs/.
 
 Each check is a function that takes paths, so that the adversarial tests at the end can run it on
 made-up files. A case that must fail and does not, or a case that must pass and does not, fails

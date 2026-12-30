@@ -1,8 +1,7 @@
 """Check the CI workflows in .github/workflows/ (spec #425, ticket #427).
 
-These tests need PyYAML. The dependency group "docs" brings it with mkdocs. Step 1 (Tests) of
-tools/check.sh leaves this file out with --ignore. Step 2 (Docs site) of tools/check.sh runs it
-with the group "docs".
+These tests need PyYAML. The dependency group "yaml" has it. Step 1 (Tests) of tools/check.sh uses
+this group. A run of pytest without the group skips this file.
 
 Rule: in a job without a `git push` step, each actions/checkout step sets
 `persist-credentials: false`. So the checkout does not keep the GitHub token in .git/config.
@@ -11,6 +10,9 @@ step must set `persist-credentials: true`.
 
 Rule: only what goes to main starts the workflows tests and pages, and tests also starts by hand
 (dev/adr/0562-ci-only-for-main.md). The job `deploy` of pages runs only on a push to main.
+
+Rule: the job of pages that runs the npm packages of the docs site has no right to write. It installs
+them from the lock file, without their install scripts (spec #597).
 
 The adversarial tests at the end run the check on made-up workflows.
 """
@@ -21,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-yaml = pytest.importorskip("yaml", reason="needs PyYAML (dependency group docs): tools/check.sh, step Docs site")
+yaml = pytest.importorskip("yaml", reason="needs PyYAML (dependency group yaml): tools/check.sh, step Tests")
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -79,6 +81,16 @@ def test_the_docs_site_is_deployed_only_on_a_push_to_main() -> None:
     workflow = yaml.safe_load((WORKFLOWS / "pages.yml").read_text(encoding="utf-8"))
     assert (workflow["jobs"]["deploy"]["if"]
             == "github.event_name == 'push' && github.ref == 'refs/heads/main'")
+
+
+def test_the_job_that_runs_the_packages_of_the_docs_site_cannot_write() -> None:
+    workflow = yaml.safe_load((WORKFLOWS / "pages.yml").read_text(encoding="utf-8"))
+    runs = {name: [step["run"] for step in job["steps"] if "run" in step]
+            for name, job in workflow["jobs"].items()}
+    assert runs == {"build": ["npm --prefix docs-site ci --ignore-scripts", "npm --prefix docs-site run build"],
+                    "deploy": []}
+    # A job without its own rights has the rights of the workflow.
+    assert workflow["jobs"]["build"].get("permissions", workflow["permissions"]) == {"contents": "read"}
 
 
 def test_the_job_python_fetches_the_base_and_passes_it_to_the_check() -> None:

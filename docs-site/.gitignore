@@ -1,0 +1,4 @@
+# Dependencies, the built site and the files that Docusaurus generates.
+node_modules/
+build/
+.docusaurus/
