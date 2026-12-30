@@ -25,8 +25,8 @@ You tell Claude in the chat what you want. The app „Haushaltsbuch“ (househol
 - [Sort your bank files, and undo it](guides/sort-your-bank-files.md): your statements go into one folder for each
   account and year, your receipts and bills into another.
 - [Import a bank statement](guides/import-a-bank-statement.md): all payments of a CSV, OFX or QFX file are in your
-  book, without typing. For a file from Bank Austria, see
-  [Import a Bank Austria export](guides/import-a-bank-austria-export.md).
+  book, without typing. The „Umsatzliste“ (list of payments) of [Bank Austria](guides/import-a-bank-statement.md#bank-austria)
+  works too.
 - [Add a receipt](guides/import-a-receipt.md): a photo or a PDF file becomes an entry in your book.
 - [Tell Claude about a payment](guides/record-a-payment-in-your-own-words.md): one sentence is enough, for example
   for cash at the bakery.

@@ -33,7 +33,7 @@ Nothing but the plugin. To install it, follow [Get started](../quick-start/claud
 
 ### Try something
 
-Everything works as in your own book. A few ideas for the chat:
+A few ideas for the chat:
 
 | Send this | What you get |
 | --- | --- |
@@ -43,6 +43,9 @@ Everything works as in your own book. A few ideas for the chat:
 | [`/beancount:report`](../reference/commands/report.md) | The app again, after you closed it |
 
 The Testbuch ends with the last full month before the day you made it.
+
+You can add entries too, and nothing is lost if one is wrong. Want to try an import? Tell Claude to put the statement on a
+new account. [Import a bank statement](import-a-bank-statement.md#what-you-need) tells you why.
 
 <a id="result"></a>
 
