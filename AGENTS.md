@@ -154,7 +154,7 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
    branch. Push both branches, so that the separate clone can fetch them.
 2. Before each start, check each open ticket against the commits on `main` since the spec was created.
    Tell the developer each ticket that is out of date. Then the developer compares the tickets of
-   this run with the tickets that they approved. After that, the session sets `ready-for-agent` on the
+   this run with the tickets that they approved. A ticket for a [repair](#repairs-after-a-build) needs no approval. After that, the session sets `ready-for-agent` on the
    tickets of this run, and no other ticket has this label. The developer uses a GitHub token with a short lifetime for the agents.
 3. After the build, push the work branch. Open a pull request from it into the spec branch and
    squash-merge it. Then open the pull request from the spec branch to `main`. Its body starts with
@@ -162,7 +162,8 @@ One normal session of the developer prepares the build and ends it. Sandcastle p
    the spec follows, write `Part of #<spec>` for the spec.
    For a repair or a new round after the squash merge, delete the old work branch and the branches
    `sandcastle/issue-*`, also in the clone. Create a new work branch from the newest spec branch.
-4. Open each page that the build changed, and look at it.
+4. Open each page that the build changed, and look at it. For each problem, follow
+   [Repairs after a build](#repairs-after-a-build).
 5. Merge into `main` after the approval of the developer in the session.
 6. Delete the spec branch, the work branch, the branches `sandcastle/issue-*` and their worktrees.
    Keep a branch with an open pull request, with a commit that is not merged, or with a change without
@@ -180,6 +181,29 @@ Follow the skill. These points of this repository apply too:
 3. When a ticket needs an answer, ask the developer in the session. When the developer does not answer, write
    the question as a comment, set `needs-info`, and continue with the other tickets.
 4. Then do steps 3 to 6 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle).
+
+### Repairs after a build
+
+This section applies to each build of a spec, with Sandcastle or `/implement-spec`. The session of the spec
+does it without the developer. It checks the result: `tools/check.sh`, then the CI of the pull request to `main`.
+It investigates each problem first: the cause, the ticket and the severity. Then it acts:
+
+| Severity | When | What the session does |
+| --- | --- | --- |
+| Critical | It blocks the merge or the release, makes `main` red or can lose data. A failed check and an acceptance criterion that is not met are critical. | It repairs the problem in this spec. |
+| Not critical | Each other problem | It creates a finding ([Problem beside the task](#work-with-the-mattpocock-skills)) and lists it in the pull request. It repairs nothing. |
+| No defect | A cancelled job, a network error, a test that passes on a second run | It starts the job again, one time. A second failure is critical. |
+
+- **Small repair:** the session repairs it on the work branch and runs `tools/check.sh` again. After the squash
+  merge, it uses a new work branch (step 3 of [Build a spec with Sandcastle](#build-a-spec-with-sandcastle)).
+- **Larger repair:** the session writes a ticket under the spec, with the cause and the acceptance criteria, and
+  starts the next build. A repair inside the decisions of the spec needs no approval of the ticket.
+- **A change that the developer wants** in the review of the pull request is always a repair of this spec.
+- The session asks the developer only in these cases:
+  - a security finding outside of the scope ([Security findings](#security-findings)),
+  - a repair that needs a new decision of the spec,
+  - a changed file that runs on the Mac, before the next build of Sandcastle,
+  - the same failure after three repairs.
 
 ## Way of working
 
