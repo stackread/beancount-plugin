@@ -41,7 +41,7 @@ def test_licenses_txt_has_name_version_licence_and_notice_of_a_package(site) -> 
 
 def test_licenses_txt_lists_the_packages_of_the_scripts_and_no_other_package(site) -> None:
     names = {title.rsplit(" ", 1)[0] for title in _entries(site)}
-    scripts = "".join(p.read_text(encoding="utf-8") for p in (site.built / "assets/js").glob("*.js"))
+    scripts = site.scripts()
     # A text that only this package has -> the package. The build keeps the text of a string.
     in_scripts = {"Minified React error #": "react-dom", "euiCodeBlock__copyButton": "@elastic/eui",
                   "data-rh": "@slorber/react-helmet-async", "nprogress-busy": "nprogress"}
@@ -60,14 +60,24 @@ def test_licenses_txt_lists_the_packages_of_the_scripts_and_no_other_package(sit
 
 
 def test_licenses_txt_names_infima_whose_styles_the_theme_copies(site) -> None:
-    scripts = "".join(p.read_text(encoding="utf-8") for p in (site.built / "assets/js").glob("*.js"))
-    assert "--ifm-color-scheme" in scripts, "The scripts have no styles of Infima. Remove COPIED_INTO."
+    assert "--ifm-color-scheme" in site.scripts(), "The scripts have no styles of Infima. Remove COPIED_INTO."
     entries = _entries(site)
     entry = entries[f"infima, copied into {_title('@elastic/eui-docusaurus-theme')}"]
     assert entry.splitlines()[1] == "Licence: MIT"
     same = re.search(r"^The same text as for (.*)\.$", entry, re.M)
     notice = entries[same[1]] if same else entry
     assert "MIT License\n\nCopyright (c) Facebook, Inc. and its affiliates.\n\nPermission is hereby" in notice
+
+
+def test_licenses_txt_names_docusaurus_whose_styles_the_search_copies(site) -> None:
+    package = SOURCE / "node_modules/docusaurus-lunr-search"
+    copyright_line = "Copyright (c) 2017-present, Facebook, Inc."
+    for style in ("algolia.css", "styles.css"):
+        header = (package / "src/theme/SearchBar" / style).read_text(encoding="utf-8")
+        assert copyright_line in header, f"{style} is no copy of Docusaurus. Correct COPIED_INTO."
+    entry = _entries(site)[f"docusaurus, copied into {_title('docusaurus-lunr-search')}"]
+    assert entry.splitlines()[1] == "Licence: MIT"
+    assert f"MIT License\n\n{copyright_line}\n\nPermission is hereby" in entry
 
 
 def _package(name: str, licence: dict | None = None, **files: str) -> dict[str, str]:
@@ -115,6 +125,15 @@ def test_the_build_fails_for_a_package_without_a_licence_notice_or_name(tmp_path
     assert small.returncode != 0, "The build must fail for a package without a licence notice"
     assert "the package no-notice 1.2.3 has no licence notice" in small.output, small.output
     assert "the package no-name 1.2.3 names no licence in its package.json" in small.output, small.output
+
+
+def test_the_build_names_the_missing_notice_of_a_copied_project(tmp_path) -> None:
+    notice = "plugins/notices/infima.txt"
+    small = build_small_site(tmp_path, {"README.md": "# Home\n"}, without=(notice,))
+    assert small.returncode != 0, "The build must fail for a copied project without a licence notice"
+    title = f"infima, copied into {_title('@elastic/eui-docusaurus-theme')}"
+    assert f"the package {title} has no licence notice" in small.output, small.output
+    assert f"docs-site/{notice}" in small.output, small.output
 
 
 def test_the_footer_of_each_page_links_to_licenses_txt(site) -> None:

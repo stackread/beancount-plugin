@@ -9,15 +9,20 @@
 // does not import it: a change in ui/ changes the shipped page.
 
 const { existsSync, readdirSync, readFileSync, statSync } = require('node:fs');
-const { dirname, join } = require('node:path');
+const { basename, dirname, join } = require('node:path');
 
 const FILE = 'LICENSES.txt';
 // The notices of the packages that do not contain one: <name>-<version>.txt, with "__" for "/".
 const NOTICES = join(__dirname, 'notices');
 // The works whose code is in a package that does not name them: package -> work. The notice is
-// notices/<name>.txt. @elastic/eui-docusaurus-theme 2.9.0 has a copy of the styles of Infima in
-// lib/theme/infima.styles.js. Remove an entry when the package has no copy or names the notice.
-const COPIED_INTO = { '@elastic/eui-docusaurus-theme': { name: 'infima', license: 'MIT' } };
+// notices/<name>.txt. Remove an entry when the package has no copy or names the notice.
+const COPIED_INTO = {
+  // Version 2.9.0 has a copy of the styles of Infima in lib/theme/infima.styles.js.
+  '@elastic/eui-docusaurus-theme': { name: 'infima', license: 'MIT' },
+  // Version 3.6.0 has styles of Docusaurus in src/theme/SearchBar/: algolia.css and styles.css. Their
+  // header names a LICENSE file that is not in the package.
+  'docusaurus-lunr-search': { name: 'docusaurus', license: 'MIT' },
+};
 // The last folder node_modules of a path, and the package in it.
 const PACKAGE = /^.*[\\/]node_modules[\\/](?:@[^\\/]+[\\/])?[^\\/]+(?=[\\/])/;
 const NOTICE_FILE = /^(licen[sc]e|notice|copying)/i;
@@ -46,11 +51,14 @@ function noticeOfReadme(directory) {
   return /copyright/i.test(notice) ? [notice] : [];
 }
 
+/** The path of the notice in plugins/notices/ of a package or a copied work. */
+const ownNotice = (title) => join(NOTICES, `${title.replaceAll('/', '__').replace(' ', '-')}.txt`);
+
 /** The notices of a package: its files, else its README, else the file in plugins/notices/. */
 function noticesOf(directory, title) {
   const notices = noticeFiles(directory).map(readText).filter(Boolean);
   if (notices.length > 0) return notices;
-  const own = join(NOTICES, `${title.replaceAll('/', '__').replace(' ', '-')}.txt`);
+  const own = ownNotice(title);
   return existsSync(own) ? [readText(own)] : noticeOfReadme(directory);
 }
 
@@ -95,16 +103,21 @@ function packageFolders({ chunks, chunkGraph }) {
 /** The text of the file, and an error for each package without a notice or the name of its licence. */
 function licenceText(folders) {
   // One entry for each version: the site can have two versions of one package.
-  const packages = new Map(); // "name version" -> its licence and its notices
+  const packages = new Map(); // "name version" -> its licence, its notices and the place for a missing one
   for (const folder of folders) {
     const manifest = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
     const { name, version } = manifest;
     const title = `${name} ${version}`;
-    packages.set(title, { license: licenceName(manifest), notices: noticesOf(folder, title) });
+    packages.set(title, {
+      license: licenceName(manifest),
+      notices: noticesOf(folder, title),
+      own: ownNotice(title),
+    });
     const copy = COPIED_INTO[name];
     if (copy) {
-      const notices = [readText(join(NOTICES, `${copy.name}.txt`))];
-      packages.set(`${copy.name}, copied into ${name} ${version}`, { license: copy.license, notices });
+      const own = ownNotice(copy.name);
+      const notices = existsSync(own) ? [readText(own)] : [];
+      packages.set(`${copy.name}, copied into ${title}`, { license: copy.license, notices, own });
     }
   }
   const seen = new Map(); // text of a notice -> the first package that has it
@@ -115,11 +128,11 @@ function licenceText(folders) {
       'site writes this file (docs-site/plugins/siteLicenses.js). Do not change it by hand.',
   ];
   for (const title of [...packages.keys()].sort()) {
-    const { license, notices } = packages.get(title);
+    const { license, notices, own } = packages.get(title);
     if (notices.length === 0) {
       errors.push(
         `the package ${title} has no licence notice. Copy the notice of its project into ` +
-          'docs-site/plugins/notices/ (see siteLicenses.js).',
+          `docs-site/plugins/notices/${basename(own)} (see siteLicenses.js).`,
       );
     }
     if (!license) {

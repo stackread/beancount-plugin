@@ -96,6 +96,11 @@ The package `@elastic/eui-docusaurus-theme` contains a copy of the styles of
 [Infima](https://github.com/facebookincubator/infima/blob/v0.2.0-alpha.45/LICENSE) (MIT licence) and
 does not name its notice. The same folder holds an unchanged copy of the notice for `LICENSES.txt`.
 
+The package `docusaurus-lunr-search` contains styles with the copyright line of an early version of
+[Docusaurus](https://github.com/facebook/docusaurus/blob/v2.0.0-alpha.36/LICENSE) (MIT licence) and does
+not contain the licence that they name. The same folder holds an unchanged copy of the notice of
+version 2.0.0-alpha.36, which has this copyright line, for `LICENSES.txt`.
+
 ## Copied skills
 
 The folder `.claude/skills/` holds unchanged copies of 27 skills from the repository
