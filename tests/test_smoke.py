@@ -46,6 +46,16 @@ def test_relative_location_is_refused(server):
         server.set_book_location("relative/dir")
 
 
+def test_create_book_keeps_an_existing_rules_file(server, tmp_path):
+    rules = tmp_path / "with-rules" / "rules.beancount"
+    rules.parent.mkdir()
+    rules.write_text("; my rules\n")
+    with pytest.raises(Exception, match=r"rules\.beancount.*overwrite"):
+        server.create_book("Test", "EUR", str(rules.parent))
+    assert rules.read_text() == "; my rules\n"
+    assert not (rules.parent / "main.beancount").exists()
+
+
 def test_create_book_refuses_to_overwrite(server, tmp_path):
     target = tmp_path / "clash"
     target.mkdir()

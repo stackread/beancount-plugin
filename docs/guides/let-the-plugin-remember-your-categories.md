@@ -89,8 +89,10 @@ A rule needs a category that is in your book. Ask Claude to create the category 
 
 **A rule has the status „Fehler“ (error) in the app**
 
-The plugin skips this rule, and your imports still work. Point to „Fehler“ to see the reason. Then ask Claude in the chat
-to repair the rule.
+The plugin skips this rule, and your imports still work. Point to „Fehler“ to see the reason. Often, the category of the
+rule isn't in your book any more, for example after you undid an import. Ask Claude to create the category again, and the
+rule works. For any other reason, ask Claude for a new rule for the same shop. The broken one stays in the list, because
+Claude can't remove it.
 
 ## Related features
 

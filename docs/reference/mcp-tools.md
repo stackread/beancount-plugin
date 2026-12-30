@@ -121,8 +121,7 @@ Returns the name, the currency, the folder and the commit. Errors:
 - The name has a character that it cannot have. The tool creates no folder and no file.
 - A book already exists in the folder.
 - The folder has one of the files `accounts.beancount`, `transactions.beancount`,
-  `prices.beancount` and `.gitignore`. The tool names them and overwrites nothing. A file
-  `rules.beancount` gives no error: the tool replaces it with an empty one. Move it away first.
+  `prices.beancount`, `rules.beancount` and `.gitignore`. The tool names them and overwrites nothing.
 - The currency is not a currency code.
 
 Concept: [Where your data is](../learn.md#where-your-data-is)
