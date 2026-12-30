@@ -1,8 +1,14 @@
-"""Serve a built page "Haushaltsbuch" with a new Testbuch, for tools/check_page_run.mjs.
+"""Serve a built page "Haushaltsbuch" with a new Testbuch, for tools/check_page_run.mjs and
+tools/app_pictures.mjs.
 
 Usage, from the root directory of the repository:
 
     uv run --project plugin python tools/page_run_server.py <folder of the built page>
+        [--home <folder>] [--today <YYYY-MM-DD>]
+
+--home: use this empty folder as the home directory. The caller deletes it. --today: the day for
+the dates of the Testbuch. Its last transaction is in the last full month before this day. The
+default is the current day. The option does not change the clock of the server.
 
 The script makes a temporary home directory with a new Testbuch (`create_demo_book`). It starts
 the HTTP server of the page (`webui.start(HTTP_TOOLS, folder)`) for the folder. It prints one line
@@ -15,11 +21,14 @@ Exit code 0: stdin closed and the server stopped. 1: the server did not start. 2
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
 import logging
 import os
 import sys
 import tempfile
+from contextlib import nullcontext
+from datetime import date
 from pathlib import Path
 
 
@@ -36,14 +45,18 @@ async def serve(page: Path) -> None:
 
 
 def main(arguments: list[str]) -> int:
-    if len(arguments) != 1:
-        print("Usage: python tools/page_run_server.py <folder of the built page>", file=sys.stderr)
-        return 2
-    page = Path(arguments[0]).resolve()
+    parser = argparse.ArgumentParser(prog="python tools/page_run_server.py")
+    parser.add_argument("page", help="the folder of the built page")
+    parser.add_argument("--home", help="an empty folder for the home directory")
+    parser.add_argument("--today", type=date.fromisoformat, help="the day for the dates of the Testbuch")
+    options = parser.parse_args(arguments)
+    page = Path(options.page).resolve()
     if not (page / "index.html").is_file():
         print(f"{page} has no index.html. Give the folder of a built page.", file=sys.stderr)
         return 2
-    with tempfile.TemporaryDirectory(prefix="page-run-home-") as home:
+    home_folder = (nullcontext(str(Path(options.home).resolve())) if options.home
+                   else tempfile.TemporaryDirectory(prefix="page-run-home-"))
+    with home_folder as home:
         # The book location comes from HOME and BEANCOUNT_BOOK. Set them before the first import
         # of the server, so that no call reads the home directory of the developer.
         os.environ["HOME"] = home
@@ -54,8 +67,9 @@ def main(arguments: list[str]) -> int:
         logging.disable(logging.INFO)
         from beancount_mcp import server
 
-        # create_demo_book saves the Testbuch as the book location in the temporary home.
-        server.create_demo_book(str(Path(home) / "testbuch"))
+        # The function of the tool create_demo_book. It saves the Testbuch as the book location in the
+        # temporary home.
+        server._create_demo_book(str(Path(home) / ".beancount" / "testbuch"), options.today)
         try:
             asyncio.run(serve(page))
         except RuntimeError as error:
