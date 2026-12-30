@@ -241,7 +241,7 @@ happens. **Not tested yet:** the first large spec tests these steps.
 
 1. Do steps 1 and 2 of [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle), but set no label yet.
 2. Show the developer the changes to the files that run on the Mac: the first command of step 2 of "Start a build",
-   with `AGENTS.md CLAUDE.md dev/README.md` added. Wait for their yes.
+   with `AGENTS.md CLAUDE.md dev/README.md` added. Wait for their yes. Without a change, ask nothing.
 3. Write this section into the text of the spec. Add 1 to the number for each new build:
 
    ```markdown
@@ -256,8 +256,11 @@ happens. **Not tested yet:** the first large spec tests these steps.
 
 4. Then set `ready-for-agent` on these tickets. This is the signal.
 5. After the report, read the tickets and the work branch, and run `tools/check.sh`. For a ticket with `needs-info`,
-   ask the developer, write the answer into the text of the ticket, and start the next build with step 1. When all
-   tickets are closed, continue with step 3 of [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
+   ask the developer, write the answer into the text of the ticket, and start the next build with step 1.
+6. Investigate each problem and repair only the critical ones, without the developer
+   ([Repairs after a build](../AGENTS.md#repairs-after-a-build)). A larger repair is a ticket for the next build.
+7. When all tickets are closed, continue with step 3 of [`AGENTS.md`](../AGENTS.md#build-a-spec-with-sandcastle).
+   When the CI of the pull request to `main` fails, do step 6 again.
 
 **The local session, at each look:**
 

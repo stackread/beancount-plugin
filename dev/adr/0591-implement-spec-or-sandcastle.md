@@ -19,6 +19,9 @@ Sandcastle. The developer decided on 2026-12-28 to use both. ADR 0515 named only
 5. A cloud session can start Sandcastle through GitHub: it writes the build into the spec, and a local
    session that looks every 10 minutes starts it
    ([steps](../README.md#start-the-build-from-a-cloud-session)).
+6. The session of the spec repairs only critical problems after a build, without the developer. Each other
+   problem is a finding ([rules](../../AGENTS.md#repairs-after-a-build)). Spec #515 had left the levels of
+   findings out.
 
 ## Considered Options
 
