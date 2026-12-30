@@ -22,7 +22,9 @@ A text for the end user has another reader and another style: use
 1. Search with `grep` for each name, path, command and number that the change touches. List each document that the change makes
    new or wrong.
 2. Read the source of truth of each fact: the code, the configuration or the ADR. Do not write a fact from memory.
-3. Find the home of each fact. The entry is [`dev/README.md`](../../../dev/README.md).
+3. Find the home of each fact, also for a text about something that exists. The entry is
+   [`dev/README.md`](../../../dev/README.md). A new topic gets a section there. It gets its own file in `dev/` when it is longer
+   than about 100 lines.
 4. Write the text. Run each command that you add or change, when it changes nothing outside your clone.
 5. Go through the [review list](#review-list). Give each item an answer. Run `tools/check.sh`.
 
@@ -30,6 +32,9 @@ A text for the end user has another reader and another style: use
 
 - **One home.** Each fact has exactly one home. Each other place that needs the fact links to the home, with at most one line
   of summary.
+- **Leave details in the code.** The code and its docstrings are the home of parameters, messages and edge cases. The document
+  tells what the code does not show: the reason, the parts, their order and the limits. Link to the end-user reference for the
+  use of a command or an MCP tool.
 - **Agree with the code.** Update each document that the change makes wrong. Each command, path, name and number in a changed
   document exists and is spelled as in the code.
 - **Name new files.** When a change adds a file or a folder that a developer must know, add one line to the
@@ -58,7 +63,7 @@ These rules apply to each diagram of the developer docs:
 
 - A diagram uses the names of its source of truth. A diagram of a part that is not built says "Planned" and names the spec.
 - After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it. Commit both files.
-- Show the diagram as a picture in the section that explains it. A link alone is not enough. Its text must be readable at the
+- Draw a diagram when a text about more than 3 parts or steps needs their connections. Show the diagram as a picture in the section that explains it. A link alone is not enough. Its text must be readable at the
   width of a GitHub page (about 880 px).
 
 ## Review list
