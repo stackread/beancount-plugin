@@ -131,6 +131,8 @@ The rules for this work:
 - **Changed view:** render each changed view, for example with `tools/check.sh --look <url>`
   ([Tests](dev/README.md#tests)). Open the picture, name at least one defect and repair it. Do this at
   most 2 times.
+- **Picture of the app in the docs:** when a change alters a page that `docs/images/` shows, make its
+  picture again in the same PR ([Pictures of the app](dev/README.md#pictures-of-the-app)).
 - **Problem beside the task:** create an issue with the labels `finding` and `needs-triage`, and
   set its status to Draft. The developer sorts it with `/triage`, which removes only `needs-triage`.
   A gap of the workflow is such a problem too.
