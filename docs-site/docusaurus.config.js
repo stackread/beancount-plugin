@@ -14,6 +14,7 @@
 
 const describePage = require('./plugins/describePage');
 const restoreTextDirectives = require('./plugins/restoreTextDirectives');
+const searchWithIntroductions = require('./plugins/searchWithIntroductions');
 
 const REPOSITORY = 'https://github.com/stackread/beancount-plugin';
 
@@ -58,7 +59,7 @@ module.exports = {
     // the terms. Without `indexBaseUrl`, the index leaves out the start page.
     // Without `disableVersioning`, each result shows the name of the docs version, "Next".
     // The search works in the build ("build", then "serve"), not in the preview ("start").
-    ['docusaurus-lunr-search', { indexBaseUrl: true, disableVersioning: true }],
+    [searchWithIntroductions, { indexBaseUrl: true, disableVersioning: true }],
   ],
 
   headTags: [],
