@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow, part 3: finish</title>
+<!-- Style: dev/diagram-style.md. PNG: node tools/render_diagram.mjs dev/flow-finish.html -->
+<style>
+  body { margin: 0; background: #F6F9FC; }
+  svg { display: block; }
+  text { font-family: Inter, system-ui, sans-serif; }
+  .name { font-size: 16px; font-weight: 600; fill: #111C2C; text-anchor: middle; }
+  .sub { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; }
+  .code { font-size: 13px; font-weight: 400; fill: #516381; text-anchor: middle; font-family: 'Roboto Mono', ui-monospace, monospace; }
+  .label { font-size: 13px; font-weight: 500; fill: #516381; }
+  .middle { text-anchor: middle; }
+  .box { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; }
+  .data { fill: #E3E8F2; stroke: #516381; stroke-width: 1.2; }
+  .optional { fill: #FFFFFF; stroke: #516381; stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .focal { fill: #F1F6FF; stroke: #0B64DD; stroke-width: 1.6; }
+  .separator { stroke: #E3E8F2; stroke-width: 1; }
+  .arrow { fill: none; stroke: #516381; stroke-width: 1.6; marker-end: url(#flow-finish-arrow); }
+  .dashed { stroke-dasharray: 5 4; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="480" viewBox="0 0 880 480" role="img" aria-labelledby="flow-finish-title flow-finish-desc">
+  <title id="flow-finish-title">Flow, part 3: finish</title>
+  <desc id="flow-finish-desc">The work branch goes through the spec branch and a pull request to main; the session checks and repairs the result, the developer approves it, and the merge, the release and the clean-up follow.</desc>
+  <defs>
+    <marker id="flow-finish-arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0 0L11 5L0 10z" fill="#516381"/></marker>
+  </defs>
+  <rect width="880" height="480" fill="#F6F9FC"/>
+  <!-- Arrows -->
+  <path class="arrow" d="M248 60H324"/>
+  <text class="label middle" x="284" y="50">Squash</text>
+  <path class="arrow" d="M556 60H632"/>
+  <path class="arrow" d="M788 104V168"/>
+  <path class="arrow dashed" d="M708 168V144Q708 136 700 136H180Q172 136 172 144V168"/>
+  <text class="label middle" x="440" y="126">Critical problem</text>
+  <path class="arrow dashed" d="M92 168V104"/>
+  <path class="arrow" d="M632 212H556"/>
+  <path class="arrow dashed" d="M324 212H248"/>
+  <text class="label middle" x="286" y="202">Change</text>
+  <path class="arrow" d="M440 256V280Q440 288 432 288H140Q132 288 132 296V320"/>
+  <text class="label middle" x="286" y="278">Approved</text>
+  <path class="arrow" d="M248 364H324"/>
+  <path class="arrow" d="M556 364H632"/>
+
+  <!-- Boxes -->
+  <rect class="data" x="16" y="16" width="232" height="88" rx="6"/>
+  <text class="name" x="132" y="46">Work branch</text>
+  <text class="code" x="132" y="66">spec-work/&lt;n>-&lt;slug></text>
+  <text class="sub" x="132" y="86">The result of the build</text>
+  <rect class="data" x="324" y="16" width="232" height="88" rx="6"/>
+  <text class="name" x="440" y="46">Spec branch</text>
+  <text class="code" x="440" y="66">spec/&lt;n>-&lt;slug></text>
+  <text class="sub" x="440" y="86">One verified commit</text>
+  <rect class="box" x="632" y="16" width="232" height="88" rx="6"/>
+  <text class="name" x="748" y="46">Pull request to main</text>
+  <text class="sub" x="748" y="66">From the spec branch</text>
+  <text class="sub" x="748" y="86">Starts the full CI</text>
+  <rect class="box" x="632" y="168" width="232" height="88" rx="6"/>
+  <text class="name" x="748" y="198">Check the result</text>
+  <text class="code" x="748" y="218">tools/check.sh</text>
+  <text class="sub" x="748" y="238">The CI, each changed page</text>
+  <rect class="focal" x="324" y="168" width="232" height="88" rx="6"/>
+  <text class="name" x="440" y="198">Approve the merge</text>
+  <text class="sub" x="440" y="218">The developer, in the session</text>
+  <text class="sub" x="440" y="238">Not in a comment on GitHub</text>
+  <rect class="box" x="16" y="168" width="232" height="88" rx="6"/>
+  <text class="name" x="132" y="198">Repair</text>
+  <text class="sub" x="132" y="218">On a new work branch</text>
+  <text class="sub" x="132" y="238">A larger repair: the next build</text>
+  <rect class="box" x="16" y="320" width="232" height="88" rx="6"/>
+  <text class="name" x="132" y="360">Merge into main</text>
+  <text class="sub" x="132" y="380">With a merge commit</text>
+  <rect class="optional" x="324" y="320" width="232" height="88" rx="6"/>
+  <text class="name" x="440" y="350">Release</text>
+  <text class="sub" x="440" y="370">When the branch has</text>
+  <text class="sub" x="440" y="390">a changelog fragment</text>
+  <rect class="box" x="632" y="320" width="232" height="88" rx="6"/>
+  <text class="name" x="748" y="350">Clean up</text>
+  <text class="sub" x="748" y="370">Deletes the branches</text>
+  <text class="sub" x="748" y="390">and their worktrees</text>
+
+  <!-- Legend -->
+  <path class="separator" d="M16 432H864"/>
+  <rect class="focal" x="16" y="448" width="20" height="16" rx="4"/>
+  <text class="label" x="44" y="461">Decision of the developer</text>
+  <rect class="data" x="228" y="448" width="20" height="16" rx="4"/>
+  <text class="label" x="256" y="461">Branch</text>
+  <rect class="optional" x="328" y="448" width="20" height="16" rx="4"/>
+  <text class="label" x="356" y="461">Optional step</text>
+  <path class="arrow" d="M464 456H496"/>
+  <text class="label" x="504" y="461">Next step</text>
+  <path class="arrow dashed" d="M584 456H616"/>
+  <text class="label" x="624" y="461">Repair</text>
+</svg>
+</body>
+</html>

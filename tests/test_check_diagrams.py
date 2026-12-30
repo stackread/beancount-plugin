@@ -194,7 +194,7 @@ def test_the_command_lists_each_problem(tmp_path: Path) -> None:
 
 def test_real_sources_finds_the_diagrams_of_dev() -> None:
     names = {p.name for p in checker.real_sources()}
-    assert {"architecture.html", "sandcastle-flow.html"} <= names
+    assert {"architecture.html", "flow-build.html"} <= names
 
 
 def test_the_style_file_has_the_limits_of_the_check() -> None:
