@@ -174,11 +174,12 @@ section.
 
 ## Diagrams
 
-Make each diagram with the skill `diagram-design`. `dev/diagram-style.md` of this repository is its effective style
-guide:
+Make each diagram with the skill `diagram-design`. [`dev/diagram-style.md`](../../../dev/diagram-style.md) of this repository
+is its effective style guide:
 
 - Read that file directly. Skip the first-time setup of the skill and its search for a profile.
 - The sizes in that file replace the type sizes of the skill.
+- That file has the size of the picture, its folder, and the commands that write and check the PNG.
 
 ## Private data
 

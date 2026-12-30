@@ -27,7 +27,8 @@ docs. It is a complete profile of the plugin `diagram-design`
 | User docs, on the docs site | At most 680 px wide | `dev/<name>.html` | `docs/images/<name>.png` |
 
 The text column of the docs site has 738 px in a window of 1280 px, and 818 px in a window of 1440 px (measured on
-2026-12-30).
+2026-12-30). The site shows a picture at the full width of this column. So in these windows, a text is not
+smaller than in the source.
 
 - **Only the diagram is in the picture.** Write the title, the explanation and each table into the text of the page.
   The legend stays in the picture, below the boxes.

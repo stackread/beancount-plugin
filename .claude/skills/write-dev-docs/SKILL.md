@@ -48,18 +48,18 @@ A text for the end user has another reader and another style: use
 
 ## Diagrams
 
-Make each diagram with the skill `diagram-design`. `dev/diagram-style.md` of this repository is its effective style
-guide:
+Make each diagram with the skill `diagram-design`. [`dev/diagram-style.md`](../../../dev/diagram-style.md) of this repository
+is its effective style guide:
 
 - Read that file directly. Skip the first-time setup of the skill and its search for a profile.
 - The sizes in that file replace the type sizes of the skill.
+- That file has the size of the picture, its folder, and the commands that write and check the PNG.
 
 These rules apply to each diagram of the developer docs:
 
 - A diagram uses the names of its source of truth. A diagram of a part that is not built says "Planned" and names the spec.
 - After each change of the source of a diagram (`<name>.html`), render its PNG again and look at it. Commit both files.
-- Show the diagram as a picture in the section that explains it. A link alone is not enough. Its text must be readable at the
-  width of a GitHub page (about 880 px).
+- Show the diagram as a picture in the section that explains it. A link alone is not enough.
 
 ## Review list
 
