@@ -47,4 +47,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 [`book_location`](../mcp-tools.md#book_location), [`set_book_location`](../mcp-tools.md#set_book_location).
 
 Feature: [Choose the folder of your book](../../guides/use-a-different-directory.md). Concept:
-[where your data is](../../learn.md#location-of-your-data).
+[where your data is](../../learn.md#where-your-data-is).

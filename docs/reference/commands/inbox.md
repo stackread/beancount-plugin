@@ -59,4 +59,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 [`complete_claude_task`](../mcp-tools.md#complete_claude_task), [`set_debt_data`](../mcp-tools.md#set_debt_data).
 
 Feature: [Plan to pay off debts](../../guides/create-a-plan-to-pay-off-debts.md). Concept:
-[where your drafts and messages are](../../learn.md#location-of-your-data).
+[where your drafts and messages are](../../learn.md#where-your-data-is).

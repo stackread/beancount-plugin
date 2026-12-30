@@ -6,7 +6,7 @@ ask in your own words. You do not call a tool yourself.
 Each tool that changes the book first checks the result with `bean-check`. If the check fails,
 the book does not change. If it passes, git records the change as a commit. Two tools write no
 Beancount file and need no check: [`sort_files`](#sort_files) and [`undo_sort`](#undo_sort). Concept:
-[Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+[Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate).
 
 While Claude runs a task of the app "Haushaltsbuch", the tools that change the book refuse. See
 [`start_claude_task`](#start_claude_task).
@@ -88,7 +88,7 @@ The source is one of: the environment variable [`BEANCOUNT_BOOK`](environment.md
 the saved setting of [`set_book_location`](#set_book_location), or the default
 `~/.beancount/main`.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `set_book_location`
 
@@ -103,7 +103,7 @@ Returns the new folder and whether a book exists there. Errors: the path is not 
 the path is a file. If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns
 that the variable overrides the setting.
 
-Concept: [Location of your data](../learn.md#location-of-your-data). Feature:
+Concept: [Where your data is](../learn.md#where-your-data-is). Feature:
 [Choose the folder of your book](../guides/use-a-different-directory.md)
 
 ## `create_book`
@@ -125,7 +125,7 @@ Returns the name, the currency, the folder and the commit. Errors:
   `rules.beancount` gives no error: the tool replaces it with an empty one. Move it away first.
 - The currency is not a currency code.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `create_demo_book`
 
@@ -154,7 +154,7 @@ Errors:
 If [`BEANCOUNT_BOOK`](environment.md#beancount_book) is set, the result warns that the variable
 overrides the location.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `book_status`
 
@@ -174,8 +174,7 @@ Without such an amount, the result does not have these lines.
 
 Without a book, it returns "No book yet at <folder>".
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `starter_chart`
 
@@ -345,8 +344,7 @@ It does not accept `option`, `plugin`, `include` or `custom` lines, also when th
 Only [`add_rule`](#add_rule), [`remove_rule`](#remove_rule) and
 [`commit_proposal`](#commit_proposal) write rules.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `open_accounts`
 
@@ -359,8 +357,7 @@ Adds `open`, `close` or `commodity` entries to the book, as one commit.
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
 `option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `add_directives`
 
@@ -377,8 +374,7 @@ other entry into `transactions.beancount`.
 Returns the commit, or "REJECTED — ledger left unchanged." and the errors. It does not accept
 `option`, `plugin`, `include` or `custom` lines, also when they are indented.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `list_accounts`
 
@@ -390,8 +386,7 @@ No parameters.
 
 Returns one account in each line, or "(no accounts yet)".
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `get_ledger`
 
@@ -399,8 +394,7 @@ Returns the full text of the book: accounts, transactions and prices.
 
 No parameters.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `run_query`
 
@@ -424,8 +418,7 @@ The tool refuses these texts and runs nothing:
 For a refused text, it returns a message that starts with "The query did not run." The message
 names the cause.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `list_transactions`
 
@@ -460,8 +453,7 @@ Each transaction has these values:
 
 Errors: `date_from` or `date_to` is not an ISO date; `date_from` is after `date_to`.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `balances`
 
@@ -473,8 +465,7 @@ Shows the balance of each account.
 
 Returns one account and its balance in each line, or "(no balances)".
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `account_balances`
 
@@ -499,8 +490,7 @@ No parameters.
 The tool does not convert a currency. An account that has amounts only in a different currency
 is not in the list. For the other accounts and currencies, use [`balances`](#balances).
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `assess_book`
 
@@ -525,8 +515,7 @@ run rate and no shares. The gaps do not name the transactions on `Expenses:Uncla
 `Income:Unclassified`: find them with [`run_query`](#run_query). If the
 book cannot be examined, it returns "Could not assess the book:" and the reason.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `propose_transactions`
 
@@ -618,7 +607,7 @@ file that the plugin cannot read; the currency is not clear; a currency that is 
 `account` or `counter_account` is not a whole account name, for example with a space or a line
 break; in a Bank Austria export, an amount that a book cannot hold.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `commit_proposal`
 
@@ -653,7 +642,7 @@ proposals); no row is left to write; `overrides` is not valid JSON, names a row 
 proposal or has a text that is not an account name.
 After an error, the book does not change.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `list_rules`
 
@@ -762,8 +751,7 @@ No parameters.
 [`set_debt_data`](#set_debt_data). The page of a plan draft in the app shows the interest rate and
 the minimum payment of each debt in the tab "Konten und Schulden".
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `set_debt_data`
 
@@ -802,7 +790,7 @@ first call; `bean-check` rejects the result; a task of the app runs, and no prev
 account and values existed before the task started ([`start_claude_task`](#start_claude_task)).
 After an error, the book does not change.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `plan_debt_payoff`
 
@@ -872,8 +860,7 @@ not an open account below `Assets`; a variable account without a booked amount i
 average; minimum payments that are more than the usual month allows; payments that do not pay the
 debts in 50 years.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `usual_month`
 
@@ -894,8 +881,7 @@ in the app shows them in the column "Durchschnitt", next to the proposal. The to
 
 Errors: a saving account that is not an open account below `Assets`.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)
 
 ## `list_plan_drafts`
 
@@ -914,7 +900,7 @@ Returns JSON with the list `drafts`. Each draft has these fields:
 | `messages` | The chat of the draft. Each message has `author` (`du` or `claude`), `time`, `text` and, for a question of Claude, at most 3 `answers`. |
 | `proposal` | The proposal, or `null`. See [`save_plan_proposal`](#save_plan_proposal). |
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `get_plan_draft`
 
@@ -927,7 +913,7 @@ Reads one draft of a plan: its chat and its proposal.
 Returns JSON with the fields of a draft. See [`list_plan_drafts`](#list_plan_drafts). Error: the
 book has no draft with this `id`.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `save_plan_proposal`
 
@@ -970,9 +956,9 @@ repair. No draft changes.
 Returns a message with the name and the `id` of the draft. The draft gets the state `vorschlag`.
 
 A book from before this tool gets the ignore rule for `.plugin/` in one commit, on the first
-draft. The location of the drafts is in [Location of your data](../learn.md#location-of-your-data).
+draft. The location of the drafts is in [Where your data is](../learn.md#where-your-data-is).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `delete_plan_draft`
 
@@ -988,7 +974,7 @@ back, because the history does not save a draft. Returns JSON with the fields `i
 the deleted draft and `result`, one line of text for you. Error: the book has no draft with this
 `id`.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `request_claude_task`
 
@@ -1020,7 +1006,7 @@ have. No file changes.
 A book from before this tool gets the ignore rule for `.plugin/` in one commit, as with
 [`save_plan_proposal`](#save_plan_proposal).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `list_claude_tasks`
 
@@ -1032,7 +1018,7 @@ No parameters.
 Returns JSON with the list `tasks`. Each task has the fields of
 [`request_claude_task`](#request_claude_task).
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `start_claude_task`
 
@@ -1062,7 +1048,7 @@ one of these events:
 - You delete the draft of the task in the app.
 - 30 minutes pass after the start of the task.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `ask_plan_question`
 
@@ -1078,7 +1064,7 @@ The draft gets the state `frage`. Returns a message with the name of the draft. 
 3 answers, an empty question or answer, a `draft_id` that the book does not have. The draft does
 not change.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `complete_claude_task`
 
@@ -1094,7 +1080,7 @@ Returns a message with the `id` of the task. A task is done one time. Errors:
 - The task is already done.
 - The chat of the draft has no question and no proposal of Claude after the message of the task.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `working_state_version`
 
@@ -1110,7 +1096,7 @@ Returns JSON with these fields:
 | `has_book` | `false`: no book exists at the location. This is not an error. |
 | `version` | A short text. It changes when a file in `<book>/.plugin/` changes. A change of the book does not change it. Empty without a book. |
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `approve_plan`
 
@@ -1177,7 +1163,7 @@ Returns JSON with these fields:
 To undo an approval, use [`revert`](#revert) with the `commit`. An undo does not bring the draft
 back.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Concept: [The history of your book](../learn.md#the-history-of-your-book)
 
 ## `active_plan`
 
@@ -1201,7 +1187,7 @@ plan. `message` is one line of text for you. `plan` has these fields:
 | `commit` | The id of the commit of the approval. Give it to [`revert`](#revert) to undo the approval. `null` if the history does not show it. |
 | `wanted_month`, `payment`, `interest_total`, `debts` | For a plan to pay off debts: the month that you wanted, the monthly payment, the sum of the interest and the path of each debt. `null` if the plugin did not keep a copy of the proposal. |
 
-Concept: [The book](../learn.md#the-book)
+Concept: [Your book](../learn.md#your-book)
 
 ## `stage_receipt`
 
@@ -1229,7 +1215,7 @@ folder of the home folder; a path that is not a regular file, for example a fold
 pipe; an empty file; a file larger than 10 MB; base64 that is not valid; an unknown file type;
 the file cannot be stored.
 
-Concept: [Location of your data](../learn.md#location-of-your-data)
+Concept: [Where your data is](../learn.md#where-your-data-is)
 
 ## `propose_receipt_transaction`
 
@@ -1257,7 +1243,7 @@ account does not fit: then `beancount` is `null`, and `blockers` names each reas
 the `open` entries of the book. Thus, it tells you now if an account is not open or does not
 accept the currency of the receipt. Error: `line_items_json` is not a JSON array.
 
-Concept: [Proposal and preview](../learn.md#proposal-and-preview)
+Concept: [You see it before it's saved](../learn.md#you-see-it-before-its-saved)
 
 ## `history`
 
@@ -1269,7 +1255,7 @@ Shows the git history of the book. Each change is one commit.
 
 Returns one commit in each line: id, date and message.
 
-Concept: [Git history and undo](../learn.md#git-history-and-undo)
+Concept: [The history of your book](../learn.md#the-history-of-your-book)
 
 ## `revert`
 
@@ -1343,7 +1329,7 @@ Returns three values:
 | `version` | A text that changes with each change of a file of the book. The folders `.git` and `reports` and the load cache of Beancount do not count. |
 | `build` | A text that changes with each change of the files of the app. |
 
-Concept: [The book](../learn.md#the-book)
+Concept: [Your book](../learn.md#your-book)
 
 ## `book_info`
 
@@ -1437,5 +1423,4 @@ The tool uses these defaults:
 Errors: the book has no transaction on an Assets account; the book has no account `account`;
 `year` is not a year; the metadata `rahmen:` is not a number.
 
-Concept: [Beancount does the bookkeeping, not the
-LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)

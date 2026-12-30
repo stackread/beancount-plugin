@@ -62,4 +62,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 
 Features: [Undo a change](../../guides/undo-a-change.md),
 [Sort your bank files, and undo it](../../guides/sort-your-bank-files.md). Concept:
-[the history of your book](../../learn.md#git-history-and-undo).
+[the history of your book](../../learn.md#the-history-of-your-book).

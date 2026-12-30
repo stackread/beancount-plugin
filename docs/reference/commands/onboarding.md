@@ -90,4 +90,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 [`book_status`](../mcp-tools.md#book_status), [`open_ui`](../mcp-tools.md#open_ui).
 
 Features: [Sort your bank files, and undo it](../../guides/sort-your-bank-files.md),
-[Try it with a Testbuch](../../guides/try-the-plugin-with-a-testbuch.md). Concept: [what a book is](../../learn.md#the-book).
+[Try it with a Testbuch](../../guides/try-the-plugin-with-a-testbuch.md). Concept: [what a book is](../../learn.md#your-book).

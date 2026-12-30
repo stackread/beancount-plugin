@@ -94,5 +94,5 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 [`add_rule`](../mcp-tools.md#add_rule).
 
 Feature: [Import a bank statement](../../guides/import-a-bank-statement.md). Concepts:
-[why the plugin reads the statement and Claude doesn't](../../learn.md#beancount-does-the-bookkeeping-not-the-llm),
-[the preview](../../learn.md#proposal-and-preview).
+[why the plugin reads the statement and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate),
+[the preview](../../learn.md#you-see-it-before-its-saved).

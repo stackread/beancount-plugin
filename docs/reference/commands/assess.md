@@ -59,4 +59,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 [`assess_book`](../mcp-tools.md#assess_book).
 
 Feature: [Let Claude check your book](../../guides/let-claude-check-your-book.md). Concept:
-[why Beancount calculates and Claude doesn't](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+[why Beancount calculates and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate).

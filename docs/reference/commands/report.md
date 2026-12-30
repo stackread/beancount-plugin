@@ -76,4 +76,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 
 Features: [See where your money goes](../../guides/see-where-your-money-goes.md),
 [See your key figures](../../guides/see-the-key-figures-of-your-book.md). Concept:
-[why Beancount calculates and Claude doesn't](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+[why Beancount calculates and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate).

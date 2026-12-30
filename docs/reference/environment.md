@@ -39,7 +39,7 @@ variable. Their result warns you. Remove the variable and restart the Claude des
 saved folder. To see the folder that the plugin uses, ask Claude "where is my book?".
 Claude uses [`book_location`](mcp-tools.md#book_location).
 
-Concept: [Location of your data](../learn.md#location-of-your-data). Feature:
+Concept: [Where your data is](../learn.md#where-your-data-is). Feature:
 [Choose the folder of your book](../guides/use-a-different-directory.md)
 
 ## `BEANCOUNT_UI_NO_BROWSER`
@@ -73,4 +73,4 @@ variable yourself before you start the Claude desktop app, all reads also run wi
 give the same results, but they are slower on a large book. Git ignores the cache file
 (`*.picklecache` in the `.gitignore` of the book).
 
-Concept: [Beancount does the bookkeeping, not the LLM](../learn.md#beancount-does-the-bookkeeping-not-the-llm)
+Concept: [Beancount and the plugin check and calculate](../learn.md#beancount-and-the-plugin-check-and-calculate)

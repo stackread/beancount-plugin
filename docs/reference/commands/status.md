@@ -62,4 +62,4 @@ For the curious, the [MCP tools](../mcp-tools.md) behind it:
 [`balances`](../mcp-tools.md#balances).
 
 Feature: [Ask Claude about your money](../../guides/ask-claude-about-your-money.md). Concept:
-[why Beancount calculates and Claude doesn't](../../learn.md#beancount-does-the-bookkeeping-not-the-llm).
+[why Beancount calculates and Claude doesn't](../../learn.md#beancount-and-the-plugin-check-and-calculate).
