@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import re
-
 import pytest
 
 from built_site import build_small_site
@@ -25,10 +23,9 @@ def test_the_build_passes_for_good_links_and_keeps_the_anchors_of_github(tmp_pat
     assert small.returncode == 0, small.output
     # agents/ of the root is not on the site, but a folder agents/ below another folder is.
     assert small.addresses() == {"", "learn/", "changelog/", "guides/agents/page/"}
-    ids = set(re.findall(r'\bid="([^"]+)"', small.html("changelog.md")))
     expected = anchors(small.docs / "changelog.md")
     assert {"added-1", "konto-für-ausgaben", "use-viewer", "old-name"} <= expected
-    assert expected <= ids
+    assert expected <= small.ids("changelog.md")
 
 
 @pytest.mark.parametrize(("link", "target", "message"), [

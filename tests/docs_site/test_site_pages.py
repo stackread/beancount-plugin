@@ -15,12 +15,8 @@ def test_each_page_of_docs_has_its_address_and_no_other_page_exists(site) -> Non
     assert site.addresses() == {address(page) for page in site.pages()}
 
 
-def _ids(html: str) -> set[str]:
-    return set(re.findall(r'\bid="([^"]+)"', html))
-
-
 def test_each_page_has_the_anchors_of_github(site) -> None:
-    missing = {page: sorted(anchors(site.docs / page) - _ids(site.html(page))) for page in site.pages()}
+    missing = {page: sorted(anchors(site.docs / page) - site.ids(page)) for page in site.pages()}
     assert {page: ids for page, ids in missing.items() if ids} == {}
 
 

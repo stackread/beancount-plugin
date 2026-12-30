@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -42,6 +43,14 @@ class Site:
     def html(self, page: str) -> str:
         return (self.built / address(page) / "index.html").read_text(encoding="utf-8")
 
+    def ids(self, page: str) -> set[str]:
+        """The ids of the elements of a page: a link can end with each of them."""
+        return set(re.findall(r'\bid="([^"]+)"', self.html(page)))
+
+    def scripts(self) -> str:
+        """The text of all scripts of the site."""
+        return "".join(p.read_text(encoding="utf-8") for p in (self.built / "assets/js").glob("*.js"))
+
 
 @dataclass(frozen=True)
 class SmallBuild(Site):
@@ -51,15 +60,19 @@ class SmallBuild(Site):
     output: str
 
 
-def build_small_site(folder: Path, pages: dict[str, str]) -> SmallBuild:
+def build_small_site(folder: Path, pages: dict[str, str], without: tuple[str, ...] = ()) -> SmallBuild:
     """Build made-up pages (name -> text) with the configuration and the overrides of docs-site/.
 
     The copy of docs-site/ is beside the folder docs/, as in the repository. It shares only the
     installed packages. It has its own generated files and no cache on the disk: builds of
     different docs folders with one webpack cache fail without a defect.
+
+    without: files of docs-site/ that the copy does not have.
     """
     copy, docs = folder / "docs-site", folder / "docs"
     shutil.copytree(SOURCE, copy, ignore=lambda path, _names: NOT_COPIED if Path(path) == SOURCE else ())
+    for name in without:
+        (copy / name).unlink()
     (copy / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
     for name, text in pages.items():
         (docs / name).parent.mkdir(parents=True, exist_ok=True)
