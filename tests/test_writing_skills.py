@@ -95,8 +95,17 @@ def test_the_table_of_audiences_selects_the_skill() -> None:
     assert "write-dev-docs/SKILL.md" in developers
 
 
-def test_the_third_party_list_has_the_notice_of_technical_writer() -> None:
+@pytest.mark.parametrize("name", WRITING_SKILLS)
+def test_each_skill_names_the_style_file_of_the_diagrams(name: str) -> None:
+    body = " ".join(_section(SKILLS / name / "SKILL.md", "Diagrams").split())
+    for needle in ("](../../../dev/diagram-style.md)", "effective style guide", "Skip the first-time setup",
+                   "search for a profile"):
+        assert needle in body, f"{name}/SKILL.md, \"Diagrams\", lost {needle!r} (spec #598, P1)."
+
+
+def test_the_third_party_list_has_the_notices_of_the_sources() -> None:
     text = _text(ROOT / "THIRD_PARTY_LICENSES.md")
     for needle in ("technical-writer", "Copyright (c) 2025 Erich Owens",
+                   "diagram-design", "Copyright (c) 2025 Cathryn Lavery",
                    "Permission is hereby granted, free of charge", "THE SOFTWARE IS PROVIDED"):
         assert needle in text, f"THIRD_PARTY_LICENSES.md lost a part of the notice: {needle!r}."

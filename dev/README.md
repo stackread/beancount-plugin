@@ -59,6 +59,7 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
 | Own skills | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md) | Nothing. An agent starts them by itself. An agent that does not load skills reads them through their path. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
+| Plugin `diagram-design` | [`github.com/cathrynlavery/diagram-design`](https://github.com/cathrynlavery/diagram-design), version 2.6 | Only to draw a diagram: [Diagrams](#diagrams) |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
 | Sandcastle | [`.sandcastle/`](../.sandcastle/) | For the build of a spec on a Mac: "Set up, one time" in [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 
@@ -289,6 +290,46 @@ The limits:
 ### Rules for the developer docs
 
 The rules are in the skill [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md).
+
+### Diagrams
+
+[`diagram-style.md`](diagram-style.md) is the style of each diagram, for the developer docs and for the user docs. It has the
+colours, the fonts, the sizes, and the commands that write and check a PNG.
+
+| Folder | Content |
+| --- | --- |
+| `dev/` | The HTML source of each diagram, also of a diagram for the user docs. The PNG files of the developer docs. |
+| `docs/images/` | The PNG files of the user docs, and the pictures of the app. The docs site does not publish a source. |
+
+**Set up.**
+
+1. To draw a new diagram, install the plugin `diagram-design` in Claude Code:
+
+   ```text
+   /plugin marketplace add cathrynlavery/diagram-design
+   ```
+
+   ```text
+   /plugin install diagram-design@diagram-design
+   ```
+
+   To change a diagram, you do not need the plugin: the source is one HTML file.
+2. To write a PNG, install the packages of `ui` and Chromium: step 1 of the look step in [Tests](#tests). `npm ci` also
+   installs the fonts Inter and Roboto Mono. They are dev dependencies of `ui`, so the built page and the plugin do not hold
+   them.
+
+After a change of a colour in `diagram-style.md`, run the contrast checker of the plugin. It must pass in both modes. The CI
+does not run it, because the CI does not have the plugin:
+
+```bash
+python3 <folder of the plugin>/scripts/verify-contrast.py --style-guide dev/diagram-style.md
+```
+
+- `tools/render_diagram.mjs` writes a PNG. `tests/test_render_diagram.py` runs it on made-up sources. Without the packages of
+  `ui` or Chromium, pytest skips the tests that open a page.
+- `tools/check_diagrams.py` checks the width of the canvas, the size of each text and the size of the PNG.
+  `tests/test_check_diagrams.py` runs it on made-up sources. Its constant `REAL_DIAGRAMS` is empty until ticket #619: the old
+  diagrams do not have the new style yet.
 
 ## Make a release
 
@@ -1494,6 +1535,8 @@ tools/                            Testbuch generator, acceptance test for real e
                                   release.py (prepares a release and prints its notes, see "Make a release"),
                                   check_branch.py (the changelog fragment of a branch and the content of a
                                   release PR, for check.sh, see "Checks of a branch"),
+                                  render_diagram.mjs (writes the PNG of a diagram) and check_diagrams.py (checks the
+                                  size of a diagram and of its text), see "Diagrams",
                                   set_commit_author.sh (sets the commit author in a cloud session, see
                                   "Development workflow"),
                                   proto_sampling_server.py (the test server of the spike for MCP sampling,
@@ -1519,6 +1562,7 @@ dev/language-standard.md          language standard for all text, modules in dev
 dev/design/                       pattern catalog and research references for UI designs
 dev/adr/                          architecture decision records
 dev/debt-plan.md                  arithmetic of a debt plan and its limits
+dev/diagram-style.md              style guide of all diagrams, for the plugin diagram-design (see "Diagrams")
 dev/architecture.html             source of the architecture diagram (dev/architecture-v4.png)
 dev/architecture-interfaces.html  source of the diagram of the components and interfaces (dev/architecture-interfaces.png)
 dev/sequence-*.html               sources of the sequence diagrams, one for each use case (dev/sequence-*.png)
