@@ -4,6 +4,13 @@ The changes of the plugin that you can see, for each release. The newest release
 
 ## Unreleased
 
+## 0.6.1 - 2026-12-31
+
+### Fixed
+
+- After an undo, only you can read the files of your book, as after each other change. Before, the plugin set these file
+  rights again at its next start.
+
 ## 0.6.0 - 2026-12-30
 
 ### Added
