@@ -1735,14 +1735,28 @@ class Ledger:
 
         with self.write_lock():
             before = self._git(_head, "rev-parse")
-            self._git(lambda repo: self._apply_revert(repo, ref), "revert")
+            self._git(lambda repo: self._keep_private(repo, self._apply_revert, ref), "revert")
             try:
                 self.validate()
             except LedgerError:
-                self._git(lambda repo: self._roll_back_revert(repo, before), "reset")
+                self._git(
+                    lambda repo: self._keep_private(repo, self._roll_back_revert, before), "reset")
                 raise
             head = self._git(_short_head, "rev-parse")
             return CommitResult(commit=head, message=f"Revert {ref}")
+
+    @staticmethod
+    def _keep_private(repo: Repo, step: Callable[[Repo, _T], None], argument: _T) -> None:
+        """Run one step of a revert, then set the file modes of the book (filemodes.py).
+
+        dulwich sets the mode of each file that it writes from the git tree (0644), so the
+        umask of the process has no effect on it. The repair also runs when the step fails,
+        and in the thread of git, so that it also runs after a timeout of the caller.
+        """
+        try:
+            step(repo, argument)
+        finally:
+            repair_modes(Path(repo.path))
 
     @staticmethod
     def _roll_back_revert(repo: Repo, before: bytes) -> None:

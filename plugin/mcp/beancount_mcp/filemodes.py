@@ -10,6 +10,7 @@ users of the same computer must not read them.
 - ``repair(path)`` takes the rights of the group and of the others from a folder
   and from everything in it. The server calls it at the start for the folders of
   earlier versions, which had the default modes (often ``0755`` and ``0644``).
+  A revert calls it too, because dulwich sets the mode of each file that it writes.
 
 On Windows, the modes of POSIX do not apply. Both functions do nothing there.
 """

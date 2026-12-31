@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from beancount_mcp import filemodes, receipts
+from beancount_mcp.ledger import LedgerError
 
 pytestmark = pytest.mark.skipif(os.name == "nt", reason="POSIX file modes")
 
@@ -67,6 +68,30 @@ def test_a_write_to_the_book_is_private(book, isolated_home):
     result = book.open_accounts("2024-01-01 open Assets:Bank EUR")
     assert result.startswith("Committed"), result
     assert_private_tree(isolated_home / ".beancount" / "main")
+
+
+def test_an_undo_keeps_the_book_private(book, isolated_home):
+    root = isolated_home / ".beancount" / "main"
+    result = book.open_accounts("2024-01-01 open Assets:Bank EUR")
+    assert result.startswith("Committed"), result
+    book._book().revert("HEAD")
+    assert "Assets:Bank" not in (root / "main.beancount").read_text(encoding="utf-8")
+    assert_private_tree(root)
+
+
+def test_a_failed_undo_keeps_the_book_private(book, isolated_home, monkeypatch):
+    root = isolated_home / ".beancount" / "main"
+    result = book.open_accounts("2024-01-01 open Assets:Bank EUR")
+    assert result.startswith("Committed"), result
+    ledger = book._book()
+
+    def refuse():
+        raise LedgerError("not valid")
+
+    monkeypatch.setattr(ledger, "validate", refuse)
+    with pytest.raises(LedgerError, match="not valid"):
+        ledger.revert("HEAD")
+    assert_private_tree(root)
 
 
 def test_the_settings_are_private(server, isolated_home):
