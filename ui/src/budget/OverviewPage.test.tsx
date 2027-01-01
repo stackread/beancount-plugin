@@ -12,7 +12,7 @@ import { renderWithEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
 import { OverviewPage, OverviewView } from './OverviewPage';
 import { TERMS, tooltipText } from '../help/terms';
-import { BUDGET_STATUS, budgetMonthsText, countText, overviewTables, periodText, staleDataTitle } from './overview';
+import { BUDGET_STATUS, budgetMonthsText, overviewTables, periodText, staleDataTitle } from './overview';
 import { periodRows } from './model';
 
 const demo = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
@@ -44,7 +44,6 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
-      'Suchsyntax anzeigen',
       'Über Budget (3)',
       'Ohne Budget',
       'Gruppe4',
@@ -73,9 +72,9 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
 });
 
 describe('OverviewView: the demo book (PT-16)', () => {
-  it('shows the count line "18 Kategorien in 4 Gruppen" (TB-2)', () => {
+  it('shows the count line "18 Kategorien" (TB-2)', () => {
     renderWithEui(<OverviewView data={demo()} />);
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
   });
 
   it('shows two tables in one panel: income, then the expense groups (V3)', () => {
@@ -183,7 +182,7 @@ describe('OverviewView: group rows that collapse', () => {
     expect(within(table(EXPENSES)).queryByRole('rowheader', { name: 'Miete' })).toBeNull();
     // The other groups, the count line and the footer do not change.
     expect(within(table(EXPENSES)).getByRole('rowheader', { name: 'Lebensmittel' })).toBeInTheDocument();
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
     expect(screen.getByRole('button', { name: 'Gruppe Variabel einklappen' })).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -287,7 +286,16 @@ describe('OverviewView: states', () => {
       />,
     );
     expect(screen.getAllByRole('table')).toHaveLength(1);
-    expect(countLine()).toHaveTextContent('14 Kategorien in 3 Gruppen');
+    expect(countLine()).toHaveTextContent(/^14 Kategorien$/);
+  });
+
+  it('writes the count line with the singular for a book with one category', () => {
+    renderWithEui(
+      <OverviewView
+        data={withBook((book) => ({ ...book, categories: book.categories.filter((category) => category.label === 'Miete') }))}
+      />,
+    );
+    expect(countLine()).toHaveTextContent(/^1 Kategorie$/);
   });
 
   it('shows the period up to the running month in the names of the tables (Q11)', () => {
@@ -317,7 +325,7 @@ describe('OverviewPage: states of the data (ST-4, E-15)', () => {
     renderPage(new FakeSource());
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Übersicht wird geladen' })).toBeInTheDocument();
-    expect(await screen.findByText('18 Kategorien in 4 Gruppen')).toBeInTheDocument();
+    expect(await screen.findByText('18 Kategorien')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
@@ -343,12 +351,6 @@ describe('texts of the page', () => {
     expect(periodText({ from: '2026-12', to: '2026-12' })).toBe('Dezember 2026');
     expect(periodText({ from: '2026-01', to: '2026-12' })).toBe('Jänner–Dezember 2026');
     expect(periodText({ from: '2025-11', to: '2026-02' })).toBe('November 2025–Februar 2026');
-  });
-
-  it('writes the count line with the singular and the plural', () => {
-    expect(countText(18, 4)).toBe('18 Kategorien in 4 Gruppen');
-    expect(countText(1, 1)).toBe('1 Kategorie in 1 Gruppe');
-    expect(countText(1234, 2)).toBe('1.234 Kategorien in 2 Gruppen');
   });
 
   it('writes the tooltip of a group for one and for more categories over the budget', () => {

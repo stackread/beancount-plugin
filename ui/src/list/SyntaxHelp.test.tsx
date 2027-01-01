@@ -1,11 +1,11 @@
-import { createRef, useRef, useState } from 'react';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { formatWholeAmount } from '../format';
 import { renderWithEui } from '../test/renderWithEui';
 import { ListTable } from './ListTable';
 import { executeQuery, parseQuery, queryFields } from './querySyntax';
-import { SYNTAX_HELP_MAX_WIDTH, SYNTAX_HELP_MIN_WIDTH, SyntaxHelp, SyntaxHelpButton, syntaxExamples } from './SyntaxHelp';
+import { SYNTAX_HELP_MAX_WIDTH, SYNTAX_HELP_MIN_WIDTH, syntaxExamples } from './SyntaxHelp';
 import type { ListConfig } from './types';
 import { showSyntaxHelp } from '../test/syntaxHelp';
 
@@ -118,57 +118,6 @@ describe('syntaxExamples (H-22, H-34)', () => {
   it('gives no example for a list without items', () => {
     const config = makeConfig();
     expect(syntaxExamples(config, queryFields(config), [])).toEqual([]);
-  });
-});
-
-// The first test of the file with an icon: EUI sets `data-icon-type` only when it loads the file.
-describe('SyntaxHelpButton (V31): the button of a search field without suggestions', () => {
-  it('is a small empty button with a documentation icon and a space of size "s" above it', async () => {
-    renderWithEui(<SyntaxHelpButton isOpen={false} onClick={() => {}} buttonRef={createRef()} />);
-    const button = screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    // An empty button in the primary color, small and flush left (implementation module, IM-1).
-    expect(button.className).toMatch(/euiButtonEmpty/);
-    expect(button.className).toMatch(/primary/);
-    expect(button.className).toMatch(/xs/);
-    expect(button.className).toMatch(/flush-left/);
-    // EUI loads the icon after the first render.
-    await waitFor(() => expect(button.querySelector('.euiIcon')).toHaveAttribute('data-icon-type', 'documentation'));
-    expect(button.querySelector('.euiIcon')).toHaveAttribute('aria-hidden', 'true');
-    expect(button.parentElement?.previousElementSibling?.className).toMatch(/euiSpacer--s/);
-  });
-
-  function ButtonAndReference() {
-    const [isOpen, setIsOpen] = useState(false);
-    const ref = useRef<HTMLButtonElement>(null);
-    const config = makeConfig();
-    return (
-      <>
-        <SyntaxHelpButton isOpen={isOpen} onClick={() => setIsOpen((open) => !open)} buttonRef={ref} />
-        {isOpen && <SyntaxHelp config={config} fields={queryFields(config)} examples={[]} onClose={() => setIsOpen(false)} triggerRef={ref} />}
-      </>
-    );
-  }
-  const helpButton = () => screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
-
-  it('closes the reference on Escape when the focus is on the button that opened it (H-15)', async () => {
-    renderWithEui(<ButtonAndReference />);
-    fireEvent.click(helpButton());
-    expect(helpButton()).toHaveAttribute('aria-expanded', 'true');
-    act(() => helpButton().focus());
-    fireEvent.keyDown(helpButton(), { key: 'Escape' });
-    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('closes the reference with a second click, and gets the focus after the close (H-24)', async () => {
-    renderWithEui(<ButtonAndReference />);
-    fireEvent.click(helpButton());
-    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax schließen' }));
-    await waitFor(() => expect(helpButton()).toHaveFocus());
-    fireEvent.click(helpButton());
-    fireEvent.click(helpButton());
-    expect(document.querySelector('.euiFlyout')).toBeNull();
   });
 });
 

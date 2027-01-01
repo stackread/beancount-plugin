@@ -52,7 +52,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ListFilter`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details, the question-mark icon of a column with `help` ([The help folder](#the-help-folder)). |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
-| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field without suggestions. Only the pages of "Budget" use it. |
+| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. |
 | `src/list/SuggestField.tsx` | `SuggestField`: the search field of `TableToolbar` with its list of suggestions (H-36): the keys and roles of a combobox, and the last entry "Suchsyntax anzeigen". |
 | `src/list/suggestions.ts` | The suggestions without EUI: `suggest()` (the fields, operators, values or formats for the word at the cursor) and `applySuggestion()` (the text and the cursor after a selection). |
 | `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with its suggestions and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
@@ -174,10 +174,10 @@ page "Jahresbericht": `loadReportData()` with the key `REPORT_KEY`
 | `forecast.ts` | The model of "Forecast" (V21, V22). `ForecastPlan` is the part of `ActivePlan` (the result of the tool `active_plan`) that it reads. `forecastRows(books, plan, period, running)` gives each category with its budget, its booked amount ("Gebucht"), its forecast ("Forecast") and its status, and the amounts of each month. A month before the running month has the booked amount; the running month has its budget or the higher booked amount when the plan covers it, else the booked amount; a later month has the amount of the plan. The status compares the forecast of the budget months with their budget. `planEnd()`, `planPeriod()` and `forecastStart()` give the last month of the plan, its months and the first month of the expected part. `forecastRanges()` gives the ranges "Bis Jahresende", "Nächste 12 Monate" and "Bis Planende (Monat)"; `forecastLast()` the last month of the fields. `forecastBudgetMonths()` gives the budget months: the months of the plan and the months with budget entries in the book. |
 | `GroupedPeriodTable.tsx` | The table component. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `period.ts` | The period of a page without EUI: `actualRanges()` gives the 5 ranges of FL-8 up to the running month, `parsePeriod()` reads `von` and `bis` of the hash (a wrong value gives the default period), `periodQuery()` writes them and keeps each other parameter, `withFirstMonth()` and `withLastMonth()` give the period after a change of a month field, `fieldMonths()` the months of the fields. |
-| `search.ts` | The search of the page without EUI: `CATEGORY_SEARCH` (a `ListConfig` only for the fields of the search and for `SyntaxHelp`), `NO_BUDGET_SEARCH` (the same without the fields of the budget, for a period without budget months), `categorySearch()` (the configuration and the fields for a period with or without budget months), `categoryItems()`, for "Forecast" `FORECAST_SEARCH`, `forecastItems()` and `forecastSearch()` with the fields `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status`, the toggles (`toggleStatus()`, `pressedStatuses()`, `toggleCounts()`), the menu "Gruppe" (`selectedGroups()`, `setGroups()`) and the hash (`parseViewState()`, `viewQuery()`, `periodViewQuery()`). See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `search.ts` | The search of both pages without EUI: `categorySearch()` and `forecastSearch()` give the configuration of the shared toolbar (TB-13) for a period with or without budget months: the fields, the toggles "Über Budget" and "Ohne Budget" and the menu "Gruppe". Without budget months, the configuration has no fields of the budget and no toggles. The fields of "Forecast" are `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status`. `categoryItems()` and `forecastItems()` give the items of the search, `matchingRows()` the rows that the search finds, and `parseViewState()`, `viewQuery()` and `periodViewQuery()` read and write the hash. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `PeriodControl.tsx` | `PeriodControl` (FL-8): the button with the period as text and the popover with the ranges and the fields "Erster Monat" and "Letzter Monat". See [Use PeriodControl](#use-periodcontrol). |
 | `overviewChart.ts` | `overviewChartConfig(rows, period, bySearch, bookedUntil)`: the `TimeChart` configuration of the line chart (V7 to V9). Without a search, one line for each group. With a search or a filter, one line for each category of the result, the 5 with the largest booked amounts (`MAX_LINES`, BU-1). It gives the title (D-7), the description with the sums (D-33) and the text line about the running month (V4). It gives `null` for a period of 1 month. `forecastChartConfig()`: the chart of "Forecast": the booked amount up to the start of the expected part, then the forecast as a dashed part with its own name in the legend ("Einnahmen, Forecast", D-37), the vertical line "Gebucht bis (date)" and the text line with the months of the plan. |
-| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and the active plan with `useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan)` (the load of the page "Aktiver Plan"), and shows the skeleton, `PageState` or `OverviewView`. `ForecastPage`: the same for "Forecast"; without an active plan it shows only the empty state "Kein Plan aktiv" with the action "Plan erstellen" (Q1a). `ForecastView`: the page "Forecast" for loaded data and a plan, with the block of the plan below the page header (V26). Both views show `BudgetLayout`, the parts of both pages (V10, V11). `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then the search with its filters, then the line chart in its own panel, then one panel with the count line and the two tables. Each column title with a term has a question-mark icon with its definition in a tooltip. Its prop `today` sets the date of today for the callout of old data (default: the date of the browser). It reads the period, the search and the collapsed groups from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search and the collapsed groups with `onReplace` (default: `history.replaceState`). |
+| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and the active plan with `useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan)` (the load of the page "Aktiver Plan"), and shows the skeleton, `PageState` or `OverviewView`. `ForecastPage`: the same for "Forecast"; without an active plan it shows only the empty state "Kein Plan aktiv" with the action "Plan erstellen" (Q1a). `ForecastView`: the page "Forecast" for loaded data and a plan, with the block of the plan below the page header (V26). Both views show `BudgetLayout`, the parts of both pages (V10, V11). `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then the search toolbar (`TableToolbar`), then the line chart in its own panel, then one panel with the count line (`TableCount`) and the two tables. Each column title with a term has a question-mark icon with its definition in a tooltip. Its prop `today` sets the date of today for the callout of old data (default: the date of the browser). It reads the period, the search and the collapsed groups from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search and the collapsed groups with `onReplace` (default: `history.replaceState`). |
 
 The model rounds in this way (F-5): a row rounds its budget and its booked amount to whole euros.
 The remaining amount and the status use the rounded values. A group sum and the footer add the
@@ -691,7 +691,8 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       search text. A filter without a column is a field with the name of its `label`. The search
       reads the text of a status, not its value. A filter is a menu that shows only with 2 to 12
       options. With `toggle`, it is a button for one value with a count of rows, for example
-      "Über Budget (5)" (FL-9). Give the filters in the order of the buttons.
+      "Über Budget (5)" (FL-9). Give the filters in the order of the buttons. Give `order` to a
+      menu whose options have a different order than the alphabet.
       Give a filter `hiddenValues` for the values that the list does not show at first, for
       example the type "Konto eröffnet" in a list of entries (spec #133, Q5). An item with such a
       value shows when the search text has a clause of the field of the filter. Until then, the
@@ -792,27 +793,16 @@ for example a grid with group rows, uses the toolbar of `ListTable` (`src/list/T
 `tools/check_ui_standard.py` checks TB-13. The markers for a sub-table, for a table whose toolbar is
 in a different file and for a table that an open issue changes are in [TB-13](../dev/design-standard/pages.md#toolbar-of-each-table).
 
-The page "Budget > Übersicht" has its own toolbar from before TB-13. It uses the parts of
-`ListTable` one by one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
-
-- A `ListConfig`, used as a `SearchSchema`: only the columns, `searchFields`, `status` and
-  `texts`. `queryFields()` gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
-  column (H-28), also for a value that is a group row and not a column, for example `gruppe`.
-- `useQuerySearch(text, fields)` gives `validQuery` and `queryError`. Filter the rows with
-  `executeQuery(validQuery, …)`, so that the table keeps the last valid result.
-- `EuiFieldSearch` in an `EuiFormRow` with `error`, then `SyntaxHelpButton`, then `SyntaxHelp`
-  with the same `ListConfig`, and `EuiScreenReaderLive` with the error.
-- Each filter writes one clause with `setFieldValues()`. The toggles use the rules of
-  `src/list/filters.ts`. Do not give `numFilters` a count of rows.
-- No button "Filter zurücksetzen" in the toolbar: the clear button of the field removes each
-  filter (V28). The empty state of no result has the action.
+One toolbar can control a chart and more than one table. Example: `src/budget/OverviewPage.tsx` with
+the configurations of `src/budget/search.ts`. The toolbar is above the chart, and one `TableCount` is
+above the first table. The file of the table component has the marker for a toolbar in a different
+file. A group that is a group row and not a column is a field too: give it an entry in `columns`.
 
 ## Syntax reference of a list
 
 The last entry "Suchsyntax anzeigen" of the suggestions (`SuggestField`) opens `SyntaxHelp`, a
 push flyout with the title "Suchsyntax der Buchungen". The error line of the field has the same
-action. On the pages of "Budget", the button under the field (`SyntaxHelpButton`) opens it. A list
-needs no configuration for it:
+action. A list needs no configuration for it:
 
 - The fields come from `queryFields()`, each with its type and the formats of its values.
 - The examples come from `syntaxExamples()`: 3 at maximum, built from the fields and the first
@@ -821,9 +811,9 @@ needs no configuration for it:
 - The user can resize the flyout from 320 px to `SYNTAX_HELP_MAX_WIDTH` (640 px) with the mouse or
   the arrow keys. The handle has a German name (`src/i18n.ts`).
 - The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
-  the flyout, on the button or on no element. The close button "Suchsyntax schließen" at the upper
+  the flyout or on no element. The close button "Suchsyntax schließen" at the upper
   right also closes it. The flyout has no footer (V31). The focus goes back to the search field, and
-  the suggestions stay closed (`returnFocus`), or to the button (`triggerRef`).
+  the suggestions stay closed (`returnFocus`).
 - One flyout shows next to the list. The flyout closes when the details of a row open
   (`openItemId`). Give `onCloseItem` together with `onOpenItem`: "Suchsyntax anzeigen" closes the
   details before it opens the flyout.

@@ -1,6 +1,6 @@
 // SyntaxHelp: the reference of the search syntax of one list, in a pushed flyout next to the list
-// (pattern PT-10, spec #81 Q6), and `SyntaxHelpButton`, the button under the search
-// field that opens it (spec #132 V31).
+// (pattern PT-10, spec #81 Q6). The last entry of
+// the suggestions (SuggestField.tsx) and the error line of the search field open it.
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/containers/flyout/ (EuiFlyout with type="push", size="s", ownFocus={false} and
 //     aria-labelledby with the id of the title; EuiFlyoutHeader, EuiFlyoutBody; a push flyout has
@@ -11,21 +11,18 @@
 //   components/display/description-list/ (listItems, type="column", columnWidths, compressed)
 //   components/display/code/ (EuiCode: static inline code in a read-only context)
 //   getting-started/theming/utilities/typography/ (eui-textNoWrap: code on one line, IM-2)
-//   components/display/title/ (EuiTitle with a heading tag), components/display/text/,
-//   components/navigation/buttons/button/ (EuiButtonEmpty with iconType, size="xs" and flush:
-//     the button under the search field)
+//   components/display/title/ (EuiTitle with a heading tag), components/display/text/
 // Rules: H-11 (a pushed flyout, not a popover: a popover covers the search field; its
 // `maxWidth` keeps the page behind usable), H-15 and H-24 with the
 // exception V31 of spec #132 (no footer: the close button at the upper right and Escape close the
-// flyout), H-21 (a documentation icon in the primary color under the field, with link text), H-22
+// flyout), H-21 (the action that opens the reference), H-22
 // (the title tells the scope; sections for scanning; code that the end user can find and copy; a
 // value with a space is code in quotes), H-28 to H-30 and H-34 (the fields, the operators and the
 // formats of the values), BU-11 (3 sections), CR-2 and V-10 ("Suchsyntax schließen"), CR-1 (the
 // German name of the resize handle, src/i18n.ts), F-3 (the sign of an expense), F-13 (values
 // through src/format.ts).
-import { Fragment, useEffect, useId, useRef, type ReactElement, type RefObject } from 'react';
+import { Fragment, useEffect, useId, useRef, type ReactElement } from 'react';
 import {
-  EuiButtonEmpty,
   EuiCode,
   EuiDescriptionList,
   EuiFlyout,
@@ -42,7 +39,7 @@ import type { ColumnType, SearchSchema } from './types';
 
 /** The name of the close button at the upper right (CR-2, V-10). */
 export const CLOSE_SYNTAX_HELP_LABEL = 'Suchsyntax schließen';
-/** The text of the button under the search field that opens the syntax reference (H-21, CR-2, A-4). */
+/** The text of the action that opens the syntax reference: the last entry of the suggestions, and the error line (H-21, CR-2). */
 export const SYNTAX_HELP_BUTTON = 'Suchsyntax anzeigen';
 /** The narrowest width of the flyout in pixels (V31). */
 export const SYNTAX_HELP_MIN_WIDTH = 320;
@@ -221,19 +218,11 @@ export interface SyntaxHelpProps<T> {
   /** The examples of the list (`syntaxExamples`). */
   examples: SyntaxExample[];
   onClose: () => void;
-  /**
-   * The button that opened the reference (`SyntaxHelpButton`). It gets the focus after the close
-   * (H-24), and Escape on it closes the reference (H-15).
-   */
-  triggerRef?: RefObject<HTMLElement>;
-  /**
-   * In place of `triggerRef`: puts the focus back after the close, for example into the search
-   * field. Escape in the field stays with the field.
-   */
-  returnFocus?: () => void;
+  /** Puts the focus back into the search field after the close. Escape in the field stays with the field. */
+  returnFocus: () => void;
 }
 
-export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef, returnFocus }: SyntaxHelpProps<T>) {
+export function SyntaxHelp<T>({ config, fields, examples, onClose, returnFocus }: SyntaxHelpProps<T>) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
@@ -247,21 +236,21 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef, r
   }, []);
 
   // A push flyout does not close on Escape (flyout page). Escape closes the reference when the
-  // focus is in it, on its link or on no element. Escape in the list stays with the list, for
+  // focus is in it or on no element. Escape in the list stays with the list, for
   // example in a filter popover or in the details of a row.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== keys.ESCAPE || event.defaultPrevented) return;
       const active = document.activeElement;
       const inFlyout = active instanceof Node && flyoutRef.current?.contains(active);
-      if (inFlyout || !active || active === document.body || (triggerRef && active === triggerRef.current)) {
+      if (inFlyout || !active || active === document.body) {
         event.preventDefault();
         latestOnClose.current();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [triggerRef]);
+  }, []);
 
   const searchColumns = config.columns.filter((column) => config.searchFields.includes(column.field)).map((column) => column.name);
   const columnList = new Intl.ListFormat('de', { type: 'conjunction' }).format(searchColumns);
@@ -281,15 +270,8 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef, r
       closeButtonProps={{ 'aria-label': CLOSE_SYNTAX_HELP_LABEL }}
       focusTrapProps={{
         returnFocus: () => {
-          if (returnFocus) {
-            returnFocus();
-            return false;
-          }
-          if (triggerRef?.current) {
-            triggerRef.current.focus();
-            return false;
-          }
-          return true;
+          returnFocus();
+          return false;
         },
       }}
     >
@@ -346,29 +328,5 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef, r
       </EuiFlyoutBody>
       {/* No footer (V31): the close button at the upper right and Escape close the reference. */}
     </EuiFlyout>
-  );
-}
-
-export interface SyntaxHelpButtonProps {
-  isOpen: boolean;
-  onClick: () => void;
-  /** The button gets the focus after the close of the reference (H-24). */
-  buttonRef: RefObject<HTMLButtonElement>;
-}
-
-/**
- * The button "Suchsyntax anzeigen" under the search field, with a space of size `s` (V31, H-21).
- * Put it after the `EuiFormRow` of the field. A click opens and closes the reference.
- */
-export function SyntaxHelpButton({ isOpen, onClick, buttonRef }: SyntaxHelpButtonProps) {
-  return (
-    <>
-      <EuiSpacer size="s" />
-      <div>
-        <EuiButtonEmpty buttonRef={buttonRef} size="xs" iconType="documentation" flush="left" onClick={onClick} aria-expanded={isOpen}>
-          {SYNTAX_HELP_BUTTON}
-        </EuiButtonEmpty>
-      </div>
-    </>
   );
 }
