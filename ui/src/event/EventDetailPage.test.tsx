@@ -102,7 +102,7 @@ describe('EventDetailPage with the demo data', () => {
     renderInTemplate(<EventPage />);
     expect(screen.getByRole('searchbox', { name: 'Überschreitungen durchsuchen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
-    expect(screen.getByText('2 von 2 Überschreitungen')).toBeInTheDocument();
+    expect(screen.getByText('2 Überschreitungen')).toBeInTheDocument();
   });
 
   it('shows an empty state with an action when there are no earlier events (ST-1)', () => {
@@ -144,7 +144,7 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
 
   it('shows only the rows with a word of the event and tells "N von M" in the count line', async () => {
     renderInTemplate(<EventDetailPage {...props()} />);
-    expect(screen.getByText('3 von 3 Unterschieden')).toBeInTheDocument();
+    expect(screen.getByText('3 Unterschiede')).toBeInTheDocument();
     await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'familienfeier');
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(cellTexts(bodyRows()[0])).toEqual(['Mai 2026', 'Familienfeier mit 20 Gästen', '−77 €']);
@@ -176,7 +176,7 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
     expect(await screen.findByRole('heading', { name: 'Keine Unterschiede gefunden' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
-    await userEvent.click(screen.getAllByRole('button', { name: 'Filter zurücksetzen' }).at(-1)!);
+    await userEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     await waitFor(() => expect(bodyRows()).toHaveLength(3));
   });
 

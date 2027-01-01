@@ -153,13 +153,23 @@ export interface StatusConfig<T> {
 }
 
 /**
- * One filter button of the toolbar. The options come from the values of the field. The button
- * writes the clause of its field into the search text. Without a column for the field, the label
- * in lowercase is the name of the field in the search syntax.
+ * One filter button of the toolbar. It writes the clause of its field into the search text. It is
+ * a menu of the values of the field, or with `toggle` a button for one value. The options of a menu
+ * are the configured values of the status, or the distinct values of all rows. A menu with fewer
+ * than 2 or more than 12 options does not show (FL-9). Without a column for the field, the label in
+ * lowercase is the name of the field in the search syntax.
  */
 export interface ListFilter<T> {
   field: keyof T & string;
+  /** The name of the field: "Status". It is the text of the button of a menu. */
   label: string;
+  /**
+   * The value of the field that a toggle selects, for example "over". The toggle shows the text of
+   * the value and the number of rows that it would show: "Über Budget (5)". Give one filter for
+   * each toggle; the toggles of one field combine. Give a toggle only when a row can have its
+   * value, for example a toggle about the budget only when a budget exists.
+   */
+  toggle?: string;
   /**
    * Values of the field that the list does not show at first, for example the type "Konto
    * eröffnet" in a list of entries. The filter button has them as options. An item with one of

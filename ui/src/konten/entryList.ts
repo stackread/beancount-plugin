@@ -184,6 +184,7 @@ export function entryListConfig({ title, description }: { title: string; descrip
     filters: [
       { field: 'type', label: 'Art', hiddenValues: HIDDEN_ENTRY_TYPES.map((type) => ENTRY_TYPE_LABEL[type]) },
       { field: 'status', label: 'Status' },
+      { field: 'account', label: 'Konto' },
     ],
     status: { field: 'status', display: 'health', values: ENTRY_STATUS },
     defaultSort: { field: 'date', direction: 'desc' },

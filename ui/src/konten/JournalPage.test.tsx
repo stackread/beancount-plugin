@@ -112,8 +112,8 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     await renderJournal();
     fireEvent.change(search(), { target: { value: 'datum<=01.01.2025' } });
     expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
-    // The toolbar and the empty state have the action (FL-9, ST-2).
-    fireEvent.click(screen.getAllByRole('button', { name: 'Filter zurücksetzen' })[1]);
+    // Only the empty state has the action: it has no count line (FL-9, ST-2).
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(screen.getByText(`1–25 von ${SHOWN_AT_FIRST} Einträgen`)).toBeInTheDocument();
     expect(screen.queryByText('Konto eröffnet')).toBeNull();
     expect(screen.queryByText('Konto geschlossen')).toBeNull();
