@@ -155,6 +155,7 @@ import {
   FORECAST_HASH,
   FORECAST_TITLE,
   forecastTables,
+  LAST_BOOKING_IMPORT_TEXT,
   LAST_BOOKING_LABEL,
   LAST_BOOKING_TITLE,
   lastBookingAgeText,
@@ -169,7 +170,6 @@ import {
   planLaterText,
   planLaterTitle,
   periodText,
-  STALE_DATA_TEXT,
   VIEW_ACTIVE_PLAN,
   type OverviewTables,
 } from './overview';
@@ -388,7 +388,7 @@ interface BudgetLayoutProps<I extends FilterItem> {
   /** The callouts below `basis`: the callouts of the plan (V20). */
   callouts?: ReactNode;
   /** The days from the last booked day to today (Q16). Above 0, the page header has the information icon. */
-  staleDays: number;
+  lastBookingDays: number;
   period: Period | null;
   /** The period of the action "Dieses Jahr anzeigen" of the empty state. */
   home: Period | null;
@@ -413,7 +413,7 @@ function BudgetLayout<I extends FilterItem>({
   periodControl,
   basis,
   callouts,
-  staleDays,
+  lastBookingDays,
   period,
   home,
   allRowCount,
@@ -552,7 +552,7 @@ function BudgetLayout<I extends FilterItem>({
                 <p>{bookedUntilText(bookedUntil)}</p>
               </EuiText>
             </EuiFlexItem>
-            {staleDays > 0 && (
+            {lastBookingDays > 0 && (
               // Q16, H-7, ST-2: the age of the last booking. The import is in the chat: no button.
               <EuiFlexItem grow={false}>
                 <InfoPopover
@@ -561,8 +561,8 @@ function BudgetLayout<I extends FilterItem>({
                   data-test-subj="overviewLastBooking"
                   focusOnRemove={() => titleRef.current}
                 >
-                  <p>{lastBookingAgeText(staleDays)}</p>
-                  <p>{STALE_DATA_TEXT}</p>
+                  <p>{lastBookingAgeText(lastBookingDays)}</p>
+                  <p>{LAST_BOOKING_IMPORT_TEXT}</p>
                 </InfoPopover>
               </EuiFlexItem>
             )}
@@ -731,7 +731,7 @@ export function OverviewView({
       bookedUntil={bookedUntil}
       periodControl={period && first && running ? { period, ranges, first, last: running } : null}
       callouts={callouts}
-      staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
+      lastBookingDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
       home={thisYear}
       allRowCount={allRows.length}
@@ -822,7 +822,7 @@ export function ForecastView({
       bookedUntil={bookedUntil}
       periodControl={period && first && last ? { period, ranges, first, last } : null}
       basis={<PlanBasis plan={plan} start={start} bookedUntil={bookedUntil} />}
-      staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
+      lastBookingDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
       // The default period: the empty state of another period selects it.
       home={running ? defaultForecastPeriod(plan, running) : null}

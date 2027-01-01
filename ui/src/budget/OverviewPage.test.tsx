@@ -10,18 +10,20 @@ import type { Book, ReportData } from '../report/types';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui, withEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
+import { follows } from '../test/domOrder';
+import { watchNestingErrors } from '../test/nestingErrors';
 import { OverviewPage, OverviewView } from './OverviewPage';
 import { TERMS, tooltipText } from '../help/terms';
 import {
   BUDGET_STATUS,
   budgetMonthsText,
   countText,
+  LAST_BOOKING_IMPORT_TEXT,
   LAST_BOOKING_LABEL,
   LAST_BOOKING_TITLE,
   lastBookingAgeText,
   overviewTables,
   periodText,
-  STALE_DATA_TEXT,
 } from './overview';
 import { periodRows } from './model';
 
@@ -526,10 +528,8 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
 });
 
 describe('OverviewView: the age of the last booking (spec #457)', () => {
-  const LABEL = 'Letzte Buchung anzeigen';
-  const IMPORT = 'Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.';
   const sentence = () => screen.getByText('Gebucht bis 7. Dezember 2026.');
-  const infoButton = () => screen.getByRole('button', { name: LABEL });
+  const infoButton = () => screen.getByRole('button', { name: LAST_BOOKING_LABEL });
   /** The part of the page title that takes the focus from code: an element in the heading. */
   const title = () => within(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).getByText('Übersicht');
   /** The paragraphs of the content of a popover, without the hint of EUI for a screen reader. */
@@ -538,20 +538,17 @@ describe('OverviewView: the age of the last booking (spec #457)', () => {
       .getAllByRole('paragraph')
       .filter((paragraph) => paragraph.id !== popover.getAttribute('aria-describedby'))
       .map((paragraph) => paragraph.textContent);
-  /** True when `second` comes after `first` in the document. */
-  const follows = (first: Element, second: Element) =>
-    Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
   it('shows no callout of old data when today is 6 days after the last booked day (D1)', () => {
     renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
     expect(document.querySelector('[data-test-subj="overviewStaleData"]')).toBeNull();
     expect(screen.queryByText(/Letzte Buchung vor/)).toBeNull();
     // The sentence of the import shows only in the popover.
-    expect(screen.queryByText(IMPORT)).toBeNull();
+    expect(screen.queryByText(LAST_BOOKING_IMPORT_TEXT)).toBeNull();
   });
 
   it('shows the information icon directly after the sentence of the page header (D3, D6, D9)', () => {
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const nesting = watchNestingErrors();
     renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
     const button = infoButton();
     expect(button.tagName).toBe('BUTTON');
@@ -564,46 +561,46 @@ describe('OverviewView: the age of the last booking (spec #457)', () => {
     // D9: valid HTML. The sentence is one paragraph, and the button is not in a paragraph.
     expect(sentence().tagName).toBe('P');
     expect(button.closest('p')).toBeNull();
-    expect(errors.mock.calls.filter((call) => /validateDOMNesting|cannot appear as a descendant/.test(String(call[0])))).toEqual([]);
-    errors.mockRestore();
+    expect(nesting.errors()).toEqual([]);
+    nesting.restore();
   });
 
   it('opens a popover with the title, the age of the last booking and the import sentence (D5)', async () => {
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const nesting = watchNestingErrors();
     const user = userEvent.setup();
     renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(infoButton());
-    const popover = await screen.findByRole('dialog', { name: 'Letzte Buchung' });
+    const popover = await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE });
     expect(paragraphs(popover)).toEqual([
       `Die letzte Buchung ist 6${NBSP}Tage her.`,
-      IMPORT,
+      LAST_BOOKING_IMPORT_TEXT,
     ]);
     // ST-2, H-10: the import is in the chat, so the popover has no button and no footer.
     expect(within(popover).queryByRole('button')).toBeNull();
     expect(within(popover).queryByRole('link')).toBeNull();
-    expect(errors.mock.calls.filter((call) => /validateDOMNesting|cannot appear as a descendant/.test(String(call[0])))).toEqual([]);
-    errors.mockRestore();
+    expect(nesting.errors()).toEqual([]);
+    nesting.restore();
   });
 
   it('writes "1 Tag" when today is 1 day after the last booked day (F-7)', async () => {
     const user = userEvent.setup();
     renderWithEui(<OverviewView data={demo()} today="2026-12-08" />);
     await user.click(infoButton());
-    const popover = await screen.findByRole('dialog', { name: 'Letzte Buchung' });
+    const popover = await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE });
     expect(paragraphs(popover)[0]).toBe(`Die letzte Buchung ist 1${NBSP}Tag her.`);
   });
 
   it('shows no information icon when today is the last booked day (D3)', () => {
     renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
     expect(sentence()).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: LABEL })).toBeNull();
+    expect(screen.queryByRole('button', { name: LAST_BOOKING_LABEL })).toBeNull();
   });
 
   it('shows no sentence and no information icon without a last booked day (D3)', () => {
     renderWithEui(<OverviewView data={{ books: [], isDemo: false }} today="2026-12-13" />);
     expect(screen.queryByText(/Gebucht bis/)).toBeNull();
-    expect(screen.queryByRole('button', { name: LABEL })).toBeNull();
+    expect(screen.queryByRole('button', { name: LAST_BOOKING_LABEL })).toBeNull();
   });
 
   it('shows the information icon also above the empty state of a period without data', () => {
@@ -620,7 +617,7 @@ describe('OverviewView: the age of the last booking (spec #457)', () => {
     await user.tab();
     expect(infoButton()).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('dialog', { name: 'Letzte Buchung' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE })).toBeInTheDocument();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(infoButton()).toHaveFocus());
@@ -644,7 +641,7 @@ describe('OverviewView: the age of the last booking (spec #457)', () => {
     const { rerender } = renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
     const heading = title();
     await user.click(infoButton());
-    const popover = await screen.findByRole('dialog', { name: 'Letzte Buchung' });
+    const popover = await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE });
     await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true));
     // HS-10: the book changes, and the page shows the new data without a click.
     rerender(withEui(<OverviewView data={withBook((book) => ({ ...book, today: '2026-12-13' }))} today="2026-12-13" />));
@@ -652,7 +649,7 @@ describe('OverviewView: the age of the last booking (spec #457)', () => {
     // The page is the same page: its title is the same element.
     expect(title()).toBe(heading);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.queryByRole('button', { name: LABEL })).toBeNull();
+    expect(screen.queryByRole('button', { name: LAST_BOOKING_LABEL })).toBeNull();
     await waitFor(() => expect(title()).toHaveFocus());
   });
 
@@ -675,7 +672,7 @@ describe('texts of the states (ticket #206)', () => {
   it('has the title, the accessible name and the import sentence of the popover (H-8, CR-2, ST-2)', () => {
     expect(LAST_BOOKING_TITLE).toBe('Letzte Buchung');
     expect(LAST_BOOKING_LABEL).toBe('Letzte Buchung anzeigen');
-    expect(STALE_DATA_TEXT).toBe('Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.');
+    expect(LAST_BOOKING_IMPORT_TEXT).toBe('Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.');
   });
 
   it('writes the budget months as runs, and no text for all or no months', () => {

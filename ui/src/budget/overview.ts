@@ -78,7 +78,7 @@ export function lastBookingAgeText(days: number): string {
 }
 
 /** Paragraph 2 of the popover. The page has no button for it: the import is in the chat (ST-2). */
-export const STALE_DATA_TEXT = 'Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.';
+export const LAST_BOOKING_IMPORT_TEXT = 'Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.';
 
 /** "Dezember 2026" for one month, "Jänner–Dezember 2026" for more (F-10). */
 export function periodText({ from, to }: Period): string {

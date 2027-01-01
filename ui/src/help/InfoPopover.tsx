@@ -41,17 +41,20 @@ export interface InfoPopoverProps {
   focusOnRemove?: () => HTMLElement | null;
 }
 
-/** An information icon with a popover: a title and the short text of the caller. */
-export function InfoPopover({ label, title, children, 'data-test-subj': testId, focusOnRemove }: InfoPopoverProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const titleId = useGeneratedHtmlId({ prefix: 'infoPopoverTitle' });
+/**
+ * When the component goes away with the focus, the focus goes to the element of the caller
+ * (PG-12). The hook gives the refs of the two parts that can have the focus: the button and the
+ * panel. EUI puts the panel into a portal: it is not a child of the button in the DOM.
+ */
+function useFocusOnRemove(focusOnRemove: InfoPopoverProps['focusOnRemove']) {
   const buttonRef = useRef<HTMLButtonElement | null>(null);
-  // EUI puts the panel into a portal: it is not a child of the button in the DOM.
   const panelRef = useRef<HTMLElement | null>(null);
+  // The function of the last render, for the cleanup of the effect of step 2.
   const targetRef = useRef(focusOnRemove);
-  targetRef.current = focusOnRemove;
+  useEffect(() => {
+    targetRef.current = focusOnRemove;
+  });
 
-  // When the component goes away with the focus, the focus goes to the element of the caller.
   // Step 1: the cleanup of a layout effect runs before React removes the elements, so
   // `activeElement` is still the button or a part of the panel.
   const hadFocus = useRef(false);
@@ -71,6 +74,14 @@ export function InfoPopover({ label, title, children, 'data-test-subj': testId, 
     },
     [],
   );
+  return { buttonRef, panelRef };
+}
+
+/** An information icon with a popover: a title and the short text of the caller. */
+export function InfoPopover({ label, title, children, 'data-test-subj': testId, focusOnRemove }: InfoPopoverProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const titleId = useGeneratedHtmlId({ prefix: 'infoPopoverTitle' });
+  const { buttonRef, panelRef } = useFocusOnRemove(focusOnRemove);
 
   return (
     <EuiPopover

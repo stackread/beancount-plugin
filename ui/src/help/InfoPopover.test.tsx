@@ -1,13 +1,16 @@
 import { useRef } from 'react';
-import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { EuiToolTip } from '@elastic/eui';
 import { renderWithEui, withEui } from '../test/renderWithEui';
 import { iconTypes } from '../test/iconTypes';
 import { INFO_POPOVER_ICON, InfoPopover } from './InfoPopover';
 
 const LABEL = 'Letzte Buchung anzeigen';
 const TITLE = 'Letzte Buchung';
+/** A time in ms of the fake timers that is longer than each delay of a tooltip of EUI. */
+const TOOLTIP_WAIT = 2000;
 
 function renderPopover() {
   return renderWithEui(
@@ -86,15 +89,34 @@ describe('InfoPopover', () => {
   });
 
   it('shows no tooltip on hover and on focus (A-11)', async () => {
-    const user = userEvent.setup();
-    renderPopover();
-    await user.hover(button());
-    await user.tab();
-    expect(button()).toHaveFocus();
-    // The tooltip of EUI shows after a delay.
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    expect(button()).not.toHaveAttribute('title');
+    // The tooltip of EUI shows after a delay: the test moves the time of fake timers.
+    // `shouldAdvanceTime`: Testing Library waits for a timer of 0 ms after each action of the user.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      renderWithEui(
+        <>
+          <InfoPopover label={LABEL} title={TITLE}>
+            <p>Text.</p>
+          </InfoPopover>
+          <EuiToolTip content="Kontrolle">
+            <button type="button">Mit Tooltip</button>
+          </EuiToolTip>
+        </>,
+      );
+      await user.hover(button());
+      await user.tab();
+      expect(button()).toHaveFocus();
+      act(() => void vi.advanceTimersByTime(TOOLTIP_WAIT));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      expect(button()).not.toHaveAttribute('title');
+      // The control: after the same time, a button with a tooltip of EUI shows its tooltip.
+      await user.hover(screen.getByRole('button', { name: 'Mit Tooltip' }));
+      act(() => void vi.advanceTimersByTime(TOOLTIP_WAIT));
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Kontrolle');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
