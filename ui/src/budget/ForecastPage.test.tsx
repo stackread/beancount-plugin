@@ -236,8 +236,35 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
 
   it('searches the fields of the columns: forecast, gebucht', () => {
     renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath="?q=gruppe%3Avariabel%20forecast%3E0" />);
-    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent('Kategorien in 1 Gruppe');
+    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent(/^7 von 18 Kategorien$/);
     expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
+  });
+
+  it('shows the shared toolbar with the toggles, the menu "Gruppe" and the count line with the reset (TB-13)', async () => {
+    const user = userEvent.setup();
+    const onReplace = vi.fn();
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" onReplace={onReplace} />);
+    const countLine = () => document.querySelector('[data-test-subj="overviewCount"]')?.textContent;
+    const group = within(document.querySelector('.euiFilterGroup') as HTMLElement);
+    expect(group.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      expect.stringMatching(/^Über Budget/),
+      expect.stringMatching(/^Ohne Budget/),
+      expect.stringMatching(/^Gruppe/),
+    ]);
+    expect(countLine()).toBe('18 Kategorien');
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
+
+    await user.click(group.getByRole('button', { name: /^Gruppe/ }));
+    await user.click(screen.getByRole('option', { name: /Variabel/ }));
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast?q=gruppe%3Avariabel');
+    expect(countLine()).toBe('7 von 18 Kategorien');
+    expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
+    expect(legendLabels()).not.toContain('Einnahmen');
+
+    await user.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast');
+    expect(countLine()).toBe('18 Kategorien');
+    expect(legendLabels()).toContain('Einnahmen');
   });
 
   it('shows the callout of old data (Q16)', () => {

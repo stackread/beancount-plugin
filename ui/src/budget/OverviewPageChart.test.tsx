@@ -38,7 +38,7 @@ describe('OverviewView: the line chart (V7 to V9)', () => {
 
   it('shows the 5 largest of the 7 categories of a search and tells it in the title', () => {
     renderWithEui(<OverviewView data={demo()} subPath="?q=gruppe%3Avariabel" />);
-    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent('7 Kategorien in 1 Gruppe');
+    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent('7 von 18 Kategorien');
     expect(
       screen.getByRole('heading', {
         name: 'Ausgegeben in € je Monat nach Kategorie, Jänner–Dezember 2026: die 5 größten Kategorien',

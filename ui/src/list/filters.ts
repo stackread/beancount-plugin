@@ -24,16 +24,18 @@ export interface FilterOption {
 
 /**
  * The options of a filter: the configured values of the status in their order, or the distinct
- * values of the field. The label is also the value in the search text, in lowercase.
+ * values of the field in the order of the filter or of the alphabet. The label is also the value in the search text, in lowercase.
  */
 export function filterOptions<T>(schema: SearchSchema<T>, filter: ListFilter<T>, items: T[]): FilterOption[] {
   if (schema.status && schema.status.field === filter.field) {
     return Object.entries(schema.status.values).map(([value, entry]) => ({ value, label: entry.label }));
   }
   const values = new Set(items.map((item) => String(item[filter.field] ?? '')));
+  const order = filter.order ?? [];
+  const place = (value: string) => (order.includes(value) ? order.indexOf(value) : order.length);
   return [...values]
     .filter((value) => value !== '')
-    .sort((a, b) => a.localeCompare(b, 'de'))
+    .sort((a, b) => place(a) - place(b) || a.localeCompare(b, 'de'))
     .map((value) => ({ value, label: value }));
 }
 

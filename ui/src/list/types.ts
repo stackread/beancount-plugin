@@ -171,6 +171,11 @@ export interface ListFilter<T> {
    */
   toggle?: string;
   /**
+   * The values of the field in the order of the menu, when it is not the alphabetical order, for
+   * example the groups in the order of their rows. A value that is not in it stands at the end.
+   */
+  order?: readonly string[];
+  /**
    * Values of the field that the list does not show at first, for example the type "Konto
    * eröffnet" in a list of entries. The filter button has them as options. An item with one of
    * these values shows when the search text has a clause of this field: the user selected the

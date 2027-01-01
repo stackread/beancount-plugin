@@ -483,20 +483,18 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   2. Optional blocks, directly below the page header: in the forecast mode, a block that tells
      the plan that the forecast uses, with a link to the plan. Then the information callouts, for
      example for data that are older than today or for a period without a plan.
-  3. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
-     under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
-     toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
-     groups. Each filter writes one clause into the search text and removes it again (H-34). The
-     toolbar has no button "Filter zurücksetzen" yet (FL-9). The search is above the chart and the
-     table, because it controls both.
+  3. The search toolbar of PT-10 (TB-13). Its filter group has toggles for a status, for example
+     "Über Budget (5)" and "Ohne Budget", and a menu for the groups (FL-9). The toolbar is above the
+     chart and the tables, because one search controls all of them.
   4. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
      line for each group. With a search or a filter: one line for each category of the result, 5
      at maximum (BU-1). The title then tells that the chart shows the 5 largest categories (D-7).
      No budget lines. No chart for a period of 1 month. In the forecast mode, the expected part of
      a line is dashed and has its own name in the legend (D-37).
-  5. Count line: "18 Kategorien in 4 Gruppen" (TB-2). No link "Begriffe anzeigen": each column
-     title with a special term has a question-mark icon with the definition in a tooltip (H-4,
-     H-4b).
+  5. Count line directly above the first table: "18 Kategorien"; during a search "5 von 18
+     Kategorien" and "Filter zurücksetzen" at its right end (TB-2). One count line counts the
+     categories of both tables. No link "Begriffe anzeigen": each column title with a special term
+     has a question-mark icon with the definition in a tooltip (H-4, H-4b).
   6. Two tables in one panel, with aligned columns. The first table has the income, with its own
      column titles (F-3). The second table has the expense groups and the footer row "Summe
      Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
@@ -518,8 +516,9 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     [`ui/README.md`](../../ui/README.md#use-groupedperiodtable) tells.
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
   - `overview.ts`: the UI texts and the two table configurations of the page.
+  - `search.ts`: the configurations of the toolbar (`SearchSchema`) and the hash.
   - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
-    modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the two
+    modes (`BudgetLayout`), with the page header, the toolbar, the chart, the count line, the two
     tables and the empty states. It reads its period from the hash
     (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
   - `forecast.ts`: the model of the forecast against the active plan (V21, V22 of spec #132).
@@ -527,7 +526,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     the hash and the month fields of a period (FL-8). Use it as
     [`ui/README.md`](../../ui/README.md#use-periodcontrol) tells.
   - Demo: `#zeitraumtabelle` on the catalog page.
-- **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
+- **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2, TB-13), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
   `messages` (E-17, E-20), `help` (H-4 to H-6, H-21, H-27 to H-35), `text` (A-10 to A-12), `status`
   (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
