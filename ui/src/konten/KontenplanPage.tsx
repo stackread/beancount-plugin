@@ -343,7 +343,8 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
             state is at the place of the chart, in a panel as the panel of the chart: the panel has
             the full width, the prompt inside it has no border. Only the chat can add a price, so
             the description tells what to do there. A different period can have each price: the
-            action selects the running year, as the empty state of the entries (FL-8). */}
+            action selects the running year, as the empty state of the entries (FL-8). When the
+            entries show their empty state with the same action, this one has no button (S-9). */}
         {chartEmpty && (
           <>
             <EuiPanel hasBorder>
@@ -353,7 +354,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
                 title={<h2>{chartEmpty.title}</h2>}
                 body={<p>{chartEmpty.body}</p>}
                 actions={
-                  hashPeriod && today ? (
+                  hashPeriod && today && !(entries.length === 0 && own.length > 0) ? (
                     <EuiButton fill onClick={() => selectPeriod(runningYear(today))}>
                       {SHOW_THIS_YEAR}
                     </EuiButton>

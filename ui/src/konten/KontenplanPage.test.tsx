@@ -243,6 +243,18 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
     expect(screen.queryByRole('button', { name: SHOW_THIS_YEAR })).toBeNull();
   });
 
+  it('shows one button "Dieses Jahr anzeigen" when the chart and the entries both have an empty state (S-9)', async () => {
+    const book = demoHousehold();
+    const accounts = book.accounts.map((item) =>
+      item.account === 'Assets:Depot' ? { ...item, monthEnds: item.monthEnds.map((end) => ({ ...end, balance: null })) } : item,
+    );
+    // "Depot" has its only entry in Dezember 2025: the period has no entry and an unknown month.
+    await renderPage('#konten/kontenplan/Assets:Depot?von=2026-03&bis=2026-06', { books: [{ ...book, accounts }], isDemo: true });
+    expect(await screen.findByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: NO_ENTRIES_IN_PERIOD })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: SHOW_THIS_YEAR })).toHaveLength(1);
+  });
+
   it('shows no chart and no empty state for a selection without data in the period and without an unknown month', async () => {
     const book = demoHousehold();
     const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [], monthEnds: [] }] };
