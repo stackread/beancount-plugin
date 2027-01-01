@@ -380,6 +380,17 @@ def ledger(book, isolated_home):
     return Ledger(isolated_home / ".beancount" / "main")
 
 
+@pytest.fixture
+def fixed_today(monkeypatch):
+    """The server tools take no date. So the module reads TODAY in place of the system clock."""
+    class Today(datetime.date):
+        @classmethod
+        def today(cls):
+            return TODAY
+
+    monkeypatch.setattr(debt_plan_book, "date", Today)
+
+
 def test_tool_plans_the_book_with_2_debts(ledger):
     result = debt_plan_book.plan_payoff(
         ledger, "2028-12", surplus_share=100, saving_accounts=[SAVING], today=TODAY
@@ -418,15 +429,9 @@ def test_the_plan_of_the_tool_passes_the_check_of_a_proposal(ledger):
     assert plans.check_proposal(proposal, book) == []
 
 
-def test_server_tool_returns_the_plan_and_writes_nothing(book, ledger, monkeypatch):
+def test_server_tool_returns_the_plan_and_writes_nothing(book, ledger, fixed_today):
     import gitbook
 
-    class Today(datetime.date):
-        @classmethod
-        def today(cls):
-            return TODAY
-
-    monkeypatch.setattr(debt_plan_book, "date", Today)
     head = gitbook.head(ledger.root)
     result = book.plan_debt_payoff("2028-12", surplus_share=100)
     data = json.loads(result.model_dump_json())
@@ -519,7 +524,7 @@ def test_usual_month_refuses_a_saving_account_that_is_not_open(ledger):
         debt_plan_book.usual(ledger, ["Assets:Gibt:Es:Nicht"], today=TODAY)
 
 
-def test_server_tool_usual_month_returns_the_model(book, ledger):
+def test_server_tool_usual_month_returns_the_model(book, ledger, fixed_today):
     result = book.usual_month([SAVING])
     assert isinstance(result, debt_plan.UsualMonth)
     assert SAVING in {category.account for category in result.categories}
