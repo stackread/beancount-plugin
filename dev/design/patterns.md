@@ -474,7 +474,13 @@ state up to the last booked day, and a forecast that adds the amounts of the act
 
 - **Structure:** from top to bottom:
   1. Page header: the title, one sentence that tells the last booked day, and the period control
-     on the right side (PG-1, FL-8). The period control is a button with the period as text. It
+     on the right side (PG-1, FL-8). The sentence has the long date: "Gebucht bis 7. Dezember
+     2026." When the date of today is later than the last booked day, an information icon shows
+     directly after the sentence. A click opens a popover with a title and 2 paragraphs (H-7 to
+     H-10). Paragraph 1 tells the age of the last booking. Paragraph 2 tells to import a bank
+     statement in the chat. The popover has no button. The sentence and the icon are one row in
+     the content area of the page header, below the title. The period control is a button with
+     the period as text. It
      opens a popover with ranges and the fields "Erster Monat" and "Letzter Monat". No primary
      action when the page does not write (ST-2).
   2. Optional blocks, directly below the page header. Each block is a subdued panel with a title
@@ -494,9 +500,8 @@ state up to the last booked day, and a forecast that adds the amounts of the act
           The page does not know the plan while it loads and when it cannot load. The tables do
           not wait for the plan.
 
-     Then the information callouts, for example for data that are older than today or for a
-     period without a budget. A period without a budget month has a callout that tells why in 3
-     cases:
+     Then the information callouts. A period without a budget month has a callout that tells
+     why in 3 cases:
      - No plan is active: "Kein Plan aktiv" with the link "Plan erstellen".
      - The first month of the active plan is after the last month of the period: "Dein Plan gilt
        ab (Monat)".
@@ -549,10 +554,12 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
     the hash and the month fields of a period (FL-8). Use it as
     [`ui/README.md`](../../ui/README.md#use-periodcontrol) tells.
+  - `InfoPopover` of `ui/src/help/`: the information icon of the page header with its popover.
+    Use it as [`ui/README.md`](../../ui/README.md#the-help-folder) tells.
   - Demo: `#zeitraumtabelle` on the catalog page.
 - **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2), `flows` (FL-8, FL-9, ST-1, ST-2,
-  ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-9 to F-11, F-13),
-  `messages` (E-17, E-20), `help` (H-4 to H-6, H-21, H-27 to H-35), `text` (A-10 to A-12), `status`
+  ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-8 to F-11, F-13),
+  `messages` (E-17, E-20), `help` (H-4 to H-10, H-21, H-27 to H-35), `text` (A-10 to A-12), `status`
   (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
   - The period, the search text and the collapsed groups are in the URL hash, for example
     `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…` (PG-3).
@@ -574,7 +581,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
 - **Typical decisions:** Which ranges does the period control offer, and where does the period
   end? How does the running month count? Which columns does each mode show? Which status filters
   does the filter group offer? What does the page show without a budget or without an active
-  plan? Does the page tell that the data are older than today?
+  plan?
 
 ## PT-17: Tree table
 
