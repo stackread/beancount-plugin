@@ -60,6 +60,9 @@ month and category, each account, each entry, and the payments that come back ev
 - Click into the search field above a table to see what you can search for, for example `status` or `betrag` (the
   amount). Select an entry, or type a part of its name and press Enter.
 - Select „Suchsyntax anzeigen“ (show the search syntax) to see all the rules of the search.
+- In „Journal“, select the button „Datum“ (date) next to the search field, then „Letzter Monat“ (last month). You see
+  only the entries of that month. For a holiday, fill in „Erster Tag“ (first day) and „Letzter Tag“ (last day).
+  „Zeitraum zurücksetzen“ (reset the period) brings all entries back.
 - On „Übersicht“, `gruppe:variabel` shows only the group „Variabel“ (variable costs). The chart then shows only these
   categories.
 - On „Übersicht“, „Über Budget“ (over the budget) shows only the categories that cost more than planned.

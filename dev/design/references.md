@@ -462,7 +462,8 @@ Read 2026-12-13 for spec #134 (run `dev/design/runs/2026-12-13-plan-with-claude/
 - **REF-E12 Date pickers and grouped tables** (`/docs/components/forms/date-and-time/date-picker/`,
   `/date-picker-range/`, `/super-date-picker/`, `/docs/components/tables/basic/`, `/custom/`,
   `/docs/components/data-grid/`, read 2026-12-13, EUI 124.0.0). `EuiDatePicker` has no calendar of
-  months: the user selects a day. 5 texts of its calendar are English and have no i18n token.
+  months: the user selects a day. 5 texts of its calendar are English and have no i18n token. Spec
+  #451 uses it with a German locale: the comments of `ui/src/list/DateControl.tsx` tell how.
   `EuiSuperDatePicker` selects times with the tabs "Absolute", "Relative" and "Now"; its texts
   have about 120 tokens. No table component of EUI has row grouping. A group row that collapses
   is a row of a custom `EuiTable` with a button that has `aria-expanded`.

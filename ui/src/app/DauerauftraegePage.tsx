@@ -19,7 +19,7 @@ import { useBookData } from '../data/BookData';
 import type { DataSource } from '../data/DataSource';
 import { NBSP } from '../format';
 import { ListPage } from '../list/ListPage';
-import { dauerauftraegeConfig, isFound, scheduleRows } from './dauerauftraege';
+import { datedConfig, dauerauftraegeConfig, isFound, scheduleRows } from './dauerauftraege';
 import { hasNoData, PageState } from './PageState';
 
 /** The hash of the page (spec #136). */
@@ -39,6 +39,8 @@ const loadSchedules = (source: DataSource) => source.schedules();
 export function DauerauftraegePage() {
   const schedules = useBookData('schedules', loadSchedules);
   const rows = useMemo(() => (schedules.status === 'ready' ? scheduleRows(schedules.data) : []), [schedules]);
+  const today = schedules.status === 'ready' ? schedules.data.today : undefined;
+  const config = useMemo(() => (today === undefined ? dauerauftraegeConfig : datedConfig(today)), [today]);
   const found = schedules.status === 'ready' && isFound(schedules.data);
 
   if (hasNoData(schedules)) {
@@ -51,7 +53,7 @@ export function DauerauftraegePage() {
   }
   return (
     <ListPage
-      config={dauerauftraegeConfig}
+      config={config}
       items={rows}
       isLoading={schedules.status === 'loading'}
       callout={
