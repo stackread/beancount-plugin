@@ -358,7 +358,8 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last
   valid search (FL-9). A page keeps the search text in the hash (PG-3).
 - **Hidden columns:** "Spalten auswählen" lists only the year columns. The row name and the months
-  stay. At least 1 year column stays. The grid does not save the hidden columns.
+  stay. At least 1 year column stays. A grid with 1 year column has no "Spalten auswählen"
+  (TB-13). The grid does not save the hidden columns.
 - **Marks:** the column of the running month has a subdued background, a text in its column title
   for a screen reader and the text line under the grid. A month over the budget has an arrow icon
   with the text "Über Budget". A month with a note has a comment icon with the text "Mit Notiz";
@@ -494,10 +495,16 @@ state up to the last booked day, and a forecast that adds the amounts of the act
           not wait for the plan.
 
      Then the information callouts, for example for data that are older than today or for a
-     period without a budget. A period without a budget month has one callout that tells why:
-     "Kein Plan aktiv" with the link "Plan erstellen", "Dein Plan gilt ab (Monat)" for a plan that
-     starts after the period, or "Dein Plan galt bis (Monat)" for a period that starts after the
-     last month of the plan.
+     period without a budget. A period without a budget month has a callout that tells why in 3
+     cases:
+     - No plan is active: "Kein Plan aktiv" with the link "Plan erstellen".
+     - The first month of the active plan is after the last month of the period: "Dein Plan gilt
+       ab (Monat)".
+     - The last month of the active plan is before the first month of the period: "Dein Plan galt
+       bis (Monat)".
+
+     In each other case, a period without a budget month has no such callout. These cases are: the
+     page does not know the active plan, or the period and the months of the active plan overlap.
   3. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
      under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
      toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the

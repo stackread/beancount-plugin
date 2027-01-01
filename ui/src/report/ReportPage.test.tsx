@@ -432,14 +432,52 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
     await renderReport(data, 'einnahmen');
     // PG-20: the first heading in a tab is h2.
     expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 })).toBeInTheDocument();
-    // Spec #453, D13: the sentence of the callout "Noch kein Budget". No budget from the chat.
+    // Ticket #704 of spec #453: the text tells only the next step (H-1). No budget from the chat
+    // (D13), and the sentence about the plan is only in the states of a year without a budget.
     expect(
-      screen.getByText(
-        'Importiere im Chat einen Kontoauszug, dann zeigt die Tabelle deine Kategorien. Ein Budget entsteht, wenn du einen Plan freigibst.',
-      ),
+      screen.getByText('Importiere im Chat einen Kontoauszug. Dann zeigt die Tabelle deine Kategorien.'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Lege im Chat ein Budget an/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Ein Budget entsteht/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  // Ticket #704 of spec #453: a year without a budget shows no budget view and no budget column.
+  it.each([
+    ['ausgaben', 'Ausgegeben', 'Miete'],
+    ['ausgaben/budget', 'Ausgegeben', 'Miete'],
+    ['ausgaben/unterschied', 'Ausgegeben', 'Miete'],
+    ['einnahmen/budget', 'Eingenommen', 'Gehalt Vollzeit'],
+  ])('shows only the booked amounts in the year grid of a year without a budget: %s', async (path, booked, category) => {
+    const withBudget = demoHousehold();
+    const data = withBook((book) => ({
+      ...book,
+      categories: book.categories.map((item) => ({ ...item, budget: Array<number>(12).fill(0) })),
+    }));
+    await renderReport(data, path);
+    const kind = path.startsWith('ausgaben') ? 'Ausgaben' : 'Einnahmen';
+    const table = screen.getByRole('table', { name: `${kind} 2026 je Kategorie und Monat in €: ${booked}` });
+    // No view button: the grid has one view.
+    expect(screen.queryByRole('group', { name: 'Werte der Tabelle' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Budget' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unterschied' })).not.toBeInTheDocument();
+    // 12 months and the one year column of the booked amount.
+    const titles = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent ?? '');
+    expect(titles.filter((title) => title.startsWith(booked))).toHaveLength(1);
+    for (const name of ['Budget', 'Erwartet bis Jahresende', 'Unterschied zum Budget']) {
+      expect(titles.some((title) => title.startsWith(name))).toBe(false);
+    }
+    // The booked amount of Jänner, as the book with a budget shows it.
+    const account = withBudget.categories.find((item) => item.label === category)!.account;
+    const january = withBudget.transactions
+      .filter((item) => item.account === account && item.date.startsWith('2026-01'))
+      .reduce((sum, item) => sum + item.amount, 0);
+    expect(january).toBeGreaterThan(0);
+    expect(gridCells(category)).toHaveLength(13);
+    expect(gridCells(category)[0].replace(/\D/g, '')).toBe(String(Math.round(january)));
+    expect(within(table).queryByLabelText('Über Budget')).not.toBeInTheDocument();
   });
 
   it('shows the empty states of a tab without bookings at 16 px, as large as a panel title (PG-17)', async () => {

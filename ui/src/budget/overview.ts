@@ -208,8 +208,10 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
 export const FORECAST_TITLE = 'Forecast';
 export const FORECAST_HASH = '#budget/forecast';
 
-/** The action and the title of the states without a plan (V23, as spec #134). */
-export const CREATE_PLAN_LABEL = 'Plan erstellen';
+/**
+ * The title of the states without a plan (V23, as spec #134). Their action is `CREATE_PLAN` of
+ * src/plan/PlanPages.tsx: the UI has one constant for the label "Plan erstellen" (V-11).
+ */
 export const NO_PLAN_TITLE = 'Kein Plan aktiv';
 /** The body of the empty state of "Forecast" without an active plan (Q1a). */
 export const NO_PLAN_FORECAST_TEXT =
@@ -228,10 +230,11 @@ export function planEndedTitle(plan: ForecastPlan): string {
 }
 
 /**
- * The text of the callout of "Übersicht" when the plan starts after the period (V20), and when the
- * period starts after the last month of the plan (spec #453, D15).
+ * The text of the two callouts of "Übersicht" for a period without a budget month and with an
+ * active plan: "Dein Plan gilt ab (Monat)" (the plan starts after the period, V20) and "Dein Plan
+ * galt bis (Monat)" (the period starts after the last month of the plan, spec #453, D15).
  */
-export function planLaterText(period: Period): string {
+export function periodWithoutBudgetText(period: Period): string {
   return `Für ${periodText(period)} hat das Haushaltsbuch kein Budget. Die Übersicht zeigt hier nur die gebuchten Beträge.`;
 }
 
@@ -257,7 +260,7 @@ export function budgetSourceFacts(
 /** The title of the block when no active plan gives the budget of the period (D6, D10). */
 export const BUDGET_SOURCE_BOOK_TITLE = 'Dein Budget kommt aus dem Haushaltsbuch';
 /** The text of the block when no active plan gives the budget of the period (D6). */
-export const BUDGET_SOURCE_BOOK_TEXT = 'Das Haushaltsbuch hat Budgetwerte, aber keinen aktiven Plan für diesen Zeitraum.';
+export const BUDGET_SOURCE_BOOK_TEXT = 'Das Haushaltsbuch hat ein Budget, aber keinen aktiven Plan für diesen Zeitraum.';
 
 /** The title of the block of the plan (V26). */
 export const PLAN_BASIS_TITLE = 'Grundlage: dein aktiver Plan';

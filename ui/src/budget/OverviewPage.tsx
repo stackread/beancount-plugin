@@ -110,7 +110,7 @@ import { formatDate } from '../format';
 import { DataNote } from '../help/DataNote';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
-import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
+import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, CREATE_PLAN, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { SKELETON_MAPPING } from '../report/ReportPage';
@@ -145,7 +145,6 @@ import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
   budgetMonthsText,
   countText,
-  CREATE_PLAN_LABEL,
   FORECAST_HASH,
   FORECAST_TITLE,
   forecastTables,
@@ -158,9 +157,9 @@ import {
   PLAN_BASIS_TITLE,
   planBasisFacts,
   planEndedTitle,
-  planLaterText,
   planLaterTitle,
   periodText,
+  periodWithoutBudgetText,
   STALE_DATA_TEXT,
   staleDataTitle,
   VIEW_ACTIVE_PLAN,
@@ -265,7 +264,7 @@ function NoPlanForecast() {
       body={<p>{NO_PLAN_FORECAST_TEXT}</p>}
       actions={
         <EuiButton fill href={NEW_PLAN_HASH}>
-          {CREATE_PLAN_LABEL}
+          {CREATE_PLAN}
         </EuiButton>
       }
     />
@@ -684,18 +683,18 @@ export function OverviewView({
     callouts = (
       <EuiCallOut title={NO_PLAN_TITLE} iconType="flag" data-test-subj="overviewNoPlan">
         <p>
-          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN_LABEL}</EuiLink>
+          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiLink>
         </p>
       </EuiCallOut>
     );
   } else if (period && !withBudget && plan && plan.first_month > period.to) {
     callouts = (
-      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={planLaterText(period)} data-test-subj="overviewPlanLater" />
+      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={periodWithoutBudgetText(period)} data-test-subj="overviewPlanLater" />
     );
   } else if (period && !withBudget && plan && planEnd(plan) < period.from) {
     // Spec #453, D15: the period starts after the last month of the plan.
     callouts = (
-      <EuiCallOut title={planEndedTitle(plan)} iconType="flag" text={planLaterText(period)} data-test-subj="overviewPlanEnded" />
+      <EuiCallOut title={planEndedTitle(plan)} iconType="flag" text={periodWithoutBudgetText(period)} data-test-subj="overviewPlanEnded" />
     );
   }
 

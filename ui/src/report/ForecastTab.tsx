@@ -16,7 +16,8 @@
 // F-8 (date "07.12.2026"), F-10 (month with its year), CR-13 and HS-1 to HS-5 with HS-9 (statuses
 // through StatusConfig as badges; HS-3: a tooltip on "Fällig" and "Überfällig"), H-4 to H-6 (the help of "Kontostand danach", "Budget", "Schon ausgegeben" and "Im Forecast": src/help/terms.ts), ST-1 and ST-2 (empty
 // states without a button: the schedules change only in the chat), spec #453, D14 (a year
-// without a budget shows one visible sentence above the lists), V-11 and the glossary
+// without a budget shows one visible sentence above the list) and its ticket #704 (a year without
+// a budget has only the view "Kommende Zahlungen" and no control of the view), V-11 and the glossary
 // (Empfänger, Kategorie, Budget).
 import { useMemo } from 'react';
 import { EuiButton, EuiButtonGroup, EuiEmptyPrompt, EuiSpacer, EuiText } from '@elastic/eui';
@@ -37,6 +38,15 @@ export const FORECAST_VIEWS = [
 
 export type ForecastViewId = (typeof FORECAST_VIEWS)[number]['id'];
 export const DEFAULT_FORECAST_VIEW: ForecastViewId = 'zahlungen';
+
+/**
+ * The view that the tab shows for the view of the hash. A year without a budget (`hasBudget()` of
+ * the book is false) has only the view "Kommende Zahlungen": the list "Variable Ausgaben laut
+ * Budget" has no content then (ticket #704 of spec #453).
+ */
+export function shownForecastView(view: ForecastViewId, withBudget: boolean): ForecastViewId {
+  return withBudget ? view : DEFAULT_FORECAST_VIEW;
+}
 
 /**
  * The sentence of the tab for a year without a budget (spec #453, D14): the expected balance
@@ -172,7 +182,9 @@ export interface ForecastTabProps {
   onQueryChange?: (query: string) => void;
 }
 
-export function ForecastTab({ book, view, months, payments, variable, onViewChange, query, onQueryChange }: ForecastTabProps) {
+export function ForecastTab({ book, view: wantedView, months, payments, variable, onViewChange, query, onQueryChange }: ForecastTabProps) {
+  const withBudget = hasBudget(book);
+  const view = shownForecastView(wantedView, withBudget);
   const config = useMemo(() => paymentsConfig(months), [months]);
   const variableRows = useMemo(
     () => variable.map((item): VariableRow => ({ ...item, label: formatMonth(item.month) })),
@@ -194,29 +206,28 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
 
   return (
     <>
-      {!hasBudget(book) && (
-        <>
-          {/* Spec #453, D14: visible text, not a tooltip. The callout "Noch kein Budget" of the
-              page tells how a budget starts. */}
-          <EuiText size="s" data-test-subj="reportForecastNoBudget">
-            <p>{FORECAST_WITHOUT_BUDGET_TEXT}</p>
-          </EuiText>
-          <EuiSpacer size="m" />
-        </>
+      {withBudget ? (
+        <EuiButtonGroup
+          legend="Ansicht des Forecasts"
+          variant="selection"
+          type="single"
+          idSelected={`${VIEW_ID_PREFIX}${view}`}
+          onChange={(id) => onViewChange(id.slice(VIEW_ID_PREFIX.length) as ForecastViewId)}
+        >
+          {FORECAST_VIEWS.map((item) => (
+            <EuiButton key={item.id} id={`${VIEW_ID_PREFIX}${item.id}`}>
+              {item.label}
+            </EuiButton>
+          ))}
+        </EuiButtonGroup>
+      ) : (
+        // Spec #453, D14: visible text, not a tooltip. The callout "Noch kein Budget" of the page
+        // tells how a budget starts. Ticket #704: the tab has one view then, so the sentence is in
+        // the place of the button group.
+        <EuiText size="s" data-test-subj="reportForecastNoBudget">
+          <p>{FORECAST_WITHOUT_BUDGET_TEXT}</p>
+        </EuiText>
       )}
-      <EuiButtonGroup
-        legend="Ansicht des Forecasts"
-        variant="selection"
-        type="single"
-        idSelected={`${VIEW_ID_PREFIX}${view}`}
-        onChange={(id) => onViewChange(id.slice(VIEW_ID_PREFIX.length) as ForecastViewId)}
-      >
-        {FORECAST_VIEWS.map((item) => (
-          <EuiButton key={item.id} id={`${VIEW_ID_PREFIX}${item.id}`}>
-            {item.label}
-          </EuiButton>
-        ))}
-      </EuiButtonGroup>
       <EuiSpacer size="m" />
       {view === 'zahlungen' ? (
         <ListTable key="zahlungen" config={config} items={payments} query={query} onQueryChange={onQueryChange} />

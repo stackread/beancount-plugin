@@ -67,8 +67,7 @@ import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
 import { replaceHash, withHashQuery } from '../list/hashQuery';
-import { CREATE_PLAN } from '../plan/PlanChat';
-import { NEW_PLAN_HASH } from '../plan/PlanPages';
+import { CREATE_PLAN, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { formatCount, formatLongDate } from '../format';
 import { euiI18nMapping } from '../i18n';
 import { balanceChartConfig, balanceWarning } from './balanceChart';
@@ -76,12 +75,19 @@ import { DifferenceEventPage } from './DifferenceEventPage';
 import { differences, type Difference } from './differences';
 import { DifferencesTab } from './DifferencesTab';
 import { dailyBalance, DEFAULT_HORIZON, hasForecast, HORIZONS, upcomingPayments, variableBudget, type Horizon } from './forecast';
-import { DEFAULT_FORECAST_VIEW, FORECAST_VIEWS, ForecastTab, HorizonControl, type ForecastViewId } from './ForecastTab';
+import {
+  DEFAULT_FORECAST_VIEW,
+  FORECAST_VIEWS,
+  ForecastTab,
+  HorizonControl,
+  shownForecastView,
+  type ForecastViewId,
+} from './ForecastTab';
 import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
-import { BUDGET_FROM_PLAN_TEXT, gridViewPath, parseGridView, type GridView } from './monthGrid';
+import { BUDGET_FROM_PLAN_TEXT, gridViewPath, NO_BUDGET_TITLE, parseGridView, type GridView } from './monthGrid';
 import type { Book, CategoryKind, ReportData } from './types';
 import { YearGridTab } from './YearGridTab';
 
@@ -460,10 +466,13 @@ function ReportContent({
   useEffect(() => {
     if (isForecast) setRemembered({ view: selected.view, months: selected.months });
   }, [isForecast, selected.view, selected.months]);
-  const forecast = isForecast ? selected : remembered;
-
   // The callout is about the book. The chart shows a budget only when the rows of its tab have one.
   const withBudget = useMemo(() => hasBudget(book), [book]);
+  // A year without a budget has only the view "Kommende Zahlungen" (ticket #704 of spec #453): the
+  // link of the tab and the hash of a new horizon name the view that shows.
+  const wanted = isForecast ? selected : remembered;
+  const shownView = shownForecastView(wanted.view, withBudget);
+  const forecast = useMemo(() => ({ view: shownView, months: wanted.months }), [shownView, wanted.months]);
   const rows = useMemo(() => categoryRows(book, kind), [book, kind]);
   const chart = useMemo(() => {
     if (!hasBooked(rows)) return null;
@@ -518,7 +527,7 @@ function ReportContent({
           {/* Spec #453, D13: only an approved plan gives a budget. A-4 and CR-2: one link with a
               verb and a noun, to the page "Neuer Plan". */}
           <EuiCallOut
-            title="Noch kein Budget"
+            title={NO_BUDGET_TITLE}
             text={
               <p>
                 {BUDGET_FROM_PLAN_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiLink>

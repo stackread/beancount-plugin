@@ -6,11 +6,12 @@
 // `color` or `name`); see src/grid/MonthGrid.tsx for the grid.
 // Rules: PG-3 (the selected view and the search text are in the hash, so a reload shows the same
 // view and search), TB-13 (the grid has the search toolbar; the button group is at its left), IM-1
-// (a legend for the button group), V-11 and the glossary (the labels of the views).
+// (a legend for the button group), V-11 and the glossary (the labels of the views), ticket #704 of
+// spec #453 (a year without a budget has no button group and only the booked amounts).
 import { useMemo } from 'react';
 import { EuiButton, EuiButtonGroup } from '@elastic/eui';
 import { MonthGrid } from '../grid/MonthGrid';
-import type { CategoryRow } from './model';
+import { hasBudget, type CategoryRow } from './model';
 import { GRID_SEARCH_TEXTS, gridViews, monthGridConfig, type GridView } from './monthGrid';
 import type { Book, CategoryKind } from './types';
 
@@ -37,25 +38,30 @@ export function YearGridTab({ book, kind, rows, view, onSelectView, query, onQue
   // shows two grids.
   const prefix = `reportGridView-${kind}-`;
   const config = useMemo(() => monthGridConfig(book, kind, rows, view), [book, kind, rows, view]);
+  // A year without a budget has one view (ticket #704 of spec #453): a group with one button
+  // selects nothing, so the grid has no button group. The grid then shows the booked amounts.
+  const views = gridViews(kind, hasBudget(book));
   return (
     <MonthGrid
       config={config}
       search={{ ...GRID_SEARCH_TEXTS, query, onQueryChange }}
       emptyTitleLevel={emptyTitleLevel}
       controls={
-        <EuiButtonGroup
-          legend="Werte der Tabelle"
-          variant="selection"
-          type="single"
-          idSelected={`${prefix}${view}`}
-          onChange={(id) => onSelectView(id.slice(prefix.length) as GridView)}
-        >
-          {gridViews(kind).map((item) => (
-            <EuiButton key={item.id} id={`${prefix}${item.id}`}>
-              {item.label}
-            </EuiButton>
-          ))}
-        </EuiButtonGroup>
+        views.length > 1 ? (
+          <EuiButtonGroup
+            legend="Werte der Tabelle"
+            variant="selection"
+            type="single"
+            idSelected={`${prefix}${view}`}
+            onChange={(id) => onSelectView(id.slice(prefix.length) as GridView)}
+          >
+            {views.map((item) => (
+              <EuiButton key={item.id} id={`${prefix}${item.id}`}>
+                {item.label}
+              </EuiButton>
+            ))}
+          </EuiButtonGroup>
+        ) : undefined
       }
     />
   );

@@ -6,10 +6,13 @@
 // active plan loads, and not when it cannot load).
 // EUI pages (read January 2027, CR-15, IM-1): components/containers/panel/ (EuiPanel with `color`
 // and `paddingSize`; a panel only for content that needs attention), components/display/title/
-// (EuiTitle with a heading element; no margin), components/display/description-list/
-// (EuiDescriptionList with `listItems`, `type="column"`, `compressed`, `columnWidths`),
-// components/navigation/link/ (EuiLink with `href`), components/display/text/ (EuiText with raw
-// HTML as its direct children), components/layout/flex/ (as `PlanBasis` uses it).
+// (EuiTitle with `size` and a heading element; no margin), components/display/description-list/
+// (EuiDescriptionList with `listItems`, `type="responsiveColumn"`, `compressed` and `columnWidths`
+// with two CSS width values), components/navigation/link/ (EuiLink with `href`),
+// components/display/text/ (EuiText with `size` and a <p> as its direct child),
+// components/layout/flex/ (EuiFlexGroup with `gutterSize`, `alignItems`, `justifyContent`,
+// `responsive` and `wrap`; EuiFlexItem with `grow`), components/layout/spacer/ (EuiSpacer with
+// `size`).
 // Rules: PG-16 and D-6a (the title is a panel title: `h2`, size `xs`), A-4 (the link text tells
 // what the link opens), A-13 (a link inside the app opens in the same tab), F-13 (each value
 // through format.ts), IM-2 (no custom CSS).
@@ -24,13 +27,12 @@ import {
   EuiTitle,
 } from '@elastic/eui';
 import type { ActivePlan } from '../data/DataSource';
-import { ACTIVE_PLAN_HASH, NEW_PLAN_HASH } from '../plan/PlanPages';
+import { ACTIVE_PLAN_HASH, CREATE_PLAN, NEW_PLAN_HASH } from '../plan/PlanPages';
 import {
   BUDGET_SOURCE_BOOK_TEXT,
   BUDGET_SOURCE_BOOK_TITLE,
   BUDGET_SOURCE_PLAN_TITLE,
   budgetSourceFacts,
-  CREATE_PLAN_LABEL,
   VIEW_ACTIVE_PLAN,
 } from './overview';
 
@@ -57,7 +59,7 @@ export function BudgetSource({ plan }: BudgetSourceProps) {
           {plan ? (
             <EuiLink href={ACTIVE_PLAN_HASH}>{VIEW_ACTIVE_PLAN}</EuiLink>
           ) : (
-            <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN_LABEL}</EuiLink>
+            <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiLink>
           )}
         </EuiFlexItem>
       </EuiFlexGroup>

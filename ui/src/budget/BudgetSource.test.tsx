@@ -69,7 +69,7 @@ describe('OverviewView: the source of the budget (spec #453)', () => {
       within(block()!).getByRole('heading', { name: 'Dein Budget kommt aus dem Haushaltsbuch', level: 2 }),
     ).toBeInTheDocument();
     expect(
-      within(block()!).getByText('Das Haushaltsbuch hat Budgetwerte, aber keinen aktiven Plan für diesen Zeitraum.'),
+      within(block()!).getByText('Das Haushaltsbuch hat ein Budget, aber keinen aktiven Plan für diesen Zeitraum.'),
     ).toBeInTheDocument();
     expect(within(block()!).getByRole('link', { name: 'Plan erstellen' })).toHaveAttribute('href', '#plan/neu');
     expect(within(block()!).getAllByRole('link')).toHaveLength(1);

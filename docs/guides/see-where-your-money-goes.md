@@ -43,12 +43,12 @@ month and category, each account, each entry, and the payments that come back ev
    | --- | --- |
    | „Ausgaben“ (spending) | What you spent in each category |
    | „Einnahmen“ (income) | What came in |
-   | „Unterschiede“ (differences) | Months in which a category was far from its budget. Without a budget, the list is empty. |
+   | „Unterschiede“ (differences) | Months in which a category was far from its budget. Without a budget, the tab says „Noch kein Budget“ (no budget yet), with the link „Plan erstellen“ (create a plan). |
    | „Forecast“ | The balance that you can expect in your current account in the next 3, 6 or 12 months |
 
    Without a budget, the expected balance counts only the [payments that come back](#see-the-payments-that-come-back).
    Your other expenses, for example groceries, aren't in it. So the real balance will be lower. The tab tells you this
-   in one line above its lists.
+   in one line above its list, „Kommende Zahlungen“ (upcoming payments).
 
 5. Find the entries behind a number. Select „Kontenplan“ (the list of your accounts and categories), then an account
    or a category. Its entries are beside the list. If you scrolled down, scroll up again. In a narrow window, the
@@ -99,8 +99,9 @@ The app has a budget only when you approved a plan. It never makes one up from y
 | „Übersicht“, the tables | The columns „Budget“ and „Übrig“ (left) next to „Ausgegeben“, and a status for each category of your expenses, for example „Im Budget“ (within the budget) or „Über Budget“ (over the budget). |
 | „Übersicht“, next to the search field | The filter „Über Budget“. It shows only the categories that cost more than planned. |
 | „Jahresbericht“, the chart | A dashed line for the budget, next to the line of your spending. |
+| „Jahresbericht“, the tabs „Ausgaben“ and „Einnahmen“ | Above the table, the buttons „Budget“ and „Unterschied“ (difference) next to „Ausgegeben“ or „Eingenommen“. They change what the months show. At the right end of the table, the columns „Budget“, „Erwartet bis Jahresende“ (expected by the end of the year) and „Unterschied zum Budget“ (difference to the budget). |
 | „Jahresbericht“, the tab „Unterschiede“ | The months in which a category was far from its budget. |
-| „Jahresbericht“, the tab „Forecast“ | An expected balance that also counts the budget of the categories without a payment that comes back. |
+| „Jahresbericht“, the tab „Forecast“ | An expected balance that also counts the budget of the categories without a payment that comes back. A second list, „Variable Ausgaben laut Budget“ (variable expenses by budget), shows this budget for each month. |
 
 The note „Kein Plan aktiv“ on „Übersicht“ and the note „Noch kein Budget“ on „Jahresbericht“ are then gone.
 
@@ -163,8 +164,8 @@ aktiv“ and shows only what you spent and earned. If your plan starts later or 
 instead: „Dein Plan gilt ab …“ (your plan starts in …) or „Dein Plan galt bis …“ (your plan ended in …). To get a
 budget, [make a plan](create-a-plan-to-pay-off-debts.md) and approve it.
 
-Did an older version show a budget that you never made? It used the monthly average of the year before. The app
-doesn't do this any more.
+Did an older version show a budget that you never made? The app doesn't do this any more. A budget now comes only
+from a plan that you approved.
 
 **The numbers are old**
 
