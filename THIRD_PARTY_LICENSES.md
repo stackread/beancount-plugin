@@ -115,7 +115,7 @@ version 2.0.0-alpha.36, which has this copyright line, for `LICENSES.txt`.
 
 ## Copied skills
 
-The folder `.claude/skills/` holds unchanged copies of 27 skills and two own skills. The copies are
+The folder `.claude/skills/` holds unchanged copies of 27 skills and three own skills. The copies are
 from the repository [`github.com/mattpocock/skills`](https://github.com/mattpocock/skills) by Matt
 Pocock (MIT licence).
 [`skills-lock.json`](skills-lock.json) names the commit of each one. The licence notice is in
@@ -130,7 +130,13 @@ The skill [`write-user-docs`](.claude/skills/write-user-docs/SKILL.md) with its 
 `.agents/writing-docs.md` and `skills/in-progress/perfect-docs/`. The source and the licence notice
 are in [`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
 
-The same two skills also adapt parts of the skill
+The skill [`review-spec`](.claude/skills/review-spec/SKILL.md) adapts text from the skill
+[`red-team`](https://github.com/QuantaOverflow/mattpocock-skills/blob/3b54bd9f1f9a7fd1ef7b652c071678213b85878b/skills/engineering/red-team/SKILL.md)
+in a fork of the same repository by the GitHub user QuantaOverflow (MIT licence), commit `3b54bd9`: the main question, the
+two quotes for a conflict with the code, and the form of a repair. The licence notice of the original repository is in
+[`docs.md`, "Sources and licence"](dev/language-standard/docs.md#sources-and-licence).
+
+The skills `write-user-docs` and `write-dev-docs` also adapt parts of the skill
 [`technical-writer`](https://github.com/curiositech/some_claude_skills/blob/f3688811a5be25896a1522bb3161532728d2db30/.claude/skills/technical-writer/SKILL.md)
 by Erich Owens (MIT licence), commit `f368881`: the four types of pages, the needs at the start, all steps,
 tested examples, the help for problems and current pictures. Its licence notice:
