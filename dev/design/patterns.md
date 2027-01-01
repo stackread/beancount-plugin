@@ -358,7 +358,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   group (only with more than 1 named group), the status "Über Budget" (only when the
   cells show the mark and a budget exists, V-8) and each year column as a number. A long column title has a short field name:
   `erwartet`, `unterschied` (H-28). The months are no fields. The toggle
-  "Über Budget (5)" and the menu "Gruppe" have the same conditions and write a clause into the search
+  "Über Budget (5)" and the menu "Gruppe" with the order of the group rows have the same conditions and write a clause into the search
   text (FL-9). During a search, the
   grid shows only the matching rows; a group row stays when 1 of its rows matches. The group rows
   and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last
@@ -372,7 +372,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 - **Base:** `MonthGrid` in `ui/src/grid/`, on a custom `EuiTable`. Not `EuiDataGrid`: it
   cuts amounts (PG-5). Not `ListTable`: its `EuiBasicTable` has no group rows. Use it as
   [`ui/README.md`](../../ui/README.md#use-monthgrid) tells. Use in the app:
-  `ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
+  `ui/src/report/YearGridTab.tsx` and `ui/src/plan/ProposalView.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
   (H-4 to H-6, H-21, H-22, H-27 to H-36), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
   (E-17), `implementation` (CR-15, IM-1, IM-2).
@@ -403,7 +403,11 @@ The page has no model. Each message is a task that Claude runs in the Claude des
      The fixed height of the panel is a size. No token of the theme fits it: record the value
      in the plan.
   4. The results below the chat, and only when a result exists: facts, a chart (PT-12), tables
-     in tabs (PG-3, PT-13). A draft without a result shows an empty state there (ST-1).
+     in tabs (PG-3, PT-13). Each table has the search toolbar of PT-10 (TB-13). Two tables of
+     the same kind, for example "Einnahmen" and "Ausgaben", have one toolbar and one count line:
+     a table without a match does not show, and its sums follow the search. A fact of the
+     result, for example "Einnahmen minus Ausgaben", does not follow it. A draft without a
+     result shows an empty state there (ST-1).
 - **Start state:** the page shows only the page header and the panel. The panel has one
   sentence, a combo box with examples, the text area and the first button. A selected example
   goes into the text area, and the end user can change it. No chart and no table: these come
@@ -428,8 +432,8 @@ The page has no model. Each message is a task that Claude runs in the Claude des
   state). See [Use Chat](../../ui/README.md#use-chat). Spec #134 builds the results and
   the approval. EUI has no chat component (REF-E10). Do not copy the prototype (`src/plan/`
   of the UI source on the branch `proto/2026-12-13-plan-with-claude`).
-- **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9), `charts` (D-3, and the rules of PT-12), `flows` (ST-1, ST-4 to ST-6, FL-1,
-  FL-6), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
+- **Rules:** `pages` (B-3, PG-1, PG-3, PG-11, PG-12, S-9, TB-2, TB-13), `charts` (D-3, and the rules of PT-12),
+  `flows` (ST-1, ST-2, ST-4 to ST-6, FL-1, FL-6, FL-9), `status` (HS-9, HS-11), `prevention` (P-2, P-3), `implementation` (CR-15, IM-1:
   `EuiCommentList`, `EuiResizableContainer`, `EuiComboBox`, `EuiTextArea`, `EuiLoadingSpinner`,
   `EuiDescriptionList`), `text` (CR-2, V-1, V-16 to V-18, L-8), `help` (H-16 to H-18, H-20b),
   `messages` (E-12 to E-14, E-20), `numbers`, `glossary`.

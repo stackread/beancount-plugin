@@ -62,7 +62,8 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/ToolbarFilters.tsx` | `ToolbarFilters`: the filter buttons of `TableToolbar`, a menu of values or a toggle for one value (FL-9). |
 | `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. `src/budget/search.ts` uses the rules of the toggles too. |
 | `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
-| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `replaceHash()`, `writeHashQuery()`, `keepHashQuery()`. |
+| `src/list/hashQuery.ts` | The search text in the URL hash. `readHashParam()`, `withHashParam()` and `writeHashParam()` read and write a named parameter. For `q`: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`. `replaceHash()`, `keepHashQuery()`. |
+| `src/list/useHashParam.ts` | `useHashParam(name)`: a named parameter of the hash as the state of a page. See [Search text in the URL](#search-text-in-the-url). |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
@@ -89,7 +90,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/chat/claudeLink.ts` | `claudeChatLink(prompt)`: the link `claude://claude.ai/new?q=<prompt>` that opens the Claude desktop app with a prepared message. `openClaudeChat(prompt)` opens it. |
 | `src/plan/PlanPages.tsx` | The pages "Neuer Plan" and the page of each draft of a plan, and `menuWithDrafts()`. See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/plan/PlanChat.tsx` | `NewPlanChat` and `DraftChat`: the chat of the pages of "Plan" with the input of each state. See [The pages of "Plan"](#the-pages-of-plan). |
-| `src/plan/ProposalView.tsx`, `src/plan/proposal.ts` | The results below the chat of a draft with a proposal: the facts, the chart of the debts and 3 tabs. `proposal.ts` has the model without an EUI component. See [The pages of "Plan"](#the-pages-of-plan). |
+| `src/plan/ProposalView.tsx`, `src/plan/proposal.ts`, `src/plan/search.ts` | The results below the chat of a draft with a proposal: the facts, the chart of the debts and 3 tabs. `proposal.ts` has the model without an EUI component. `search.ts` has the configurations of the search toolbars (TB-13). See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hooks `useBookData()`, `useWorkingData()` and `useBookWrite()`. See [Data of the book](#data-of-the-book). |
 | `src/page/` | Modules only for the shipped page. `momentTimezoneUtc.ts` is `moment-timezone` with the zone UTC only. `pageCuts.test.ts` tests the plugin `scripts/pageCuts.mjs`. See [Parts that the page build leaves out](#parts-that-the-page-build-leaves-out). |
@@ -759,14 +760,18 @@ example `jahr=`:
 | `#konten/journal` | The page without a search. |
 | `#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto` | The tab "Unterschiede" of the year 2025 with the search text `kategorie:auto`. |
 | `#bericht/prognose/zahlungen/6?q=miete` | The view "Kommende Zahlungen" of the tab "Forecast" with the search text `miete`. |
+| `#plan/aktiv?ansicht=konten&q=saldo%3C0&schulden=zinssatz%3E4` | The tab "Konten und Schulden" of the active plan: the table "Konten" with the search text `saldo<0` and the table "Schulden im Plan" with `zinssatz>4`. |
 | `#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt` | The event page of the difference `Expenses:Auto-04` with the search text `notiz:fehlt` in its history table. |
 
 - When the page opens, the search field shows the text of `?q=` and the table shows its result.
 - Each change of the search text writes `q` with `history.replaceState` (`replaceHash()`). The
   browser history gets no entry for each key. An empty search text removes `q`.
   `withHashQuery(hash, text)` sets or removes `q` and keeps each other parameter.
-- `ListPage` follows the `hashchange` event: a link or the "back" button of the browser sets the
-  search text.
+- A second table with its own search on the same page or tab has its own parameter.
+  `withHashParam(hash, name, text)` sets or removes it and keeps each other parameter.
+- `useHashParam(name)` keeps a parameter as a state: `[text, change]`. It follows the `hashchange`
+  event: a link or the "back" button of the browser sets the text. `ListPage` and
+  `ProposalView` use it.
 - A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `q` and the
   other parameters stay. Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
 - The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
@@ -821,7 +826,8 @@ in a different file and for a table that an open issue changes are in [TB-13](..
 One toolbar can control a chart and more than one table. Example: `src/budget/OverviewPage.tsx` with
 the configurations of `src/budget/search.ts`. The toolbar is above the chart, and one `TableCount` is
 above the first table. The file of the table component has the marker for a toolbar in a different
-file. A group that is a group row and not a column is a field too: give it an entry in `columns`.
+file. `OverviewTab` in `src/plan/ProposalView.tsx` has one toolbar for the tables "Einnahmen" and
+"Ausgaben". A group that is a group row and not a column is a field too: give it an entry in `columns`.
 
 ## Syntax reference of a list
 
@@ -1222,7 +1228,7 @@ The chat shows a whole message. It does not stream text (D-3).
 | --- | --- |
 | `#plan/neu` | "Neuer Plan": the page header and `NewPlanChat`: one sentence, the combo box "Beispiel (optional)", the text area "Ziel" with the limit of the plan, and "Plan erstellen". |
 | `#plan/entwurf/<id>` | The page of one draft: its name and `ChatStateBadge` in the page header, `DraftChat` with the messages of the draft and the input of its state, and below the chat `ProposalView` for a draft with a proposal, or the empty state "Noch kein Vorschlag". A hash without a draft shows "Entwurf nicht gefunden" with the action "Plan erstellen" (PG-15). |
-| `#plan/entwurf/<id>?ansicht=<tab>&jahr=<year>` | The same page with a tab of the results (`monate`, `konten`) and a year of the tab "Kategorien und Monate" (PG-3). The first tab and the first year of the plan have no part in the hash. `draftViewHash()` writes the hash, `parseDraftView()` reads it. |
+| `#plan/entwurf/<id>?ansicht=<tab>&jahr=<year>` | The same page with a tab of the results (`monate`, `konten`) and a year of the tab "Kategorien und Monate" (PG-3). The first tab and the first year of the plan have no part in the hash. `draftViewHash()` writes the hash, `parseDraftView()` reads it. The search texts are in `q` and, for "Schulden im Plan", in `schulden` (see [Search text in the URL](#search-text-in-the-url)). A change of the year keeps `q`. A change of the tab removes both. |
 | `#plan/aktiv` | "Aktiver Plan": the page header with the period of the plan and "Freigabe rückgängig machen", and `ProposalView` of the approved plan with the noun "Plan". Without an active plan: only the empty state "Kein Plan aktiv" with "Plan erstellen" (ST-1 to ST-3). |
 | `#plan/aktiv?ansicht=<tab>&jahr=<year>` | The same page with a tab and a year, as for a draft. `viewHash()` writes the hash. |
 
@@ -1241,7 +1247,11 @@ The chat shows a whole message. It does not stream text (D-3).
   4. 3 tabs. "Übersicht": `overview()` gives 2 tables, "Einnahmen" and "Ausgaben", with the usual
      month, the budget and the first month of the plan. "Kategorien und Monate": `planGrid()`
      gives the `MonthGrid` configuration of one year. "Konten und Schulden": `accountRows()` and
-     `debtRows()`.
+     `debtRows()`. Each tab has the search toolbar (TB-13) with the configurations of `search.ts`.
+     `matchingOverview()` gives the rows and the sums of a search in "Übersicht". A row has the raw
+     number or month beside a formatted text, for example `ratePercent` beside `rate`. "Schulden im
+     Plan" has the date button for "Letzte Zahlung" (FL-8): `debtSearchOf(today)` gets the last
+     booked day of the book, and the coming ranges start in its month.
 - The chart and the facts come from the proposal of the draft. The tabs also need the numbers
   of today: `usualMonth()`, `debts()`, `accountBalances()` and `reportBook()` of the data layer,
   each with `useBookData()`. The report gives the label, the group and the budget of a category.

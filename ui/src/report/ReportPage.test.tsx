@@ -584,6 +584,15 @@ describe('ReportPage with the book of the data layer (spec #71)', () => {
   });
 });
 
+describe('ReportView: the filter "Gruppe" of the year grid', () => {
+  it('has the groups in the order of the group rows, not of the alphabet (FL-9)', async () => {
+    await renderReport(demo(), 'ausgaben');
+    await userEvent.click(screen.getByRole('button', { name: /^Gruppe/ }));
+    const names = (await screen.findAllByRole('option')).map((option) => option.textContent?.match(/Fixkosten|Variabel|Sparen und Kredit/)?.[0]);
+    expect(names).toEqual(['Fixkosten', 'Variabel', 'Sparen und Kredit']);
+  });
+});
+
 describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)', () => {
   /** The demo book of 2026 and a copy of it in 2025. */
   function twoYears(): ReportData {

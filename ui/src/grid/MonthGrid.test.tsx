@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { titleSize } from '../test/headings';
+import { filterOptions } from '../list/filters';
 import { renderWithEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
@@ -345,6 +346,14 @@ describe('monthGridSearch (spec #247 Q3, Q5)', () => {
     expect(schema.searchFields).toEqual(['name']);
     expect(items.map((item) => item.status)).toEqual(['', 'over', '']);
     expect(items[1]).toMatchObject({ name: 'Lebensmittel', group: 'Variabel', year_difference: 443 });
+  });
+
+  it('gives the groups of the filter in the order of the group rows (FL-9)', () => {
+    const grid = config();
+    grid.groups = [...grid.groups].reverse();
+    const { schema, items } = monthGridSearch(grid);
+    const filter = schema.filters!.find((item) => item.label === 'Gruppe')!;
+    expect(filterOptions(schema, filter, items).map((option) => option.label)).toEqual(['Variabel', 'Fixkosten']);
   });
 
   it('has no group filter with 1 named group and no status filter without a budget (V-8)', () => {

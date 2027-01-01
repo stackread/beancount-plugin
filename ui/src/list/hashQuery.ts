@@ -3,30 +3,61 @@
 // A reload and a link keep the search. No EUI component.
 //
 // The hash has two parts: the path of the page ("#buchungen/b-60") and, after "?", the parameters
-// of the page. The parameter "q" holds the search text. Other parameters stay as they are, for
-// example "jahr=" of the page "Bericht". The router of the catalog reads only the path
-// (`splitHashQuery`). The router of the app gives a page the part after "?" in its sub path.
+// of the page. The parameter "q" holds the search text. A second table with its own search has its
+// own parameter: "schulden" for "Schulden im Plan" (spec #451). Other parameters stay as they are,
+// for example "jahr=" of the page "Bericht". useHashParam.ts keeps a parameter as the state of a
+// page. The router of the catalog reads only the path (`splitHashQuery`). The router of the app
+// gives a page the part after "?" in its sub path.
 
-/** "#buchungen/b-60?q=betrag%3E100" → the path "#buchungen/b-60" and the search text "betrag>100". */
-export function splitHashQuery(hash: string): { path: string; query: string } {
+/** The parameter of the search text of the table of a page. */
+const SEARCH_PARAM = 'q';
+
+/** The path of a hash and its parameters as they stand in the hash: ["jahr=2025", "q=a%20b"]. */
+function hashParts(hash: string): { path: string; params: string[] } {
   const index = hash.indexOf('?');
-  if (index < 0) return { path: hash, query: '' };
-  return { path: hash.slice(0, index), query: new URLSearchParams(hash.slice(index + 1)).get('q') ?? '' };
+  if (index < 0) return { path: hash, params: [] };
+  return { path: hash.slice(0, index), params: hash.slice(index + 1).split('&').filter((part) => part !== '') };
+}
+
+/** The text of the parameter `name` of a hash, or "" without it. */
+function hashParam(hash: string, name: string): string {
+  return new URLSearchParams(hashParts(hash).params.join('&')).get(name) ?? '';
 }
 
 /**
- * The hash with the search text in "q". Each other parameter stays. An empty or blank text removes
- * "q": "#bericht/unterschiede?jahr=2025" and "kategorie:auto" give
- * "#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto".
+ * The hash with `text` in the parameter `name`. Each other parameter stays as it is. An empty or
+ * blank text removes the parameter: "#plan/aktiv?q=giro", "schulden" and "zinssatz>4" give
+ * "#plan/aktiv?q=giro&schulden=zinssatz%3E4".
  */
-export function withHashQuery(hash: string, query: string): string {
-  const index = hash.indexOf('?');
-  const path = index < 0 ? hash : hash.slice(0, index);
-  const params = new URLSearchParams(index < 0 ? '' : hash.slice(index + 1));
-  params.delete('q');
-  // "q" is last and is encoded with encodeURIComponent: a space is "%20", as before spec #247.
-  const parts = [params.toString(), query.trim() === '' ? '' : `q=${encodeURIComponent(query)}`].filter(Boolean);
+export function withHashParam(hash: string, name: string, text: string): string {
+  const { path, params } = hashParts(hash);
+  const parts = params.filter((part) => part.split('=')[0] !== name);
+  // The parameter is last and is encoded with encodeURIComponent: a space is "%20".
+  if (text.trim() !== '') parts.push(`${name}=${encodeURIComponent(text)}`);
   return parts.length === 0 ? path : `${path}?${parts.join('&')}`;
+}
+
+/** The text of the parameter `name` of the current hash, or "" without it. */
+export function readHashParam(name: string): string {
+  return hashParam(window.location.hash, name);
+}
+
+/**
+ * Writes `text` into the parameter `name` of the current hash and keeps each other parameter. An
+ * empty text removes the parameter. The function uses `replaceHash`.
+ */
+export function writeHashParam(name: string, text: string): void {
+  replaceHash(withHashParam(window.location.hash || '#', name, text));
+}
+
+/** "#buchungen/b-60?q=betrag%3E100" → the path "#buchungen/b-60" and the search text "betrag>100". */
+export function splitHashQuery(hash: string): { path: string; query: string } {
+  return { path: hashParts(hash).path, query: hashParam(hash, SEARCH_PARAM) };
+}
+
+/** `withHashParam` for the search text in "q". */
+export function withHashQuery(hash: string, query: string): string {
+  return withHashParam(hash, SEARCH_PARAM, query);
 }
 
 /** The path with the search text: "#buchungen" and "betrag>100" give "#buchungen?q=betrag%3E100". */
@@ -36,7 +67,7 @@ export function joinHashQuery(path: string, query: string): string {
 
 /** The search text of the current hash, or "" without "q". */
 export function readHashQuery(): string {
-  return splitHashQuery(window.location.hash).query;
+  return readHashParam(SEARCH_PARAM);
 }
 
 /**
@@ -49,12 +80,9 @@ export function replaceHash(hash: string): void {
   window.history.replaceState(window.history.state, '', next);
 }
 
-/**
- * Writes the search text into the current hash and keeps each other parameter. An empty text
- * removes "q". The function uses `replaceHash`.
- */
+/** `writeHashParam` for the search text in "q". */
 export function writeHashQuery(query: string): void {
-  replaceHash(withHashQuery(window.location.hash || '#', query));
+  writeHashParam(SEARCH_PARAM, query);
 }
 
 /**

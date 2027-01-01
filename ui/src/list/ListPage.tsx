@@ -17,7 +17,7 @@
 //
 // EuiPageHeader renders `rightSideItems` from right to left. ListPage gives it one flex group in
 // the order of S-9, so the order on the screen and the order of the keyboard are the same.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import {
   EuiBadge,
   EuiButton,
@@ -30,9 +30,9 @@ import {
   EuiSpacer,
   EuiStat,
 } from '@elastic/eui';
-import { readHashQuery, writeHashQuery } from './hashQuery';
 import { ListTable } from './ListTable';
 import type { ActionResult, HeaderActions, ListConfig, ListMetric } from './types';
+import { useHashParam } from './useHashParam';
 import { useResultToast } from './useResultToast';
 
 /** The maximum of metrics in one row (BU-5). */
@@ -148,16 +148,7 @@ export function ListPage<T extends object>({
   // The search text is in the URL hash after "?q=", so that a reload and a link keep the search
   // (PG-3, spec #81 Q7). A list page has one list. The page follows a change of the hash, for
   // example a link of the menu or the "back" button of the browser.
-  const [query, setQuery] = useState(readHashQuery);
-  useEffect(() => {
-    const onHashChange = () => setQuery(readHashQuery());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-  const changeQuery = useCallback((text: string) => {
-    setQuery(text);
-    writeHashQuery(text);
-  }, []);
+  const [query, changeQuery] = useHashParam('q');
   // ST-3 and PG-1: a list without rows is a fully empty page. It shows only the empty state of the
   // first use, without the page header. The side menu still shows the place of the page (PG-2).
   // The action of the empty state is the one primary action of the page (BU-4): the action of the
