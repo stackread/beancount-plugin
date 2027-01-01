@@ -10,6 +10,9 @@
 // balance of the last booked day (F-11). The line chart (TimeChart, PT-12) is above the tree and
 // the entries (kontenplanChart.ts). A period without entries of the selection shows the empty state
 // with the period control as its action (ST-2).
+// Spec #456, D5 and D6 (ticket #696): the text line below the chart names each row without a line.
+// When no row has a line because a price is missing, an empty state is at the place of the chart
+// (components/display/empty-prompt/, read January 2027: `hasBorder`, `titleSize`, an `h2` title, transparent inside a panel).
 // EUI pages (read December 2026, CR-15, IM-1): the pages of TreeTable.tsx, ListTable.tsx and
 // DetailFlyout.tsx, PeriodControl.tsx and TimeChart.tsx; components/layout/flex/ (EuiFlexGroup `direction`, `responsive={false}`;
 // EuiFlexItem `grow={false}`), components/containers/panel/ (flat: a border, no shadow,
@@ -64,7 +67,7 @@ import { AccountToken } from '../tree/accountToken';
 import { TreeTable, type TreeTableRow, type TreeTableTexts } from '../tree/TreeTable';
 import { EntryDetails } from './EntryDetails';
 import { accountTree, amountInNode, countRows, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
-import { kontenplanChartConfig } from './kontenplanChart';
+import { kontenplanChart, type KontenplanChart } from './kontenplanChart';
 import { entryListConfig, entryRows, type EntryRow } from './entryList';
 
 export const KONTENPLAN_HASH = '#konten/kontenplan';
@@ -262,8 +265,8 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
       return amount === undefined ? row : { ...row, amount };
     });
   }, [book, own, period, selected]);
-  const chart = useMemo(
-    () => (book && period ? kontenplanChartConfig({ tree, selected, entries: book.entries, period, today: book.today }) : null),
+  const { chart, empty: chartEmpty } = useMemo<KontenplanChart>(
+    () => (book && period ? kontenplanChart({ tree, selected, entries: book.entries, period, today: book.today }) : { chart: null, empty: null }),
     [book, tree, selected, period],
   );
 
@@ -333,6 +336,32 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
         {chart && (
           <>
             <TimeChart {...chart} height={260} />
+            <EuiSpacer size="l" />
+          </>
+        )}
+        {/* Spec #456, D5 (ST-1, ST-2): no row has a line, because a price is missing. The empty
+            state is at the place of the chart, in a panel as the panel of the chart: the panel has
+            the full width, the prompt inside it has no border. Only the chat can add a price, so
+            the description tells what to do there. A different period can have each price: the
+            action selects the running year, as the empty state of the entries (FL-8). When the
+            entries show their empty state with the same action, this one has no button (S-9). */}
+        {chartEmpty && (
+          <>
+            <EuiPanel hasBorder>
+              <EuiEmptyPrompt
+                hasBorder={false}
+                titleSize="xs"
+                title={<h2>{chartEmpty.title}</h2>}
+                body={<p>{chartEmpty.body}</p>}
+                actions={
+                  hashPeriod && today && !(entries.length === 0 && own.length > 0) ? (
+                    <EuiButton fill onClick={() => selectPeriod(runningYear(today))}>
+                      {SHOW_THIS_YEAR}
+                    </EuiButton>
+                  ) : undefined
+                }
+              />
+            </EuiPanel>
             <EuiSpacer size="l" />
           </>
         )}

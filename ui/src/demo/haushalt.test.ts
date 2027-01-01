@@ -3,7 +3,21 @@ import { categoryRows, hasBudget, hasTransactions } from '../report/model';
 import { entriesOfAccount, entriesOfPeriod } from '../report/entries';
 import { parseLocalBook } from '../report/localBook';
 import { DEMO_HOUSEHOLD_TODAY, demoHousehold } from './haushalt';
-import { DEMO_CLOSED_ACCOUNT, DEMO_DEPOT, DEMO_GIRO, DEMO_OPENING_ACCOUNT, DEMO_PRICES } from './journal';
+import {
+  DEMO_BROKER_CASH,
+  DEMO_BROKER_SECURITIES,
+  DEMO_CLOSED_ACCOUNT,
+  DEMO_DEPOT,
+  DEMO_GIRO,
+  DEMO_OPENING_ACCOUNT,
+  DEMO_PRICE_HISTORY,
+  DEMO_PRICES,
+} from './journal';
+
+/** The months of the demo year up to the month of the last booked day. */
+const DEMO_MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'].map((month) => `2026-${month}`);
+/** `true` for a transaction of the broker: it is not a transaction of the report. */
+const isOfBroker = (entry: { postings: Array<{ account: string }> }) => entry.postings.some((posting) => posting.account.startsWith('Assets:Broker:'));
 
 describe('demoHousehold', () => {
   it('gives the same book on each load', () => {
@@ -65,11 +79,13 @@ describe('demoHousehold', () => {
     const book = demoHousehold();
     const kinds = new Map(book.categories.map((category) => [category.account, category.kind]));
     const labels = new Map(book.categories.map((category) => [category.account, category.label]));
-    const all = book.entries.filter((entry) => entry.type === 'transaction');
+    // The broker has its own transactions (spec #456, D10): they are not in the report.
+    const all = book.entries.filter((entry) => entry.type === 'transaction' && !isOfBroker(entry));
     const [opening] = all;
     const transactions = all.filter((entry) => entry.date >= '2026-01-01');
     // The other transactions before the year give the other accounts their opening balances.
     expect(all.filter((entry) => entry.date < '2026-01-01')).toHaveLength(4);
+    expect(book.entries.filter((entry) => entry.date < '2026-01-01' && isOfBroker(entry) && entry.type === 'transaction')).toHaveLength(2);
     // The first transaction gives the current account the opening balance of the report.
     expect([opening.date < '2026-01-01', opening.postings]).toEqual([
       true,
@@ -136,7 +152,139 @@ describe('demoHousehold', () => {
     const depot = accounts.find((account) => account.account === DEMO_DEPOT)!;
     expect(depot.units).toEqual([{ amount: 12, currency: 'FONDS' }]);
     expect(depot.balance).toBe(12 * DEMO_PRICES.FONDS);
-    expect(accounts.filter((account) => account.units.length > 0)).toEqual([depot]);
+    const securities = accounts.find((account) => account.account === DEMO_BROKER_SECURITIES)!;
+    expect(accounts.filter((account) => account.units.length > 0)).toEqual([securities, depot]);
+  });
+
+  it('has a broker with a cash account and a securities account that buys units with its cash in each month (spec #456, D10)', () => {
+    const { accounts, entries } = demoHousehold();
+    const purchases = entries.filter((entry) => entry.type === 'transaction' && entry.date >= '2026-01-01' && isOfBroker(entry));
+    expect(purchases.map((entry) => entry.date.slice(0, 7))).toEqual(DEMO_MONTHS);
+    for (const purchase of purchases) {
+      const [units, cash] = purchase.postings;
+      expect([units.account, units.currency, cash.account, cash.currency]).toEqual([DEMO_BROKER_SECURITIES, 'ETF', DEMO_BROKER_CASH, 'EUR']);
+      expect(units.amount).toBeGreaterThan(0);
+      expect(cash.amount).toBeLessThan(0);
+    }
+    const cash = accounts.find((account) => account.account === DEMO_BROKER_CASH)!;
+    const securities = accounts.find((account) => account.account === DEMO_BROKER_SECURITIES)!;
+    // 20 units at the start of the year and 2 units in each of the 12 months, at the last price.
+    expect(securities.units).toEqual([{ amount: 44, currency: 'ETF' }]);
+    expect(securities.balance).toBe(4329.6);
+    expect(DEMO_PRICES.ETF).toBe(98.4);
+    expect(cash.units).toEqual([]);
+    expect(cash.balance).toBeGreaterThan(0);
+    expect(cash.balance).toBeLessThan(3000);
+  });
+
+  it('has a price for each month end: "ETF" from the month before the demo year, "FONDS" only from Jänner', () => {
+    const monthsOf = (currency: string) => DEMO_PRICE_HISTORY.filter((item) => item.currency === currency).map((item) => item.date.slice(0, 7));
+    expect(monthsOf('ETF')).toEqual(['2025-12', ...DEMO_MONTHS]);
+    expect(monthsOf('FONDS')).toEqual(DEMO_MONTHS);
+    expect(DEMO_PRICE_HISTORY.map((item) => item.date)).toEqual(DEMO_PRICE_HISTORY.map((item) => item.date).sort());
+    // The price of a complete month is on its last day. The running month has the last booked day.
+    for (const item of DEMO_PRICE_HISTORY) {
+      const lastDay = new Date(Date.UTC(Number(item.date.slice(0, 4)), Number(item.date.slice(5, 7)), 0)).toISOString().slice(0, 10);
+      expect(item.date).toBe(item.date.startsWith('2026-12') ? DEMO_HOUSEHOLD_TODAY : lastDay);
+    }
+  });
+
+  it('has a price on or before each month end of the demo year for each unit that an account holds in the demo year', () => {
+    const { accounts, entries } = demoHousehold();
+    // The end of a complete month is its last day. The running month ends at the last booked day.
+    const monthEnds = DEMO_MONTHS.map((month) => {
+      const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+      return lastDay < DEMO_HOUSEHOLD_TODAY ? lastDay : DEMO_HOUSEHOLD_TODAY;
+    });
+    const missing: string[] = [];
+    let positions = 0;
+    for (const { account } of accounts) {
+      const held = new Set<string>();
+      for (const end of monthEnds) {
+        const units = new Map<string, number>();
+        for (const entry of entries) {
+          if (entry.type !== 'transaction' || entry.date > end) continue;
+          for (const posting of entry.postings) {
+            if (posting.account !== account || posting.currency === 'EUR') continue;
+            units.set(posting.currency!, (units.get(posting.currency!) ?? 0) + posting.amount!);
+          }
+        }
+        for (const [unit, amount] of units) if (amount !== 0) held.add(unit);
+      }
+      positions += held.size;
+      for (const unit of held) {
+        for (const end of monthEnds) {
+          const hasPrice = DEMO_PRICE_HISTORY.some((item) => item.currency === unit && item.date <= end);
+          if (!hasPrice) missing.push(`${account} holds "${unit}": DEMO_PRICE_HISTORY has no price of "${unit}" on or before ${end}.`);
+        }
+      }
+    }
+    // "FONDS" of the depot and "ETF" of the broker.
+    expect(positions).toBeGreaterThanOrEqual(2);
+    // A new position needs a price for each month end of the demo year. Else its row has no line.
+    expect(missing).toEqual([]);
+  });
+
+  it('has the month ends of each account, from the month of its first posting to the month of today (D3)', () => {
+    const { accounts, entries } = demoHousehold();
+    const ends = (name: string) => accounts.find((account) => account.account === name)!.monthEnds;
+    for (const account of accounts) {
+      const isCategory = account.type === 'income' || account.type === 'expenses';
+      const first = entries.find((entry) => entry.type === 'transaction' && entry.postings.some((posting) => posting.account === account.account));
+      if (isCategory || !first) {
+        expect(account.monthEnds).toEqual([]);
+        continue;
+      }
+      const months = account.monthEnds.map((item) => item.month);
+      expect(months).toEqual(['2025-12', ...DEMO_MONTHS].filter((month) => month >= first.date.slice(0, 7)));
+      // The month of today ends today: its balance is the balance of the account.
+      expect(account.monthEnds.at(-1)!.balance).toBe(account.balance);
+    }
+    expect(ends(DEMO_CLOSED_ACCOUNT)).toEqual([]);
+    expect(ends('Assets:Sparkonto').slice(0, 3)).toEqual([
+      { month: '2026-01', balance: 400 },
+      { month: '2026-02', balance: 800 },
+      { month: '2026-03', balance: 1200 },
+    ]);
+    expect(ends('Liabilities:Kredit').slice(0, 3)).toEqual([
+      { month: '2025-12', balance: -18000 },
+      { month: '2026-01', balance: -17680 },
+      { month: '2026-02', balance: -17360 },
+    ]);
+    // 20 units at 90,00 in Dezember 2025; 22 units at 91,20 in Jänner 2026.
+    expect(ends(DEMO_BROKER_SECURITIES).slice(0, 2)).toEqual([
+      { month: '2025-12', balance: 1800 },
+      { month: '2026-01', balance: 2006.4 },
+    ]);
+    // The purchase of Jänner: 2 units at the price of the end of Dezember, 90,00.
+    expect(ends(DEMO_BROKER_CASH).slice(0, 2)).toEqual([
+      { month: '2025-12', balance: 3000 },
+      { month: '2026-01', balance: 2820 },
+    ]);
+  });
+
+  it('has no price for "Depot" in the month before the demo year: that month end is not known, each later one is', () => {
+    const depot = demoHousehold().accounts.find((account) => account.account === DEMO_DEPOT)!;
+    const [before, ...year] = depot.monthEnds;
+    expect(before).toEqual({ month: '2025-12', balance: null });
+    expect(year.map((item) => item.month)).toEqual(DEMO_MONTHS);
+    expect(year.every((item) => item.balance !== null && item.balance > 0)).toBe(true);
+    // 12 units at 116,40 at the end of Jänner.
+    expect(year[0].balance).toBe(1396.8);
+  });
+
+  it('has month ends that agree with the balance checks: a check on the first day of a month is the month end before it', () => {
+    const { accounts, entries } = demoHousehold();
+    const checks = entries.filter((entry) => entry.type === 'balance');
+    expect(checks.length).toBeGreaterThan(0);
+    for (const check of checks) {
+      expect(check.date.slice(8)).toBe('01');
+      const [{ account, amount, currency }] = check.postings;
+      expect(currency).toBe('EUR');
+      const before = new Date(Date.UTC(Number(check.date.slice(0, 4)), Number(check.date.slice(5, 7)) - 1, 0)).toISOString().slice(0, 7);
+      const monthEnd = accounts.find((item) => item.account === account)!.monthEnds.find((item) => item.month === before);
+      expect(monthEnd).toEqual({ month: before, balance: amount });
+    }
   });
 
   it('gives the current account the sum of its postings up to today', () => {
