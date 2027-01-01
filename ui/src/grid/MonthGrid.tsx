@@ -407,15 +407,13 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
           <TableToolbar
             search={tableSearch}
             controls={isValidElement(controls) ? controls : undefined}
+            // TB-13: "Spalten auswählen" shows when the user can hide a column. A grid with 1 year
+            // column has no column to hide, because the last year column stays (Q6).
             columns={
-              // At least 1 year column stays visible (Q6).
               config.yearColumns.length > 1
                 ? {
-                    options: config.yearColumns.map((column) => ({
-                      key: column.id,
-                      label: column.name,
-                      visible: !hiddenYears.has(column.id),
-                    })),
+                    options: config.yearColumns.map((column) => ({ key: column.id, label: column.name, visible: !hiddenYears.has(column.id) })),
+                    // At least 1 year column stays visible (Q6).
                     onChange: (hidden) => {
                       if (hidden.size < config.yearColumns.length) setHiddenYears(hidden);
                     },

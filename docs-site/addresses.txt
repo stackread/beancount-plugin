@@ -138,6 +138,7 @@
 /guides/see-where-your-money-goes/#see-where-your-money-goes
 /guides/see-where-your-money-goes/#steps
 /guides/see-where-your-money-goes/#the-other-pages-of-the-menu
+/guides/see-where-your-money-goes/#what-a-plan-adds
 /guides/see-where-your-money-goes/#what-the-app-can-change
 /guides/see-where-your-money-goes/#what-you-need
 /guides/sort-your-bank-files/

@@ -59,7 +59,7 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
       withNote: 'Mit Notiz',
       runningMonth: 'laufender Monat',
       explanation: 'Dezember 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.',
-      empty: { title: 'Noch keine Kategorien', body: 'Lege im Chat ein Budget an.' },
+      empty: { title: 'Noch keine Kategorien', body: 'Ein Budget entsteht, wenn du einen Plan freigibst.' },
     },
     ...change,
   };
@@ -294,7 +294,7 @@ describe('MonthGrid (PT-13)', () => {
     renderWithEui(<MonthGrid config={config({ groups: [] })} />);
     // PG-17, PG-20: 16 px, and h2 as the first heading in a tab.
     expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 }))).toBe('xs');
-    expect(screen.getByText('Lege im Chat ein Budget an.')).toBeInTheDocument();
+    expect(screen.getByText('Ein Budget entsteht, wenn du einen Plan freigibst.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -381,6 +381,22 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     // Q11 of spec #450: the definitions are tooltips at the column titles.
     expect(screen.queryByRole('button', { name: /^Begriffe/ })).not.toBeInTheDocument();
     expect(subj('monthGridCount')[0]).toHaveTextContent(/^3 Kategorien$/);
+  });
+
+  // TB-13: "Spalten auswählen" shows when the user can hide a column. The last year column stays
+  // (Q6), so a grid with 1 year column has no column to hide (ticket #704 of spec #453).
+  it('has no "Spalten auswählen" for a grid with 1 year column; the search stays', () => {
+    const oneYear = (row: MonthGridRow): MonthGridRow => ({ ...row, years: row.years.slice(0, 1) });
+    const base = config();
+    const grid = config({
+      yearColumns: base.yearColumns.slice(0, 1),
+      groups: base.groups.map((group) => ({ ...group, rows: group.rows.map(oneYear) })),
+    });
+    renderWithEui(<SearchGrid grid={grid} />);
+    expect(screen.queryByRole('button', { name: 'Spalten auswählen' })).not.toBeInTheDocument();
+    expect(searchBox()).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent).slice(13)).toEqual(['Ausgegeben']);
+    expect(cellsOf('Lebensmittel').slice(12)).toEqual([euro('7.263')]);
   });
 
   it('shows only the matching rows with their group rows; the sums add only these rows (Q7)', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EuiProvider, useEuiTheme, type EuiThemeComputed } from '@elastic/eui';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
@@ -127,6 +127,75 @@ describe('tab "Forecast": hash, horizon and chart', () => {
     expect(chart).toHaveAccessibleDescription(
       `Der Kontostand sinkt bis März 2027 auf −421${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
     );
+  });
+});
+
+describe('tab "Forecast": a year without a budget (spec #453, D14)', () => {
+  const NO_BUDGET_SENTENCE =
+    'Ohne Budget rechnet der Forecast nur mit den Daueraufträgen. Deine variablen Ausgaben fehlen.';
+
+  function bookWithoutBudget(): Book {
+    const book = demoHousehold();
+    return {
+      ...book,
+      categories: book.categories.map((category) => ({ ...category, budget: Array<number>(12).fill(0) })),
+    };
+  }
+
+  it('tells that the forecast counts only the payments that come back', async () => {
+    await renderReport('prognose/zahlungen/6', bookWithoutBudget());
+    expect(screen.getByText(NO_BUDGET_SENTENCE)).toBeVisible();
+    // The sentence is on each view of the tab.
+    cleanup();
+    await renderReport('prognose/variabel/6', bookWithoutBudget());
+    expect(screen.getByText(NO_BUDGET_SENTENCE)).toBeVisible();
+  });
+
+  // Ticket #704 of spec #453: the list "Variable Ausgaben laut Budget" has no content without a budget.
+  it.each(['prognose/zahlungen/6', 'prognose/variabel/6'])(
+    'does not offer the view "Variable Ausgaben laut Budget" and shows the payments: %s',
+    async (subPath) => {
+      await renderReport(subPath, bookWithoutBudget());
+      expect(screen.queryByRole('group', { name: 'Ansicht des Forecasts' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Variable Ausgaben laut Budget')).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: /Kontostand danach/ })).toBeInTheDocument();
+      expect(screen.getByText('1–25 von 66 Zahlungen')).toBeInTheDocument();
+      // The control of the horizon stays, and the tab links to the view that shows.
+      expect(group('Zeitraum des Forecasts')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    },
+  );
+
+  it('keeps the view that shows in the hash when the user selects a horizon', async () => {
+    const onNavigate = vi.fn();
+    await renderReport('prognose/variabel/6', bookWithoutBudget(), onNavigate);
+    await userEvent.click(within(group('Zeitraum des Forecasts')).getByRole('button', { name: `Nächste 3${NBSP}Monate` }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/3');
+  });
+
+  it.each(['ausgaben', 'prognose/zahlungen/3'])(
+    'does not name the variable expenses by budget as the cause of a low balance: %s',
+    async (subPath) => {
+      const book = bookWithoutBudget();
+      // No payment comes back and the account is below zero: no payment and no budget is the cause.
+      await renderReport(subPath, { ...book, openingBalance: book.openingBalance - 20000, schedules: [] });
+      const badge = screen.getByText(/^Kontostand sinkt im Dezember 2026 auf −/).closest('.euiBadge') as HTMLElement;
+      const row = badge.closest('.euiFlexGroup') as HTMLElement;
+      expect(within(row).getByText('Bring Geld auf das Girokonto.')).toBeInTheDocument();
+      expect(within(row).queryByText(/variablen Ausgaben/)).not.toBeInTheDocument();
+      expect(within(row).queryByText(/Budget/)).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows the sentence only on the tab "Forecast"', async () => {
+    await renderReport('ausgaben', bookWithoutBudget());
+    expect(screen.queryByText(NO_BUDGET_SENTENCE)).not.toBeInTheDocument();
+  });
+
+  it('does not show the sentence for a year with a budget', async () => {
+    await renderReport('prognose/zahlungen/6');
+    expect(screen.queryByText(NO_BUDGET_SENTENCE)).not.toBeInTheDocument();
   });
 });
 

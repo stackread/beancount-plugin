@@ -21,18 +21,21 @@ month and category, each account, each entry, and the payments that come back ev
 
    Your browser opens with „Übersicht“ (overview), the first page of the app. All pages are in the menu on the left.
 2. Look at „Übersicht“. The chart shows each month, with one line for each group of categories. The tables below show
-   each category: „Budget“, „Ausgegeben“ (spent) and „Übrig“ (left).
+   each category with its sum: „Eingenommen“ (received) for your income and „Ausgegeben“ (spent) for your expenses.
 
-   [![The page „Übersicht“: the menu on the left, the button with the period under the title, and a chart with one line for each group of categories](../images/app-overview.png)](../images/app-overview.png)
+   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, the search field, and the top of a chart with one line for each group of categories](../images/app-overview.png)](../images/app-overview.png)
+
+   The note „Kein Plan aktiv“ (no active plan) says that you have no budget yet. That's normal for a new book and for a
+   Testbuch. [What a plan adds](#what-a-plan-adds) shows what changes with a budget.
 
 3. Choose the months. Select the button with the period, for example „Jänner–November 2026“ (January to November).
    „Dieser Monat“ (this month) is the month of your last entry. „Letzter Monat“ (last month) is the month before it.
 
    The tables now show only the month that you chose. There's no chart for a single month.
-4. See the whole year. In the menu, select „Jahresbericht“ (yearly report). The chart compares what you spent in each
-   month with your budget.
+4. See the whole year. In the menu, select „Jahresbericht“ (yearly report). The chart shows what you spent in each
+   month.
 
-   [![The page „Jahresbericht“: a line chart with the spending of each month of a year, next to the budget](../images/app-yearly-report.png)](../images/app-yearly-report.png)
+   [![The page „Jahresbericht 2026“: the note „Noch kein Budget“ with the link „Plan erstellen“, and a chart with one line for the spending of each month of the year](../images/app-yearly-report.png)](../images/app-yearly-report.png)
 
    Below it, a table has one row for each category and one column for each month. The tabs show more:
 
@@ -40,8 +43,12 @@ month and category, each account, each entry, and the payments that come back ev
    | --- | --- |
    | „Ausgaben“ (spending) | What you spent in each category |
    | „Einnahmen“ (income) | What came in |
-   | „Unterschiede“ (differences) | Months in which a category was far from its budget |
+   | „Unterschiede“ (differences) | Months in which a category was far from its budget. Without a budget, the tab says „Noch kein Budget“ (no budget yet), with the link „Plan erstellen“ (create a plan). |
    | „Forecast“ | The balance that you can expect in your current account in the next 3, 6 or 12 months |
+
+   Without a budget, the expected balance counts only the [payments that come back](#see-the-payments-that-come-back).
+   Your other expenses, for example groceries, aren't in it. So the real balance will be lower. The tab tells you this
+   in one line above its list, „Kommende Zahlungen“ (upcoming payments).
 
 5. Find the entries behind a number. Select „Kontenplan“ (the list of your accounts and categories), then an account
    or a category. In a long list, type a part of the name into the search field above the list. The
@@ -66,7 +73,6 @@ month and category, each account, each entry, and the payments that come back ev
   „Zeitraum zurücksetzen“ (reset the period) brings all entries back.
 - On „Übersicht“, `gruppe:variabel` shows only the group „Variabel“ (variable costs). The chart then shows only these
   categories.
-- On „Übersicht“, „Über Budget“ (over the budget) shows only the categories that cost more than planned.
 - In „Journal“, the filter „Status“ with „Offen“ (open) shows the entries that Claude still wants to check with you.
 
 </details>
@@ -88,6 +94,26 @@ The plugin finds these payments itself, so you don't enter them. It looks for a 
 came once in each of the last 4 full months, to the same payee, with nearly the same amount. A yearly insurance isn't
 in the list.
 
+### What a plan adds
+
+The app has a budget only when you approved a plan. It never makes one up from your past spending. To get a budget,
+[make a plan](create-a-plan-to-pay-off-debts.md) and approve it. From the first month of the plan, you see more:
+
+| Where | What a plan adds |
+| --- | --- |
+| „Übersicht“, under the title | A block that names the plan behind your budget: „Dein Budget kommt aus deinem aktiven Plan“ (your budget comes from your active plan). It shows the name of the plan, the day you approved it and its first month. „Aktiven Plan ansehen“ (see the active plan) opens the plan. |
+| „Übersicht“, the tables | The columns „Budget“ and „Übrig“ (left) next to „Ausgegeben“, and a status for each category of your expenses, for example „Im Budget“ (within the budget) or „Über Budget“ (over the budget). |
+| „Übersicht“, next to the search field | The filter „Über Budget“. It shows only the categories that cost more than planned. |
+| „Jahresbericht“, the chart | A dashed line for the budget, next to the line of your spending. |
+| „Jahresbericht“, the tabs „Ausgaben“ and „Einnahmen“ | Above the table, the buttons „Budget“ and „Unterschied“ (difference) next to „Ausgegeben“ or „Eingenommen“. They change what the months show. At the right end of the table, the columns „Budget“, „Erwartet bis Jahresende“ (expected by the end of the year) and „Unterschied zum Budget“ (difference to the budget). |
+| „Jahresbericht“, the tab „Unterschiede“ | The months in which a category was far from its budget. |
+| „Jahresbericht“, the tab „Forecast“ | An expected balance that also counts the budget of the categories without a payment that comes back. A second list, „Variable Ausgaben laut Budget“ (variable expenses by budget), shows this budget for each month. |
+
+The note „Kein Plan aktiv“ on „Übersicht“ and the note „Noch kein Budget“ on „Jahresbericht“ are then gone.
+
+The app shows the year of your last entry. So a plan that starts next year shows its budget when your book has an
+entry from that year. Until then, „Übersicht“ says „Dein Plan gilt ab …“ (your plan starts in …) with the month.
+
 ### The other pages of the menu
 
 | Page | What it shows | More about it |
@@ -108,7 +134,8 @@ change in the chat, the app shows the new numbers within a few seconds. Only you
 ## Example
 
 You make a Testbuch in December 2026. Its last entry is from 30 November, so „Letzter Monat“ on „Übersicht“ is October.
-The category „Lebensmittel-Drogerie“ (groceries) has 892 € spent, with a budget of 823 €. You want to know why. On
+The page has the note „Kein Plan aktiv“, because a Testbuch has no plan. In the table of the expenses, the category
+„Lebensmittel-Drogerie“ (groceries) has 892 € in the column „Ausgegeben“. You want to know where they went. On
 „Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17 entries behind the 892 €:
 the supermarket, the farmers' market, the bakery.
 
@@ -136,10 +163,15 @@ in „Journal“, or ask Claude in the chat.
 entries. A card purchase isn't there. You see the payment of the card bill, in the group „Sparen und Kredit“ (savings
 and credit). „Kontenplan“ and „Journal“ show the purchases of all accounts.
 
-**There's a budget, but I never made one**
+**There's no budget**
 
-Without a plan of your own, the app uses your monthly average of the year before as the budget. If your book has no
-entries for that year, the app shows no budget. To set your own amounts, [make a plan](create-a-plan-to-pay-off-debts.md).
+The app shows a budget only for the months of a plan that you approved. Without a plan, „Übersicht“ says „Kein Plan
+aktiv“ and shows only what you spent and earned. If your plan starts later or is over, the note names the month
+instead: „Dein Plan gilt ab …“ (your plan starts in …) or „Dein Plan galt bis …“ (your plan ended in …). To get a
+budget, [make a plan](create-a-plan-to-pay-off-debts.md) and approve it.
+
+Did an older version show a budget that you never made? The app doesn't do this any more. A budget now comes only
+from a plan that you approved.
 
 **The numbers are old**
 
