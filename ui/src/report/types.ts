@@ -80,9 +80,11 @@ export type Units = ReportUnits;
  * One account of the book with its balance at the end of `today`. Show the short name of the
  * full account (F-12). `close` is `null` for an account that is open. `balance` is in euro, with
  * the sign of the book (as a posting); it is `null` when a position has no price. `units` has
- * each position that is not in euro.
+ * each position that is not in euro. `monthEnds` has the balance at the end of each month, from
+ * the month of the first posting to the month of `today`. The tool always gives it. It is
+ * optional here until the demo household and the chart have it (ticket #695 of spec #456).
  */
-export type BookAccount = ReportAccount;
+export type BookAccount = Omit<ReportAccount, 'monthEnds'> & { monthEnds?: ReportAccount['monthEnds'] };
 
 /**
  * The book of the page: the result of the tool `report_book` after `bookOfResult()`.
@@ -93,10 +95,11 @@ export type BookAccount = ReportAccount;
  * its day. `accounts` has each account with an `open` directive, except Equity; the pages build
  * the parents from the parts of the names.
  */
-export type Book = Omit<ReportBook, 'account' | 'schedules' | 'entries'> & {
+export type Book = Omit<ReportBook, 'account' | 'schedules' | 'entries' | 'accounts'> & {
   account?: string;
   schedules: Schedule[];
   entries: Entry[];
+  accounts: BookAccount[];
 };
 
 /** Why the page cannot read `local.json`, the export of a local book. */
