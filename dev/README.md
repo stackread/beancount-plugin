@@ -14,8 +14,8 @@ and [0585](adr/0585-copy-of-the-skills.md).
 | --- | --- |
 | Plan a new change | `/grill-with-docs <request>`, then `/to-spec` |
 | Check a UI design before the build | `/prototype`, during `/grill-with-docs` |
-| Review a spec | [Review of a spec before its tickets](../AGENTS.md#review-of-a-spec-before-its-tickets) |
-| Cut a reviewed spec into tickets | `/to-tickets <spec-n>` |
+| Review a spec (optional) | `/review-spec <spec-n>` ([when](../AGENTS.md#review-of-a-spec-before-its-tickets)) |
+| Cut a spec into tickets | `/to-tickets <spec-n>` |
 | Build a spec in the session where you start it, in the cloud or on a computer | `/implement-spec <spec-n>` ([rules](../AGENTS.md#build-a-spec-with-implement-spec)) |
 | Build a spec on a Mac, with a sandbox and a review for each ticket | [Build a spec with Sandcastle](#build-a-spec-with-sandcastle) |
 | Start this build on the Mac from the cloud session of the spec | [Start the build from a cloud session](#start-the-build-from-a-cloud-session) |
@@ -26,11 +26,14 @@ and [0585](adr/0585-copy-of-the-skills.md).
 
 Three pictures show the way of a spec from the request to the merge into `main`.
 
-**Plan.** The developer and a session clear the request and write the spec. A fresh subagent reviews the spec, and the
-developer decides on each finding. After the approval of the tickets, the session prepares the build: it creates the spec
-branch and the work branch, compares the tickets with `main`, and sets `ready-for-agent` on the tickets of this build.
+**Plan.** The developer and a session clear the request and write the spec. The session then
+[recommends the review or not](../AGENTS.md#review-of-a-spec-before-its-tickets). In the optional review, a fresh subagent
+reads the spec, the session repairs the clear errors, and the developer decides on the other findings. In a roadmap, the session
+of the spec does the review and takes these decisions itself. After the approval of the tickets, the session prepares the
+build: it creates the spec branch and the work branch, compares the tickets with `main`, and sets `ready-for-agent` on the
+tickets of this build.
 
-[![Plan: /grill-with-docs clears the request, /prototype can test a UI design, and a small change goes to /implement. For a spec, /to-spec writes it, a fresh subagent reviews it, the developer decides on each finding, /to-tickets cuts it into tickets, and the session prepares the build](flow-plan.png)](flow-plan.png)
+[![Plan: /grill-with-docs clears the request, /prototype can test a UI design, and a small change goes to /implement. For a spec, /to-spec writes it, /to-tickets cuts it into tickets, and the session prepares the build. Between /to-spec and /to-tickets, the optional step /review-spec lets a fresh subagent review the spec, and the developer decides on the findings](flow-plan.png)](flow-plan.png)
 
 **Build.** There are two ways, and the developer selects one. Both build each ticket that is not blocked, in parallel,
 and merge it into the work branch. The place of the review is different: `/implement-spec` reviews all tickets once at
@@ -76,7 +79,7 @@ The rules for a finding are in [`AGENTS.md`](../AGENTS.md#work-with-the-mattpoco
 | Part | Where | What you do |
 | --- | --- | --- |
 | Skills | `.claude/skills/` | Nothing. They come with the clone. Type `/` in Claude Code to see them. |
-| Own skills | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md) | Nothing. An agent starts them by itself. An agent that does not load skills reads them through their path. |
+| Own skills | [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md), [`write-dev-docs`](../.claude/skills/write-dev-docs/SKILL.md), [`review-spec`](../.claude/skills/review-spec/SKILL.md) | Nothing. An agent starts the two writing skills by itself. Only you start `/review-spec`, except for a [spec in a roadmap](../AGENTS.md#review-of-a-spec-before-its-tickets). An agent that does not load skills reads them through their path. |
 | Settings of the skills | [`docs/agents/`](../docs/agents/), [`AGENTS.md`](../AGENTS.md#agent-skills) | Nothing. `/setup-matt-pocock-skills` ran already. |
 | Plugin `diagram-design` | [`github.com/cathrynlavery/diagram-design`](https://github.com/cathrynlavery/diagram-design), version 2.6 | Only to draw a diagram: [Diagrams](#diagrams) |
 | Tools for the development | your computer | [Install for development](#install-for-development) |
@@ -86,7 +89,7 @@ When the plugin `mattpocock-skills` is installed too, Claude Code shows each ski
 plugin off for the work in this repository.
 
 **Update the copied skills.** The author's tool [`skills`](https://skills.sh/mattpocock/skills) made the copy.
-[`skills-lock.json`](../skills-lock.json) names the source and the commit of each copied skill. The two
+[`skills-lock.json`](../skills-lock.json) names the source and the commit of each copied skill. The three
 own skills are not in this file: change them by hand. The author adds and changes skills often, so do
 an update as a small change of its own:
 
@@ -194,7 +197,7 @@ The files are in [`.sandcastle/`](../.sandcastle/). They are the template
 | S7 | An issue has one of the statuses Draft, Backlog, Todo, In progress, In review and Done. | [Statuses](../docs/agents/issue-tracker.md#statuses), `.sandcastle/main.mts`, `.sandcastle/review-prompt.md` |
 | S8 | The implementer sets `needs-info` when it needs an answer. | `.sandcastle/implement-prompt.md` |
 | S9 | The GitHub token of the agents has access only to the issues of this repository. | `.sandcastle/.env`, not in git |
-| S10 | A fresh subagent reviews the spec before `/to-tickets`. | [`AGENTS.md`](../AGENTS.md#review-of-a-spec-before-its-tickets) |
+| S10 | A fresh subagent can review the spec before `/to-tickets`. The review is optional. | [`AGENTS.md`](../AGENTS.md#review-of-a-spec-before-its-tickets) |
 | Q1 | The work branch is squash-merged into the spec branch, so that `main` gets only verified commits. | [`AGENTS.md`](../AGENTS.md#release-with-each-merge) |
 | R1 | When each ticket is blocked, the plan is empty and the run ends. | `.sandcastle/plan-prompt.md` |
 | R2 | A ticket with `needs-info` gets no commit and no merge. | `.sandcastle/implement-prompt.md`, `.sandcastle/merge-prompt.md` |
@@ -679,7 +682,7 @@ builds the part.
 | [Sequence: a change in the chat](sequence-change-in-chat.png) ([source](sequence-change-in-chat.html)) | Claude writes after a yes, the app polls `book_version` and loads its data again. | Spec #71 |
 | [Sequence: write from the browser](sequence-write-from-browser.png) ([source](sequence-write-from-browser.html)) | A click writes one commit, and the toast offers the undo. | Spec #134, for the approval of a plan. Planned: the app writes entries and rules (spec #71, Q7) |
 | [Sequence: an action that needs Claude](sequence-claude-task.png) ([source](sequence-claude-task.html)) | The app stores a task, and Claude runs it in the chat with the login of the end user. | Spec #134, for a draft of a plan. Planned: other kinds of tasks, for example a receipt (spec #71, Q15) |
-| [Flow: plan](flow-plan.png) ([source](flow-plan.html)) | The way from a request to the tickets with the skills. | Specs #515 and #598 |
+| [Flow: plan](flow-plan.png) ([source](flow-plan.html)) | The way from a request to the tickets with the skills. | Specs #515, #598 and #680 |
 | [Flow: build](flow-build.png) ([source](flow-build.html)) | The two ways to build the tickets: `/implement-spec` and Sandcastle. | Spec #515, ticket #591 |
 | [Flow: finish](flow-finish.png) ([source](flow-finish.html)) | The way from the work branch to the merge into `main`, with the repairs and the release. | Spec #515, ticket #591 |
 | [Sandcastle: the errors](sandcastle-errors.png) ([source](sandcastle-errors.html)) | What Sandcastle does after an error. | Spec #515 |
@@ -1147,8 +1150,8 @@ Links:
 
 - Each relative link and each anchor in `README.md`, `THIRD_PARTY_LICENSES.md`, `CONTRIBUTING.md`,
   `SECURITY.md`, `CODE_OF_CONDUCT.md`, `AGENTS.md`, `docs/**/*.md`, `dev/README.md`,
-  `dev/diagram-style.md`, the core and the module `docs.md` of the language standard and the two
-  writing skills in `.claude/skills/` resolves.
+  `dev/diagram-style.md`, the core and the module `docs.md` of the language standard and the three
+  own skills in `.claude/skills/` resolves.
 - No relative link in `docs/` leaves `docs/`. The docs site publishes only `docs/`. The rule is in
   [`write-user-docs`](../.claude/skills/write-user-docs/SKILL.md#links-and-addresses).
 - The check ignores links in code blocks and code spans. These links are examples.
@@ -1697,9 +1700,10 @@ tools/                            Testbuch generator, acceptance test for real e
                                   site, see "Keep the old addresses")
 docs-site/                        the docs site with Docusaurus (docs/ on GitHub Pages, see "Docs site")
 docs/agents/                      settings of the skills in .claude/skills/ (not on the docs site)
-.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up"), and two own skills:
-                                  write-user-docs (docs for end users, with the page templates) and
-                                  write-dev-docs (docs for developers)
+.claude/skills/                   the skills of Matt Pocock, an unchanged copy (see "Set up"), and three own skills:
+                                  write-user-docs (docs for end users, with the page templates),
+                                  write-dev-docs (docs for developers) and
+                                  review-spec (optional review of a spec before its tickets)
 skills-lock.json                  source and commit of each copied skill
 .sandcastle/                      Sandcastle: main.mts (the build), the prompts of the agents and CODING_STANDARDS.md
                                   (see "Build a spec with Sandcastle")
