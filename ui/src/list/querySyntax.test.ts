@@ -464,11 +464,11 @@ describe('error messages (CR-1, E-12 to E-14)', () => {
   });
 
   it('names a wrong date', () => {
-    expect(errorOf('datum>=2026-13-45')).toBe('„2026-13-45“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.');
-    expect(errorOf('datum:32.01.2026')).toBe('„32.01.2026“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.');
+    expect(errorOf('datum>=2026-13-45')).toBe('„2026-13-45“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=07.12.2026.');
+    expect(errorOf('datum:32.01.2026')).toBe('„32.01.2026“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=07.12.2026.');
     ['30.02.2026', '29.02.2026', '01.13.2026', '13.2026', '0.2026', '2026-13', '01.11.26', '11.26', '26', '01.11.', '1.11.2026.', '01/11/2026'].forEach(
       (value) => {
-        expect(errorOf(`datum:${value}`)).toBe(`„${value}“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=01.01.2026.`);
+        expect(errorOf(`datum:${value}`)).toBe(`„${value}“ ist kein Datum. Gib ein Datum ein, zum Beispiel datum>=07.12.2026.`);
       },
     );
     expect(errorOf('datum:(11.2026 ODER 32.01.2026)')).toMatch(/^„32\.01\.2026“ ist kein Datum\./);
@@ -591,6 +591,15 @@ describe('filter buttons read and write their clause (FL-9, P2)', () => {
     expect(find(text)).toEqual(['3', '5']);
     expect(fieldMatches(text, fields, category, 'Haus und Garten')).toBe(true);
     expect(fieldMatches(text, fields, category, 'Gehalt')).toBe(false);
+  });
+});
+
+describe('a filter button in a text with an open parenthesis or an open phrase (H-34)', () => {
+  const status = fields.find((field) => field.name === 'status')!;
+  it.each(['(nord ODER', '"nord', 'betrag:(5'])('puts its clause before %s, so that the clause counts', (text) => {
+    const written = setFieldValues(text, fields, status, ['offen']);
+    expect(written).toBe(`status:offen ${text}`);
+    expect(fieldMatches(written, fields, status, 'Offen')).toBe(true);
   });
 });
 

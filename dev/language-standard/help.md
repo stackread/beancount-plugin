@@ -90,7 +90,8 @@ Help content is text in the product that helps the user understand a concept or 
   - A push flyout of EUI (H-11) does not close on Escape. The component of the flyout must add
     the Escape key. Escape closes the flyout when the focus is in the flyout, on the button that
     opened it, or on no element. Escape in a different part of the page stays with that part, for
-    example in a search field.
+    example in a filter popover. A search field with suggestions (H-36) is such a button: its first
+    Escape closes the open suggestions, the next one the reference.
     Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `ui/src/list/`.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can

@@ -171,6 +171,7 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
   // The syntax reference of the table (H-21). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const fieldRef = useRef<SuggestFieldControl>(null);
+  const openerRef = useRef<HTMLDivElement>(null);
   // The items that show at first. The examples and the suggested values come from them, so that an
   // example or a value finds a row.
   const firstItems = useMemo(() => listedItems(schema, items, []), [schema, items]);
@@ -222,7 +223,7 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
             <EuiFormRow display="center">{controls}</EuiFormRow>
           </EuiFlexItem>
         )}
-        <EuiFlexItem grow style={{ minWidth: '16em' }} /* ui-standard-ignore: IM-2 c: the search field with its example query needs 16em */>
+        <EuiFlexItem ref={openerRef} grow style={{ minWidth: '16em' }} /* ui-standard-ignore: IM-2 c: the search field with its example query needs 16em */>
           {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
               connects it with aria-describedby. Two messages name the syntax reference, so the
               error has its action too. The list of suggestions covers the error while it is open. */}
@@ -276,6 +277,7 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
           examples={examples}
           onClose={() => setIsHelpOpen(false)}
           returnFocus={() => fieldRef.current?.focus()}
+          openerRef={openerRef}
         />
       )}
     </>
@@ -360,8 +362,9 @@ export function TableCount<T>({ search, range, children, 'data-test-subj': testS
   // The rows that a filter hides at first do not count (`ListFilter.hiddenValues`).
   const text = countText(search.schema.texts, search.matches.length, search.listed.length, search.hasFilter, range);
   return (
-    <EuiFlexGroup gutterSize="s" alignItems="center" justifyContent="spaceBetween" responsive={false} wrap>
-      <EuiFlexItem grow={false}>
+    <EuiFlexGroup gutterSize="s" alignItems="center" responsive={false}>
+      {/* The text wraps in its own space, so the reset stays at the right end (TB-13). */}
+      <EuiFlexItem>
         {children ?? (
           <EuiText size="s" color="subdued" data-test-subj={testSubject}>
             <p>{search.queryError ? `${text}, ${LAST_VALID_NOTE}` : text}</p>

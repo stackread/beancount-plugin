@@ -21,7 +21,7 @@
 // formats of the values), BU-11 (3 sections), CR-2 and V-10 ("Suchsyntax schließen"), CR-1 (the
 // German name of the resize handle, src/i18n.ts), F-3 (the sign of an expense), F-13 (values
 // through src/format.ts).
-import { Fragment, useEffect, useId, useRef, type ReactElement } from 'react';
+import { Fragment, useEffect, useId, useRef, type ReactElement, type RefObject } from 'react';
 import {
   EuiCode,
   EuiDescriptionList,
@@ -34,8 +34,8 @@ import {
   keys,
 } from '@elastic/eui';
 import { formatCount, formatWholeAmount } from '../format';
-import { OPERATOR_MEANINGS, type QueryField } from './querySyntax';
-import type { ColumnType, SearchSchema } from './types';
+import { columnType, OPERATOR_MEANINGS, VALUE_EXAMPLES, type QueryField } from './querySyntax';
+import type { SearchSchema } from './types';
 
 /** The name of the close button at the upper right (CR-2, V-10). */
 export const CLOSE_SYNTAX_HELP_LABEL = 'Suchsyntax schließen';
@@ -76,10 +76,6 @@ function typedValue(label: string): string {
 }
 const WORD = /[\p{L}\p{N}]+/u;
 
-function columnType<T>(config: SearchSchema<T>, field: QueryField<T>): ColumnType | undefined {
-  return config.columns.find((column) => column.field === field.field)?.type;
-}
-
 function columnTitle<T>(config: SearchSchema<T>, field: QueryField<T>): string {
   const column = config.columns.find((candidate) => candidate.field === field.field);
   return column?.name ?? config.filters?.find((filter) => filter.field === field.field)?.label ?? field.name;
@@ -106,35 +102,35 @@ function fieldFormat<T>(config: SearchSchema<T>, field: QueryField<T>): ReactEle
   if (type === 'amount') {
     return (
       <>
-        Betrag: {code('12,50')} oder {code('1.234,56')}. Eine Ausgabe hat ein Minus vor der Zahl.
+        Betrag: {code(VALUE_EXAMPLES.amount)} oder {code(VALUE_EXAMPLES.groupedAmount)}. Eine Ausgabe hat ein Minus vor der Zahl.
       </>
     );
   }
   if (type === 'wholeAmount' || type === 'signedAmount') {
     return (
       <>
-        Betrag: {code('120')} oder {code('1.234,56')}.
+        Betrag: {code(VALUE_EXAMPLES.wholeAmount)} oder {code(VALUE_EXAMPLES.groupedAmount)}.
       </>
     );
   }
   if (field.kind === 'number') {
     return (
       <>
-        Zahl: {code('12')} oder {code('12,5')}.
+        Zahl: {code(VALUE_EXAMPLES.number)} oder {code(VALUE_EXAMPLES.decimalNumber)}.
       </>
     );
   }
   if (type === 'month') {
     return (
       <>
-        Monat: {code('11.2026')}. Jahr: {code('2026')}.
+        Monat: {code(VALUE_EXAMPLES.month)}. Jahr: {code(VALUE_EXAMPLES.year)}.
       </>
     );
   }
   if (field.kind === 'date') {
     return (
       <>
-        Tag: {code('01.01.2026')}. Monat: {code('11.2026')}. Jahr: {code('2026')}.
+        Tag: {code(VALUE_EXAMPLES.day)}. Monat: {code(VALUE_EXAMPLES.month)}. Jahr: {code(VALUE_EXAMPLES.year)}.
       </>
     );
   }
@@ -218,11 +214,19 @@ export interface SyntaxHelpProps<T> {
   /** The examples of the list (`syntaxExamples`). */
   examples: SyntaxExample[];
   onClose: () => void;
-  /** Puts the focus back into the search field after the close. Escape in the field stays with the field. */
+  /** Puts the focus back into the search field after the close. */
   returnFocus: () => void;
+  /**
+   * The search field with its error line: the controls in it open the reference, so Escape in it
+   * closes the reference (H-15). Escape in the open suggestions does not come here (H-36).
+   */
+  openerRef: RefObject<HTMLElement>;
 }
 
-export function SyntaxHelp<T>({ config, fields, examples, onClose, returnFocus }: SyntaxHelpProps<T>) {
+/** Closes the open reference. A page can have two toolbars, and one reference shows at a time (H-11). */
+let closeOpenReference: (() => void) | undefined;
+
+export function SyntaxHelp<T>({ config, fields, examples, onClose, returnFocus, openerRef }: SyntaxHelpProps<T>) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
@@ -235,22 +239,31 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, returnFocus }
     titleRef.current?.focus();
   }, []);
 
+  useEffect(() => {
+    closeOpenReference?.();
+    const close = () => latestOnClose.current();
+    closeOpenReference = close;
+    return () => {
+      if (closeOpenReference === close) closeOpenReference = undefined;
+    };
+  }, []);
+
   // A push flyout does not close on Escape (flyout page). Escape closes the reference when the
-  // focus is in it or on no element. Escape in the list stays with the list, for
-  // example in a filter popover or in the details of a row.
+  // focus is in it, in the search field with its error line, or on no element. Escape in a
+  // different part stays with that part, for example in a filter popover or in the details of a row.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== keys.ESCAPE || event.defaultPrevented) return;
       const active = document.activeElement;
-      const inFlyout = active instanceof Node && flyoutRef.current?.contains(active);
-      if (inFlyout || !active || active === document.body) {
+      const isInside = [flyoutRef, openerRef].some((ref) => ref.current?.contains(active));
+      if (isInside || !active || active === document.body) {
         event.preventDefault();
         latestOnClose.current();
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [openerRef]);
 
   const searchColumns = config.columns.filter((column) => config.searchFields.includes(column.field)).map((column) => column.name);
   const columnList = new Intl.ListFormat('de', { type: 'conjunction' }).format(searchColumns);

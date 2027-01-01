@@ -145,7 +145,7 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
     const help = openHelp();
     expect(help.getByRole('heading', { name: 'Felder', level: 3 })).toBeInTheDocument();
     const text = (name: string) => help.getByText(name, { selector: 'code' }).closest('dt')?.nextElementSibling?.textContent;
-    expect(text('datum')).toBe('Tag: 01.01.2026. Monat: 11.2026. Jahr: 2026.');
+    expect(text('datum')).toBe('Tag: 07.12.2026. Monat: 11.2026. Jahr: 2026.');
     expect(text('empfänger')).toBe('Text.');
     expect(text('schlagwörter')).toBe('Schlagwort.');
     // Each value as code, as the end user types it (H-22).
@@ -237,7 +237,55 @@ describe('Syntax reference of ListTable (spec #81 Q6, spec #132 V31, H-21, H-22)
     expect(helpTitle()).toBeInTheDocument();
   });
 
-  it('keeps the search field usable while the reference is open, and Escape in the field does not close it', () => {
+  it('closes on Escape in the search field that opened it, when its suggestions are closed (H-15, H-36)', async () => {
+    openHelp();
+    fireEvent.change(searchBox(), { target: { value: 'empfänger:bäckerei' } });
+    act(() => searchBox().focus());
+    fireEvent.keyDown(searchBox(), { key: 'Escape' });
+    expect(searchBox()).toHaveAttribute('aria-expanded', 'false');
+    expect(flyout()).not.toBeNull();
+    // The default action of Escape empties a search field in a browser.
+    expect(fireEvent.keyDown(searchBox(), { key: 'Escape' })).toBe(false);
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
+    expect(searchBox()).toHaveValue('empfänger:bäckerei');
+  });
+
+  it('closes on Escape on the link in the error line that opened it (H-15)', async () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.change(searchBox(), { target: { value: 'betrag>12x' } });
+    const link = await screen.findByRole('button', { name: 'Suchsyntax anzeigen' }, { timeout: 2000 });
+    fireEvent.click(link);
+    expect(helpTitle()).toHaveFocus();
+    act(() => link.focus());
+    fireEvent.keyDown(link, { key: 'Escape' });
+    await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
+  });
+
+  it('stays open on Escape on a filter button of the table (H-15)', () => {
+    openHelp();
+    const filter = screen.getByRole('button', { name: /^Status/ });
+    act(() => filter.focus());
+    fireEvent.keyDown(filter, { key: 'Escape' });
+    expect(flyout()).not.toBeNull();
+  });
+
+  it('closes when a second table of the page opens its reference (H-11)', async () => {
+    const other = makeConfig({ texts: { ...makeConfig().texts, plural: 'Schulden', searchPlaceholder: 'Schulden durchsuchen' } });
+    renderWithEui(
+      <>
+        <ListTable config={makeConfig()} items={items} />
+        <ListTable config={other} items={items} />
+      </>,
+    );
+    const second = screen.getByRole('combobox', { name: 'Schulden durchsuchen' });
+    for (const [field, title] of [[searchBox(), 'Buchungen'], [second, 'Schulden'], [searchBox(), 'Buchungen']] as const) {
+      showSyntaxHelp(field);
+      await waitFor(() => expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1));
+      await waitFor(() => expect(screen.getByRole('heading', { name: `Suchsyntax der ${title}` })).toHaveFocus());
+    }
+  });
+
+  it('keeps the search field usable while the reference is open, and Escape in the open suggestions does not close it', () => {
     openHelp();
     fireEvent.change(searchBox(), { target: { value: 'empfänger:bäckerei' } });
     expect(screen.getByText('1 von 1 Buchung')).toBeInTheDocument();
