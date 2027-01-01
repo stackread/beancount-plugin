@@ -168,6 +168,7 @@ describe.each(MODES)('status colors in the $name mode (PG-12, PG-14)', (mode) =>
         title: 'Frühere Überschreitungen',
         columns: { period: 'Zeitraum', event: 'Ereignis', value: 'Über Plan' },
         texts: { singular: 'Überschreitung', plural: 'Überschreitungen', searchPlaceholder: 'Überschreitungen durchsuchen' },
+        today: '2026-12-07',
         items: [],
         noResults: { title: 'Keine Überschreitungen gefunden', body: 'Text.' },
         empty: { title: 'Keine früheren Überschreitungen', body: 'Text.' },

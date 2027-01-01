@@ -23,7 +23,7 @@ import { TERMS, tooltipText } from '../help/terms';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
 import { PAYMENT_STATUS_VALUES } from './paymentStatus';
-import { HORIZONS, hasForecast, type Horizon, type UpcomingPayment, type VariableMonth } from './forecast';
+import { HORIZONS, hasForecast, horizonLabel, type Horizon, type UpcomingPayment, type VariableMonth } from './forecast';
 import type { Book } from './types';
 
 /** The two views of the tab. The id is the part of the hash (PG-3). */
@@ -34,9 +34,6 @@ export const FORECAST_VIEWS = [
 
 export type ForecastViewId = (typeof FORECAST_VIEWS)[number]['id'];
 export const DEFAULT_FORECAST_VIEW: ForecastViewId = 'zahlungen';
-
-/** "Nächste 3 Monate" with a no-break space: the ranges of a forecast (FL-8, F-7). */
-export const horizonLabel = (months: Horizon): string => `Nächste ${months}${NBSP}Monate`;
 
 // The children API of EuiButtonGroup puts the id of each button into the DOM, so each id is
 // unique on the page.
@@ -67,7 +64,8 @@ export function HorizonControl({ months, onChange }: { months: Horizon; onChange
 
 type PaymentRow = UpcomingPayment;
 
-export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
+/** The list "Kommende Zahlungen". `today` is the last booked day of the book: the forecast starts in its month. */
+export function paymentsConfig(months: Horizon, today: string): ListConfig<PaymentRow> {
   return {
     title: 'Kommende Zahlungen',
     itemId: 'id',
@@ -101,6 +99,7 @@ export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
       { field: 'status', label: 'Status' },
       { field: 'category', label: 'Kategorie' },
     ],
+    date: { field: 'date', direction: 'coming', today },
     status: {
       field: 'status',
       display: 'badge',
@@ -113,12 +112,12 @@ export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
 }
 
 interface VariableRow extends VariableMonth {
-  /** "Dezember 2026" (F-10). */
+  /** "Dezember 2026" (F-10): a word without a field finds the month by its name. */
   label: string;
 }
 
 // The months have a natural order, so no column sorts (PG-9).
-const VARIABLE_CONFIG: ListConfig<VariableRow> = {
+const variableConfig = (today: string): ListConfig<VariableRow> => ({
   title: 'Variable Ausgaben laut Budget',
   itemId: 'month',
   texts: {
@@ -133,7 +132,7 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
     noResults: { title: 'Keine Monate gefunden', body: 'Kein Monat passt zur Suche.' },
   },
   columns: [
-    { field: 'label', name: 'Monat', type: 'text', widthEm: 10, sortable: false },
+    { field: 'month', name: 'Monat', type: 'month', sortable: false },
     // "Budget" has the definition of this list: the sum of the categories without a schedule.
     {
       field: 'budget',
@@ -146,7 +145,8 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
     { field: 'inForecast', name: TERMS.inForecast.term, type: 'wholeAmount', sortable: false, help: tooltipText(TERMS.inForecast) },
   ],
   searchFields: ['label'],
-};
+  date: { field: 'month', direction: 'coming', today },
+});
 
 export interface ForecastTabProps {
   book: Book;
@@ -166,7 +166,8 @@ export interface ForecastTabProps {
 }
 
 export function ForecastTab({ book, view, months, payments, variable, onViewChange, query, onQueryChange }: ForecastTabProps) {
-  const config = useMemo(() => paymentsConfig(months), [months]);
+  const config = useMemo(() => paymentsConfig(months, book.today), [months, book.today]);
+  const variableListConfig = useMemo(() => variableConfig(book.today), [book.today]);
   const variableRows = useMemo(
     () => variable.map((item): VariableRow => ({ ...item, label: formatMonth(item.month) })),
     [variable],
@@ -204,7 +205,7 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
       {view === 'zahlungen' ? (
         <ListTable key="zahlungen" config={config} items={payments} query={query} onQueryChange={onQueryChange} />
       ) : (
-        <ListTable key="variabel" config={VARIABLE_CONFIG} items={variableRows} query={query} onQueryChange={onQueryChange} />
+        <ListTable key="variabel" config={variableListConfig} items={variableRows} query={query} onQueryChange={onQueryChange} />
       )}
     </>
   );

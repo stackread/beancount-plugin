@@ -15,12 +15,16 @@
 //   the days after `book.today` (`variableExpensesUntil()`), each up to a date.
 // The budget and the schedules of the year of the book apply to the next year too.
 // A book whose `today` is not in its year has no forecast: only the booked balance.
+import { NBSP } from '../format';
 import type { Book, Schedule, Transaction } from './types';
 
 /** The horizon of the forecast in months after the running month (spec #73, Q7). */
 export type Horizon = 3 | 6 | 12;
 export const HORIZONS: readonly Horizon[] = [3, 6, 12];
 export const DEFAULT_HORIZON: Horizon = 6;
+
+/** "Nächste 3 Monate" with a no-break space: the ranges of a forecast (FL-8, F-7). */
+export const horizonLabel = (months: Horizon): string => `Nächste ${months}${NBSP}Monate`;
 
 /**
  * - `paid` ("Bezahlt"): a transaction of the same category is at most 2 days and 7,5 % away.
@@ -103,15 +107,19 @@ export function hasForecast(book: Book): boolean {
 }
 
 /**
- * The last day of the forecast: the last day of the month `months` months after the running
- * month. 7. Dezember 2026 and 6 months give 30. Juni 2027. Without a forecast: `book.today`.
+ * The last day of a horizon that starts in the month of `today`: the last day of the month `months`
+ * months later. 7. Dezember 2026 and 6 months give 30. Juni 2027.
  */
-export function horizonEnd(book: Book, months: Horizon): string {
-  if (!hasForecast(book)) return book.today;
-  const index = monthOf(book.today) - 1 + months;
-  const year = book.year + Math.floor(index / 12);
+export function horizonEndFrom(today: string, months: Horizon): string {
+  const index = monthOf(today) - 1 + months;
+  const year = yearOf(today) + Math.floor(index / 12);
   const month = (index % 12) + 1;
   return isoDay(year, month, daysIn(year, month));
+}
+
+/** The last day of the forecast of a book (`horizonEndFrom`). Without a forecast: `book.today`. */
+export function horizonEnd(book: Book, months: Horizon): string {
+  return hasForecast(book) ? horizonEndFrom(book.today, months) : book.today;
 }
 
 /** +1 for income, −1 for each other category, `null` for an account without a category. */

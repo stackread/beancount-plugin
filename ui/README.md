@@ -55,7 +55,10 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. |
 | `src/list/SuggestField.tsx` | `SuggestField`: the search field of `TableToolbar` with its list of suggestions (H-36): the keys and roles of a combobox, and the last entry "Suchsyntax anzeigen". |
 | `src/list/suggestions.ts` | The suggestions without EUI: `suggest()` (the fields, operators, values or formats for the word at the cursor) and `applySuggestion()` (the text and the cursor after a selection). |
-| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with its suggestions and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with its suggestions, the date button and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/DateControl.tsx` | `DateControl`: the date button of `TableToolbar` with its popover (FL-8): the ranges, two fields for days or months, and "Zeitraum zurücksetzen". |
+| `src/list/dateRange.ts` | The rules of the date button without EUI: `readDateCondition()` and `writeDateRange()` (the range in the search text), `clearDateConditions()`, `namedRanges()` and `rangesWithRows()` (the ranges), `dateRangeText()`. |
+| `src/list/calendarLocale.ts` | `CALENDAR_LOCALE`: the Austrian locale of moment for the calendar of `EuiDatePicker`. The global locale of moment stays English, because the charts use moment too. |
 | `src/list/ToolbarFilters.tsx` | `ToolbarFilters`: the filter buttons of `TableToolbar`, a menu of values or a toggle for one value (FL-9). |
 | `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. `src/budget/search.ts` uses the rules of the toggles too. |
 | `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
@@ -308,7 +311,7 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 
 | File | Content |
 | --- | --- |
-| `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the filters "Art", "Status" and "Konto". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-23). |
+| `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the date button for "Datum" (with `today`), and the filters "Art", "Status" and "Konto". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-23). |
 | `EntryDetails.tsx` | `EntryDetails`: the details of one entry in `DetailFlyout` (PT-8): the fields of the entry and, for a transaction, the table of its postings. No action: the UI only reads. |
 | `JournalPage.tsx` | The page "Journal" on `#konten/journal`: `ListPage` with each entry of the book. It reads the book with `useBookData()` and `loadReportData()` ([Data of the book](#data-of-the-book)). The hash keeps the open row and the search text: `#konten/journal/<id>?q=…`. A demo household shows the badge "Testbuch"; a local book that cannot be read shows `LoadErrorBanner`. |
 | `accountTree.ts` | Pure functions for the page "Kontenplan". `accountTree()` makes the 2 groups from the list `accounts`: "Konten" (the accounts of assets and liabilities, below their first level) with the sum of the balances, and "Kategorien" ("Einnahmen" and "Ausgaben") without a sum (spec #133, Q2, Q19). A part of an account name without an account is a parent row. A category has the sum of `period` up to `today`, positive (F-3); the default period is `runningYear(today)`, "Dieses Jahr" (ticket #173). An account has the balance of `today` in each period (F-11). `balanceAtMonthEnd()` gives the balance of an account at the end of a month: the balance of `today` minus the later postings in euro. `categoryMonthAmount()` gives the amount of a category in a month. `shownTree()` hides a closed account without a balance (Q10). `entriesOfNode()` and `amountInNode()` give the entries of a row and their amounts: an account has the sign of the money that moves, a category is positive, a group keeps the amount of the journal. |
@@ -699,14 +702,17 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       value shows when the search text has a clause of the field of the filter. Until then, the
       count line and the search do not have these items. If each item has such a value, the list
       shows all items.
-   5. `defaultSort`: transactions by date, the newest first (PG-9). The comment of `defaultSort`
+   5. `date`, for a list with a date column: the button that limits the dates (FL-8). Give `field` (a
+      `date` or `month` column: the type sets days or months), `direction` (`past` or `coming`) and
+      `today`, the running day of the book. Do not take `today` from the rows or from the clock.
+   6. `defaultSort`: transactions by date, the newest first (PG-9). The comment of `defaultSort`
       in `src/list/types.ts` tells where an item without a value stands.
-   6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
+   7. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
-   7. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
+   8. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
       boxes.
-   8. `headerActions`: `empty`, `secondary` and one `primary` (CR-8, S-9, BU-4).
-   9. `expandedRow`: optional. It gives each row the button "Zeile aufklappen" and returns the
+   9. `headerActions`: `empty`, `secondary` and one `primary` (CR-8, S-9, BU-4).
+   10. `expandedRow`: optional. It gives each row the button "Zeile aufklappen" and returns the
       content of the expanded row.
 3. For a change that the book can undo, return `{ message, undo }` from the action: the toast shows
    "Rückgängig machen" (FL-1, ST-6). For an action that cannot be undone, add `confirm` with a
@@ -777,7 +783,7 @@ Each table of a page or a tab has the search toolbar (TB-13). A table that canno
 for example a grid with group rows, uses the toolbar of `ListTable` (`src/list/TableToolbar.tsx`):
 
 1. Write a `SearchSchema<T>`: `texts` (`singular`, `plural`, `pluralDative`,
-   `searchPlaceholder`), `columns`, `searchFields`, and the optional `filters` and `status`. A `ListConfig<T>` is a
+   `searchPlaceholder`), `columns`, `searchFields`, and the optional `filters`, `date` and `status`. A `ListConfig<T>` is a
    `SearchSchema<T>`. Give a column with a long title a short field name in `searchName`, for
    example `erwartet` for "Erwartet bis Jahresende" (H-28).
 2. Call `useTableSearch({ schema, items, query, onQueryChange, onChange })`. Give `query` and
@@ -889,7 +895,7 @@ error without `ariaLabel` or `ariaDescription`.
    (PG-3).
 5. Give the history typed values: `period` as an ISO month ("2026-07"), `event` as text, `value`
    as a number. The table formats each value with `format.ts` (F-13). Set `valueType` to
-   `signedAmount` for a difference; the default is `wholeAmount`. Give `texts` for the search
+   `signedAmount` for a difference; the default is `wholeAmount`. Give `today`, the last booked day, for the date button (FL-8), `texts` for the search
    field and the count line, and `noResults` for a search without a result (ST-2). The history
    has the search toolbar of `TableToolbar` (TB-13): the column titles are the field names (H-28),
    and a word without a field searches the event. Give `query` and `onQueryChange` to keep the

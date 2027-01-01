@@ -279,7 +279,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
       <PeriodControl key="period" period={period} ranges={ranges} first={first} last={running} onChange={selectPeriod} />
     ) : null;
   const title = selected?.name ?? ALL_ACCOUNTS;
-  const listConfig = useMemo(() => entryListConfig({ title }), [title]);
+  const listConfig = useMemo(() => entryListConfig({ title, today }), [title, today]);
 
   // A new selection closes the details of an entry.
   useEffect(() => setOpenId(undefined), [selected?.id]);
