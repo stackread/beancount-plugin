@@ -14,7 +14,7 @@ import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
 import { entriesOfPeriod } from '../report/entries';
 import { accountTree, countRows, entriesOfNode, findNode, runningYear, shownTree } from './accountTree';
-import { kontenplanChartConfig } from './kontenplanChart';
+import { kontenplanChart } from './kontenplanChart';
 import {
   KONTENPLAN_HASH,
   KontenplanPage,
@@ -132,7 +132,7 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
   it('starts with "Dieses Jahr" and shows the chart of the accounts above the tree', async () => {
     await renderPage();
     expect(periodButton()).toHaveAccessibleName('Zeitraum auswählen, Jänner–Dezember 2026');
-    const expected = kontenplanChartConfig({ tree: demoTree, entries: demo.entries, period: runningYear(demo.today), today: demo.today })!;
+    const expected = kontenplanChart({ tree: demoTree, entries: demo.entries, period: runningYear(demo.today), today: demo.today }).chart!;
     expect(expected.title).toMatch(/^Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026/);
     const chart = chartOf(expected.title);
     expect(chart).toHaveAccessibleName(expected.title);
@@ -223,10 +223,24 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
     expect(screen.getByText(`${WITHOUT_LINE} Trag den fehlenden Kurs im Chat nach, oder wähl einen anderen Zeitraum.`)).toBeInTheDocument();
     // The empty state is at the place of the chart: above the tree.
     expect(Boolean(title.compareDocumentPosition(tree()) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    // ST-2, FL-8: the action selects the running year, as the empty state of the entries.
     // "Dieses Jahr" has a price for each month: the line shows, and the empty state does not.
-    await goTo('#konten/kontenplan/Assets:Depot');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: SHOW_THIS_YEAR }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Depot?von=2026-01&bis=2026-12'));
     expect(await screen.findByRole('heading', { name: 'Saldo in € am Monatsende, Depot, Jänner–Dezember 2026' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum' })).toBeNull();
+  });
+
+  it('shows the empty state of the chart without "Dieses Jahr anzeigen" when the hash has no period', async () => {
+    // "FONDS" has no price in the running year: the default period has an unknown month.
+    const book = demoHousehold();
+    const accounts = book.accounts.map((item) =>
+      item.account === 'Assets:Depot' ? { ...item, monthEnds: item.monthEnds.map((end) => ({ ...end, balance: null })) } : item,
+    );
+    await renderPage('#konten/kontenplan/Assets:Depot', { books: [{ ...book, accounts }], isDemo: true });
+    expect(await screen.findByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: SHOW_THIS_YEAR })).toBeNull();
   });
 
   it('shows no chart and no empty state for a selection without data in the period and without an unknown month', async () => {

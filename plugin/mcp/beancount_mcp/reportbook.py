@@ -60,11 +60,12 @@ TypeScript types from them. Add a field for a new need. Do not change a field.
   the operating currency of the book (default EUR). A position in another currency counts at the
   last `price` of the book on or before today. The balance is null when a position has no price.
   `units` has each position that is not in the operating currency, with its amount and currency,
-  else an empty list. `monthEnds` has the balance at the end of each month, from the month of the
-  first posting on the account to the month of today (spec #456, D3). A position counts at the
-  last `price` on or before the end of the month; the balance of a month is null when a position
-  has no such price. The month of today ends at today: its balance is the balance of the account.
-  An account under Income or Expenses, and an account without a posting, has an empty list.
+  else an empty list. `monthEnds` has the balance at the end of each month (spec #456, D3). The
+  list starts at the month of the first posting on the account. It ends at the month of today. A
+  position counts at the last `price` on or before the end of the month. The balance of a month
+  is null when a position has no such price. The month of today ends at today: its balance is the
+  balance of the account. An account under Income or Expenses has an empty list. An account
+  without a posting has an empty list.
 
 The function converts a currency only for the balances of `accounts`. For the report data
 (transactions, categories, budget), it leaves out each posting that is not in the currency of the
@@ -214,12 +215,12 @@ class ReportMonthEnd(BaseModel):
 
     month: str = Field(description="The month, for example \"2026-03\".")
     balance: float | None = Field(
-        description="The balance at the end of the last day of the month in the operating "
-                    "currency, with the sign of the book: the sum of each posting up to that day, "
-                    "also the postings that Beancount makes for a `pad`. The month of `today` "
-                    "ends at `today`. A position in another currency counts at the last price of "
-                    "the book on or before the end of the month. Null when a position has no such "
-                    "price.")
+        description="The balance at the end of the last day of the month, in the operating "
+                    "currency, with the sign of the book. It is the sum of each posting up to "
+                    "that day. The postings that Beancount makes for a `pad` count too. The month "
+                    "of `today` ends at `today`. A position in another currency counts at the "
+                    "last price of the book on or before the end of the month. Null when a "
+                    "position has no such price.")
 
 
 class ReportAccount(BaseModel):
@@ -236,10 +237,10 @@ class ReportAccount(BaseModel):
                     "book. Null when a position has no price.")
     units: list[ReportUnits] = Field(description="Each position that is not in the operating currency.")
     monthEnds: list[ReportMonthEnd] = Field(
-        description="One item for each month, from the month of the first posting on the account "
-                    "to the month of `today`, in rising order. The last item is equal to `balance`. "
-                    "An empty list for an account under Income or Expenses and for an account "
-                    "without a posting.")
+        description="One item for each month, in rising order. The first item is the month of "
+                    "the first posting on the account. The last item is the month of `today`: it "
+                    "is equal to `balance`. An empty list for an account under Income or "
+                    "Expenses. An empty list for an account without a posting.")
 
 
 class ReportBook(BaseModel):
@@ -622,17 +623,18 @@ ACCOUNT_TYPES = {
 }
 
 
-# The types of the accounts with month ends. A category (income, expenses) has no month end: its
-# chart shows the amount of each month from the entries (spec #456, D3).
-BALANCE_TYPES = ("assets", "liabilities")
+# The types of the accounts with month ends. A category (income, expenses) has no month end.
+# Its chart shows the amount of each month from the entries (spec #456, D3).
+MONTH_END_TYPES = ("assets", "liabilities")
 
 
-def month_end(year: int, month: int) -> dt.date:
+def _month_end(year: int, month: int) -> dt.date:
     """The last day of a month."""
     return (dt.date(year + 1, 1, 1) if month == 12 else dt.date(year, month + 1, 1)) - dt.timedelta(days=1)
 
 
-def _value(held: dict[str, Decimal], price_map, currency: str, date: dt.date) -> tuple[Decimal | None, list[ReportUnits]]:
+def _value_in_currency(held: dict[str, Decimal], price_map, currency: str,
+                       date: dt.date) -> tuple[Decimal | None, list[ReportUnits]]:
     """The value of the units of one account in the operating currency, and its positions.
 
     A position in another currency counts at the last price on or before `date`. The value is None
@@ -654,7 +656,8 @@ def _value(held: dict[str, Decimal], price_map, currency: str, date: dt.date) ->
     return balance, units
 
 
-def _rounded(balance: Decimal | None) -> float | None:
+def _rounded_balance(balance: Decimal | None) -> float | None:
+    """The balance as a number with 2 decimal places. None stays None: the balance is not known."""
     # `+ 0.0` turns -0.0 into 0.0.
     return None if balance is None else euro(balance) + 0.0
 
@@ -663,8 +666,8 @@ def _month_ends(postings: list[tuple[dt.date, str, Decimal]], price_map, currenc
                 today: dt.date) -> list[ReportMonthEnd]:
     """One item for each month from the month of the first posting to the month of `today`.
 
-    `postings` has the date, the currency and the units of each posting of one account up to the end
-    of `today`, in the order of the dates. The month of `today` ends at `today`.
+    `postings` has each posting of one account up to the end of `today`, in the order of the
+    dates. Each item has the date, the currency and the units. The month of `today` ends at `today`.
     """
     items: list[ReportMonthEnd] = []
     if not postings:
@@ -673,20 +676,22 @@ def _month_ends(postings: list[tuple[dt.date, str, Decimal]], price_map, currenc
     index = 0
     year, month = postings[0][0].year, postings[0][0].month
     while (year, month) <= (today.year, today.month):
-        end = min(month_end(year, month), today)
+        end = min(_month_end(year, month), today)
         while index < len(postings) and postings[index][0] <= end:
             _date, unit, amount = postings[index]
             held[unit] += amount
             index += 1
-        balance, _units = _value(held, price_map, currency, end)
-        items.append(ReportMonthEnd(month=f"{year:04d}-{month:02d}", balance=_rounded(balance)))
+        balance, _units = _value_in_currency(held, price_map, currency, end)
+        items.append(ReportMonthEnd(month=f"{year:04d}-{month:02d}", balance=_rounded_balance(balance)))
         year, month = (year, month + 1) if month < 12 else (year + 1, 1)
     return items
 
 
 def book_accounts(entries, options: dict, today: dt.date, currency: str) -> list[ReportAccount]:
-    """One item for each opened account that is not Equity, with its balance at the end of today
-    and, for an account under Assets or Liabilities, at the end of each month."""
+    """One item for each opened account that is not Equity, with its balance at the end of today.
+
+    An account under Assets or Liabilities also has its balance at the end of each month.
+    """
     from beancount.core import data, prices
 
     types = {options.get(option, option[5:].capitalize()): kind for option, kind in ACCOUNT_TYPES.items()}
@@ -710,16 +715,16 @@ def book_accounts(entries, options: dict, today: dt.date, currency: str) -> list
         kind = types.get(entry.account.split(":")[0])
         if kind is None:
             continue
-        balance, units = _value(held[entry.account], price_map, currency, today)
+        balance, units = _value_in_currency(held[entry.account], price_map, currency, today)
         items.append(ReportAccount(
             account=entry.account,
             type=kind,
             open=entry.date.isoformat(),
             close=closed[entry.account].isoformat() if entry.account in closed else None,
-            balance=_rounded(balance),
+            balance=_rounded_balance(balance),
             units=units,
             monthEnds=(_month_ends(postings[entry.account], price_map, currency, today)
-                       if kind in BALANCE_TYPES else []),
+                       if kind in MONTH_END_TYPES else []),
         ))
     return items
 

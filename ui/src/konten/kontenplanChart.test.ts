@@ -4,7 +4,10 @@ import { formatDate, formatWholeAmount } from '../format';
 import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import type { BookAccount, Entry } from '../report/types';
 import { accountTree, findNode } from './accountTree';
-import { MAX_LINES, kontenplanChartConfig, kontenplanChartEmpty } from './kontenplanChart';
+import { MAX_LINES, kontenplanChart, type KontenplanChartInput } from './kontenplanChart';
+
+const kontenplanChartConfig = (input: KontenplanChartInput) => kontenplanChart(input).chart;
+const kontenplanChartEmpty = (input: KontenplanChartInput) => kontenplanChart(input).empty;
 
 const account = (name: string, type: BookAccount['type'], balance: number | null, change: Partial<BookAccount> = {}): BookAccount => ({
   account: name,
@@ -53,7 +56,18 @@ const period = { from: '2026-01', to: '2026-03' } as const;
 const tree = accountTree({ accounts, entries, today, period });
 const node = (nodeId: string) => findNode(tree, nodeId)!;
 
-describe('kontenplanChartConfig', () => {
+describe('kontenplanChart', () => {
+  it('gives the chart or the empty state in one result, not the two', () => {
+    const depot = node('Assets:Depot');
+    const withChart = kontenplanChart({ tree, entries, period, today });
+    expect(withChart.chart).not.toBeNull();
+    expect(withChart.empty).toBeNull();
+    const withEmpty = kontenplanChart({ tree, selected: depot, entries, period, today });
+    expect(withEmpty.chart).toBeNull();
+    expect(withEmpty.empty).not.toBeNull();
+    expect(kontenplanChart({ tree, selected: depot, entries, period: { from: '2026-01', to: '2026-01' }, today })).toEqual({ chart: null, empty: null });
+  });
+
   it('shows the rows of "Konten" without a selection, by the size of the last balance', () => {
     const chart = kontenplanChartConfig({ tree, entries, period, today })!;
     expect(chart.series.map((line) => line.label)).toEqual(['Bank', 'Broker', 'Kreditkarte']);
