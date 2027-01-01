@@ -189,6 +189,21 @@ describe('period (ticket #173)', () => {
     expect(balanceAtMonthEnd(giro, '2025-12')).toBe(0);
   });
 
+  it('reads the balance of a month from month ends in each order', () => {
+    const monthEnds = [
+      { month: '2026-02', balance: 5 },
+      { month: '2026-01', balance: 3 },
+    ];
+    const unordered = accountTree({ accounts: [account('Assets:Bank:Giro', 'assets', 5, { monthEnds })], entries: [], today: '2026-02-07' });
+    const giro = findNode(unordered, 'Assets:Bank:Giro')!;
+    expect(balanceAtMonthEnd(giro, '2026-01')).toBe(3);
+    expect(balanceAtMonthEnd(giro, '2026-02')).toBe(5);
+    expect(balanceAtMonthEnd(giro, '2026-03')).toBe(5);
+    expect(balanceAtMonthEnd(giro, '2025-12')).toBe(0);
+    // A row that is not from `accountTree()` has its list as it is.
+    expect(balanceAtMonthEnd({ ...giro, monthEnds }, '2026-01')).toBe(3);
+  });
+
   it('gives a row with rows below it the sum of the month ends; one unknown month makes that month unknown (D4)', () => {
     const broker = accountTree({
       accounts: [

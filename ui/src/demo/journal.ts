@@ -2,6 +2,8 @@
 // No EUI component (IM-1) and no real book data (AGENTS.md): each name is invented.
 // The entries agree with the transactions of the report: each transaction of the report is one
 // entry with a posting on its category and a posting on the current account.
+import { addMonths } from '../budget/period';
+import { lastDayOfMonth } from '../konten/accountTree';
 import type { BookAccount, BookAccountType, BookEvent, Category, Entry, MonthEnd, Posting, Transaction, Units } from '../report/types';
 
 /** The current account of the demo household. Each transaction of the report is a payment of it. */
@@ -46,9 +48,9 @@ const FONDS_PRICES = [116.4, 117.1, 115.3, 118.2, 119, 119.8, 120.6, 121, 121.9,
 /**
  * The prices of the book in the order of the dates: one price for each month end. "ETF" has a
  * price from the month before the demo year. "FONDS" has a price only from Jänner of the demo
- * year, and the depot holds its units from the month before: the balance of the depot at the end
- * of that month is not known. So the period "Dieses Jahr" shows each line, and a period with the
- * month before shows a row without a line.
+ * year. The depot holds its units from the month before. So the balance of the depot at the end
+ * of that month is not known. The period "Dieses Jahr" shows each line. A period with the month
+ * before shows a row without a line.
  */
 export const DEMO_PRICE_HISTORY: readonly DemoPrice[] = [
   { date: '2025-12-31', currency: BROKER_UNIT, price: 90 },
@@ -129,11 +131,12 @@ function giroChange(transaction: Transaction, income: ReadonlySet<string>): numb
 }
 
 /**
- * The entries of the demo household in the order of the dates: the opened accounts, the entries of
- * the opening balances, one transaction for each transaction of the report, a balance check on the
- * first day of each month from February, a purchase of the broker in each month, a closed account,
- * a document and a note. The postings on the current account add up to each balance check. The
- * narration of a transaction of the report is the label of its category.
+ * The entries of the demo household in the order of the dates. The list has the opened accounts,
+ * the entries of the opening balances and one transaction for each transaction of the report. It
+ * has a balance check on the first day of each month from February. It has a purchase of the
+ * broker in each month, a closed account, a document and a note. The postings on the current
+ * account add up to each balance check. The narration of a transaction of the report is the label
+ * of its category.
  */
 export function demoEntries(categories: Category[], transactions: Transaction[], openingBalance: number): Entry[] {
   const income = new Set(categories.filter((category) => category.kind === 'income').map((category) => category.account));
@@ -219,19 +222,10 @@ export function demoEntries(categories: Category[], transactions: Transaction[],
   return entries.sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** The last day of a month: "2026-02" gives "2026-02-28". */
-function lastDayOf(month: string): string {
-  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-}
-
-/** The month after a month: "2025-12" gives "2026-01". */
-function nextMonth(month: string): string {
-  return new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1)).toISOString().slice(0, 7);
-}
-
 /**
- * The positions of an account at the end of a day: the sum of the postings of its transactions up
- * to that day, for each currency, in the order of the currencies, without a position of 0.
+ * The positions of an account at the end of a day, in the order of the currencies. A position is
+ * the sum of the postings of the transactions up to that day in one currency. A position of 0 is
+ * not in the list.
  */
 function positionsOn(entries: readonly Entry[], account: string, day: string): Array<[string, number]> {
   const held = new Map<string, number>();
@@ -259,18 +253,19 @@ function valueOn(positions: ReadonlyArray<[string, number]>, day: string): numbe
 }
 
 /**
- * The balance of an account at the end of each month, from the month of its first posting to the
- * month of `today`, as the tool `report_book` gives it (spec #456, D3). The month of `today` ends
- * at `today`. A category and an account without a posting have an empty list. The server
- * calculates this list for a real book. The demo household calculates it here (D10).
+ * The balance of an account at the end of each month, as the tool `report_book` gives it
+ * (spec #456, D3). The list starts at the month of the first posting and ends at the month of
+ * `today`. The month of `today` ends at `today`. A category and an account without a posting have
+ * an empty list. The server calculates this list for a real book. The demo household calculates
+ * it here (D10).
  */
 function demoMonthEnds(entries: readonly Entry[], account: string, type: BookAccountType, today: string): MonthEnd[] {
   if (type === 'income' || type === 'expenses') return [];
   const first = entries.find((entry) => entry.type === 'transaction' && entry.date <= today && entry.postings.some((posting) => posting.account === account));
   if (!first) return [];
   const monthEnds: MonthEnd[] = [];
-  for (let month = first.date.slice(0, 7); month <= today.slice(0, 7); month = nextMonth(month)) {
-    const end = lastDayOf(month) < today ? lastDayOf(month) : today;
+  for (let month = first.date.slice(0, 7); month <= today.slice(0, 7); month = addMonths(month, 1)) {
+    const end = lastDayOfMonth(month) < today ? lastDayOfMonth(month) : today;
     monthEnds.push({ month, balance: valueOn(positionsOn(entries, account, end), end) });
   }
   return monthEnds;
@@ -278,9 +273,9 @@ function demoMonthEnds(entries: readonly Entry[], account: string, type: BookAcc
 
 /**
  * The accounts of the demo household with their balances at the end of `today`, in the order of
- * the account names, as tools/export_report_ui.py writes them: each opened account except Equity.
- * The balance is the sum of the postings of the transactions up to `today`. Units count at their
- * last price (`DEMO_PRICE_HISTORY`). Each account has its month ends (`demoMonthEnds`).
+ * the account names. The list has each opened account except Equity, as tools/export_report_ui.py
+ * writes it. The balance is the sum of the postings of the transactions up to `today`. Units count
+ * at their last price (`DEMO_PRICE_HISTORY`). Each account has its month ends (`demoMonthEnds`).
  */
 export function demoAccounts(entries: Entry[], today: string): BookAccount[] {
   const closed = new Map(entries.filter((entry) => entry.type === 'close').map((entry) => [entry.postings[0].account, entry.date]));

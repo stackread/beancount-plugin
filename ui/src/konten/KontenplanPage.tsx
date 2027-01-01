@@ -67,7 +67,7 @@ import { AccountToken } from '../tree/accountToken';
 import { TreeTable, type TreeTableRow, type TreeTableTexts } from '../tree/TreeTable';
 import { EntryDetails } from './EntryDetails';
 import { accountTree, amountInNode, countRows, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
-import { kontenplanChartConfig, kontenplanChartEmpty } from './kontenplanChart';
+import { kontenplanChart, type KontenplanChart } from './kontenplanChart';
 import { entryListConfig, entryRows, type EntryRow } from './entryList';
 
 export const KONTENPLAN_HASH = '#konten/kontenplan';
@@ -265,12 +265,8 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
       return amount === undefined ? row : { ...row, amount };
     });
   }, [book, own, period, selected]);
-  const chart = useMemo(
-    () => (book && period ? kontenplanChartConfig({ tree, selected, entries: book.entries, period, today: book.today }) : null),
-    [book, tree, selected, period],
-  );
-  const chartEmpty = useMemo(
-    () => (book && period ? kontenplanChartEmpty({ tree, selected, entries: book.entries, period, today: book.today }) : null),
+  const { chart, empty: chartEmpty } = useMemo<KontenplanChart>(
+    () => (book && period ? kontenplanChart({ tree, selected, entries: book.entries, period, today: book.today }) : { chart: null, empty: null }),
     [book, tree, selected, period],
   );
 
@@ -346,11 +342,24 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
         {/* Spec #456, D5 (ST-1, ST-2): no row has a line, because a price is missing. The empty
             state is at the place of the chart, in a panel as the panel of the chart: the panel has
             the full width, the prompt inside it has no border. Only the chat can add a price, so
-            the description tells what to do there: no button. */}
+            the description tells what to do there. A different period can have each price: the
+            action selects the running year, as the empty state of the entries (FL-8). */}
         {chartEmpty && (
           <>
             <EuiPanel hasBorder>
-              <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h2>{chartEmpty.title}</h2>} body={<p>{chartEmpty.body}</p>} />
+              <EuiEmptyPrompt
+                hasBorder={false}
+                titleSize="xs"
+                title={<h2>{chartEmpty.title}</h2>}
+                body={<p>{chartEmpty.body}</p>}
+                actions={
+                  hashPeriod && today ? (
+                    <EuiButton fill onClick={() => selectPeriod(runningYear(today))}>
+                      {SHOW_THIS_YEAR}
+                    </EuiButton>
+                  ) : undefined
+                }
+              />
             </EuiPanel>
             <EuiSpacer size="l" />
           </>

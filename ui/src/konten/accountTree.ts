@@ -114,14 +114,16 @@ function addUnits(lists: Units[][]): Units[] {
     .map(([currency, amount]) => ({ amount: Math.round(amount * 1e6) / 1e6, currency }));
 }
 
-/** The balance of the last item on or before the month, or 0 for a month before the first item. */
-function balanceIn(monthEnds: readonly MonthEnd[], month: IsoMonth): number | null {
-  let balance: number | null = 0;
+/**
+ * The balance of the item with the latest month on or before `month`. The order of the list does
+ * not count. A month before each item gives 0.
+ */
+function balanceAtOrBefore(monthEnds: readonly MonthEnd[], month: IsoMonth): number | null {
+  let latest: MonthEnd | undefined;
   for (const item of monthEnds) {
-    if (item.month > month) break;
-    balance = item.balance;
+    if (item.month <= month && (latest === undefined || item.month > latest.month)) latest = item;
   }
-  return balance;
+  return latest === undefined ? 0 : latest.balance;
 }
 
 /**
@@ -132,7 +134,7 @@ function balanceIn(monthEnds: readonly MonthEnd[], month: IsoMonth): number | nu
 function addMonthEnds(lists: ReadonlyArray<readonly MonthEnd[]>): MonthEnd[] {
   const months = [...new Set(lists.flatMap((list) => list.map((item) => item.month)))].sort();
   return months.map((month) => {
-    const parts = lists.map((list) => balanceIn(list, month));
+    const parts = lists.map((list) => balanceAtOrBefore(list, month));
     const balance = parts.some((part) => part === null) ? null : toCents(parts.reduce<number>((total, part) => total + (part ?? 0), 0));
     return { month, balance };
   });
@@ -341,7 +343,7 @@ export function amountInNode(entry: Entry, node: AccountNode): number | null | u
  * item: the list ends with the balance of the last booked day. `null`: the balance is not known.
  */
 export function balanceAtMonthEnd(node: AccountNode, month: IsoMonth): number | null {
-  return balanceIn(node.monthEnds, month);
+  return balanceAtOrBefore(node.monthEnds, month);
 }
 
 /**

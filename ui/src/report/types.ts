@@ -99,11 +99,10 @@ export type MonthEnd = ReportMonthEnd;
  * its day. `accounts` has each account with an `open` directive, except Equity; the pages build
  * the parents from the parts of the names.
  */
-export type Book = Omit<ReportBook, 'account' | 'schedules' | 'entries' | 'accounts'> & {
+export type Book = Omit<ReportBook, 'account' | 'schedules' | 'entries'> & {
   account?: string;
   schedules: Schedule[];
   entries: Entry[];
-  accounts: BookAccount[];
 };
 
 /** Why the page cannot read `local.json`, the export of a local book. */

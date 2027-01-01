@@ -92,30 +92,42 @@ export interface KontenplanChartEmpty {
   body: string;
 }
 
-/**
- * The empty state at the place of the chart (D5), or `null`: no row has a line, and one row or
- * more has an unknown month in the period. ST-2 ("Action only in the chat"): the page cannot write
- * a price, and the plugin has no command for it, so the description tells what to do in the chat.
- * A different period can have each price: the period control is in the page header (FL-8).
- */
-export function kontenplanChartEmpty(input: KontenplanChartInput): KontenplanChartEmpty | null {
-  const rows = chartRows(input);
-  if (!rows || rows.withData.length > 0 || rows.unknown.length === 0) return null;
-  return {
-    title: 'Kein Diagramm für diesen Zeitraum',
-    body: `${withoutLineText(rows.unknown)} Trag den fehlenden Kurs im Chat nach, oder wähl einen anderen Zeitraum.`,
-  };
+/** What the page shows at the place of the chart. At most one of the two values is not `null`. */
+export interface KontenplanChart {
+  /** The configuration of the chart, or `null`: the page shows no chart. */
+  chart: KontenplanChartConfig | null;
+  /** The empty state (D5), or `null`. */
+  empty: KontenplanChartEmpty | null;
 }
 
 /**
- * The configuration of the chart, or `null` when the page shows no chart: a period of 1 month, or
- * a selection without data in the period (no line, or each value is 0).
+ * The chart or the empty state of the page, from one pass over the rows.
+ * `chart` is `null` for a period of 1 month, and for a selection without a line with data.
+ * `empty` is not `null` when no row has a line and one row or more has an unknown month (D5).
  */
-export function kontenplanChartConfig(input: KontenplanChartInput): KontenplanChartConfig | null {
+export function kontenplanChart(input: KontenplanChartInput): KontenplanChart {
   const rows = chartRows(input);
-  if (!rows || rows.withData.length === 0) return null;
-  const { base, months, withData, unknown } = rows;
-  const { period, today } = input;
+  if (!rows) return { chart: null, empty: null };
+  if (rows.withData.length > 0) return { chart: chartConfig(rows, input), empty: null };
+  return { chart: null, empty: rows.unknown.length > 0 ? chartEmpty(rows.unknown) : null };
+}
+
+/**
+ * The empty state at the place of the chart (D5).
+ * The page cannot write a price, and the plugin has no command for it.
+ * So the description tells what to do in the chat.
+ * A different period can have each price (ST-2, "No data for the period").
+ * The page adds the action "Dieses Jahr anzeigen" for a period of the hash.
+ */
+function chartEmpty(unknown: readonly AccountNode[]): KontenplanChartEmpty {
+  return {
+    title: 'Kein Diagramm für diesen Zeitraum',
+    body: `${withoutLineText(unknown)} Trag den fehlenden Kurs im Chat nach, oder wähl einen anderen Zeitraum.`,
+  };
+}
+
+/** The configuration of the chart for rows with one line or more. */
+function chartConfig({ base, months, withData, unknown }: ChartRows, { period, today }: KontenplanChartInput): KontenplanChartConfig {
   const isCategory = base.isCategory;
   const isSplit = base.children.length > 0;
   const shown = [...withData]

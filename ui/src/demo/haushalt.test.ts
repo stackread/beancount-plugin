@@ -189,6 +189,42 @@ describe('demoHousehold', () => {
     }
   });
 
+  it('has a price on or before each month end of the demo year for each unit that an account holds in the demo year', () => {
+    const { accounts, entries } = demoHousehold();
+    // The end of a complete month is its last day. The running month ends at the last booked day.
+    const monthEnds = DEMO_MONTHS.map((month) => {
+      const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+      return lastDay < DEMO_HOUSEHOLD_TODAY ? lastDay : DEMO_HOUSEHOLD_TODAY;
+    });
+    const missing: string[] = [];
+    let positions = 0;
+    for (const { account } of accounts) {
+      const held = new Set<string>();
+      for (const end of monthEnds) {
+        const units = new Map<string, number>();
+        for (const entry of entries) {
+          if (entry.type !== 'transaction' || entry.date > end) continue;
+          for (const posting of entry.postings) {
+            if (posting.account !== account || posting.currency === 'EUR') continue;
+            units.set(posting.currency!, (units.get(posting.currency!) ?? 0) + posting.amount!);
+          }
+        }
+        for (const [unit, amount] of units) if (amount !== 0) held.add(unit);
+      }
+      positions += held.size;
+      for (const unit of held) {
+        for (const end of monthEnds) {
+          const hasPrice = DEMO_PRICE_HISTORY.some((item) => item.currency === unit && item.date <= end);
+          if (!hasPrice) missing.push(`${account} holds "${unit}": DEMO_PRICE_HISTORY has no price of "${unit}" on or before ${end}.`);
+        }
+      }
+    }
+    // "FONDS" of the depot and "ETF" of the broker.
+    expect(positions).toBeGreaterThanOrEqual(2);
+    // A new position needs a price for each month end of the demo year. Else its row has no line.
+    expect(missing).toEqual([]);
+  });
+
   it('has the month ends of each account, from the month of its first posting to the month of today (D3)', () => {
     const { accounts, entries } = demoHousehold();
     const ends = (name: string) => accounts.find((account) => account.account === name)!.monthEnds;
