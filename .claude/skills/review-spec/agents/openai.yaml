@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review Spec"
+  short_description: "Review a spec before its tickets"
+policy:
+  allow_implicit_invocation: false
