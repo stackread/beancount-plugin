@@ -27,8 +27,6 @@ export const JOURNAL_HASH = '#konten/journal';
 export const JOURNAL_TITLE = 'Journal';
 export const JOURNAL_DESCRIPTION = 'Alle Einträge des Haushaltsbuchs, die neuesten zuerst.';
 
-const journalConfig = entryListConfig({ title: JOURNAL_TITLE, description: JOURNAL_DESCRIPTION });
-
 export interface JournalPageProps {
   /** The rest of the hash after "#konten/journal/": the id of the open row, and "?q=" (PG-3). */
   subPath?: string;
@@ -52,6 +50,10 @@ export function JournalPage({ subPath }: JournalPageProps) {
 
   // The export writes one book with each entry of all years. The newest book is the book.
   const book = useMemo(() => [...(data?.books ?? [])].sort((a, b) => b.year - a.year)[0], [data]);
+  const config = useMemo(
+    () => entryListConfig({ title: JOURNAL_TITLE, description: JOURNAL_DESCRIPTION, today: book?.today }),
+    [book?.today],
+  );
   const rows = useMemo(() => (book ? entryRows(book.entries, book.categories) : []), [book]);
 
   const setRow = (id?: string) => {
@@ -80,7 +82,7 @@ export function JournalPage({ subPath }: JournalPageProps) {
 
   return (
     <ListPage
-      config={journalConfig}
+      config={config}
       items={rows}
       isLoading={data === null}
       headerBadge={data?.isDemo ? 'Testbuch' : undefined}

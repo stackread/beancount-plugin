@@ -185,6 +185,29 @@ export interface ListFilter<T> {
   hiddenValues?: string[];
 }
 
+/**
+ * The date button of the toolbar (TB-13, FL-8): the date column that it limits. It writes the range
+ * as conditions of the field of the column into the search text.
+ */
+export interface DateSetting<T> {
+  /**
+   * A column of the type `date` or `month`. The type sets the unit: a `date` column has the fields
+   * "Erster Tag" and "Letzter Tag", a `month` column "Erster Monat" and "Letzter Monat".
+   */
+  field: keyof T & string;
+  /**
+   * `past`: rows of the past, with the ranges "Dieser Monat" to "Letzte 12 Monate". `coming`: planned
+   * rows, with the ranges "Nächste 3 Monate" to "Nächste 12 Monate".
+   */
+  direction: 'past' | 'coming';
+  /**
+   * The running day as an ISO date: the last booked day of the book, or for coming rows the day
+   * that the page uses for its payments. Its month is the running month of the ranges. Do not
+   * take it from the rows.
+   */
+  today: string;
+}
+
 /** The result of an action that changed the items. ListTable shows it in a toast (ST-6). */
 export interface ActionResult {
   /** One line with the object and the number: "Regel gelöscht", "2 Buchungen gelöscht". */
@@ -287,7 +310,7 @@ export interface ListTexts extends SearchTexts {
 
 /**
  * What the search toolbar of a table reads (PT-10, TB-13): the texts, the columns, the search
- * fields, the filters and the status. `queryFields`, `SyntaxHelp`, `useTableSearch` and
+ * fields, the filters, the date button and the status. `queryFields`, `SyntaxHelp`, `useTableSearch` and
  * `TableToolbar` read it. A `ListConfig` is a `SearchSchema`; a table without `ListTable` builds
  * its own.
  */
@@ -297,6 +320,8 @@ export interface SearchSchema<T> {
   /** The text fields that a word without a field searches (P-2). */
   searchFields: Array<keyof T & string>;
   filters?: Array<ListFilter<T>>;
+  /** The date button. A table with a date column names it; a table without one leaves it out. */
+  date?: DateSetting<T>;
   status?: StatusConfig<T>;
 }
 
@@ -313,6 +338,8 @@ export interface ListConfig<T> {
   /** The text fields that the search field reads. */
   searchFields: Array<keyof T & string>;
   filters?: Array<ListFilter<T>>;
+  /** The date button of the toolbar (`SearchSchema.date`). */
+  date?: DateSetting<T>;
   status?: StatusConfig<T>;
   /**
    * The text column whose value is the link that opens the details of a row (PT-8). ListTable

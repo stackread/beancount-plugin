@@ -71,6 +71,7 @@ export function DifferenceEventPage({
           pluralDative: 'Unterschieden',
           searchPlaceholder: 'Unterschiede durchsuchen',
         },
+        today: book.today,
         items: others.map((item) => ({
           id: item.id,
           period: item.monthKey,

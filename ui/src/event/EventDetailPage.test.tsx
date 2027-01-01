@@ -25,6 +25,7 @@ const BASE: EventDetailPageProps = {
     title: 'Frühere Überschreitungen',
     columns: { period: 'Zeitraum', event: 'Ereignis', value: 'Über Plan' },
     texts: { singular: 'Überschreitung', plural: 'Überschreitungen', searchPlaceholder: 'Überschreitungen durchsuchen' },
+    today: '2026-12-07',
     items: [],
     noResults: { title: 'Keine Überschreitungen gefunden', body: 'Text.' },
     empty: { title: 'Keine früheren Überschreitungen', body: 'Text.' },
