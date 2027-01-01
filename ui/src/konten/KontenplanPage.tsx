@@ -5,7 +5,8 @@
 // text: "#konten/kontenplan/Assets:Bank:Giro?q=art%3Abuchung" (PG-3).
 // Ticket #173: the period control of spec #132 (PeriodControl.tsx, period.ts) in the page header,
 // "Dieses Jahr" at first; the period is in the hash next to the selection:
-// "#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12" (PG-3). The period applies to the
+// "#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12" (PG-3). Spec #451: the tree has its
+// own search in the parameter "baum", independent of the search of the entries. The period applies to the
 // chart, to the entries and to the sums of the categories; the balance of an account stays the
 // balance of the last booked day (F-11). The line chart (TimeChart, PT-12) is above the tree and
 // the entries (kontenplanChart.ts). A period without entries of the selection shows the empty state
@@ -52,18 +53,20 @@ import { actualRanges, parsePeriod, periodQuery } from '../budget/period';
 import { PeriodControl } from '../budget/PeriodControl';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
-import { formatAmount, formatCount, formatDate, formatUnits } from '../format';
+import { formatAmount, formatDate, formatUnits } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import { findItemLink } from '../list/columns';
-import { readHashQuery } from '../list/hashQuery';
+import { withHashParam } from '../list/hashQuery';
 import { ListTable } from '../list/ListTable';
+import { useHashParam } from '../list/useHashParam';
 import { entriesOfPeriod } from '../report/entries';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { AccountToken } from '../tree/accountToken';
-import { TreeTable, type TreeTableRow, type TreeTableTexts } from '../tree/TreeTable';
+import { SearchTree, type SearchTreeProps } from '../tree/SearchTree';
+import type { TreeTableRow } from '../tree/TreeTable';
 import { EntryDetails } from './EntryDetails';
-import { accountTree, amountInNode, countRows, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
+import { accountTree, amountInNode, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
 import { kontenplanChartConfig } from './kontenplanChart';
 import { entryListConfig, entryRows, type EntryRow } from './entryList';
 
@@ -75,6 +78,9 @@ export const ALL_ACCOUNTS = 'Alle Konten';
 export const SHOW_ALL_LINK = 'Alle Konten anzeigen';
 export const SHOW_CLOSED = 'Geschlossene Konten anzeigen';
 export const CLOSED_BADGE = 'Geschlossen';
+
+/** The parameter of the address with the search text of the tree (PG-3). */
+const TREE_SEARCH_PARAM = 'baum';
 
 /** The empty state of a book without accounts (ST-2, "Action only in the chat"; L-22). */
 export const NO_ACCOUNTS = { title: 'Noch keine Konten', before: 'Ein Konto legst du im Chat mit ', command: '/beancount:onboarding', after: ' an.' };
@@ -120,30 +126,10 @@ export function periodOfHash(subPath: string | undefined, last: string): Period 
 /**
  * The hash of a row with the period of the hash (PG-3): "#konten/kontenplan/Assets:Bank:Giro" and
  * Juli to Dezember 2026 give "#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12".
+ * `treeQuery`, the search text of the tree, stays too.
  */
-export function rowHash(id: string | undefined, period: Period | undefined): string {
-  return period ? `${kontenplanHash(id)}${periodQuery(period)}` : kontenplanHash(id);
-}
-
-/**
- * Writes the search text into the current hash and keeps each other parameter, for example the
- * period. `history.replaceState`: no entry in the browser history and no "hashchange" for each key.
- */
-function writeSearchText(text: string): void {
-  const hash = window.location.hash;
-  const index = hash.indexOf('?');
-  const path = index < 0 ? hash : hash.slice(0, index);
-  const params = new URLSearchParams(index < 0 ? '' : hash.slice(index + 1));
-  if (text.trim() === '') params.delete('q');
-  else params.set('q', text);
-  const query = params.toString();
-  const next = `${path}${query === '' ? '' : `?${query}`}`;
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${next}`);
-}
-
-/** The text of the count line (TB-2): "15 Konten und Kategorien". */
-export function countText(count: number): string {
-  return count === 1 ? '1 Konto oder Kategorie' : `${formatCount(count)} Konten und Kategorien`;
+export function rowHash(id: string | undefined, period: Period | undefined, treeQuery = ''): string {
+  return withHashParam(period ? `${kontenplanHash(id)}${periodQuery(period)}` : kontenplanHash(id), TREE_SEARCH_PARAM, treeQuery);
 }
 
 /**
@@ -181,7 +167,7 @@ export function amountText(node: AccountNode): string | undefined {
   return `${node.isCategory ? 'Summe' : 'Saldo'}: ${formatAmount(node.amount)}`;
 }
 
-const TREE_TEXTS: Omit<TreeTableTexts, 'count' | 'explanation'> = {
+const TREE_TEXTS: SearchTreeProps['texts'] = {
   label: KONTENPLAN_TITLE,
   nameColumn: 'Konto',
   // H-4, H-4b: the definition is in src/help/terms.ts (spec #450).
@@ -192,9 +178,13 @@ const TREE_TEXTS: Omit<TreeTableTexts, 'count' | 'explanation'> = {
   // ST-1: only closed accounts without a balance. The switch above the tree shows them.
   empty: { title: 'Keine offenen Konten', body: 'Schalte „Geschlossene Konten anzeigen“ ein. Dann siehst du die geschlossenen Konten.' },
 };
+const TREE_SEARCH: SearchTreeProps['search'] = {
+  texts: { singular: 'Konto oder Kategorie', plural: 'Konten und Kategorien', searchPlaceholder: 'Konten und Kategorien durchsuchen' },
+  noResults: { title: 'Kein Konto gefunden', body: 'Die Suche lässt kein Konto und keine Kategorie übrig.' },
+};
 
 export interface KontenplanPageProps {
-  /** The rest of the hash after "#konten/kontenplan/": the selected account, "?von=&bis=" and "?q=" (PG-3). */
+  /** The rest of the hash after "#konten/kontenplan/": the selected account, "?von=&bis=", "?q=" and "?baum=" (PG-3). */
   subPath?: string;
 }
 
@@ -219,17 +209,9 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
   const isWide = useIsWithinBreakpoints(['l', 'xl']);
   const [showClosed, setShowClosed] = useState(false);
   const [openId, setOpenId] = useState<string | undefined>(undefined);
-  // The search text is in the hash after "?q=" (PG-3, spec #81), as on ListPage.
-  const [query, setQuery] = useState(readHashQuery);
-  useEffect(() => {
-    const onHashChange = () => setQuery(readHashQuery());
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-  const changeQuery = useCallback((text: string) => {
-    setQuery(text);
-    writeSearchText(text);
-  }, []);
+  // Two searches: the entries have "q", the tree has "baum" (PG-3, spec #451).
+  const [query, changeQuery] = useHashParam('q');
+  const [treeQuery, changeTreeQuery] = useHashParam(TREE_SEARCH_PARAM);
 
   // The export writes one book with each entry of all years. The newest book is the book.
   const book = useMemo(() => [...(data?.books ?? [])].sort((a, b) => b.year - a.year)[0], [data]);
@@ -253,7 +235,9 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
   );
   const selectedId = selectedIdOf(subPath);
   const selected = selectedId === undefined ? undefined : findNode(tree, selectedId);
-  const shown = useMemo(() => shownTree(tree, showClosed, selected?.id), [tree, showClosed, selected?.id]);
+  // A selected closed account shows without the switch. The search finds it only with the switch.
+  const keptId = treeQuery.trim() === '' ? selected?.id : undefined;
+  const shown = useMemo(() => shownTree(tree, showClosed, keptId), [tree, showClosed, keptId]);
   const rows = useMemo(() => treeRows(shown), [shown]);
 
   const own = useMemo(() => (book ? (selected ? entriesOfNode(book.entries, selected) : book.entries) : []), [book, selected]);
@@ -351,11 +335,16 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
                       <EuiSpacer size="m" />
                     </>
                   )}
-                  <TreeTable
+                  <SearchTree
                     rows={rows}
-                    texts={{ ...TREE_TEXTS, count: countText(countRows(shown)), explanation: book && period ? explanationText(book.today, period) : undefined }}
+                    search={TREE_SEARCH}
+                    query={treeQuery}
+                    onQueryChange={changeTreeQuery}
+                    openItemId={open?.id}
+                    onCloseItem={close}
+                    texts={{ ...TREE_TEXTS, explanation: book && period ? explanationText(book.today, period) : undefined }}
                     selectedId={selected?.id}
-                    rowHref={(row) => rowHash(row.id, hashPeriod)}
+                    rowHref={(row) => rowHash(row.id, hashPeriod, treeQuery)}
                   />
                 </>
               </EuiSkeletonText>
@@ -370,7 +359,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
               </EuiFlexItem>
               {selected && (
                 <EuiFlexItem grow={false}>
-                  <EuiLink href={rowHash(undefined, hashPeriod)}>{SHOW_ALL_LINK}</EuiLink>
+                  <EuiLink href={rowHash(undefined, hashPeriod, treeQuery)}>{SHOW_ALL_LINK}</EuiLink>
                 </EuiFlexItem>
               )}
               {selectedAmount && (

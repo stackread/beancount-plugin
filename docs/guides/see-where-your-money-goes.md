@@ -44,7 +44,8 @@ month and category, each account, each entry, and the payments that come back ev
    | „Forecast“ | The balance that you can expect in your current account in the next 3, 6 or 12 months |
 
 5. Find the entries behind a number. Select „Kontenplan“ (the list of your accounts and categories), then an account
-   or a category. Its entries are beside the list. If you scrolled down, scroll up again. In a narrow window, the
+   or a category. In a long list, type a part of the name into the search field above the list. The
+   entries of the account are beside the list. If you scrolled down, scroll up again. In a narrow window, the
    entries are below the list. An account shows its balance on the day of your last entry. A category shows the sum of
    the period that you chose on this page. The chart above the list shows the balance of each account at the end of each
    month, or what each category cost in each month.

@@ -80,7 +80,7 @@ Use the same six levels and colors for both, everywhere in the product.
 - **N-5** A tree of rows with amounts is a table, not nested accordions (exception to N-3):
   the amounts need a column (PG-4, PG-7). Pattern:
   [PT-17](../design/patterns.md#pt-17-tree-table). The tree shows all rows on one page, as the
-  grid of PG-13: an exception to TB-7 to TB-9 and CR-9. Give it the roles of the tree grid
+  grid of PG-13: an exception to TB-7 to TB-9 and CR-9. It has the search toolbar (TB-13). Give it the roles of the tree grid
   pattern of the WAI-ARIA Authoring Practices. Only a row gets the focus, not a cell. The arrow
   keys work as in the tree view pattern:
   - The table has `role="treegrid"` and an accessible name.

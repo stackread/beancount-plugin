@@ -168,7 +168,9 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
     the search text for a change of the year, of the view and of the open row. Remove it for a
     change of the tab and for a change to a view whose table has other search fields. A second
     table with its own search on the same page or tab has its own parameter, for example
-    `schulden` for "Schulden im Plan".
+    `schulden` for "Schulden im Plan" and `baum` for the account tree of "Kontenplan". When the
+    selection in the first table gives the rows of the second table, a new selection removes the
+    search text of the second table only.
   - Show a count in a tab label as text in brackets: "Unterschiede (12)". Use one form of the
     count for the whole product.
 

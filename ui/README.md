@@ -76,7 +76,9 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional help icon with a tooltip at the title of a year column (`help`) and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. |
 | `src/help/` | The help of the special terms (spec #450) and the help for a fact of the data (spec #457). See [The help folder](#the-help-folder). |
-| `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
+| `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a slot for the count line and an empty state. See [Use TreeTable](#use-treetable). |
+| `src/tree/SearchTree.tsx` | `SearchTree` (PT-17): `TreeTable` with the search toolbar (TB-13), the count line and the empty state of a search. Use it for each tree of a page or a tab. |
+| `src/tree/treeSearch.ts` | The rules of the search of a tree without EUI: `treeSearchItems()` (the rows that count), `matchingTree()` (the matches with the rows above and below them) and `useClosedRows()` (a search has its own closed rows). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
 | `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `src/budget/` | The pages "Budget > Übersicht" and "Budget > Forecast" and their models (PT-0). See [The budget folder](#the-budget-folder). |
@@ -334,7 +336,7 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 | `EntryDetails.tsx` | `EntryDetails`: the details of one entry in `DetailFlyout` (PT-8): the fields of the entry and, for a transaction, the table of its postings. No action: the UI only reads. |
 | `JournalPage.tsx` | The page "Journal" on `#konten/journal`: `ListPage` with each entry of the book. It reads the book with `useBookData()` and `loadReportData()` ([Data of the book](#data-of-the-book)). The hash keeps the open row and the search text: `#konten/journal/<id>?q=…`. A demo household shows the badge "Testbuch"; a local book that cannot be read shows `LoadErrorBanner`. |
 | `accountTree.ts` | Pure functions for the page "Kontenplan". `accountTree()` makes the 2 groups from the list `accounts`: "Konten" (the accounts of assets and liabilities, below their first level) with the sum of the balances, and "Kategorien" ("Einnahmen" and "Ausgaben") without a sum (spec #133, Q2, Q19). A part of an account name without an account is a parent row. A category has the sum of `period` up to `today`, positive (F-3); the default period is `runningYear(today)`, "Dieses Jahr" (ticket #173). An account has the balance of `today` in each period (F-11). `balanceAtMonthEnd()` gives the balance of an account at the end of a month: the balance of `today` minus the later postings in euro. `categoryMonthAmount()` gives the amount of a category in a month. `shownTree()` hides a closed account without a balance (Q10). `entriesOfNode()` and `amountInNode()` give the entries of a row and their amounts: an account has the sign of the money that moves, a category is positive, a group keeps the amount of the journal. |
-| `KontenplanPage.tsx` | The page "Kontenplan" on `#konten/kontenplan`: `TreeTable` in a panel, then `ListTable` with the entries of the selected row (`entryListConfig()`), the link "Alle Konten anzeigen" and "Saldo: …" or "Summe: …". From the breakpoint `l` the tree is a column on the left; below it, the tree is above the entries. The hash keeps the selected row and the search text: `#konten/kontenplan/Assets:Bank:Giro?q=…`, and `#konten/kontenplan/Konten` for a group. An unknown account shows "Seite nicht gefunden". The switch "Geschlossene Konten anzeigen" shows only when the book has a closed account. The open entry is not in the hash. Ticket #173: `PeriodControl` of [the budget folder](#the-budget-folder) is in the page header, "Dieses Jahr" at first. The hash keeps the period next to the selection: `#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12`. The links of the tree keep a period of the hash. The period applies to the entries, to the sums of the categories and to the chart, not to the balances of the accounts. The chart (`TimeChart`, `kontenplanChart.ts`) is above the tree and the entries. A period without an entry of the selected row shows "Keine Einträge in diesem Zeitraum" with the action "Dieses Jahr anzeigen" (FL-8: one period control on the page). |
+| `KontenplanPage.tsx` | The page "Kontenplan" on `#konten/kontenplan`: `SearchTree` in a panel, then `ListTable` with the entries of the selected row (`entryListConfig()`), the link "Alle Konten anzeigen" and "Saldo: …" or "Summe: …". From the breakpoint `l` the tree is a column on the left; below it, the tree is above the entries. The hash keeps the selected row and the search text: `#konten/kontenplan/Assets:Bank:Giro?q=…`, and `#konten/kontenplan/Konten` for a group. The tree has its own search text in `baum`. A click on a row and "Alle Konten anzeigen" keep `baum` and the period, and remove `q`. A selected closed account shows without the switch, but the search finds it only with the switch. An unknown account shows "Seite nicht gefunden". The switch "Geschlossene Konten anzeigen" shows only when the book has a closed account. The open entry is not in the hash. Ticket #173: `PeriodControl` of [the budget folder](#the-budget-folder) is in the page header, "Dieses Jahr" at first. The hash keeps the period next to the selection: `#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12`. The links of the tree keep a period of the hash. The period applies to the entries, to the sums of the categories and to the chart, not to the balances of the accounts. The chart (`TimeChart`, `kontenplanChart.ts`) is above the tree and the entries. A period without an entry of the selected row shows "Keine Einträge in diesem Zeitraum" with the action "Dieses Jahr anzeigen" (FL-8: one period control on the page). |
 | `kontenplanChart.ts` | `kontenplanChartConfig()`: the `TimeChart` configuration of the page "Kontenplan" (ticket #173). One line for each row directly below the selected row, or one line for a row without rows below it. Without a selection, the rows of "Konten". An account shows its balance at the end of each month, a category its amount of each month. An account with units, or with a later posting in another currency, has no line: the price of an earlier month is not in the data. At most 5 lines, the largest; the title then ends with "die 5 größten Konten" or "die 5 größten Kategorien" (D-7). A period of 1 month, or a period without data, gives `null`: no chart. |
 | `EreignissePage.tsx` | The page "Ereignisse" ([PT-18](../dev/design/patterns.md#pt-18-timeline-of-events), spec #133): the events of the newest book in an `EuiTimeline`, the newest first. It has a count line, the filter "Art" and two empty states. The hash keeps the filter: `#konten/ereignisse?art=Wohnort`. It reads the book with `useBookData()` and `loadReportData()`. The data are `Book.events` (`src/report/types.ts`); the demo events are in `src/demo/journal.ts`. |
 
@@ -761,6 +763,7 @@ example `jahr=`:
 | `#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto` | The tab "Unterschiede" of the year 2025 with the search text `kategorie:auto`. |
 | `#bericht/prognose/zahlungen/6?q=miete` | The view "Kommende Zahlungen" of the tab "Forecast" with the search text `miete`. |
 | `#plan/aktiv?ansicht=konten&q=saldo%3C0&schulden=zinssatz%3E4` | The tab "Konten und Schulden" of the active plan: the table "Konten" with the search text `saldo<0` and the table "Schulden im Plan" with `zinssatz>4`. |
+| `#konten/kontenplan/Assets:Bank:Giro?q=miete&baum=bank` | The page "Kontenplan" with the account `Assets:Bank:Giro`: its entries with the search text `miete`, and the tree with the search text `bank`. |
 | `#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt` | The event page of the difference `Expenses:Auto-04` with the search text `notiz:fehlt` in its history table. |
 
 - When the page opens, the search field shows the text of `?q=` and the table shows its result.
@@ -770,8 +773,8 @@ example `jahr=`:
 - A second table with its own search on the same page or tab has its own parameter.
   `withHashParam(hash, name, text)` sets or removes it and keeps each other parameter.
 - `useHashParam(name)` keeps a parameter as a state: `[text, change]`. It follows the `hashchange`
-  event: a link or the "back" button of the browser sets the text. `ListPage` and
-  `ProposalView` use it.
+  event: a link or the "back" button of the browser sets the text. `ListPage`,
+  `ProposalView` and `KontenplanPage` use it.
 - A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `q` and the
   other parameters stay. Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
 - The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
@@ -1042,8 +1045,9 @@ rows of these rows and their sums ([PT-13](../dev/design/patterns.md#pt-13-year-
 
 `TreeTable` (PT-17) shows a tree of rows with one amount for each row. Use it for a hierarchy
 with amounts, for example the chart of accounts. Use `MonthGrid` for categories × months and
-`ListTable` for each other list. Example: `src/catalog/TreeTablePage.tsx` renders the demo
-accounts of `src/demo/kontenbaum.tsx`.
+`ListTable` for each other list. On a page or a tab, render it through `SearchTree`, which adds the
+search toolbar (TB-13). Example: `src/catalog/TreeTablePage.tsx` renders the demo accounts of
+`src/demo/kontenbaum.tsx`.
 
 1. Give the `rows` of the first level in their order. A row has an `id` that is unique in the
    tree, a `name` (F-12) and optional `children`. A row with children gets an arrow button.
@@ -1056,9 +1060,8 @@ accounts of `src/demo/kontenbaum.tsx`.
    parent row without an amount shows them. Give `badge` for a status text after the name (PG-11).
 4. Optional: give `token`, for example `<AccountToken type="asset" />`. `AccountToken` has the
    props `inUnits` and `closed`. Do not write a second mapping of the account types.
-5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the count
-   line (TB-2), the names of the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the
-   empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11, H-35), in 2
+5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the names of
+   the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11, H-35), in 2
    sentences at maximum.
    Optional: `amountColumnHelp` is the definition of the title of the amount column, when the
    title is a special term (H-4, H-4b). The title gets a question-mark icon in the primary color
@@ -1067,12 +1070,19 @@ accounts of `src/demo/kontenbaum.tsx`.
 6. Give `selectedId` and `rowHref`. The name of a row is a link to its address, and a click on
    the row or the Enter key opens that address. Keep the selected row in the hash (PG-3).
    Optional: `onSelect` runs for each selection.
+7. Give `SearchTree` the prop `search`: the nouns of the count line, the accessible name of the
+   field and the empty state of a search. Write the object outside of the component. Give `query`
+   and `onQueryChange` to keep the search text in the hash ([Search text in the URL](#search-text-in-the-url)).
+   Add the search text to `rowHref`, so that a click on a row keeps it. Give `openItemId` and
+   `onCloseItem` when a flyout can be open next to the tree (PT-8).
 
 The rows of the tree have one tab stop. The arrow keys, Home and End move the focus between the
 rows, and the right and the left arrow open and close a parent (N-5). The help icon of
 `amountColumnHelp` is a second tab stop, in the header, before the rows. The tree shows all rows
-on one page (PG-13). All parents are open at first, and the tree opens the rows above the
-selected row.
+on one page (PG-13). All parents are open at first, and the tree opens the rows above a
+new selected row. The behaviour during a search is in [PT-17](../dev/design/patterns.md#pt-17-tree-table).
+A row that the user selects during a search can be below a closed row after it: the closed row then
+gets the line of the selection.
 
 The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
 Sparbuch Geschlossen". `AccountToken` gives its type only as the accessible name. It has no

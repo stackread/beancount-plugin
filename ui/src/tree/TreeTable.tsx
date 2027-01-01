@@ -42,7 +42,6 @@ import {
   EuiTableHeaderCell,
   EuiTableRow,
   EuiTableRowCell,
-  EuiText,
   EuiTextColor,
   EuiToolTip,
   useEuiTheme,
@@ -50,6 +49,7 @@ import {
 import { formatAmount } from '../format';
 import { DataNote } from '../help/DataNote';
 import { helpTooltip } from '../list/columns';
+import { useClosedRows } from './treeSearch';
 
 /** One row of the tree. */
 export interface TreeTableRow {
@@ -86,16 +86,16 @@ export interface TreeTableTexts {
    * (H-4). Take the text from `tooltipText()` of src/help/terms.ts: "Saldo: der Stand …" (H-6).
    */
   amountColumnHelp?: string;
-  /** The count line above the tree: "15 Konten und Kategorien" (TB-2). */
-  count: string;
+  /** The count line above the tree (TB-2). `SearchTree` gives it: "15 Konten und Kategorien". */
+  count: ReactNode;
   /** The name and the tooltip of the arrow button of an open parent: "Bank zuklappen" (A-11). */
   collapse: (name: string) => string;
   /** The name and the tooltip of the arrow button of a closed parent: "Bank aufklappen" (A-11). */
   expand: (name: string) => string;
   /** A text line under the tree that tells which amount a row shows (F-11). */
   explanation?: string;
-  /** The empty state of a tree without rows (ST-1). */
-  empty: { title: string; body: string };
+  /** The empty state of a tree without rows (ST-1), or without a match of the search (ST-2). */
+  empty: { title: string; body: string; action?: ReactNode };
 }
 
 export interface TreeTableProps {
@@ -108,6 +108,8 @@ export interface TreeTableProps {
   rowHref?: (row: TreeTableRow) => string | undefined;
   /** Runs when the user selects a row with a click or with Enter. */
   onSelect?: (row: TreeTableRow) => void;
+  /** The text of the search that `rows` follows. A search has its own closed rows (`useClosedRows`). */
+  searchText?: string;
 }
 
 /** One row with its place in the tree. */
@@ -141,9 +143,9 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
 
-export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTableProps) {
+export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchText = '' }: TreeTableProps) {
   const { euiTheme } = useEuiTheme();
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useClosedRows(searchText);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const [focusRingId, setFocusRingId] = useState<string | undefined>(undefined);
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
@@ -171,7 +173,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
   const tabStopId = has(focusedId) ? focusedId : has(selectedId) ? selectedId : visible[0]?.row.id;
 
   if (rows.length === 0) {
-    return <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} />;
+    return <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} actions={texts.empty.action} />;
   }
 
   const setOpen = (id: string, open: boolean) =>
@@ -253,11 +255,9 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
   return (
     <>
       {/* TB-2, PG-13: only the count, above the tree on the left. */}
-      <EuiText size="xs" data-test-subj="treeTableCount">
-        {texts.count}
-      </EuiText>
+      <div data-test-subj="treeTableCount">{texts.count}</div>
       <EuiSpacer size="s" />
-      <EuiTable /* ui-standard-ignore: TB-13 pending: #247 the tree of spec #133 came to main before TB-13; a follow-up ticket of spec #247 adds the toolbar */
+      <EuiTable /* ui-standard-ignore: TB-13 toolbar in ui/src/tree/SearchTree.tsx: it gives the matching rows and the count line */
         role="treegrid"
         aria-label={texts.label}
         tableLayout="auto"
