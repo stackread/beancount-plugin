@@ -28,7 +28,10 @@ The skill [`write-user-docs`](../../.claude/skills/write-user-docs/SKILL.md) wit
 
 The text came into this file, and on 2026-12-30 from this file into the two skills (spec #598), from
 the package `stackread/agent-dev-workflow` (MIT licence). The adapted text is the version to use in
-this repository. The licence of the originals:
+this repository.
+
+This licence notice also covers the text that the skill [`review-spec`](../../.claude/skills/review-spec/SKILL.md) adapts
+([`THIRD_PARTY_LICENSES.md`](../../THIRD_PARTY_LICENSES.md#adapted-texts)). The licence of the originals:
 
 ```
 MIT License

@@ -40,6 +40,9 @@ const STATUSES: BuchungStatus[] = ['gebucht', 'gebucht', 'gebucht', 'offen', 'ge
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** The last booked day of the demo transactions. */
+const DEMO_TODAY = '2026-12-07';
+
 /** 60 demo transactions from 01.10.2026 to 07.12.2026. The same data on each load. */
 export function demoBuchungen(): Buchung[] {
   return Array.from({ length: 60 }, (_, index) => {
@@ -104,6 +107,7 @@ export function buchungenConfig(store: DemoStore<Buchung>, onImport: () => Actio
       { field: 'status', label: 'Status' },
       { field: 'category', label: 'Kategorie' },
     ],
+    date: { field: 'date', direction: 'past', today: DEMO_TODAY },
     status: {
       field: 'status',
       display: 'health',

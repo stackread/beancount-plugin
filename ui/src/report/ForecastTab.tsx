@@ -6,7 +6,8 @@
 // `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`),
 // components/tables/basic/ (ListTable: `nameTooltip` for the help of a column),
 // components/display/tooltip/ (short plain text), components/display/badge/ and
-// components/display/health/ (status through ListTable), components/display/empty-prompt/.
+// components/display/health/ (status through ListTable), components/display/empty-prompt/,
+// components/display/text/ (read January 2027: EuiText `size="s"` with a <p> of text only).
 // Rules: PG-3 (the view and the horizon are in the hash), FL-8 and C-31 (the horizon is in the panel
 // of the chart, exception Q7 of spec #73; the ranges "Nächste 3 Monate", "Nächste 6 Monate" and
 // "Nächste 12 Monate"), F-7 (no-break space in "Nächste 3 Monate"), PG-4 and PG-9 (planned
@@ -14,16 +15,19 @@
 // (2 decimal places for a payment and "Kontostand danach", whole euros for the sums of a month),
 // F-8 (date "07.12.2026"), F-10 (month with its year), CR-13 and HS-1 to HS-5 with HS-9 (statuses
 // through StatusConfig as badges; HS-3: a tooltip on "Fällig" and "Überfällig"), H-4 to H-6 (the help of "Kontostand danach", "Budget", "Schon ausgegeben" and "Im Forecast": src/help/terms.ts), ST-1 and ST-2 (empty
-// states without a button: the schedules change only in the chat), V-11 and the glossary
+// states without a button: the schedules change only in the chat), spec #453, D14 (a year
+// without a budget shows one visible sentence above the list) and its ticket #704 (a year without
+// a budget has only the view "Kommende Zahlungen" and no control of the view), V-11 and the glossary
 // (Empfänger, Kategorie, Budget).
 import { useMemo } from 'react';
-import { EuiButton, EuiButtonGroup, EuiEmptyPrompt, EuiSpacer } from '@elastic/eui';
+import { EuiButton, EuiButtonGroup, EuiEmptyPrompt, EuiSpacer, EuiText } from '@elastic/eui';
 import { NBSP, formatMonth } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
 import { PAYMENT_STATUS_VALUES } from './paymentStatus';
-import { HORIZONS, hasForecast, type Horizon, type UpcomingPayment, type VariableMonth } from './forecast';
+import { HORIZONS, hasForecast, horizonLabel, type Horizon, type UpcomingPayment, type VariableMonth } from './forecast';
+import { hasBudget } from './model';
 import type { Book } from './types';
 
 /** The two views of the tab. The id is the part of the hash (PG-3). */
@@ -35,8 +39,21 @@ export const FORECAST_VIEWS = [
 export type ForecastViewId = (typeof FORECAST_VIEWS)[number]['id'];
 export const DEFAULT_FORECAST_VIEW: ForecastViewId = 'zahlungen';
 
-/** "Nächste 3 Monate" with a no-break space: the ranges of a forecast (FL-8, F-7). */
-export const horizonLabel = (months: Horizon): string => `Nächste ${months}${NBSP}Monate`;
+/**
+ * The view that the tab shows for the view of the hash. A year without a budget (`hasBudget()` of
+ * the book is false) has only the view "Kommende Zahlungen": the list "Variable Ausgaben laut
+ * Budget" has no content then (ticket #704 of spec #453).
+ */
+export function shownForecastView(view: ForecastViewId, withBudget: boolean): ForecastViewId {
+  return withBudget ? view : DEFAULT_FORECAST_VIEW;
+}
+
+/**
+ * The sentence of the tab for a year without a budget (spec #453, D14): the expected balance
+ * then subtracts only the payments that come back.
+ */
+export const FORECAST_WITHOUT_BUDGET_TEXT =
+  'Ohne Budget rechnet der Forecast nur mit den Daueraufträgen. Deine variablen Ausgaben fehlen.';
 
 // The children API of EuiButtonGroup puts the id of each button into the DOM, so each id is
 // unique on the page.
@@ -67,7 +84,8 @@ export function HorizonControl({ months, onChange }: { months: Horizon; onChange
 
 type PaymentRow = UpcomingPayment;
 
-export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
+/** The list "Kommende Zahlungen". `today` is the last booked day of the book: the forecast starts in its month. */
+export function paymentsConfig(months: Horizon, today: string): ListConfig<PaymentRow> {
   return {
     title: 'Kommende Zahlungen',
     itemId: 'id',
@@ -97,7 +115,11 @@ export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
       },
     ],
     searchFields: ['payee', 'category'],
-    filters: [{ field: 'status', label: 'Status' }],
+    filters: [
+      { field: 'status', label: 'Status' },
+      { field: 'category', label: 'Kategorie' },
+    ],
+    date: { field: 'date', direction: 'coming', today },
     status: {
       field: 'status',
       display: 'badge',
@@ -110,12 +132,12 @@ export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
 }
 
 interface VariableRow extends VariableMonth {
-  /** "Dezember 2026" (F-10). */
+  /** "Dezember 2026" (F-10): a word without a field finds the month by its name. */
   label: string;
 }
 
 // The months have a natural order, so no column sorts (PG-9).
-const VARIABLE_CONFIG: ListConfig<VariableRow> = {
+const variableConfig = (today: string): ListConfig<VariableRow> => ({
   title: 'Variable Ausgaben laut Budget',
   itemId: 'month',
   texts: {
@@ -130,7 +152,7 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
     noResults: { title: 'Keine Monate gefunden', body: 'Kein Monat passt zur Suche.' },
   },
   columns: [
-    { field: 'label', name: 'Monat', type: 'text', widthEm: 10, sortable: false },
+    { field: 'month', name: 'Monat', type: 'month', sortable: false },
     // "Budget" has the definition of this list: the sum of the categories without a schedule.
     {
       field: 'budget',
@@ -143,7 +165,8 @@ const VARIABLE_CONFIG: ListConfig<VariableRow> = {
     { field: 'inForecast', name: TERMS.inForecast.term, type: 'wholeAmount', sortable: false, help: tooltipText(TERMS.inForecast) },
   ],
   searchFields: ['label'],
-};
+  date: { field: 'month', direction: 'coming', today },
+});
 
 export interface ForecastTabProps {
   book: Book;
@@ -162,8 +185,11 @@ export interface ForecastTabProps {
   onQueryChange?: (query: string) => void;
 }
 
-export function ForecastTab({ book, view, months, payments, variable, onViewChange, query, onQueryChange }: ForecastTabProps) {
-  const config = useMemo(() => paymentsConfig(months), [months]);
+export function ForecastTab({ book, view: wantedView, months, payments, variable, onViewChange, query, onQueryChange }: ForecastTabProps) {
+  const withBudget = hasBudget(book);
+  const view = shownForecastView(wantedView, withBudget);
+  const config = useMemo(() => paymentsConfig(months, book.today), [months, book.today]);
+  const variableListConfig = useMemo(() => variableConfig(book.today), [book.today]);
   const variableRows = useMemo(
     () => variable.map((item): VariableRow => ({ ...item, label: formatMonth(item.month) })),
     [variable],
@@ -184,24 +210,33 @@ export function ForecastTab({ book, view, months, payments, variable, onViewChan
 
   return (
     <>
-      <EuiButtonGroup
-        legend="Ansicht des Forecasts"
-        variant="selection"
-        type="single"
-        idSelected={`${VIEW_ID_PREFIX}${view}`}
-        onChange={(id) => onViewChange(id.slice(VIEW_ID_PREFIX.length) as ForecastViewId)}
-      >
-        {FORECAST_VIEWS.map((item) => (
-          <EuiButton key={item.id} id={`${VIEW_ID_PREFIX}${item.id}`}>
-            {item.label}
-          </EuiButton>
-        ))}
-      </EuiButtonGroup>
+      {withBudget ? (
+        <EuiButtonGroup
+          legend="Ansicht des Forecasts"
+          variant="selection"
+          type="single"
+          idSelected={`${VIEW_ID_PREFIX}${view}`}
+          onChange={(id) => onViewChange(id.slice(VIEW_ID_PREFIX.length) as ForecastViewId)}
+        >
+          {FORECAST_VIEWS.map((item) => (
+            <EuiButton key={item.id} id={`${VIEW_ID_PREFIX}${item.id}`}>
+              {item.label}
+            </EuiButton>
+          ))}
+        </EuiButtonGroup>
+      ) : (
+        // Spec #453, D14: visible text, not a tooltip. The callout "Noch kein Budget" of the page
+        // tells how a budget starts. Ticket #704: the tab has one view then, so the sentence is in
+        // the place of the button group.
+        <EuiText size="s" data-test-subj="reportForecastNoBudget">
+          <p>{FORECAST_WITHOUT_BUDGET_TEXT}</p>
+        </EuiText>
+      )}
       <EuiSpacer size="m" />
       {view === 'zahlungen' ? (
         <ListTable key="zahlungen" config={config} items={payments} query={query} onQueryChange={onQueryChange} />
       ) : (
-        <ListTable key="variabel" config={VARIABLE_CONFIG} items={variableRows} query={query} onQueryChange={onQueryChange} />
+        <ListTable key="variabel" config={variableListConfig} items={variableRows} query={query} onQueryChange={onQueryChange} />
       )}
     </>
   );

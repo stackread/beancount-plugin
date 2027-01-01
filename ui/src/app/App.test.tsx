@@ -52,7 +52,7 @@ describe('App "Haushaltsbuch": frame', () => {
   it('opens the page "Budget > Übersicht" in the frame with one header for an address without a hash (PT-11, Q19)', async () => {
     renderApp('');
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
     expect(document.querySelectorAll('[role="banner"]')).toHaveLength(1);
@@ -67,7 +67,7 @@ describe('App "Haushaltsbuch": frame', () => {
 
   it('has no breadcrumbs and no search field in the header (PG-2)', async () => {
     renderApp('');
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.queryByRole('navigation', { name: 'Seitenpfad' })).toBeNull();
     expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
     expect(within(banner()).queryByRole('searchbox')).toBeNull();
@@ -229,7 +229,7 @@ describe('App "Haushaltsbuch": pages', () => {
   it('shows the page "Übersicht" at #budget/uebersicht with the tables of the demo household (spec #132)', async () => {
     renderApp('#budget/uebersicht');
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Summe Ausgaben' })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
@@ -239,7 +239,7 @@ describe('App "Haushaltsbuch": pages', () => {
   it('keeps the page "Übersicht" when the hash has a query (PG-3)', async () => {
     renderApp('#budget/uebersicht?von=2026-01');
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
   });
@@ -483,7 +483,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
     renderApp(UNKNOWN);
     await goTo(screen.getByRole('link', { name: 'Übersicht öffnen' }).getAttribute('href')!);
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
   });

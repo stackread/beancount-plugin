@@ -17,7 +17,6 @@ import { TERMS, tooltipText } from '../help/terms';
 import {
   BUDGET_STATUS,
   budgetMonthsText,
-  countText,
   LAST_BOOKING_IMPORT_TEXT,
   LAST_BOOKING_LABEL,
   LAST_BOOKING_TITLE,
@@ -58,7 +57,6 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
-      'Suchsyntax anzeigen',
       'Über Budget (3)',
       'Ohne Budget',
       'Gruppe4',
@@ -87,9 +85,9 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
 });
 
 describe('OverviewView: the demo book (PT-16)', () => {
-  it('shows the count line "18 Kategorien in 4 Gruppen" (TB-2)', () => {
+  it('shows the count line "18 Kategorien" (TB-2)', () => {
     renderWithEui(<OverviewView data={demo()} />);
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
   });
 
   it('shows two tables in one panel: income, then the expense groups (V3)', () => {
@@ -197,7 +195,7 @@ describe('OverviewView: group rows that collapse', () => {
     expect(within(table(EXPENSES)).queryByRole('rowheader', { name: 'Miete' })).toBeNull();
     // The other groups, the count line and the footer do not change.
     expect(within(table(EXPENSES)).getByRole('rowheader', { name: 'Lebensmittel' })).toBeInTheDocument();
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
     expect(screen.getByRole('button', { name: 'Gruppe Variabel einklappen' })).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -216,10 +214,10 @@ const helpIcon = (column: string, tableName: string) =>
 
 describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of spec #450)', () => {
   const HELP: Array<[string, string, string]> = [
-    [INCOME, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [INCOME, 'Budget', 'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.'],
     [INCOME, 'Eingenommen', 'Eingenommen: die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.'],
     [INCOME, 'Unterschied zum Budget', 'Unterschied zum Budget: Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.'],
-    [EXPENSES, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [EXPENSES, 'Budget', 'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.'],
     [EXPENSES, 'Ausgegeben', 'Ausgegeben: die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.'],
     [EXPENSES, 'Übrig', 'Übrig: Budget minus Ausgegeben. Ein Betrag mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.'],
   ];
@@ -302,7 +300,16 @@ describe('OverviewView: states', () => {
       />,
     );
     expect(screen.getAllByRole('table')).toHaveLength(1);
-    expect(countLine()).toHaveTextContent('14 Kategorien in 3 Gruppen');
+    expect(countLine()).toHaveTextContent(/^14 Kategorien$/);
+  });
+
+  it('writes the count line with the singular for a book with one category', () => {
+    renderWithEui(
+      <OverviewView
+        data={withBook((book) => ({ ...book, categories: book.categories.filter((category) => category.label === 'Miete') }))}
+      />,
+    );
+    expect(countLine()).toHaveTextContent(/^1 Kategorie$/);
   });
 
   it('shows the period up to the running month in the names of the tables (Q11)', () => {
@@ -332,7 +339,7 @@ describe('OverviewPage: states of the data (ST-4, E-15)', () => {
     renderPage(new FakeSource());
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Übersicht wird geladen' })).toBeInTheDocument();
-    expect(await screen.findByText('18 Kategorien in 4 Gruppen')).toBeInTheDocument();
+    expect(await screen.findByText('18 Kategorien')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
@@ -358,12 +365,6 @@ describe('texts of the page', () => {
     expect(periodText({ from: '2026-12', to: '2026-12' })).toBe('Dezember 2026');
     expect(periodText({ from: '2026-01', to: '2026-12' })).toBe('Jänner–Dezember 2026');
     expect(periodText({ from: '2025-11', to: '2026-02' })).toBe('November 2025–Februar 2026');
-  });
-
-  it('writes the count line with the singular and the plural', () => {
-    expect(countText(18, 4)).toBe('18 Kategorien in 4 Gruppen');
-    expect(countText(1, 1)).toBe('1 Kategorie in 1 Gruppe');
-    expect(countText(1234, 2)).toBe('1.234 Kategorien in 2 Gruppen');
   });
 
   it('writes the tooltip of a group for one and for more categories over the budget', () => {

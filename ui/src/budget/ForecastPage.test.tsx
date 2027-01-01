@@ -150,7 +150,12 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   });
 
   it.each([
-    ['Budget', tooltipText(TERMS.budgetOfPlan), 'Budget: der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen.'],
+    // Spec #453, D5 and D11: the one definition of the budget of a period, as on "Übersicht".
+    [
+      'Budget',
+      tooltipText(TERMS.budgetOfPeriod),
+      'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.',
+    ],
     ['Gebucht', tooltipText(TERMS.bookedInPeriod), 'Gebucht: die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.'],
     ['Forecast', tooltipText(TERMS.forecastOfPeriod), 'Forecast: Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums.'],
   ])('gives the title "%s" of both tables a help icon with its definition (H-4 to H-6)', async (column, text, start) => {
@@ -238,8 +243,35 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
 
   it('searches the fields of the columns: forecast, gebucht', () => {
     renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath="?q=gruppe%3Avariabel%20forecast%3E0" />);
-    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent('Kategorien in 1 Gruppe');
+    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent(/^7 von 18 Kategorien$/);
     expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
+  });
+
+  it('shows the shared toolbar with the toggles, the menu "Gruppe" and the count line with the reset (TB-13)', async () => {
+    const user = userEvent.setup();
+    const onReplace = vi.fn();
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" onReplace={onReplace} />);
+    const countLine = () => document.querySelector('[data-test-subj="overviewCount"]')?.textContent;
+    const group = within(document.querySelector('.euiFilterGroup') as HTMLElement);
+    expect(group.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      expect.stringMatching(/^Über Budget/),
+      expect.stringMatching(/^Ohne Budget/),
+      expect.stringMatching(/^Gruppe/),
+    ]);
+    expect(countLine()).toBe('18 Kategorien');
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
+
+    await user.click(group.getByRole('button', { name: /^Gruppe/ }));
+    await user.click(screen.getByRole('option', { name: /Variabel/ }));
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast?q=gruppe%3Avariabel');
+    expect(countLine()).toBe('7 von 18 Kategorien');
+    expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
+    expect(legendLabels()).not.toContain('Einnahmen');
+
+    await user.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast');
+    expect(countLine()).toBe('18 Kategorien');
+    expect(legendLabels()).toContain('Einnahmen');
   });
 });
 

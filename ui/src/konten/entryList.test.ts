@@ -149,7 +149,7 @@ describe('entryRows (PG-9)', () => {
 describe('entryListConfig (PT-10)', () => {
   const config = entryListConfig({ title: 'Journal', description: 'Alle Einträge.' });
 
-  it('has the columns of the ticket, the 2 filters and the newest first', () => {
+  it('has the columns of the ticket, the 3 filters and the newest first', () => {
     expect(config.columns.map((column) => [column.name, column.type])).toEqual([
       ['Datum', 'date'],
       ['Art', 'text'],
@@ -158,7 +158,7 @@ describe('entryListConfig (PT-10)', () => {
       ['Status', 'status'],
       ['Betrag', 'amount'],
     ]);
-    expect(config.filters?.map((filter) => filter.label)).toEqual(['Art', 'Status']);
+    expect(config.filters?.map((filter) => filter.label)).toEqual(['Art', 'Status', 'Konto']);
     expect(config.filters?.[0].hiddenValues).toEqual(['Konto eröffnet', 'Konto geschlossen']);
     expect(config.defaultSort).toEqual({ field: 'date', direction: 'desc' });
     expect(config.linkField).toBe('description');

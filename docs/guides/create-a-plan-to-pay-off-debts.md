@@ -34,10 +34,11 @@ purchases with a credit card.
 
    Some expenses don't come every month, for example a holiday. They aren't in the plan. If you have such expenses, Claude
    asks if half of what's left each month should stay free for them.
-4. Read the proposal: the payment per month, the last month and the interest until then. It's only a draft. Your budget
-   is still the same. To change it, write for example "Take one year more".
+4. Read the proposal: the payment per month, the last month and the interest until then. It's only a draft. It
+   changes nothing in your book. To change it, write for example "Take one year more".
 5. Look at the draft in the app. Type [`/beancount:report`](../reference/commands/report.md), then select the draft in
-   the menu, under „Plan“. A chart further down shows how each debt shrinks.
+   the menu, under „Plan“. A chart further down shows how each debt shrinks. The tables below it have a search field: for
+   example, `miete` shows only the rent.
 
    [![The page of a draft: „Entwurf löschen“ and „Plan freigeben“ at the top right, the proposal of Claude under them, then the field „Nachricht“ and the numbers of the proposal](../images/app-plan-draft.png)](../images/app-plan-draft.png)
 
@@ -46,7 +47,10 @@ purchases with a credit card.
    „Aktiver Plan“ (active plan) opens, with a message. If you selected the wrong button, select „Rückgängig machen“
    (undo) in this message.
 
-The plan is your budget from the first day of next month. Until then, „Übersicht“ (overview) shows the budget from before.
+The plan is your budget from the first day of next month. Is it your first plan? Then you had no budget until now,
+and the months before the plan stay without one. For these months, „Übersicht“ (overview) says „Dein Plan gilt ab …“
+(your plan starts in …) and shows only what you spent and earned.
+[What a plan adds](see-where-your-money-goes.md#what-a-plan-adds) lists what you see from the first month of the plan.
 
 You can also approve the plan in the chat: tell Claude, check the preview and say yes. And you can have more than one
 draft, for example to compare two dates. Each one has its own line in the menu.
@@ -84,7 +88,7 @@ the Claude desktop app.
 | --- | --- |
 | See the plan | „Aktiver Plan“ |
 | See the next months with the plan | „Forecast“, under „Budget“. The dashed lines are the months to come. |
-| Take the approval back | „Freigabe rückgängig machen“ (undo the approval) on „Aktiver Plan“. Your old budget is back, but not the draft. |
+| Take the approval back | „Freigabe rückgängig machen“ (undo the approval) on „Aktiver Plan“. Your budget is as it was before the approval: with your first plan, you have none again. The draft doesn't come back. |
 | Delete a draft that you don't need | „Entwurf löschen“ (delete the draft) on the draft. The app asks you once more, because the draft doesn't come back. |
 
 ## Example

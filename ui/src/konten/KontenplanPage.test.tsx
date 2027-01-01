@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EuiPageTemplate } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
-import { formatAmount, MINUS, NBSP } from '../format';
+import { formatAmount, formatWholeAmount, MINUS, NBSP } from '../format';
 import { BookDataProvider } from '../data/BookData';
 import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { TERMS, tooltipText } from '../help/terms';
@@ -13,14 +13,14 @@ import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
 import { entriesOfPeriod } from '../report/entries';
-import { accountTree, countRows, entriesOfNode, findNode, runningYear, shownTree } from './accountTree';
-import { kontenplanChartConfig } from './kontenplanChart';
+import { accountTree, entriesOfNode, findNode, runningYear, shownTree } from './accountTree';
+import { treeSearchItems } from '../tree/treeSearch';
+import { kontenplanChart } from './kontenplanChart';
 import {
   KONTENPLAN_HASH,
   KontenplanPage,
   NO_ENTRIES_IN_PERIOD,
   SHOW_THIS_YEAR,
-  countText,
   explanationText,
   kontenplanHash,
   periodOfHash,
@@ -102,9 +102,7 @@ describe('KontenplanPage helpers', () => {
     expect(selectedIdOf('100%')).toBe('100%');
   });
 
-  it('writes the count line and the text under the tree (TB-2, F-11)', () => {
-    expect(countText(15)).toBe('15 Konten und Kategorien');
-    expect(countText(1)).toBe('1 Konto oder Kategorie');
+  it('writes the text under the tree (F-11)', () => {
     expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für Jänner–Dezember 2026.');
     expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für Juli–Dezember 2026.');
     // H-35: a text line has 2 sentences at maximum.
@@ -120,6 +118,95 @@ describe('KontenplanPage helpers', () => {
     expect(rowHash(undefined, { from: '2026-07', to: '2026-12' })).toBe('#konten/kontenplan?von=2026-07&bis=2026-12');
     expect(rowHash('Assets:Bank:Giro', undefined)).toBe('#konten/kontenplan/Assets:Bank:Giro');
   });
+
+  it('keeps the search text of the tree in the links of the tree (spec #451)', () => {
+    expect(rowHash('Assets:Bank:Giro', undefined, 'saldo>100')).toBe('#konten/kontenplan/Assets:Bank:Giro?baum=saldo%3E100');
+    expect(rowHash(undefined, { from: '2026-07', to: '2026-12' }, 'giro')).toBe('#konten/kontenplan?von=2026-07&bis=2026-12&baum=giro');
+  });
+});
+
+describe('Page "Kontenplan": search in the tree (spec #451, ticket #687)', { timeout: 30000 }, () => {
+  const treeField = () => screen.getByRole('combobox', { name: 'Konten und Kategorien durchsuchen' });
+  const entryField = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
+  const names = () => [...tree().querySelectorAll('[data-tree-name]')].map((cell) => cell.textContent);
+  const count = () => document.querySelector('[data-test-subj="treeTableCount"] p')?.textContent;
+  const total = treeSearchItems(shownTree(demoTree, false)).length;
+  const search = async (field: HTMLElement, text: string) => {
+    await userEvent.click(field);
+    await userEvent.paste(text);
+  };
+
+  it('has two search fields with different names', async () => {
+    await renderPage();
+    expect(treeField()).not.toBe(entryField());
+    expect(screen.getAllByRole('combobox', { name: /durchsuchen$/ })).toHaveLength(2);
+  });
+
+  it('writes the text into `baum` and shows the match with its parents and the full sums', async () => {
+    await renderPage('#konten/kontenplan?von=2026-07&bis=2026-12&q=miete');
+    const bank = textOf(treeRow('Bank'));
+    await search(treeField(), 'giro');
+    expect(window.location.hash).toBe('#konten/kontenplan?von=2026-07&bis=2026-12&q=miete&baum=giro');
+    expect(names()).toEqual(['Konten', 'Bank', 'Giro']);
+    expect(count()).toBe(`1 von ${total} Konten und Kategorien`);
+    expect(textOf(treeRow('Bank'))).toBe(bank);
+    expect(entryField()).toHaveValue('miete');
+  });
+
+  it('reads `baum` from the address, and the search of the entries does not change it', async () => {
+    await renderPage('#konten/kontenplan?baum=giro');
+    expect(treeField()).toHaveValue('giro');
+    expect(entryField()).toHaveValue('');
+    await search(entryField(), 'miete');
+    expect(window.location.hash).toBe('#konten/kontenplan?baum=giro&q=miete');
+    expect(names()).toEqual(['Konten', 'Bank', 'Giro']);
+  });
+
+  it('keeps `baum` and the period and drops `q` with a click on a row and with "Alle Konten anzeigen"', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan?von=2026-07&bis=2026-12&q=miete&baum=giro');
+    await user.click(treeRow('Giro').querySelector('td')!);
+    const selected = '#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12&baum=giro';
+    await waitFor(() => expect(window.location.hash).toBe(selected));
+    await goTo(selected);
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    expect(treeField()).toHaveValue('giro');
+    expect(names()).toEqual(['Konten', 'Bank', 'Giro']);
+    expect(screen.getByRole('link', { name: 'Alle Konten anzeigen' })).toHaveAttribute('href', '#konten/kontenplan?von=2026-07&bis=2026-12&baum=giro');
+  });
+
+  it('keeps `baum` when the user selects a period', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan?baum=giro');
+    await user.click(screen.getByRole('button', { name: /^Zeitraum auswählen, / }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan?baum=giro&von=2026-11&bis=2026-11'));
+  });
+
+  it('keeps the selected account and its entries when the search does not find it', async () => {
+    await renderPage('#konten/kontenplan/Assets:Bank:Giro?baum=miete');
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    expect(names()).not.toContain('Giro');
+    expect(entryRows().length).toBeGreaterThan(0);
+  });
+
+  it('finds a closed account only with the switch on, also when it is selected', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan/Assets:Bank:Sparbuch?baum=sparbuch');
+    expect(await screen.findByRole('heading', { name: 'Kein Konto gefunden' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sparbuch', level: 2 })).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Geschlossene Konten anzeigen' }));
+    expect(names()).toEqual(['Konten', 'Bank', 'Sparbuch']);
+    expect(count()).toBe(`1 von ${total + 1} Konten und Kategorien`);
+  });
+
+  it('shows "Kein Konto gefunden", and "Filter zurücksetzen" removes only `baum`', async () => {
+    await renderPage('#konten/kontenplan?q=miete&baum=xyzxyz');
+    const title = screen.getByRole('heading', { name: 'Kein Konto gefunden', level: 3 });
+    await userEvent.click(within(title.closest<HTMLElement>('.euiEmptyPrompt')!).getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(window.location.hash).toBe('#konten/kontenplan?q=miete');
+    expect(count()).toBe(`${total} Konten und Kategorien`);
+  });
 });
 
 describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }, () => {
@@ -132,7 +219,7 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
   it('starts with "Dieses Jahr" and shows the chart of the accounts above the tree', async () => {
     await renderPage();
     expect(periodButton()).toHaveAccessibleName('Zeitraum auswählen, Jänner–Dezember 2026');
-    const expected = kontenplanChartConfig({ tree: demoTree, entries: demo.entries, period: runningYear(demo.today), today: demo.today })!;
+    const expected = kontenplanChart({ tree: demoTree, entries: demo.entries, period: runningYear(demo.today), today: demo.today }).chart!;
     expect(expected.title).toMatch(/^Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026/);
     const chart = chartOf(expected.title);
     expect(chart).toHaveAccessibleName(expected.title);
@@ -176,6 +263,94 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
     expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
   });
 
+  it('shows a line for the securities and a line for the cash account of a selected broker (spec #456, variant A)', async () => {
+    await renderPage('#konten/kontenplan/Assets:Broker');
+    expect(await screen.findByRole('heading', { name: 'Broker', level: 2 })).toBeInTheDocument();
+    const chart = chartOf('Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026');
+    const account = (name: string) => demo.accounts.find((item) => item.account === `Assets:Broker:${name}`)!;
+    // D-33: the description names the last balance of each line. It is the value of the column "Saldo".
+    expect(chart).toHaveAccessibleDescription(
+      `Saldo am Monatsende, Jänner–Dezember 2026. Saldo am Ende des Zeitraums: Wertpapiere ${formatWholeAmount(account('Wertpapiere').balance!)}, Verrechnungskonto ${formatWholeAmount(account('Verrechnungskonto').balance!)}.`,
+    );
+    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Wertpapiere', 'Verrechnungskonto']);
+    expect(textOf(treeRow('Wertpapiere'))).toContain(formatAmount(account('Wertpapiere').balance!));
+    expect(textOf(treeRow('Verrechnungskonto'))).toContain(formatAmount(account('Verrechnungskonto').balance!));
+    // The line "Saldo" beside the entries has the total of the selected row.
+    expect(selectedAmount()).toBe(`Saldo: ${formatAmount(findNode(demoTree, 'Assets:Broker')!.amount!)}`);
+  });
+
+  const WITHOUT_LINE = 'Ohne Linie: Depot, weil für einen Monat des Zeitraums ein Kurs fehlt.';
+  const chartNote = () => document.querySelector('[data-test-subj="timeChartNote"]')?.textContent ?? '';
+
+  it('names "Depot" below the chart and in its description in a period with a month without a price (D6, D-33)', async () => {
+    // Dezember 2025 is the month before the first price of "Depot".
+    await renderPage('#konten/kontenplan?von=2025-12&bis=2026-06');
+    const chart = chartOf('Saldo in € am Monatsende nach Konto, Dezember 2025–Juni 2026');
+    expect(chart).not.toBeNull();
+    expect(chartNote()).toBe(WITHOUT_LINE);
+    expect(chart).toHaveAccessibleDescription(expect.stringContaining(WITHOUT_LINE));
+    expect(within(screen.getByRole('list', { name: 'Legende' })).queryByText('Depot')).toBeNull();
+    // H-35: a text line has 2 sentences at maximum, also with the sentence of the running month.
+    await goTo('#konten/kontenplan?von=2025-12&bis=2026-12');
+    await waitFor(() => expect(chartNote()).toBe(`${WITHOUT_LINE} Dezember 2026 zeigt den Saldo am 07.12.2026.`));
+    expect(sentenceCount(chartNote())).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
+    // "Dieses Jahr" has a price for each month: no such sentence.
+    await goTo(KONTENPLAN_HASH);
+    await waitFor(() => expect(chartNote()).toBe('Dezember 2026 zeigt den Saldo am 07.12.2026.'));
+    expect(chartOf('Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026: die 5 größten Konten')).toHaveAccessibleDescription(
+      expect.not.stringContaining('Ohne Linie'),
+    );
+  });
+
+  it('shows the empty state at the place of the chart for "Depot" in a period with a month without a price (D5, ST-1)', async () => {
+    await renderPage('#konten/kontenplan/Assets:Depot?von=2025-12&bis=2026-06');
+    expect(await screen.findByRole('heading', { name: 'Depot', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
+    const title = screen.getByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum', level: 2 });
+    expect(screen.getByText(`${WITHOUT_LINE} Trag den fehlenden Kurs im Chat nach, oder wähl einen anderen Zeitraum.`)).toBeInTheDocument();
+    // The empty state is at the place of the chart: above the tree.
+    expect(Boolean(title.compareDocumentPosition(tree()) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    // ST-2, FL-8: the action selects the running year, as the empty state of the entries.
+    // "Dieses Jahr" has a price for each month: the line shows, and the empty state does not.
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: SHOW_THIS_YEAR }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Depot?von=2026-01&bis=2026-12'));
+    expect(await screen.findByRole('heading', { name: 'Saldo in € am Monatsende, Depot, Jänner–Dezember 2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum' })).toBeNull();
+  });
+
+  it('shows the empty state of the chart without "Dieses Jahr anzeigen" when the hash has no period', async () => {
+    // "FONDS" has no price in the running year: the default period has an unknown month.
+    const book = demoHousehold();
+    const accounts = book.accounts.map((item) =>
+      item.account === 'Assets:Depot' ? { ...item, monthEnds: item.monthEnds.map((end) => ({ ...end, balance: null })) } : item,
+    );
+    await renderPage('#konten/kontenplan/Assets:Depot', { books: [{ ...book, accounts }], isDemo: true });
+    expect(await screen.findByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: SHOW_THIS_YEAR })).toBeNull();
+  });
+
+  it('shows one button "Dieses Jahr anzeigen" when the chart and the entries both have an empty state (S-9)', async () => {
+    const book = demoHousehold();
+    const accounts = book.accounts.map((item) =>
+      item.account === 'Assets:Depot' ? { ...item, monthEnds: item.monthEnds.map((end) => ({ ...end, balance: null })) } : item,
+    );
+    // "Depot" has its only entry in Dezember 2025: the period has no entry and an unknown month.
+    await renderPage('#konten/kontenplan/Assets:Depot?von=2026-03&bis=2026-06', { books: [{ ...book, accounts }], isDemo: true });
+    expect(await screen.findByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: NO_ENTRIES_IN_PERIOD })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: SHOW_THIS_YEAR })).toHaveLength(1);
+  });
+
+  it('shows no chart and no empty state for a selection without data in the period and without an unknown month', async () => {
+    const book = demoHousehold();
+    const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [], monthEnds: [] }] };
+    await renderPage('#konten/kontenplan/Assets:Bargeld', { books: [empty], isDemo: true });
+    expect(await screen.findByRole('heading', { name: 'Bargeld', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum' })).toBeNull();
+  });
+
   it('shows the empty state with "Dieses Jahr anzeigen" for a period without entries (ST-2, FL-8)', async () => {
     const user = userEvent.setup();
     await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2020-01&bis=2020-12');
@@ -189,7 +364,7 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
   it('keeps the period when the user searches, and the search when the user selects a period (PG-3)', async () => {
     const user = userEvent.setup();
     await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
-    await user.type(screen.getByRole('searchbox'), 'miete');
+    await user.type(screen.getByRole('combobox', { name: 'Einträge durchsuchen' }), 'miete');
     await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12&q=miete'));
     await user.click(periodButton());
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
@@ -206,7 +381,9 @@ describe('Help of the page "Kontenplan" (spec #450)', { timeout: 30000 }, () => 
     await user.hover(icon);
     const text = tooltipText(TERMS.balanceOfAccount);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    // Spec #456, D7: the definition tells how securities and foreign currencies count.
     expect(text.startsWith('Saldo: ')).toBe(true);
+    expect(text).toContain('Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs.');
   });
 
   it('names an account token with its type and gives it no `title` (A-2, H-4a)', async () => {
@@ -255,7 +432,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     ]);
     expect(textOf(treeRow('Kategorien').querySelector('td')!)).toBe('');
     expect(textOf(treeRow('Ausgaben'))).toContain(formatAmount(findNode(demoTree, 'Expenses')!.amount!));
-    expect(screen.getByText(countText(countRows(shownTree(demoTree, false))))).toBeInTheDocument();
+    expect(screen.getByText(`${treeSearchItems(shownTree(demoTree, false)).length} Konten und Kategorien`)).toBeInTheDocument();
     expect(screen.getByText(explanationText(demo.today))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Alle Konten', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Alle Konten anzeigen' })).toBeNull();
@@ -291,6 +468,15 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     const rent = below.filter((entry) => entry.postings.some((posting) => posting.account === 'Expenses:Wohnen:Miete'));
     expect(below.length).toBeGreaterThan(rent.length);
     expect(screen.getByText(new RegExp(`von ${below.length.toLocaleString('de-DE')} Einträgen$`))).toBeInTheDocument();
+  });
+
+  it('shows the filter "Konto" only when the selected part has at most 12 accounts (spec #451)', async () => {
+    const filters = () => [...document.querySelectorAll('.euiFilterButton')].map((button) => button.textContent?.replace(/\d+$/, ''));
+    await renderPage();
+    expect(filters()).toEqual(['Datum', 'Art', 'Status']);
+    await goTo('#konten/kontenplan/Expenses:Wohnen');
+    expect(await screen.findByRole('heading', { name: 'Wohnen', level: 2 })).toBeInTheDocument();
+    expect(filters()).toEqual(['Datum', 'Art', 'Status', 'Konto']);
   });
 
   it('shows positive amounts and "Summe: …" for a category of expenses (F-3)', async () => {
@@ -343,7 +529,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
 
   it('shows the empty state of the entries for an account without entries', async () => {
     const book = demoHousehold();
-    const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [] }] };
+    const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [], monthEnds: [] }] };
     await renderPage('#konten/kontenplan/Assets:Bargeld', { books: [empty], isDemo: true });
     expect(await screen.findByRole('heading', { name: 'Bargeld', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Noch keine Einträge' })).toBeInTheDocument();
@@ -382,7 +568,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
 
   it('tells how to show the closed accounts when the book has only closed accounts (ST-1)', async () => {
     const book = demoHousehold();
-    const closed = { ...book, accounts: [{ account: 'Assets:Alt', type: 'assets' as const, open: '2025-01-01', close: '2025-12-31', balance: 0, units: [] }] };
+    const closed = { ...book, accounts: [{ account: 'Assets:Alt', type: 'assets' as const, open: '2025-01-01', close: '2025-12-31', balance: 0, units: [], monthEnds: [] }] };
     await renderPage(KONTENPLAN_HASH, { books: [closed], isDemo: true });
     expect(screen.getByRole('heading', { name: 'Keine offenen Konten' })).toBeInTheDocument();
     expect(screen.getByText('Schalte „Geschlossene Konten anzeigen“ ein. Dann siehst du die geschlossenen Konten.')).toBeInTheDocument();

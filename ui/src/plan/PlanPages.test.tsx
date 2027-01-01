@@ -301,8 +301,10 @@ describe('proposal of a draft below the chat (spec #134, R6, ticket #191)', () =
       expect(within(item).getByText('Summe')).toBeInTheDocument();
     }
     expect(expenses.querySelectorAll('[data-test-subj="overviewGroupRow"]')).toHaveLength(3);
-    expect(main().getByText('3 Kategorien')).toBeInTheDocument();
-    expect(main().getByText('13 Kategorien')).toBeInTheDocument();
+    // One count line for the 3 categories of the income and the 13 categories of the expenses (spec #451).
+    expect(main().getByText('16 Kategorien')).toBeInTheDocument();
+    expect(income.querySelectorAll('tbody tr')).toHaveLength(3);
+    expect(expenses.querySelectorAll('tbody tr')).toHaveLength(3 + 13);
     expect(main().getByText(/^Nicht jeden Monat gebucht und nicht in der Summe: Sonderzahlungen/)).toBeInTheDocument();
     // H-35: the text line has the form of DataNote.
     expect(expectDataNote('proposalNote')).toHaveTextContent(/^Nicht jeden Monat gebucht und nicht in der Summe: Sonderzahlungen/);

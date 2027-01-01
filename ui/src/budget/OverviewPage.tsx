@@ -27,27 +27,15 @@
 // running month; each period ends in the running month at the latest), ST-2 (the empty state of a
 // period without data has the action "Dieses Jahr anzeigen": a filled button, the one action of an
 // empty state on the EUI page of the empty prompt).
-// The search and the filters (ticket #204): V19 (the search directly below the page header, above
-// the tables), H-18 and H-20b (the accessible name "Kategorien durchsuchen"; the placeholder is an
-// example of the syntax), E-17, H-32 and H-33 (an error shows under the field after a pause, and
-// the tables keep the last valid result with the note in the count line), V16, V29, V30 and FL-9
-// (one filter group: the toggles "Über Budget" and "Ohne Budget" and the menu "Gruppe"; each writes
-// one clause into the search text), CR-4 and A-12 (a pressed toggle has a check icon and
-// `aria-pressed`; its label stays), V28 (no button "Filter zurücksetzen" in the toolbar: the clear
-// button of the field removes the text and each filter; the empty state "Keine Kategorie gefunden"
-// has the action), V31 and H-21 (the button "Suchsyntax anzeigen" under the field opens
-// SyntaxHelp), PG-3 (the search and the collapsed groups are in the hash; typing does not add an
-// entry to the browser history).
-// More EUI pages for the search (read December 2026, CR-15): components/forms/search-and-filter/
-// search-bar/ (it recommends EuiFieldSearch; the query syntax of EuiSearchBar.Query; no reset
-// button), components/forms/layouts/row/ (EuiFormRow with `isInvalid` and `error`; without a label
-// the field has an `aria-label`), components/navigation/buttons/filter-group/ (EuiFilterGroup;
-// EuiFilterButton with `isToggle`, `isSelected`, `hasActiveFilters`, `withNext`; `numFilters` and
-// `numActiveFilters` only for the menu: they count values, not rows), components/forms/selection/
-// selectable/ (EuiSelectable with `aria-label`, `options`, `onChange`), components/containers/
-// popover/ (EuiPopover with `button`, `isOpen`, `closePopover`), components/navigation/buttons/
-// button/ (EuiButton in the empty state), components/containers/flyout/ (SyntaxHelp),
-// utilities/accessibility/ (EuiScreenReaderLive for the error).
+// The search and the filters (ticket #204, spec #451): TB-13 (the shared toolbar of src/list/
+// TableToolbar.tsx with the configuration of src/budget/search.ts), V19 (one search controls the
+// chart and both tables: the toolbar is directly below the page header, the chart is between the
+// toolbar and the tables), TB-2 and FL-9 (one count line with "Filter zurücksetzen", directly above
+// the first table; it counts the categories of both tables), ST-2 (the empty state "Keine Kategorie
+// gefunden" has the action), PG-3 (the search and the collapsed groups are in the hash; typing does
+// not add an entry to the browser history). EUI pages (read December 2026, CR-15): components/
+// navigation/buttons/button/ (EuiButton in the empty state), utilities/accessibility/
+// (EuiScreenReaderLive for the error), and the pages that TableToolbar names.
 // The line chart (ticket #205): V7 to V9 and PT-12 (a TimeChart in its own panel between the
 // search and the tables; src/budget/overviewChart.ts gives its configuration, src/chart/
 // TimeChart.tsx draws it), V19 (the search controls the chart and the tables). EUI pages (read
@@ -86,6 +74,9 @@
 // with a heading), components/navigation/link/ (EuiLink with `href`),
 // components/display/empty-prompt/ and components/templates/page-template/
 // (EuiPageTemplate.EmptyPrompt for a fully empty page).
+// The source of the budget (spec #453: D5 to D7, D10, D15): `BudgetSource` of BudgetSource.tsx
+// directly below the page header of "Übersicht" when its period has a budget month, and the callout
+// "Dein Plan galt bis (Monat)" for a period after the last month of the plan.
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EuiButton,
@@ -93,18 +84,12 @@ import {
   EuiContext,
   EuiDescriptionList,
   EuiEmptyPrompt,
-  EuiFieldSearch,
-  EuiFilterButton,
-  EuiFilterGroup,
   EuiFlexGroup,
   EuiFlexItem,
-  EuiFormRow,
   EuiLink,
   EuiPageTemplate,
   EuiPanel,
-  EuiPopover,
   EuiScreenReaderLive,
-  EuiSelectable,
   EuiSkeletonRectangle,
   EuiSpacer,
   EuiText,
@@ -116,13 +101,13 @@ import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
 import { DataNote } from '../help/DataNote';
 import { InfoPopover } from '../help/InfoPopover';
-import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
-import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
-import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
+import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch, type TableSearch } from '../list/TableToolbar';
+import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, CREATE_PLAN, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { SKELETON_MAPPING } from '../report/ReportPage';
 import type { ReportData } from '../report/types';
+import { BudgetSource } from './BudgetSource';
 import {
   defaultForecastPeriod,
   forecastBudgetMonths,
@@ -130,13 +115,14 @@ import {
   forecastRanges,
   forecastRows,
   forecastStart,
+  planEnd,
+  planOfBudget,
   planPeriod,
 } from './forecast';
 import { GroupedPeriodTable } from './GroupedPeriodTable';
 import {
   budgetMonths,
   daysSinceLastBooking,
-  GROUP_ORDER,
   isoDay,
   lastBookedDay,
   monthsOf,
@@ -149,9 +135,7 @@ import { PeriodControl } from './PeriodControl';
 import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
   budgetMonthsText,
-  countText,
   bookedUntilText,
-  CREATE_PLAN_LABEL,
   FORECAST_HASH,
   FORECAST_TITLE,
   forecastTables,
@@ -167,9 +151,10 @@ import {
   overviewTables,
   PLAN_BASIS_TITLE,
   planBasisFacts,
-  planLaterText,
+  planEndedTitle,
   planLaterTitle,
   periodText,
+  periodWithoutBudgetText,
   VIEW_ACTIVE_PLAN,
   type OverviewTables,
 } from './overview';
@@ -178,20 +163,11 @@ import {
   categorySearch,
   forecastItems,
   forecastSearch,
-  matchingAccounts,
+  matchingRows,
+  NO_CATEGORY,
   parseViewState,
   periodViewQuery,
-  pressedStatuses,
-  selectedGroups,
-  setGroups,
-  STATUS_TOGGLES,
-  toggleCounts,
-  toggleLabel,
-  toggleStatus,
   viewQuery,
-  withoutStatus,
-  type BudgetSearch,
-  type FilterItem,
   type ViewState,
 } from './search';
 
@@ -272,7 +248,7 @@ function NoPlanForecast() {
       body={<p>{NO_PLAN_FORECAST_TEXT}</p>}
       actions={
         <EuiButton fill href={NEW_PLAN_HASH}>
-          {CREATE_PLAN_LABEL}
+          {CREATE_PLAN}
         </EuiButton>
       }
     />
@@ -312,7 +288,7 @@ export interface OverviewViewProps {
   data: ReportData;
   /**
    * The active plan (V20, V23): `null` without a plan; `undefined` when the page does not know it
-   * yet. It only sets the callouts of a period without budget.
+   * yet. It sets the callouts of a period without budget and the block of the source of the budget.
    */
   plan?: ActivePlan | null;
   /**
@@ -365,19 +341,7 @@ function useViewState(
   };
 }
 
-/** The result of the search on the items of a page, and the state of its filters. */
-function useCategoryFilter<I extends FilterItem>(query: string, items: I[], search: BudgetSearch<I>) {
-  // The tables show the result of the last search without an error (H-32, H-33).
-  const { validQuery, queryError } = useQuerySearch(query, search.fields);
-  const found = useMemo(() => matchingAccounts(validQuery, items, search.fields), [validQuery, items, search.fields]);
-  // T3: the count of a toggle is the number of rows that the toggle would show.
-  const { validQuery: baseQuery } = useLastValidQuery(withoutStatus(query, search.filterFields), search.filterFields);
-  const counts = useMemo(() => toggleCounts(baseQuery, items, search.filterFields), [baseQuery, items, search.filterFields]);
-  const examples = useMemo(() => syntaxExamples(search.config, search.fields, items), [search, items]);
-  return { validQuery, queryError, found, counts, examples };
-}
-
-interface BudgetLayoutProps<I extends FilterItem> {
+interface BudgetLayoutProps<I> {
   data: ReportData;
   title: string;
   bookedUntil: string | null;
@@ -395,18 +359,14 @@ interface BudgetLayoutProps<I extends FilterItem> {
   /** The number of rows of the period without the search. */
   allRowCount: number;
   view: ReturnType<typeof useViewState>;
-  search: BudgetSearch<I>;
-  filter: ReturnType<typeof useCategoryFilter<I>>;
-  withBudget: boolean;
-  groupNames: string[];
+  search: TableSearch<I>;
   chart: Omit<TimeChartProps, 'height'> | null;
   tables: OverviewTables | null;
-  rowCount: number;
   budgetNote: string | null;
 }
 
 /** The parts of both pages (V10, V11). The page computes the content; this component shows it. */
-function BudgetLayout<I extends FilterItem>({
+function BudgetLayout<I>({
   data,
   title,
   bookedUntil,
@@ -419,103 +379,13 @@ function BudgetLayout<I extends FilterItem>({
   allRowCount,
   view,
   search,
-  filter,
-  withBudget,
-  groupNames,
   chart,
   tables,
-  rowCount,
   budgetNote,
 }: BudgetLayoutProps<I>) {
-  const { query, collapsed, changeQuery, toggleGroup, selectPeriod } = view;
-  const { queryError, counts, examples } = filter;
-  const pressed = pressedStatuses(query, search.filterFields);
-  const activeGroups = selectedGroups(query, groupNames, search.filterFields);
-  const [isGroupMenuOpen, setIsGroupMenuOpen] = useState(false);
-  // The reference of the search syntax (V31). Its first example is the placeholder (H-20b).
-  const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const { collapsed, toggleGroup, selectPeriod } = view;
   const titleRef = useRef<HTMLSpanElement>(null);
-  const resetFilters = () => changeQuery('');
   const isHome = !period || !home || samePeriod(period, home);
-
-  const toolbar = (
-    <EuiFlexGroup gutterSize="m" alignItems="flexStart" wrap>
-      <EuiFlexItem grow style={{ minWidth: '18em' }} /* ui-standard-ignore: IM-2 c: the search field keeps 18em before the filters wrap below it, EuiFlexItem has no width prop */>
-        {/* The error shows at the field (E-17). EuiFormRow connects it with aria-describedby. */}
-        <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
-          <EuiFieldSearch
-            fullWidth
-            value={query}
-            placeholder={examples[0]?.query ?? search.config.texts.searchPlaceholder}
-            aria-label={search.config.texts.searchPlaceholder}
-            onChange={(event) => changeQuery(event.target.value)}
-            isInvalid={queryError !== null}
-            isClearable
-          />
-        </EuiFormRow>
-        <SyntaxHelpButton isOpen={isHelpOpen} onClick={() => setIsHelpOpen((open) => !open)} buttonRef={helpButtonRef} />
-      </EuiFlexItem>
-      <EuiFlexItem grow={false}>
-        <EuiFilterGroup>
-          {/* V5: without budget months, no row has a status, so the toggles do not show. */}
-          {withBudget &&
-            STATUS_TOGGLES.map((status) => {
-              const isPressed = pressed.includes(status);
-              return (
-                <EuiFilterButton
-                  key={status}
-                  isToggle
-                  isSelected={isPressed}
-                  hasActiveFilters={isPressed}
-                  withNext
-                  // CR-4: a check icon marks the pressed state, not only the color.
-                  iconType={isPressed ? 'check' : undefined}
-                  iconSide="left"
-                  onClick={() => changeQuery(toggleStatus(query, status, search.filterFields))}
-                >
-                  {toggleLabel(status, counts[status])}
-                </EuiFilterButton>
-              );
-            })}
-          <EuiPopover
-            isOpen={isGroupMenuOpen}
-            closePopover={() => setIsGroupMenuOpen(false)}
-            panelPaddingSize="none"
-            button={
-              <EuiFilterButton
-                iconType="chevronSingleDown"
-                iconSide="right"
-                isSelected={isGroupMenuOpen}
-                numFilters={groupNames.length}
-                hasActiveFilters={activeGroups.length > 0}
-                numActiveFilters={activeGroups.length}
-                onClick={() => setIsGroupMenuOpen((open) => !open)}
-              >
-                Gruppe
-              </EuiFilterButton>
-            }
-          >
-            <EuiSelectable
-              aria-label="Gruppe"
-              listProps={{ isVirtualized: false }}
-              options={groupNames.map((group) => ({
-                key: group,
-                label: group,
-                checked: activeGroups.includes(group) ? ('on' as const) : undefined,
-              }))}
-              onChange={(next) => {
-                const selected = next.filter((option) => option.checked === 'on').map((option) => option.label);
-                changeQuery(setGroups(query, selected, groupNames, search.filterFields));
-              }}
-            >
-              {(list) => <div style={{ minWidth: '14em' }} /* ui-standard-ignore: IM-2 c: the list of the groups shows the longest group name on one line */>{list}</div>}
-            </EuiSelectable>
-          </EuiPopover>
-        </EuiFilterGroup>
-      </EuiFlexItem>
-    </EuiFlexGroup>
-  );
 
   return (
     <>
@@ -604,16 +474,16 @@ function BudgetLayout<I extends FilterItem>({
         <EuiPageTemplate.Section>
           {data.loadError && <LoadErrorBanner error={data.loadError} shownBy={`die Seite „${title}“`} />}
           {/* V19: the search controls the chart and the tables, so it is above them. */}
-          {toolbar}
+          <TableToolbar search={search} />
           <EuiSpacer size="m" />
-          {rowCount === 0 ? (
+          {search.matches.length === 0 ? (
             // ST-2: the search and the filters remove each category. The action removes them.
             // PG-17: an empty state in the content of the page is 16 px, h2 under the h1.
             <EuiEmptyPrompt
               titleSize="xs"
-              title={<h2>{search.config.texts.noResults.title}</h2>}
-              body={<p>{search.config.texts.noResults.body}</p>}
-              actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
+              title={<h2>{NO_CATEGORY.title}</h2>}
+              body={<p>{NO_CATEGORY.body}</p>}
+              actions={<EuiButton onClick={search.resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
             />
           ) : (
             <>
@@ -625,11 +495,8 @@ function BudgetLayout<I extends FilterItem>({
                 </>
               )}
               <EuiPanel hasBorder>
-                {/* TB-2: the count at the upper left. */}
-                <EuiText size="xs" data-test-subj="overviewCount">
-                  {countText(rowCount, tables.groupCount)}
-                  {queryError ? `, ${LAST_VALID_NOTE}` : ''}
-                </EuiText>
+                {/* TB-2: one count line for both tables, directly above the first one. */}
+                <TableCount search={search} data-test-subj="overviewCount" />
                 <EuiSpacer size="s" />
                 {tables.income && (
                   <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
@@ -649,16 +516,7 @@ function BudgetLayout<I extends FilterItem>({
       )}
       {/* Announces the error of the search, which shows after a pause. Present from the first
           render (utilities/accessibility/). */}
-      <EuiScreenReaderLive>{queryError ?? ''}</EuiScreenReaderLive>
-      {isHelpOpen && (
-        <SyntaxHelp
-          config={search.config}
-          fields={search.fields}
-          examples={examples}
-          onClose={() => setIsHelpOpen(false)}
-          triggerRef={helpButtonRef}
-        />
-      )}
+      <EuiScreenReaderLive>{search.queryError ?? ''}</EuiScreenReaderLive>
     </>
   );
 }
@@ -695,18 +553,17 @@ export function OverviewView({
   // V5, V20: the months with budget entries. Without one, the page shows only the booked amounts.
   const withBudgetMonths = useMemo(() => (period ? budgetMonths(data.books, period) : []), [data, period]);
   const withBudget = withBudgetMonths.length > 0;
-  const search = categorySearch(withBudget);
-  const filter = useCategoryFilter(view.query, items, search);
-  const rows = useMemo(() => allRows.filter((row) => filter.found.has(row.account)), [allRows, filter.found]);
+  const schema = categorySearch(withBudget);
+  const search = useTableSearch({ schema, items, query: view.query, onQueryChange: view.changeQuery });
+  const rows = useMemo(() => matchingRows(allRows, search.matches), [allRows, search.matches]);
   const tables = useMemo(() => (period ? overviewTables(rows, period, withBudget) : null), [rows, period, withBudget]);
   // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
   // last valid search, as the tables do (H-33).
-  const hasClauses = (filter.validQuery?.ast.clauses.length ?? 0) > 0;
+  const hasClauses = (search.validQuery?.ast.clauses.length ?? 0) > 0;
   const chart = useMemo(
     () => (period ? overviewChartConfig(rows, period, hasClauses, bookedUntil) : null),
     [rows, period, hasClauses, bookedUntil],
   );
-  const groupNames = useMemo(() => GROUP_ORDER.filter((group) => allRows.some((row) => row.group === group)), [allRows]);
 
   // V20, V23: a period without budget tells why. The plan is unknown until it loads: no callout.
   let callouts: ReactNode = null;
@@ -714,13 +571,18 @@ export function OverviewView({
     callouts = (
       <EuiCallOut title={NO_PLAN_TITLE} iconType="flag" data-test-subj="overviewNoPlan">
         <p>
-          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN_LABEL}</EuiLink>
+          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiLink>
         </p>
       </EuiCallOut>
     );
   } else if (period && !withBudget && plan && plan.first_month > period.to) {
     callouts = (
-      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={planLaterText(period)} data-test-subj="overviewPlanLater" />
+      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={periodWithoutBudgetText(period)} data-test-subj="overviewPlanLater" />
+    );
+  } else if (period && !withBudget && plan && planEnd(plan) < period.from) {
+    // Spec #453, D15: the period starts after the last month of the plan.
+    callouts = (
+      <EuiCallOut title={planEndedTitle(plan)} iconType="flag" text={periodWithoutBudgetText(period)} data-test-subj="overviewPlanEnded" />
     );
   }
 
@@ -730,6 +592,8 @@ export function OverviewView({
       title={OVERVIEW_TITLE}
       bookedUntil={bookedUntil}
       periodControl={period && first && running ? { period, ranges, first, last: running } : null}
+      // Spec #453, D5 to D7: the source of the budget. The plan is unknown until it loads: no block.
+      basis={withBudget && plan !== undefined ? <BudgetSource plan={planOfBudget(plan, withBudgetMonths)} /> : undefined}
       callouts={callouts}
       lastBookingDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
@@ -737,12 +601,8 @@ export function OverviewView({
       allRowCount={allRows.length}
       view={view}
       search={search}
-      filter={filter}
-      withBudget={withBudget}
-      groupNames={groupNames}
       chart={chart}
       tables={tables}
-      rowCount={rows.length}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
   );
@@ -804,16 +664,15 @@ export function ForecastView({
   const items = useMemo(() => forecastItems(allRows), [allRows]);
   const withBudgetMonths = useMemo(() => (period ? forecastBudgetMonths(data.books, plan, period) : []), [data, plan, period]);
   const withBudget = withBudgetMonths.length > 0;
-  const search = forecastSearch(withBudget);
-  const filter = useCategoryFilter(view.query, items, search);
-  const rows = useMemo(() => allRows.filter((row) => filter.found.has(row.account)), [allRows, filter.found]);
+  const schema = forecastSearch(withBudget);
+  const search = useTableSearch({ schema, items, query: view.query, onQueryChange: view.changeQuery });
+  const rows = useMemo(() => matchingRows(allRows, search.matches), [allRows, search.matches]);
   const tables = useMemo(() => (period ? forecastTables(rows, period, withBudget) : null), [rows, period, withBudget]);
-  const hasClauses = (filter.validQuery?.ast.clauses.length ?? 0) > 0;
+  const hasClauses = (search.validQuery?.ast.clauses.length ?? 0) > 0;
   const chart = useMemo(
     () => (period ? forecastChartConfig(rows, period, hasClauses, bookedUntil, start, planPeriod(plan)) : null),
     [rows, period, hasClauses, bookedUntil, start, plan],
   );
-  const groupNames = useMemo(() => GROUP_ORDER.filter((group) => allRows.some((row) => row.group === group)), [allRows]);
 
   return (
     <BudgetLayout
@@ -829,12 +688,8 @@ export function ForecastView({
       allRowCount={allRows.length}
       view={view}
       search={search}
-      filter={filter}
-      withBudget={withBudget}
-      groupNames={groupNames}
       chart={chart}
       tables={tables}
-      rowCount={rows.length}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
   );

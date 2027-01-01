@@ -63,6 +63,7 @@ export function EventPage({
           plural: 'Überschreitungen',
           searchPlaceholder: 'Überschreitungen durchsuchen',
         },
+        today: DEMO_OVERRUN_DATE,
         items: (withoutHistory ? [] : DEMO_HISTORY).map((item) => ({
           id: item.id,
           period: item.month,
