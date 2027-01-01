@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EuiPageTemplate } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
-import { formatAmount, MINUS, NBSP } from '../format';
+import { formatAmount, formatWholeAmount, MINUS, NBSP } from '../format';
 import { BookDataProvider } from '../data/BookData';
 import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import { TERMS, tooltipText } from '../help/terms';
@@ -176,6 +176,31 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
     expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
   });
 
+  it('shows a line for the securities and a line for the cash account of a selected broker (spec #456, variant A)', async () => {
+    await renderPage('#konten/kontenplan/Assets:Broker');
+    expect(await screen.findByRole('heading', { name: 'Broker', level: 2 })).toBeInTheDocument();
+    const chart = chartOf('Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026');
+    const account = (name: string) => demo.accounts.find((item) => item.account === `Assets:Broker:${name}`)!;
+    // D-33: the description names the last balance of each line. It is the value of the column "Saldo".
+    expect(chart).toHaveAccessibleDescription(
+      `Saldo am Monatsende, Jänner–Dezember 2026. Saldo am Ende des Zeitraums: Wertpapiere ${formatWholeAmount(account('Wertpapiere').balance!)}, Verrechnungskonto ${formatWholeAmount(account('Verrechnungskonto').balance!)}.`,
+    );
+    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Wertpapiere', 'Verrechnungskonto']);
+    expect(textOf(treeRow('Wertpapiere'))).toContain(formatAmount(account('Wertpapiere').balance!));
+    expect(textOf(treeRow('Verrechnungskonto'))).toContain(formatAmount(account('Verrechnungskonto').balance!));
+    // The line "Saldo" beside the entries has the total of the selected row.
+    expect(selectedAmount()).toBe(`Saldo: ${formatAmount(findNode(demoTree, 'Assets:Broker')!.amount!)}`);
+  });
+
+  it('shows no line for "Depot" in a period with a month without a price (D5)', async () => {
+    await renderPage('#konten/kontenplan/Assets:Depot?von=2025-12&bis=2026-06');
+    expect(await screen.findByRole('heading', { name: 'Depot', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
+    // "Dieses Jahr" has a price for each month: the line shows.
+    await goTo('#konten/kontenplan/Assets:Depot');
+    expect(await screen.findByRole('heading', { name: 'Saldo in € am Monatsende, Depot, Jänner–Dezember 2026' })).toBeInTheDocument();
+  });
+
   it('shows the empty state with "Dieses Jahr anzeigen" for a period without entries (ST-2, FL-8)', async () => {
     const user = userEvent.setup();
     await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2020-01&bis=2020-12');
@@ -206,7 +231,9 @@ describe('Help of the page "Kontenplan" (spec #450)', { timeout: 30000 }, () => 
     await user.hover(icon);
     const text = tooltipText(TERMS.balanceOfAccount);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(text);
+    // Spec #456, D7: the definition tells how securities and foreign currencies count.
     expect(text.startsWith('Saldo: ')).toBe(true);
+    expect(text).toContain('Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs.');
   });
 
   it('names an account token with its type and gives it no `title` (A-2, H-4a)', async () => {
@@ -336,7 +363,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
 
   it('shows the empty state of the entries for an account without entries', async () => {
     const book = demoHousehold();
-    const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [] }] };
+    const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [], monthEnds: [] }] };
     await renderPage('#konten/kontenplan/Assets:Bargeld', { books: [empty], isDemo: true });
     expect(await screen.findByRole('heading', { name: 'Bargeld', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Noch keine Einträge' })).toBeInTheDocument();
@@ -375,7 +402,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
 
   it('tells how to show the closed accounts when the book has only closed accounts (ST-1)', async () => {
     const book = demoHousehold();
-    const closed = { ...book, accounts: [{ account: 'Assets:Alt', type: 'assets' as const, open: '2025-01-01', close: '2025-12-31', balance: 0, units: [] }] };
+    const closed = { ...book, accounts: [{ account: 'Assets:Alt', type: 'assets' as const, open: '2025-01-01', close: '2025-12-31', balance: 0, units: [], monthEnds: [] }] };
     await renderPage(KONTENPLAN_HASH, { books: [closed], isDemo: true });
     expect(screen.getByRole('heading', { name: 'Keine offenen Konten' })).toBeInTheDocument();
     expect(screen.getByText('Schalte „Geschlossene Konten anzeigen“ ein. Dann siehst du die geschlossenen Konten.')).toBeInTheDocument();

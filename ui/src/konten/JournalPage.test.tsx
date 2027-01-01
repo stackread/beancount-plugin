@@ -15,6 +15,8 @@ const demo = demoHousehold();
 const demoData = async (): Promise<ReportData> => ({ books: [demoHousehold()], isDemo: true });
 const SHOWN_AT_FIRST = demo.entries.filter((entry) => entry.type !== 'open' && entry.type !== 'close').length;
 const OPENED = demo.entries.filter((entry) => entry.type === 'open').length;
+/** The rows of the first page of the opened accounts: a page has 25 rows. */
+const OPENED_ON_PAGE = Math.min(OPENED, 25);
 
 const bodyRows = () => screen.getAllByRole('row').filter((row) => within(row).queryAllByRole('columnheader').length === 0);
 // EUI adds hidden marks for a copy of the table ("↦" after a cell, "↵" after a row).
@@ -123,9 +125,9 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     await renderJournal();
     await selectFilter('Art', 'Konto eröffnet');
     expect(search()).toHaveValue('art:"konto eröffnet"');
-    expect(screen.getByText(`1–${OPENED} von ${OPENED} Einträgen`)).toBeInTheDocument();
+    expect(screen.getByText(`1–${OPENED_ON_PAGE} von ${OPENED} Einträgen`)).toBeInTheDocument();
     const rows = bodyRows();
-    expect(rows).toHaveLength(OPENED);
+    expect(rows).toHaveLength(OPENED_ON_PAGE);
     rows.forEach((row) => expect(cellsOf(row)[1]).toBe('Konto eröffnet'));
     // The amount cell and the status cell of an opened account are empty (PG-23).
     expect(cellsOf(rows[0]).slice(4)).toEqual(['', '']);

@@ -10,6 +10,7 @@ import type {
   ReportCategory,
   ReportEntry,
   ReportEvent,
+  ReportMonthEnd,
   ReportNote,
   ReportPosting,
   ReportSchedule,
@@ -81,10 +82,13 @@ export type Units = ReportUnits;
  * full account (F-12). `close` is `null` for an account that is open. `balance` is in euro, with
  * the sign of the book (as a posting); it is `null` when a position has no price. `units` has
  * each position that is not in euro. `monthEnds` has the balance at the end of each month, from
- * the month of the first posting to the month of `today`. The tool always gives it. It is
- * optional here until the demo household and the chart have it (ticket #695 of spec #456).
+ * the month of the first posting to the month of `today`; a category has an empty list
+ * (spec #456). The chart of the page "Kontenplan" reads it.
  */
-export type BookAccount = Omit<ReportAccount, 'monthEnds'> & { monthEnds?: ReportAccount['monthEnds'] };
+export type BookAccount = ReportAccount;
+
+/** The balance of an account at the end of one month ("2026-03"). `null`: a position has no price. */
+export type MonthEnd = ReportMonthEnd;
 
 /**
  * The book of the page: the result of the tool `report_book` after `bookOfResult()`.
