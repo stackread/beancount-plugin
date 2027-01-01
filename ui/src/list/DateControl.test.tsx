@@ -83,6 +83,24 @@ describe('the ranges', () => {
     expect(again.getByRole('button', { current: true })).toHaveTextContent('Letzter Monat');
   });
 
+  it('marks one range when two are equal: the one that the user selected last, else the first', async () => {
+    renderWithEui(<Table schema={byDay} />);
+    type('datum>=01.01.2026 datum<=31.12.2026');
+    const dialog = await open();
+    expect(dialog.getByRole('button', { current: true })).toHaveTextContent('Dieses Jahr');
+    await userEvent.click(dialog.getByRole('button', { name: 'Letzte 12 Monate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect((await open()).getByRole('button', { current: true })).toHaveTextContent('Letzte 12 Monate');
+  });
+
+  it('shows the selected range for a text with an open parenthesis', async () => {
+    renderWithEui(<Table schema={byDay} />);
+    type('(buchung ODER');
+    await userEvent.click((await open()).getByRole('button', { name: 'Letzter Monat' }));
+    expect(field()).toHaveValue('datum>=01.11.2026 datum<=30.11.2026 (buchung ODER');
+    expect(button()).toHaveTextContent('01.11.–30.11.2026');
+  });
+
   it('offers only a range with a row that the table shows without a search', async () => {
     renderWithEui(<Table schema={byDay} />);
     // The row of 2025 has a type that the filter hides at first. A search does not change the ranges.
@@ -122,6 +140,23 @@ describe('the fields', () => {
     expect(field()).toHaveValue('datum<=03.12.2026');
   });
 
+  it('has an example of a day as the placeholder, and goes back to the last valid day after a part of a day', async () => {
+    renderWithEui(<Table schema={byDay} />);
+    type('datum>=01.11.2026');
+    const dialog = await open();
+    const first = () => dialog.getByRole('textbox', { name: 'Erster Tag' });
+    expect(dialog.getByRole('textbox', { name: 'Letzter Tag' })).toHaveAttribute('placeholder', '07.12.2026');
+    await userEvent.click(first());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('.react-datepicker')).toBeNull());
+    // The calendar is closed now and stays closed while the user types.
+    fireEvent.change(first(), { target: { value: '3.1' } });
+    expect(first()).toHaveValue('3.1');
+    await userEvent.tab();
+    expect(first()).toHaveValue('01.11.2026');
+    expect(field()).toHaveValue('datum>=01.11.2026');
+  });
+
   it('has a German calendar that starts on Monday, and stays open after a selected day', async () => {
     renderWithEui(<Table schema={byDay} />);
     const dialog = await open();
@@ -146,7 +181,7 @@ describe('the fields', () => {
     const dialog = await open();
     const first = dialog.getByRole('combobox', { name: 'Erster Monat' });
     expect([...first.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
-      'Alle', 'Februar 2026', 'November 2026', 'Dezember 2026',
+      'Offen', 'Februar 2026', 'November 2026', 'Dezember 2026',
     ]);
     fireEvent.change(first, { target: { value: '2026-11' } });
     expect(field()).toHaveValue('monat>=11.2026');
@@ -154,6 +189,36 @@ describe('the fields', () => {
     fireEvent.change(dialog.getByRole('combobox', { name: 'Letzter Monat' }), { target: { value: '2026-02' } });
     expect(field()).toHaveValue('monat>=02.2026 monat<=02.2026');
     expect(button()).toHaveTextContent('Februar 2026');
+  });
+});
+
+describe('the month fields of more than 12 options', () => {
+  // 12 months with gaps and the option "Offen": 13 options.
+  const months = ['2024-11', '2024-12', '2025-02', '2025-10', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08'];
+  const monthRows = months.map((month): Row => ({ date: null, month, kind: 'Buchung' }));
+  const texts = (select: HTMLElement) => within(select).getAllByRole('option').map((option) => option.textContent);
+
+  it('splits into "Monat" and "Jahr", and the year has the open end', async () => {
+    renderWithEui(<Table schema={byMonth} items={monthRows} />);
+    const dialog = await open();
+    const part = (name: string) => dialog.getByRole('combobox', { name });
+    expect(texts(part('Erster Monat: Jahr'))).toEqual(['Offen', '2024', '2025', '2026']);
+    expect(part('Erster Monat: Monat')).toBeDisabled();
+    expect(texts(part('Erster Monat: Monat'))).toEqual(['Offen']);
+
+    await userEvent.selectOptions(part('Erster Monat: Jahr'), '2025');
+    expect(field()).toHaveValue('monat>=02.2025');
+    expect(part('Erster Monat: Jahr')).toHaveFocus();
+    await userEvent.selectOptions(part('Letzter Monat: Jahr'), '2025');
+    expect(field()).toHaveValue('monat>=02.2025 monat<=10.2025');
+    expect(texts(part('Letzter Monat: Monat'))).toEqual(['Februar', 'Oktober']);
+    await userEvent.selectOptions(part('Erster Monat: Monat'), 'Oktober');
+    expect(field()).toHaveValue('monat>=10.2025 monat<=10.2025');
+    // The year 2024 has no Oktober: the next month of that year.
+    await userEvent.selectOptions(part('Erster Monat: Jahr'), '2024');
+    expect(field()).toHaveValue('monat>=11.2024 monat<=10.2025');
+    await userEvent.selectOptions(part('Erster Monat: Jahr'), 'Offen');
+    expect(field()).toHaveValue('monat<=10.2025');
   });
 });
 

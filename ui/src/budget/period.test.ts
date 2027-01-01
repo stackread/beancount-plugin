@@ -113,5 +113,6 @@ describe('the two month fields', () => {
     expect(clampMonth('2025-07', months)).toBe('2025-07');
     expect(clampMonth('2025-01', months)).toBe('2025-06');
     expect(clampMonth('2026-01', months)).toBe('2025-08');
+    expect(clampMonth('2026-03', ['2026-02', '2026-11'])).toBe('2026-11');
   });
 });

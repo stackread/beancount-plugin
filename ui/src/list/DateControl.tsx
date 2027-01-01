@@ -5,16 +5,16 @@
 //     `isSelected` as the button of a popover)
 //   components/containers/popover/ (EuiPopover with EuiPopoverTitle and `aria-labelledby`;
 //     `initialFocus`, `focusTrapProps`)
-//   components/display/list-group/ (EuiListGroupItem with `label`, `onClick`, `isActive`)
 //   components/forms/date-and-time/date-picker/ (EuiDatePicker: `selected` and `onChange` with
 //     moment objects, `dateFormat`, `locale`, `minDate`, `maxDate`, `openToDate`; the props of
 //     react-datepicker, for example `previousMonthButtonLabel`)
-//   components/forms/selection/basic-select/ and components/forms/layouts/row/ (EuiSelect in
-//     EuiFormRow), utilities/accessibility/ (EuiScreenReaderOnly)
+//   components/forms/layouts/row/ (EuiFormRow), utilities/accessibility/ (EuiScreenReaderOnly)
+//   The pages of the list of the ranges and of the month fields are at the top of RangeParts.tsx.
 // Rules: H-34 and FL-9 (the button changes only the conditions of its field; a typed condition
 // marks it), FL-8 (the ranges), F-8 to F-10 (dates, months, ranges), CR-4 (a check icon marks the
-// selected range), CR-1 (German calendar, calendarLocale.ts), PG-12 (focus), IM-2.
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+// selected range), CR-1 (German calendar, calendarLocale.ts), PG-12 (focus), H-20b (the
+// placeholder is an example of a day), IM-2.
+import { useMemo, useState, type ComponentProps, type FocusEvent } from 'react';
 import moment, { type Moment } from 'moment';
 import {
   EuiButtonEmpty,
@@ -25,15 +25,12 @@ import {
   EuiFlexItem,
   EuiFormRow,
   EuiHorizontalRule,
-  EuiListGroup,
-  EuiListGroupItem,
   EuiPopover,
   EuiPopoverTitle,
   EuiScreenReaderOnly,
-  EuiSelect,
   useGeneratedHtmlId,
 } from '@elastic/eui';
-import { formatMonth } from '../format';
+import { formatDate } from '../format';
 import { CALENDAR_LOCALE } from './calendarLocale';
 import {
   clearDateConditions,
@@ -51,16 +48,13 @@ import {
   type DateField,
   type DateRange,
 } from './dateRange';
+import { VALUE_EXAMPLES } from './querySyntax';
+import { MonthFields, PERIOD_TITLE, RangeList, useMarkedRange, useRangePopover } from './RangeParts';
 import type { DateSetting } from './types';
 
-export const DATE_TITLE = 'Zeitraum auswählen';
-export const FIRST_DAY_LABEL = 'Erster Tag';
-export const LAST_DAY_LABEL = 'Letzter Tag';
-export const FIRST_MONTH_LABEL = 'Erster Monat';
-export const LAST_MONTH_LABEL = 'Letzter Monat';
+const FIRST_DAY_LABEL = 'Erster Tag';
+const LAST_DAY_LABEL = 'Letzter Tag';
 export const RESET_DATE_LABEL = 'Zeitraum zurücksetzen';
-/** The option of a month field for an open end. */
-const OPEN_END = 'Alle';
 const CALENDAR_HINT = 'Mit der Pfeiltaste nach unten wechselst du in den Kalender. Escape schließt ihn.';
 
 const ISO_DAY = 'YYYY-MM-DD';
@@ -80,22 +74,10 @@ export interface DateControlProps<T> {
   changeSearch: (text: string) => void;
 }
 
-/** The closing transition of EuiPopover in EUI 124 (250 ms), and a margin. */
-const POPOVER_CLOSE_MS = 300;
-
 /** The button with the range of the date column, and its popover. */
 export function DateControl<T>({ setting, label, dateField, items, search, changeSearch }: DateControlProps<T>) {
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, setIsOpen, button, closeAndFocus } = useRangePopover();
   const titleId = useGeneratedHtmlId({ prefix: 'dateControlTitle' });
-  const button = useRef<HTMLButtonElement | null>(null);
-  const focusTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(focusTimer.current), []);
-  /** Closes the popover after a selection. The focus goes to the button when the focus trap of EuiPopover is gone (PG-12). */
-  const close = () => {
-    setIsOpen(false);
-    window.clearTimeout(focusTimer.current);
-    focusTimer.current = window.setTimeout(() => button.current?.focus(), POPOVER_CLOSE_MS);
-  };
   const { field, unit } = dateField;
   const dates = useMemo(
     () => items.map((item) => field.valueOf(item)).filter((value): value is string => typeof value === 'string' && value !== ''),
@@ -103,6 +85,7 @@ export function DateControl<T>({ setting, label, dateField, items, search, chang
   );
   const ranges = useMemo(() => rangesWithRows(namedRanges(setting), dates), [setting, dates]);
   const { range, isCustom, canReset } = readDateCondition(search, dateField);
+  const [markedId, markRange] = useMarkedRange(ranges, (named) => !isCustom && isSameRange(named.range, range));
   const text = isCustom ? CUSTOM_CONDITION : dateRangeText(range, unit);
   const change = (next: DateRange) => changeSearch(writeDateRange(search, dateField, next));
   const fieldProps = { range, dates, today: setting.today, onChange: change };
@@ -122,39 +105,29 @@ export function DateControl<T>({ setting, label, dateField, items, search, chang
             isSelected={isOpen}
             hasActiveFilters={text !== null}
             // The column stands first: the period control of a page has the same title (FL-8).
-            aria-label={`${text === null ? label : `${label}: ${text}`}, ${DATE_TITLE}`}
+            aria-label={`${text === null ? label : `${label}: ${text}`}, ${PERIOD_TITLE}`}
           >
             {text ?? label}
           </EuiFilterButton>
         }
       >
-        <EuiPopoverTitle id={titleId}>{DATE_TITLE}</EuiPopoverTitle>
-        <div style={{ width: '24em' }} /* ui-standard-ignore: IM-2 c: the two fields of the range with a date each need 24em */>
+        <EuiPopoverTitle id={titleId}>{PERIOD_TITLE}</EuiPopoverTitle>
+        <div style={{ width: unit === 'month' ? '18em' : '24em' }} /* ui-standard-ignore: IM-2 c: the two fields of a day next to each other need 24em, the month fields 18em as in the period control */>
           {ranges.length > 0 && (
             <>
-              <EuiListGroup maxWidth={false}>
-                {ranges.map((named) => {
-                  const isSelected = !isCustom && isSameRange(named.range, range);
-                  return (
-                    <EuiListGroupItem
-                      key={named.id}
-                      label={named.label}
-                      isActive={isSelected}
-                      // "empty" keeps the labels of the other ranges in one line (CR-4).
-                      iconType={isSelected ? 'check' : 'empty'}
-                      aria-current={isSelected ? 'true' : undefined}
-                      onClick={() => {
-                        close();
-                        change(named.range);
-                      }}
-                    />
-                  );
-                })}
-              </EuiListGroup>
+              <RangeList
+                ranges={ranges}
+                markedId={markedId}
+                onSelect={(named) => {
+                  markRange(named.id);
+                  closeAndFocus();
+                  change(named.range);
+                }}
+              />
               <EuiHorizontalRule margin="s" />
             </>
           )}
-          {unit === 'month' ? <MonthFields {...fieldProps} /> : <DayFields {...fieldProps} />}
+          {unit === 'month' ? <MonthRange {...fieldProps} /> : <DayFields {...fieldProps} />}
           <EuiHorizontalRule margin="s" />
           <EuiFlexGroup justifyContent="flexEnd" responsive={false}>
             <EuiFlexItem grow={false}>
@@ -162,7 +135,7 @@ export function DateControl<T>({ setting, label, dateField, items, search, chang
                 size="s"
                 isDisabled={!canReset}
                 onClick={() => {
-                  close();
+                  closeAndFocus();
                   changeSearch(clearDateConditions(search, dateField));
                 }}
               >
@@ -229,6 +202,10 @@ interface DayFieldProps extends Pick<ComponentProps<typeof EuiDatePicker>, 'star
 function DayField({ label, day, openTo, onChange, ...limits }: DayFieldProps) {
   const labelId = useGeneratedHtmlId({ prefix: 'dayFieldLabel' });
   const hintId = useGeneratedHtmlId({ prefix: 'dayFieldHint' });
+  // react-datepicker removes a part of a day when its calendar closes, but not when the user typed
+  // it below a closed calendar. A new key renders the field again with its last valid day.
+  const [resets, setResets] = useState(0);
+  const shownDay = day === null ? '' : formatDate(day);
   // EUI 124 gives the input of the calendar an English `aria-label` and has no prop for it. A
   // `customInput` moves the focus into the calendar at once, so the user cannot type a day.
   // `aria-labelledby` wins over `aria-label`. EuiDatePicker passes these three props to
@@ -243,6 +220,11 @@ function DayField({ label, day, openTo, onChange, ...limits }: DayFieldProps) {
     <>
       <EuiFormRow label={<span id={labelId}>{label}</span>} fullWidth>
         <EuiDatePicker
+          key={resets}
+          // EUI also calls `onBlur` without an event, when it closes the calendar.
+          onBlur={(event?: FocusEvent<HTMLInputElement>) => {
+            if (event && event.target.value !== shownDay) setResets((count) => count + 1);
+          }}
           {...limits}
           {...germanNames}
           selected={day === null ? null : toMoment(day)}
@@ -254,7 +236,7 @@ function DayField({ label, day, openTo, onChange, ...limits }: DayFieldProps) {
           // The buttons of the months only show a month. They do not select a day.
           adjustDateOnChange={false}
           locale={CALENDAR_LOCALE}
-          placeholder="TT.MM.JJJJ"
+          placeholder={VALUE_EXAMPLES.day}
           compressed
           fullWidth
         />
@@ -267,35 +249,23 @@ function DayField({ label, day, openTo, onChange, ...limits }: DayFieldProps) {
 }
 
 /** The fields "Erster Monat" and "Letzter Monat". They offer the months of the rows and of the range. */
-function MonthFields({ range, dates, onChange }: RangeFieldsProps) {
-  const from = range.from?.slice(0, 7) ?? '';
-  const to = range.to?.slice(0, 7) ?? '';
-  const months = [...new Set([...dates.map((date) => date.slice(0, 7)), from, to])].filter((month) => month !== '').sort();
-  const options = [{ value: '', text: OPEN_END }, ...months.map((month) => ({ value: month, text: formatMonth(month) }))];
+function MonthRange({ range, dates, onChange }: RangeFieldsProps) {
+  const from = range.from?.slice(0, 7) ?? null;
+  const to = range.to?.slice(0, 7) ?? null;
+  const months = [...new Set([...dates.map((date) => date.slice(0, 7)), from, to])].filter((month) => month !== null).sort();
   return (
-    <EuiFlexGroup gutterSize="s" responsive={false}>
-      <EuiFlexItem>
-        <EuiFormRow label={FIRST_MONTH_LABEL} fullWidth>
-          <EuiSelect
-            compressed
-            fullWidth
-            options={options}
-            value={from}
-            onChange={({ target: { value } }) => onChange(withFirst(range, value === '' ? null : firstDayOf(value), 'month'))}
-          />
-        </EuiFormRow>
-      </EuiFlexItem>
-      <EuiFlexItem>
-        <EuiFormRow label={LAST_MONTH_LABEL} fullWidth>
-          <EuiSelect
-            compressed
-            fullWidth
-            options={options}
-            value={to}
-            onChange={({ target: { value } }) => onChange(withLast(range, value === '' ? null : lastDayOf(value), 'month'))}
-          />
-        </EuiFormRow>
-      </EuiFlexItem>
-    </EuiFlexGroup>
+    <MonthFields
+      from={from}
+      to={to}
+      months={months}
+      hasOpenEnd
+      onChange={(end, month) =>
+        onChange(
+          end === 'from'
+            ? withFirst(range, month === null ? null : firstDayOf(month), 'month')
+            : withLast(range, month === null ? null : lastDayOf(month), 'month'),
+        )
+      }
+    />
   );
 }

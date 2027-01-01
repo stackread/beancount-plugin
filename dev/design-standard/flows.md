@@ -98,7 +98,8 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
   - A page whose amounts are amounts of a month, for example a budget, has a period of whole
     months. Its control is a button with the period as text, for example "Jänner–Dezember 2026"
     (F-10). The button opens a popover with the ranges and the two fields "Erster Monat" and
-    "Letzter Monat". The selected range has a check icon (CR-4). The fields offer only the months
+    "Letzter Monat". The selected range has a check icon (CR-4). When two ranges are equal, only the
+    range that the end user selected last has it, else the first one. The fields offer only the months
     that the page can show. Do not use a date picker that selects a day.
   - A table with a date column has a date button in its toolbar (TB-13). It limits only the table. So
     a page can have a period in the page header and a date button: an exception to "one control".
@@ -107,6 +108,7 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
       shows "Eigene Bedingung".
     - Its popover has the ranges, two fields and "Zeitraum zurücksetzen". A column of days has the
       fields "Erster Tag" and "Letzter Tag", a column of months "Erster Monat" and "Letzter Monat".
+      An open end of a month field is "Offen".
     - Rows of the past have the five ranges of a page. Coming rows have the ranges of a forecast. A
       coming range starts on the first day of the running month, so that an overdue payment of this
       month is in it.
