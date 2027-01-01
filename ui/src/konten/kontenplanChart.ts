@@ -23,6 +23,8 @@ import { ACCOUNTS_GROUP, balanceAtMonthEnd, categoryMonthAmount, lastDayOfMonth,
 
 /** The most lines in the chart (BU-1, D-26). */
 export const MAX_LINES = 5;
+/** The most names of rows without a line in the text line (D6). */
+const MAX_NAMES = 3;
 
 export type KontenplanChartConfig = Pick<TimeChartProps, 'title' | 'description' | 'series' | 'unit' | 'explanation'>;
 
@@ -45,20 +47,27 @@ interface Line {
   size: number;
 }
 
-/**
- * The configuration of the chart, or `null` when the page shows no chart: a period of 1 month, or
- * a selection without data in the period (no line, or each value is 0).
- */
-export function kontenplanChartConfig({ tree, selected, entries, period, today }: KontenplanChartInput): KontenplanChartConfig | null {
+/** The rows of the chart: the row that gives them, the lines with data and the rows without a line. */
+interface ChartRows {
+  base: AccountNode;
+  months: ReturnType<typeof monthsOf>;
+  /** Each line with a value that is not 0, in the order of the tree. */
+  withData: Line[];
+  /** Each row with an unknown month in the period: it has no line (D5). */
+  unknown: AccountNode[];
+}
+
+/** The rows of the chart, or `null` for a period of 1 month (C-3) or a tree without accounts. */
+function chartRows({ tree, selected, entries, period, today }: KontenplanChartInput): ChartRows | null {
   const months = monthsOf(period);
   if (months.length < 2) return null;
   const base = selected ?? tree.find((node) => node.id === ACCOUNTS_GROUP);
   if (!base) return null;
   const isCategory = base.isCategory;
   const candidates = base.children.length > 0 ? base.children : [base];
-  const isSplit = base.children.length > 0;
 
   const lines: Line[] = [];
+  const unknown: AccountNode[] = [];
   for (const node of candidates) {
     if (isCategory) {
       const values = months.map((month) => categoryMonthAmount(node, entries, today, month));
@@ -66,13 +75,49 @@ export function kontenplanChartConfig({ tree, selected, entries, period, today }
     } else {
       const balances = months.map((month) => balanceAtMonthEnd(node, month));
       // A balance that is not known has no line: a line with a gap would be wrong.
-      if (balances.some((value) => value === null)) continue;
+      if (balances.some((value) => value === null)) {
+        unknown.push(node);
+        continue;
+      }
       const values = balances as number[];
       lines.push({ node, values, size: Math.abs(values[values.length - 1]) });
     }
   }
-  const withData = lines.filter((line) => line.values.some((value) => value !== 0));
-  if (withData.length === 0) return null;
+  return { base, months, withData: lines.filter((line) => line.values.some((value) => value !== 0)), unknown };
+}
+
+/** The title and the description of the empty state at the place of the chart (ST-1). */
+export interface KontenplanChartEmpty {
+  title: string;
+  body: string;
+}
+
+/**
+ * The empty state at the place of the chart (D5), or `null`: no row has a line, and one row or
+ * more has an unknown month in the period. ST-2 ("Action only in the chat"): the page cannot write
+ * a price, and the plugin has no command for it, so the description tells what to do in the chat.
+ * A different period can have each price: the period control is in the page header (FL-8).
+ */
+export function kontenplanChartEmpty(input: KontenplanChartInput): KontenplanChartEmpty | null {
+  const rows = chartRows(input);
+  if (!rows || rows.withData.length > 0 || rows.unknown.length === 0) return null;
+  return {
+    title: 'Kein Diagramm für diesen Zeitraum',
+    body: `${withoutLineText(rows.unknown)} Trag den fehlenden Kurs im Chat nach, oder wähl einen anderen Zeitraum.`,
+  };
+}
+
+/**
+ * The configuration of the chart, or `null` when the page shows no chart: a period of 1 month, or
+ * a selection without data in the period (no line, or each value is 0).
+ */
+export function kontenplanChartConfig(input: KontenplanChartInput): KontenplanChartConfig | null {
+  const rows = chartRows(input);
+  if (!rows || rows.withData.length === 0) return null;
+  const { base, months, withData, unknown } = rows;
+  const { period, today } = input;
+  const isCategory = base.isCategory;
+  const isSplit = base.children.length > 0;
   const shown = [...withData]
     .sort((a, b) => b.size - a.size || a.node.name.localeCompare(b.node.name, 'de'))
     .slice(0, MAX_LINES);
@@ -99,15 +144,32 @@ export function kontenplanChartConfig({ tree, selected, entries, period, today }
   const top = isTop
     ? ` ${formatCount(withData.length)} ${plural} haben Daten, das Diagramm zeigt die ${formatCount(MAX_LINES)} größten.`
     : '';
-  const description = isCategory
-    ? `Betrag je Monat, ${range}. Summen im Zeitraum: ${values}.${top}`
-    : `Saldo am Monatsende, ${range}. Saldo am Ende des Zeitraums: ${values}.${top}`;
+  // D6, D-33: the description has the sentence of the rows without a line, as the text line.
+  const withoutLine = unknown.length > 0 ? withoutLineText(unknown) : undefined;
+  const description =
+    (isCategory
+      ? `Betrag je Monat, ${range}. Summen im Zeitraum: ${values}.${top}`
+      : `Saldo am Monatsende, ${range}. Saldo am Ende des Zeitraums: ${values}.${top}`) + (withoutLine ? ` ${withoutLine}` : '');
 
   // The running month ends after the last booked day: its point is the balance of that day.
-  const explanation =
+  const runningMonth =
     !isCategory && period.to === today.slice(0, 7) && today < lastDayOfMonth(period.to)
       ? `${formatMonth(period.to)} zeigt den Saldo am ${formatDate(today)}.`
       : undefined;
+  // D6, H-35: 2 sentences at maximum: first the rows without a line, then the running month.
+  const explanation = [withoutLine, runningMonth].filter((text) => text !== undefined).join(' ') || undefined;
 
   return { title: `${measure}${split}, ${range}${cut}`, description, unit: 'month', series, explanation };
+}
+
+/**
+ * The sentence of the rows without a line and the reason (D6): "Ohne Linie: Depot, weil für einen
+ * Monat des Zeitraums ein Kurs fehlt." It names 3 rows at maximum, then "und 2 weitere". It names
+ * no currency: the tree shows the positions of a row.
+ */
+export function withoutLineText(rows: readonly AccountNode[]): string {
+  const more = rows.length - MAX_NAMES;
+  const names =
+    rows.slice(0, MAX_NAMES).map((row) => row.name).join(', ') + (more > 0 ? ` und ${formatCount(more)} weitere` : '');
+  return `Ohne Linie: ${names}, weil für einen Monat des Zeitraums ein Kurs fehlt.`;
 }
