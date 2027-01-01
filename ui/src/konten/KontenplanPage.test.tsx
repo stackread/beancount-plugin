@@ -189,7 +189,7 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
   it('keeps the period when the user searches, and the search when the user selects a period (PG-3)', async () => {
     const user = userEvent.setup();
     await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
-    await user.type(screen.getByRole('searchbox'), 'miete');
+    await user.type(screen.getByRole('combobox'), 'miete');
     await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12&q=miete'));
     await user.click(periodButton());
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));

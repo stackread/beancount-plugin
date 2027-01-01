@@ -109,7 +109,7 @@ describe('Catalog', () => {
     renderCatalog('#buchungen?q=betrag%3E100');
     expect(screen.getByRole('link', { name: 'Buchungen' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { name: 'Buchungen', level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' })).toHaveValue('betrag>100');
+    expect(screen.getByRole('combobox', { name: 'Buchungen durchsuchen' })).toHaveValue('betrag>100');
     // The demo data have 60 transactions. The search shows fewer.
     expect(screen.queryByText(/von 60 Buchungen/)).not.toBeInTheDocument();
     expect(screen.getByText(/von \d+ Buchung/)).toBeInTheDocument();

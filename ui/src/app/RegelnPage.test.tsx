@@ -48,7 +48,7 @@ const places = () =>
     .getAllByRole('row')
     .slice(1)
     .map((row) => within(row).getAllByRole('cell')[0].textContent?.replace(/^Reihenfolge|[↦↵]/g, ''));
-const search = () => screen.getByRole('searchbox', { name: 'Regeln durchsuchen' });
+const search = () => screen.getByRole('combobox', { name: 'Regeln durchsuchen' });
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);

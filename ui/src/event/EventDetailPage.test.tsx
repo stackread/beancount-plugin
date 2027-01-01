@@ -5,6 +5,7 @@ import { EuiPageTemplate, EuiProvider } from '@elastic/eui';
 import { EventPage, eventTabHref } from '../catalog/EventPage';
 import { EventDetailPage, type EventDetailPageProps, type EventHistoryItem } from './EventDetailPage';
 import { NBSP } from '../format';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 function renderInTemplate(node: React.ReactNode) {
   return render(
@@ -100,9 +101,10 @@ describe('EventDetailPage with the demo data', () => {
 
   it('gives the history table the search toolbar and the count line (TB-2, TB-13)', () => {
     renderInTemplate(<EventPage />);
-    expect(screen.getByRole('searchbox', { name: 'Überschreitungen durchsuchen' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Überschreitungen durchsuchen' })).toBeInTheDocument();
     expect(screen.getByText('2 Überschreitungen')).toBeInTheDocument();
+    showSyntaxHelp(screen.getByRole('combobox', { name: 'Überschreitungen durchsuchen' }));
+    expect(screen.getByRole('heading', { name: 'Suchsyntax der Überschreitungen' })).toBeInTheDocument();
   });
 
   it('shows an empty state with an action when there are no earlier events (ST-1)', () => {
@@ -145,7 +147,7 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
   it('shows only the rows with a word of the event and tells "N von M" in the count line', async () => {
     renderInTemplate(<EventDetailPage {...props()} />);
     expect(screen.getByText('3 Unterschiede')).toBeInTheDocument();
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'familienfeier');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'familienfeier');
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(cellTexts(bodyRows()[0])).toEqual(['Mai 2026', 'Familienfeier mit 20 Gästen', '−77 €']);
     expect(screen.getByText('1 von 3 Unterschieden')).toBeInTheDocument();
@@ -153,7 +155,7 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
 
   it('reads the fields of the column titles: a value as a number (H-28, H-30)', async () => {
     renderInTemplate(<EventDetailPage {...props()} />);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'unterschied>100');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'unterschied>100');
     await waitFor(() => expect(bodyRows()).toHaveLength(2));
     expect(bodyRows().map((row) => cellTexts(row)[0])).toEqual(['September 2026', 'Februar 2026']);
   });
@@ -173,7 +175,7 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
 
   it('shows the empty state of the search with "Filter zurücksetzen" (ST-2, FL-9)', async () => {
     renderInTemplate(<EventDetailPage {...props()} />);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
     expect(await screen.findByRole('heading', { name: 'Keine Unterschiede gefunden' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
@@ -183,16 +185,16 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
   it('takes the search text of the page and tells each change (PG-3)', async () => {
     const changes: string[] = [];
     renderInTemplate(<EventDetailPage {...props({ query: 'jahresabrechnung', onQueryChange: (text) => changes.push(text) })} />);
-    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('jahresabrechnung');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('jahresabrechnung');
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'x');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'x');
     expect(changes).toEqual(['jahresabrechnungx']);
   });
 
   it('keeps the empty state of the history without the toolbar (ST-1)', () => {
     renderInTemplate(<EventDetailPage {...props({ items: [] })} />);
     expect(screen.getByRole('heading', { name: 'Keine früheren Überschreitungen' })).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });
 

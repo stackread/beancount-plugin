@@ -9,6 +9,7 @@ import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { REPORT_HASH, ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 stubChartSize();
 
@@ -220,7 +221,7 @@ describe('tab "Unterschiede"', () => {
   it('reads the amount and month columns as fields of the search syntax (spec #81)', async () => {
     await renderReport('#bericht/unterschiede');
     const all = rows().length;
-    const search = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' });
     fireEvent.change(search, { target: { value: 'budget>=0 monat:2026' } });
     await waitFor(() => expect(rows()).toHaveLength(all));
     fireEvent.change(search, { target: { value: 'monat:10.2026' } });
@@ -233,7 +234,7 @@ describe('tab "Unterschiede"', () => {
   it('closes the details when the syntax reference opens: one flyout next to the list (H-11)', async () => {
     await renderReport(`#bericht/unterschiede/${CAR}`);
     expect(within(flyout()).getByRole('heading', { name: 'Auto im August 2026' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    showSyntaxHelp(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }));
     await waitFor(() => expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1));
     expect(within(flyout()).getByRole('heading', { name: 'Suchsyntax der Unterschiede' })).toBeInTheDocument();
     expect(hash()).toBe('#bericht/unterschiede');

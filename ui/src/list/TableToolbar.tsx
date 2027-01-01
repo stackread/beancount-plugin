@@ -5,8 +5,7 @@
 // them with its own `SearchSchema`. The three parts do not need to be next to each other: a page can
 // have a chart between the toolbar and the count line.
 // EUI pages (read December 2026, CR-15, IM-1):
-//   components/forms/search-and-filter/search/ (EuiFieldSearch inside EuiFormRow, fullWidth,
-//     isInvalid, isClearable)
+//   The pages of the search field with its suggestions are at the top of SuggestField.tsx.
 //   components/forms/search-and-filter/search-bar/ (the query syntax of EuiSearchBar.Query).
 //     The component EuiSearchBar is not used. Its grammar rejects German amounts and dates. It
 //     reads a field name with an umlaut as free text, and its errors are English.
@@ -23,22 +22,21 @@
 //     around the list)
 //   components/containers/popover/ (EuiPopover with panelPaddingSize="none" and anchorPosition)
 //   components/containers/flyout/ (the push flyout of SyntaxHelp next to the details of a row)
-//   components/navigation/link/ (the count line has no link; SyntaxHelpButton is an
-//     EuiButtonEmpty, spec #132 V31)
+//   components/navigation/link/ (EuiLink with onClick is a button: the action of the error line)
 //   utilities/accessibility/ (EuiScreenReaderLive: present from the first render, not in a
 //     conditional wrapper)
 // Rules: TB-2 and TB-13 (the count line and the toolbar of each table), FL-9 (a filter is a clause
 // of the search text; the last valid result stays), H-20b (the placeholder is an example), H-21
-// (the button under the field), H-22 and H-24 (the reference), H-28 to H-34 (the search syntax),
+// (the last entry of the suggestions), H-36 (the suggestions), H-22 and H-24 (the reference), H-28 to H-34 (the search syntax),
 // E-17 (the error at the field after a pause), PG-3 (the search text in the URL through `query`
 // and `onQueryChange`), IM-2 (custom CSS only with a marker).
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import {
   EuiButtonEmpty,
-  EuiFieldSearch,
   EuiFlexGroup,
   EuiFlexItem,
   EuiFormRow,
+  EuiLink,
   EuiPopover,
   EuiSelectable,
   EuiSpacer,
@@ -48,7 +46,8 @@ import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 import { formatCount, formatCountRange } from '../format';
 import { listedItems, shownFilters } from './filters';
 import { executeQuery, queryFields, type ParsedQuery, type QueryField } from './querySyntax';
-import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from './SyntaxHelp';
+import { SuggestField, type SuggestFieldControl } from './SuggestField';
+import { SYNTAX_HELP_BUTTON, SyntaxHelp, syntaxExamples } from './SyntaxHelp';
 import { ToolbarFilters } from './ToolbarFilters';
 import type { SearchSchema, SearchTexts } from './types';
 import { LAST_VALID_NOTE, useQuerySearch } from './useQuerySearch';
@@ -156,7 +155,7 @@ export interface TableToolbarProps<T> {
   columns?: { options: ToolbarColumn[]; onChange: (hidden: Set<string>) => void };
   /** The id of the row whose details are open. The syntax reference closes when it is set (PT-8). */
   openItemId?: string;
-  /** Closes the details of the open row. The button "Suchsyntax anzeigen" calls it first (H-11). */
+  /** Closes the details of the open row. The entry "Suchsyntax anzeigen" calls it first (H-11). */
   onCloseItem?: () => void;
 }
 
@@ -169,12 +168,11 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
   const { schema, items, fields, search, queryError, changeSearch } = state;
   // The syntax reference of the table (H-21). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
-  const helpButtonRef = useRef<HTMLButtonElement>(null);
-  // The examples come from the items that show at first, so that an example finds a row.
-  const examples = useMemo(
-    () => syntaxExamples(schema, fields, listedItems(schema, items, [])),
-    [schema, fields, items],
-  );
+  const fieldRef = useRef<SuggestFieldControl>(null);
+  // The items that show at first. The examples and the suggested values come from them, so that an
+  // example or a value finds a row.
+  const firstItems = useMemo(() => listedItems(schema, items, []), [schema, items]);
+  const examples = useMemo(() => syntaxExamples(schema, fields, firstItems), [schema, fields, firstItems]);
   // The details of a row open in the same place (PT-8). One flyout shows next to the table: the
   // reference closes when the details open, and the details close before the reference opens.
   const [isHelpPending, setIsHelpPending] = useState(false);
@@ -186,10 +184,8 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
       setIsHelpOpen(true);
     }
   }, [openItemId, isHelpPending]);
-  const toggleHelp = () => {
-    if (isHelpOpen) {
-      setIsHelpOpen(false);
-    } else if (openItemId !== undefined && onCloseItem) {
+  const showHelp = () => {
+    if (openItemId !== undefined && onCloseItem) {
       setIsHelpPending(true);
       onCloseItem();
     } else {
@@ -222,22 +218,32 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
         )}
         <EuiFlexItem grow style={{ minWidth: '16em' }} /* ui-standard-ignore: IM-2 c: the search field with its example query needs 16em */>
           {/* The error shows at the field, not in a tooltip or a toast (E-17, AP-8). EuiFormRow
-              connects it with aria-describedby. */}
-          <EuiFormRow fullWidth isInvalid={queryError !== null} error={queryError ?? undefined}>
-            <EuiFieldSearch
-              fullWidth
+              connects it with aria-describedby. Two messages name the syntax reference, so the
+              error has its action too. The list of suggestions covers the error while it is open. */}
+          <EuiFormRow
+            fullWidth
+            isInvalid={queryError !== null}
+            error={
+              queryError === null ? undefined : (
+                <>
+                  {queryError} <EuiLink onClick={showHelp}>{SYNTAX_HELP_BUTTON}</EuiLink>
+                </>
+              )
+            }
+          >
+            <SuggestField
+              controlRef={fieldRef}
               value={search}
+              onChange={changeSearch}
+              schema={schema}
+              fields={fields}
+              items={firstItems}
               // An example of the syntax (H-20b). The accessible name tells what the field searches.
               placeholder={examples[0]?.query ?? schema.texts.searchPlaceholder}
-              aria-label={schema.texts.searchPlaceholder}
-              onChange={(event) => changeSearch(event.target.value)}
               isInvalid={queryError !== null}
-              isClearable
+              onShowSyntax={showHelp}
             />
           </EuiFormRow>
-          {/* The button to the syntax reference is under the field, with a documentation icon in
-              the primary color (H-21, V31). A click opens and closes the reference. */}
-          <SyntaxHelpButton isOpen={isHelpOpen} onClick={toggleHelp} buttonRef={helpButtonRef} />
         </EuiFlexItem>
         {filters.length > 0 && (
           <EuiFlexItem grow={false}>
@@ -246,7 +252,13 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
         )}
       </EuiFlexGroup>
       {isHelpOpen && (
-        <SyntaxHelp config={schema} fields={fields} examples={examples} onClose={() => setIsHelpOpen(false)} triggerRef={helpButtonRef} />
+        <SyntaxHelp
+          config={schema}
+          fields={fields}
+          examples={examples}
+          onClose={() => setIsHelpOpen(false)}
+          returnFocus={() => fieldRef.current?.focus()}
+        />
       )}
     </>
   );

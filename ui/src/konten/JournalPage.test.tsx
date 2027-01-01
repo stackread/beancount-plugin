@@ -10,6 +10,7 @@ import type { Book, ReportData } from '../report/types';
 import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { JOURNAL_HASH, JournalPage } from './JournalPage';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 const demo = demoHousehold();
 const demoData = async (): Promise<ReportData> => ({ books: [demoHousehold()], isDemo: true });
@@ -21,7 +22,7 @@ const bodyRows = () => screen.getAllByRole('row').filter((row) => within(row).qu
 const textOf = (element: HTMLElement) => (element.textContent ?? '').replace(/[↦↵]/g, '');
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell').map(textOf);
 const flyout = () => document.querySelector<HTMLElement>('.euiFlyout');
-const search = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' });
+const search = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
 
 /** The page follows the hash, as inside the app. */
 function Routed() {
@@ -174,7 +175,8 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     expect(window.location.hash).toBe(`${JOURNAL_HASH}?q=Mietvertrag`);
     fireEvent.change(search(), { target: { value: 'betrag<-500 art:buchung' } });
     bodyRows().forEach((row) => expect(cellsOf(row)[1]).toBe('Buchung'));
-    expect(screen.getByRole('button', { name: /Suchsyntax anzeigen/ })).toBeInTheDocument();
+    showSyntaxHelp(search());
+    expect(screen.getByRole('heading', { name: 'Suchsyntax der Einträge' })).toBeInTheDocument();
   });
 
   it('opens the details of a row with its postings, keeps the row in the hash and closes with Escape', async () => {

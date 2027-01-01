@@ -631,7 +631,7 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     const data = twoYears();
     const view = await renderRouted(data, 'unterschiede?jahr=2025');
     const entries = window.history.length;
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
     expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto');
     // A key replaces the hash: no entry in the browser history for each key.
     expect(window.history.length).toBe(entries);
@@ -641,13 +641,13 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
 
     view.unmount();
     await renderRouted(data, currentSubPath());
-    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('kategorie:auto');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('kategorie:auto');
     expect(differenceRows().map((row) => row.textContent)).toEqual(rowsBefore);
   });
 
   it('writes the search text of the history of an event page, and a reload keeps it (PG-3, ticket #251)', async () => {
     const view = await renderRouted(demo(), 'unterschiede/Expenses:Auto-04/verlauf');
-    const field = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
+    const field = screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' });
     expect(screen.getByText('1 Unterschied')).toBeInTheDocument();
     await userEvent.type(field, 'notiz:fehlt');
     expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt');
@@ -655,36 +655,36 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
 
     view.unmount();
     await renderRouted(demo(), currentSubPath());
-    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('notiz:fehlt');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('notiz:fehlt');
     expect(screen.getByRole('heading', { name: /^Auto: .* unter Budget im April 2026$/, level: 1 })).toBeInTheDocument();
-    await userEvent.clear(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }));
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
+    await userEvent.clear(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }));
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'urlaub');
     expect(await screen.findByRole('heading', { name: 'Keine Unterschiede gefunden' })).toBeInTheDocument();
     expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=urlaub');
   });
 
   it('keeps the search text when the user opens a row and closes it', async () => {
     await renderRouted(demo(), 'unterschiede');
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'kategorie:auto');
     await userEvent.click(within(differenceRows()[0]).getByRole('button', { name: 'Details ansehen' }));
     expect(window.location.hash).toMatch(/^#bericht\/unterschiede\/[^?]+\?q=kategorie%3Aauto$/);
     await waitFor(() => expect(document.querySelector('.euiFlyout')).not.toBeNull());
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
     expect(window.location.hash).toBe('#bericht/unterschiede?q=kategorie%3Aauto');
-    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('kategorie:auto');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('kategorie:auto');
   });
 
   it('keeps the search text for another year and drops it for another tab', async () => {
     await renderRouted(twoYears(), 'unterschiede');
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' }), 'auto');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'auto');
     // The tab of the page keeps the text in its link, the other tabs drop it.
     expect(screen.getByRole('tab', { name: /Unterschiede/ })).toHaveAttribute('href', '#bericht/unterschiede?q=auto');
     expect(screen.getByRole('tab', { name: 'Ausgaben' })).toHaveAttribute('href', '#bericht/ausgaben');
     expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
     await userEvent.selectOptions(screen.getByLabelText('Jahr'), '2025');
     expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=auto');
-    expect(screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' })).toHaveValue('auto');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('auto');
   });
 
   it('searches the year grid of "Ausgaben": rows, sum, count line and hash (spec #250)', async () => {
@@ -692,7 +692,7 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     const count = () => document.querySelector('[data-test-subj="monthGridCount"]')!.textContent;
     expect(count()).toBe('14 Kategorien');
     const total = 14;
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' }), 'unterschied>0');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Kategorien durchsuchen' }), 'unterschied>0');
     expect(window.location.hash).toBe('#bericht/ausgaben?q=unterschied%3E0');
     // The matching categories: each has a positive difference; the group rows stay.
     const table = screen.getByRole('table');
@@ -718,7 +718,7 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     expect(window.location.hash).toBe('#bericht/ausgaben/budget?q=unterschied%3E0');
     view.unmount();
     await renderRouted(demo(), currentSubPath());
-    expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('unterschied>0');
+    expect(screen.getByRole('combobox', { name: 'Kategorien durchsuchen' })).toHaveValue('unterschied>0');
     expect(count()).toBe(`${categories.length} von ${total} Kategorien`);
     // Another tab drops the search.
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
@@ -728,7 +728,7 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     const view = await renderRouted(demo(), 'ausgaben');
     const toggle = screen.getByRole('button', { name: /^Über Budget \(\d+\)$/ });
     await userEvent.click(toggle);
-    expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('status:"über budget"');
+    expect(screen.getByRole('combobox', { name: 'Kategorien durchsuchen' })).toHaveValue('status:"über budget"');
     const body = screen.getByRole('table').querySelector('tbody') as HTMLElement;
     const categories = within(body)
       .getAllByRole('row')
@@ -745,7 +745,7 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     'shows no toggle "Über Budget" in the view %s (spec #451, V-8)',
     async (start) => {
       const view = await renderRouted(demo(), start);
-      expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Kategorien durchsuchen' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^Status|^Über Budget/ })).not.toBeInTheDocument();
       view.unmount();
     },
@@ -753,19 +753,19 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
 
   it('keeps the search text of "Forecast" for the horizon and drops it for the other view', async () => {
     await renderRouted(demo(), 'prognose/zahlungen/6');
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'miete');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' }), 'miete');
     expect(window.location.hash).toBe('#bericht/prognose/zahlungen/6?q=miete');
     await userEvent.click(
       within(screen.getByRole('group', { name: 'Zeitraum des Forecasts' })).getByRole('button', { name: `Nächste 3${NBSP}Monate` }),
     );
     expect(window.location.hash).toBe('#bericht/prognose/zahlungen/3?q=miete');
-    expect(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' })).toHaveValue('miete');
+    expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toHaveValue('miete');
     await userEvent.click(
       within(screen.getByRole('group', { name: 'Ansicht des Forecasts' })).getByRole('button', {
         name: 'Variable Ausgaben laut Budget',
       }),
     );
     expect(window.location.hash).toBe('#bericht/prognose/variabel/3');
-    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByRole('combobox')).toHaveValue('');
   });
 });

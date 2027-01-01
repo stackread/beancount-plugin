@@ -37,7 +37,7 @@ import {
   keys,
 } from '@elastic/eui';
 import { formatCount, formatWholeAmount } from '../format';
-import type { QueryField } from './querySyntax';
+import { OPERATOR_MEANINGS, type QueryField } from './querySyntax';
 import type { ColumnType, SearchSchema } from './types';
 
 /** The name of the close button at the upper right (CR-2, V-10). */
@@ -51,12 +51,7 @@ export const SYNTAX_HELP_MAX_WIDTH = 640;
 
 /** The operators of the search syntax, each with its meaning (H-29, spec #81). */
 const OPERATORS: Array<{ sign: string; meaning: string }> = [
-  { sign: ':', meaning: 'enthält' },
-  { sign: '=', meaning: 'ist genau' },
-  { sign: '>', meaning: 'größer als' },
-  { sign: '>=', meaning: 'größer oder gleich' },
-  { sign: '<', meaning: 'kleiner als' },
-  { sign: '<=', meaning: 'kleiner oder gleich' },
+  ...Object.entries(OPERATOR_MEANINGS).map(([sign, meaning]) => ({ sign, meaning })),
   { sign: '-', meaning: 'nicht, vor einem Feld' },
   { sign: 'ODER', meaning: 'eine der Bedingungen' },
   { sign: '( )', meaning: 'gruppiert Bedingungen' },
@@ -226,11 +221,19 @@ export interface SyntaxHelpProps<T> {
   /** The examples of the list (`syntaxExamples`). */
   examples: SyntaxExample[];
   onClose: () => void;
-  /** The link that opened the reference. It gets the focus after the close (H-24). */
-  triggerRef: RefObject<HTMLElement>;
+  /**
+   * The button that opened the reference (`SyntaxHelpButton`). It gets the focus after the close
+   * (H-24), and Escape on it closes the reference (H-15).
+   */
+  triggerRef?: RefObject<HTMLElement>;
+  /**
+   * In place of `triggerRef`: puts the focus back after the close, for example into the search
+   * field. Escape in the field stays with the field.
+   */
+  returnFocus?: () => void;
 }
 
-export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef }: SyntaxHelpProps<T>) {
+export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef, returnFocus }: SyntaxHelpProps<T>) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
@@ -251,7 +254,7 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef }:
       if (event.key !== keys.ESCAPE || event.defaultPrevented) return;
       const active = document.activeElement;
       const inFlyout = active instanceof Node && flyoutRef.current?.contains(active);
-      if (inFlyout || !active || active === document.body || active === triggerRef.current) {
+      if (inFlyout || !active || active === document.body || (triggerRef && active === triggerRef.current)) {
         event.preventDefault();
         latestOnClose.current();
       }
@@ -278,7 +281,11 @@ export function SyntaxHelp<T>({ config, fields, examples, onClose, triggerRef }:
       closeButtonProps={{ 'aria-label': CLOSE_SYNTAX_HELP_LABEL }}
       focusTrapProps={{
         returnFocus: () => {
-          if (triggerRef.current) {
+          if (returnFocus) {
+            returnFocus();
+            return false;
+          }
+          if (triggerRef?.current) {
             triggerRef.current.focus();
             return false;
           }

@@ -51,6 +51,16 @@ export interface QueryField<T> {
 
 export type QueryOperator = ':' | '=' | '>' | '>=' | '<' | '<=';
 
+/** The meaning of each operator, for the syntax reference and for the suggestions (H-29). */
+export const OPERATOR_MEANINGS: Record<QueryOperator, string> = {
+  ':': 'enthält',
+  '=': 'ist genau',
+  '>': 'größer als',
+  '>=': 'größer oder gleich',
+  '<': 'kleiner als',
+  '<=': 'kleiner oder gleich',
+};
+
 /** One part of the text of the end user. `start` and `end` are positions in the text. */
 export type QueryToken<T> =
   | { type: 'open' | 'close'; start: number; end: number; negated: boolean }
@@ -76,7 +86,7 @@ export type QueryResult<T> =
   | { ok: true; query: ParsedQuery; tokens: Array<QueryToken<T>> }
   | { ok: false; message: string; tokens: Array<QueryToken<T>> };
 
-const OR_KEYWORDS = ['ODER', 'OR'];
+export const OR_KEYWORDS = ['ODER', 'OR'];
 const CLAUSE = /^([\p{L}_][\p{L}\p{N}_]*)(>=|<=|:|=|>|<)(.*)$/su;
 
 // A no-break space and a narrow no-break space: "1.234,56 €" has one before the "€" (F-1, F-7).
@@ -104,7 +114,7 @@ const YEAR = /^\d{4}$/;
 const lower = (text: string) => text.toLocaleLowerCase('de');
 
 /** "Empfänger" and "empfaenger" give "empfaenger": the form without umlauts of a field name (Q3). */
-function asciiName(name: string): string {
+export function asciiName(name: string): string {
   return lower(name).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 }
 
@@ -564,7 +574,7 @@ export function selectedOptions<T>(text: string, fields: Array<QueryField<T>>, f
 }
 
 /** A value as the filter button writes it: lowercase, in quotes if it has a space or a sign of the syntax. */
-function writeValue(value: string): string {
+export function writeValue(value: string): string {
   const text = lower(value);
   return /[\s()"\\]/.test(text) || text === '' || OR_KEYWORDS.includes(value) ? phrase(text) : text;
 }
