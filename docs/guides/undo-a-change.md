@@ -92,7 +92,8 @@ it too, or tell Claude which rule to remove.
 
 **My draft of the plan didn't come back**
 
-The undo of an approval brings back your old budget, not the draft. You want the plan back? Undo the undo.
+The undo of an approval brings back the budget from before the approval, not the draft. If it was your first plan,
+you have no budget again. You want the plan back? Undo the undo.
 
 ## Related features
 

@@ -75,6 +75,9 @@
 // with a heading), components/navigation/link/ (EuiLink with `href`),
 // components/display/empty-prompt/ and components/templates/page-template/
 // (EuiPageTemplate.EmptyPrompt for a fully empty page).
+// The source of the budget (spec #453: D5 to D7, D10, D15): `BudgetSource` of BudgetSource.tsx
+// directly below the page header of "Übersicht" when its period has a budget month, and the callout
+// "Dein Plan galt bis (Monat)" for a period after the last month of the plan.
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EuiButton,
@@ -107,11 +110,12 @@ import { formatDate } from '../format';
 import { DataNote } from '../help/DataNote';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
-import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
+import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, CREATE_PLAN, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { SKELETON_MAPPING } from '../report/ReportPage';
 import type { ReportData } from '../report/types';
+import { BudgetSource } from './BudgetSource';
 import {
   defaultForecastPeriod,
   forecastBudgetMonths,
@@ -119,6 +123,8 @@ import {
   forecastRanges,
   forecastRows,
   forecastStart,
+  planEnd,
+  planOfBudget,
   planPeriod,
 } from './forecast';
 import { GroupedPeriodTable } from './GroupedPeriodTable';
@@ -139,7 +145,6 @@ import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
   budgetMonthsText,
   countText,
-  CREATE_PLAN_LABEL,
   FORECAST_HASH,
   FORECAST_TITLE,
   forecastTables,
@@ -151,9 +156,10 @@ import {
   overviewTables,
   PLAN_BASIS_TITLE,
   planBasisFacts,
-  planLaterText,
+  planEndedTitle,
   planLaterTitle,
   periodText,
+  periodWithoutBudgetText,
   STALE_DATA_TEXT,
   staleDataTitle,
   VIEW_ACTIVE_PLAN,
@@ -258,7 +264,7 @@ function NoPlanForecast() {
       body={<p>{NO_PLAN_FORECAST_TEXT}</p>}
       actions={
         <EuiButton fill href={NEW_PLAN_HASH}>
-          {CREATE_PLAN_LABEL}
+          {CREATE_PLAN}
         </EuiButton>
       }
     />
@@ -298,7 +304,7 @@ export interface OverviewViewProps {
   data: ReportData;
   /**
    * The active plan (V20, V23): `null` without a plan; `undefined` when the page does not know it
-   * yet. It only sets the callouts of a period without budget.
+   * yet. It sets the callouts of a period without budget and the block of the source of the budget.
    */
   plan?: ActivePlan | null;
   /**
@@ -677,13 +683,18 @@ export function OverviewView({
     callouts = (
       <EuiCallOut title={NO_PLAN_TITLE} iconType="flag" data-test-subj="overviewNoPlan">
         <p>
-          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN_LABEL}</EuiLink>
+          {NO_PLAN_OVERVIEW_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiLink>
         </p>
       </EuiCallOut>
     );
   } else if (period && !withBudget && plan && plan.first_month > period.to) {
     callouts = (
-      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={planLaterText(period)} data-test-subj="overviewPlanLater" />
+      <EuiCallOut title={planLaterTitle(plan)} iconType="flag" text={periodWithoutBudgetText(period)} data-test-subj="overviewPlanLater" />
+    );
+  } else if (period && !withBudget && plan && planEnd(plan) < period.from) {
+    // Spec #453, D15: the period starts after the last month of the plan.
+    callouts = (
+      <EuiCallOut title={planEndedTitle(plan)} iconType="flag" text={periodWithoutBudgetText(period)} data-test-subj="overviewPlanEnded" />
     );
   }
 
@@ -693,6 +704,8 @@ export function OverviewView({
       title={OVERVIEW_TITLE}
       bookedUntil={bookedUntil}
       periodControl={period && first && running ? { period, ranges, first, last: running } : null}
+      // Spec #453, D5 to D7: the source of the budget. The plan is unknown until it loads: no block.
+      basis={withBudget && plan !== undefined ? <BudgetSource plan={planOfBudget(plan, withBudgetMonths)} /> : undefined}
       callouts={callouts}
       staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}

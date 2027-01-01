@@ -269,6 +269,39 @@ describe('tab "Unterschiede"', () => {
     expect(screen.getByText('Bis November 2026 bleibt jede Kategorie im Budget.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
+
+  // Ticket #704 of spec #453: a year without a budget has no difference to a budget.
+  describe('for a year without a budget', () => {
+    const withoutBudget = (book: Book): Book => ({
+      ...book,
+      categories: book.categories.map((item) => ({ ...item, budget: Array<number>(12).fill(0) })),
+    });
+
+    it('shows the empty state "Noch kein Budget" with the link "Plan erstellen" (ST-1, D13)', async () => {
+      await renderReport('#bericht/unterschiede', (book) => ({ ...withoutBudget(book), notes: [] }));
+      expect(screen.getByRole('tab', { name: 'Unterschiede (0)' })).toBeInTheDocument();
+      const title = screen.getByRole('heading', { name: 'Noch kein Budget', level: 2 });
+      const prompt = title.closest('.euiEmptyPrompt') as HTMLElement;
+      expect(within(prompt).getByText('Ein Budget entsteht, wenn du einen Plan freigibst.')).toBeInTheDocument();
+      const links = within(prompt).getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAccessibleName('Plan erstellen');
+      expect(links[0]).toHaveAttribute('href', '#plan/neu');
+      // No text says that a category stays in a budget that the book does not have.
+      expect(screen.queryByText(/bleibt jede Kategorie im Budget/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Keine Unterschiede zum Budget' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('still lists a month with a note', async () => {
+      await renderReport('#bericht/unterschiede', withoutBudget);
+      // The demo household has 6 notes on complete months.
+      expect(screen.getByRole('tab', { name: 'Unterschiede (6)' })).toBeInTheDocument();
+      expect(screen.getByText('1–6 von 6 Unterschieden')).toBeInTheDocument();
+      expect(rows().map((row) => cells(row)[5])).toContain('Familienfeier mit 20 Gästen');
+      expect(screen.queryByRole('heading', { name: 'Noch kein Budget', level: 2 })).not.toBeInTheDocument();
+    });
+  });
 });
 
 describe('event page of a difference', () => {

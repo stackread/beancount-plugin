@@ -148,7 +148,12 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   });
 
   it.each([
-    ['Budget', tooltipText(TERMS.budgetOfPlan), 'Budget: der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen.'],
+    // Spec #453, D5 and D11: the one definition of the budget of a period, as on "Übersicht".
+    [
+      'Budget',
+      tooltipText(TERMS.budgetOfPeriod),
+      'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.',
+    ],
     ['Gebucht', tooltipText(TERMS.bookedInPeriod), 'Gebucht: die Summe der gebuchten Beträge der Kategorie im Zeitraum, bis zur letzten Buchung.'],
     ['Forecast', tooltipText(TERMS.forecastOfPeriod), 'Forecast: Gebucht plus die Beträge deines aktiven Plans für die restlichen Monate des Zeitraums.'],
   ])('gives the title "%s" of both tables a help icon with its definition (H-4 to H-6)', async (column, text, start) => {

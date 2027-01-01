@@ -79,6 +79,10 @@ savings counts as spending, so a surplus near 0 can be good news. „Nettovermö
   Schulden“ (no debts).
 - **„Erwarteter Überschuss bis Jahresende“.** The month of your last entry counts with the budget or with the amount
   in your book, whichever is higher, for each category.
+- **„Tiefster Kontostand“.** The app starts with the balance of your current account and takes off the
+  [payments that come back](see-where-your-money-goes.md#see-the-payments-that-come-back). With a budget, it also takes
+  off the budget of your other expenses. Without a budget, these expenses aren't in the number, so the real balance
+  will be lower.
 - **Arrows.** An arrow down stands next to a surplus, a net worth or a balance below 0. At „Ausgaben im …“, the arrow
   only shows if you spent more or less than in the month before.
 - **Where the cards lead.** „Einnahmen“, „Ausgaben“ and „Ausgaben pro Monat“ of the period and „Tiefster Kontostand“
