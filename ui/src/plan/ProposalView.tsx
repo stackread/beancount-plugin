@@ -100,8 +100,8 @@ import {
   CATEGORY_SEARCH,
   CATEGORY_SEARCH_LABEL,
   categoryItems,
-  DEBT_SEARCH,
   DEBT_SEARCH_PARAM,
+  debtSearchOf,
   NO_CATEGORY,
   type PlanSearch,
 } from './search';
@@ -459,7 +459,8 @@ function AccountsTab({ proposal, source, query, debtQuery }: AccountsTabProps) {
   const accounts = useMemo(() => accountRows(source.balances, source.debts), [source.balances, source.debts]);
   const debts = useMemo(() => debtRows(proposal, source.debts), [proposal, source.debts]);
   const accountSearch = useTableSearch({ schema: ACCOUNT_SEARCH.schema, items: accounts, query: query[0], onQueryChange: query[1] });
-  const debtSearch = useTableSearch({ schema: DEBT_SEARCH.schema, items: debts, query: debtQuery[0], onQueryChange: debtQuery[1] });
+  const debtConfig = useMemo(() => debtSearchOf(source.book.today), [source.book.today]);
+  const debtSearch = useTableSearch({ schema: debtConfig.schema, items: debts, query: debtQuery[0], onQueryChange: debtQuery[1] });
   // "Summe" is the sum of the rows that show (PG-8).
   const total = (pick: (row: DebtPlanRow) => number) => debtSearch.matches.reduce((sum, row) => sum + pick(row), 0);
   return (
@@ -488,7 +489,7 @@ function AccountsTab({ proposal, source, query, debtQuery }: AccountsTabProps) {
         <>
           <EuiSpacer size="l" />
           <Section title="Schulden im Plan">
-            <SearchedContent search={debtSearch} noResults={DEBT_SEARCH.noResults} data-test-subj="planDebtCount">
+            <SearchedContent search={debtSearch} noResults={debtConfig.noResults} data-test-subj="planDebtCount">
               <EuiBasicTable<DebtPlanRow>
                 tableCaption="Schulden im Plan: Schuld heute, Zinssatz, Zinsen im Plan und Monat der letzten Zahlung"
                 items={debtSearch.matches}

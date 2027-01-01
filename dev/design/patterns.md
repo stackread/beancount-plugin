@@ -358,7 +358,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   group (only with more than 1 named group), the status "Über Budget" (only when the
   cells show the mark and a budget exists, V-8) and each year column as a number. A long column title has a short field name:
   `erwartet`, `unterschied` (H-28). The months are no fields. The toggle
-  "Über Budget (5)" and the menu "Gruppe" have the same conditions and write a clause into the search
+  "Über Budget (5)" and the menu "Gruppe" with the order of the group rows have the same conditions and write a clause into the search
   text (FL-9). During a search, the
   grid shows only the matching rows; a group row stays when 1 of its rows matches. The group rows
   and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last

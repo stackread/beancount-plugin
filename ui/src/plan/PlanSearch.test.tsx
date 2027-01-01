@@ -5,8 +5,9 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../app/App';
 import { demoSource } from '../data/demoSource';
 import type { DataSource } from '../data/DataSource';
-import { DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
+import { DEMO_NOT_REACHABLE_ID, DEMO_PROPOSAL_ID, demoDrafts } from '../demo/plan';
 import { stubChartSize } from '../test/chartSize';
+import { dateButton, openDateControl, selectRange } from '../test/dateControl';
 import { FakeSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubTextMeasure } from '../test/textMeasure';
@@ -140,6 +141,14 @@ describe('search in the year grid of a plan (TB-13, PT-13)', () => {
     renderApp(`${DRAFT}?ansicht=monate`);
     const input = await field('Kategorien durchsuchen');
     expect(screen.getByRole('button', { name: /^Gruppe/ })).toBeInTheDocument();
+    // The options have the order of the group rows (FL-9).
+    await userEvent.click(screen.getByRole('button', { name: /^Gruppe/ }));
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+      expect.stringMatching(/^Fixkosten/),
+      expect.stringMatching(/^Variabel/),
+      expect.stringMatching(/^Sparen und Kredit/),
+    ]);
+    await userEvent.keyboard('{Escape}');
     const years = screen.getByRole('group', { name: 'Jahr des Plans' });
     expect(years.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.click(input);
@@ -205,6 +214,48 @@ describe('search in the tab "Konten und Schulden" of a plan (TB-13)', () => {
     expect(await basicTable(DEBTS)).toBeInTheDocument();
     await search('Konten durchsuchen', 'gibtesnicht');
     expect(screen.getByRole('heading', { name: 'Kein Konto gefunden', level: 3 })).toBeInTheDocument();
+  });
+});
+
+describe('the date button of "Schulden im Plan" (TB-13, FL-8)', () => {
+  const SHORT = `${draftHash(DEMO_NOT_REACHABLE_ID)}?ansicht=konten`;
+  const named = (panel: Awaited<ReturnType<typeof openDateControl>>) =>
+    panel.queryAllByRole('button', { name: /^Nächste/ }).map((button) => button.textContent?.replace(/\u00a0/g, ' '));
+
+  it('offers only the coming ranges with a last payment, from the month of the last booked day', async () => {
+    // The book ends on 07.12.2026. The last payments are in April and September 2027, so
+    // "Nächste 3 Monate" (to März 2027) has no row.
+    renderApp(SHORT);
+    await field('Schulden durchsuchen');
+    expect(screen.getAllByRole('button', { name: /Zeitraum auswählen$/ })).toHaveLength(1);
+    expect(dateButton()).toHaveTextContent('Letzte Zahlung');
+    const panel = await openDateControl();
+    expect(named(panel)).toEqual(['Nächste 6 Monate', 'Nächste 12 Monate']);
+    expect(panel.getByText('Erster Monat')).toBeInTheDocument();
+    expect(panel.getByText('Letzter Monat')).toBeInTheDocument();
+  });
+
+  it('writes the range into "schulden" and keeps the search of "Konten"', async () => {
+    renderApp(`${SHORT}&q=saldo%3C0`);
+    await field('Schulden durchsuchen');
+    await selectRange('Nächste 6 Monate');
+    expect(await accountNames(DEBTS)).toEqual(['Kreditkarte']);
+    expect(dateButton()).toHaveTextContent('Dezember 2026–Juni 2027');
+    await selectRange('Nächste 12 Monate');
+    expect(screen.getByRole('combobox', { name: 'Schulden durchsuchen' })).toHaveValue('letztezahlung>=12.2026 letztezahlung<=12.2027');
+    expect(screen.getByRole('combobox', { name: 'Konten durchsuchen' })).toHaveValue('saldo<0');
+    expect(dateButton()).toHaveTextContent('Dezember 2026–Dezember 2027');
+    expect(count('planDebtCount')).toBe('2 von 2 Schulden');
+  });
+
+  it('shows only the two fields when each last payment is after 12 months, and shows a typed month', async () => {
+    renderApp(`${DRAFT}?ansicht=konten&schulden=letztezahlung%3A12.2028`);
+    await field('Schulden durchsuchen');
+    expect(dateButton()).toHaveTextContent('Dezember 2028');
+    expect(await accountNames(DEBTS)).toEqual(['Kredit']);
+    const panel = await openDateControl();
+    expect(named(panel)).toEqual([]);
+    expect(panel.getByText('Erster Monat')).toBeInTheDocument();
   });
 });
 

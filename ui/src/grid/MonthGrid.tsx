@@ -219,7 +219,8 @@ export function monthGridSearch(
   const filters: Array<ListFilter<MonthGridSearchItem>> = [
     // The toggle first, as on the pages of "Budget".
     ...(hasStatus ? [{ field: 'status', label: STATUS_LABEL, toggle: OVER_BUDGET }] : []),
-    ...(hasGroups ? [{ field: 'group', label: GROUP_LABEL }] : []),
+    // The options have the order of the group rows (FL-9).
+    ...(hasGroups ? [{ field: 'group', label: GROUP_LABEL, order: config.groups.map((group) => group.name ?? '') }] : []),
   ];
   const items = config.groups.flatMap((group) =>
     group.rows.map((row) => {

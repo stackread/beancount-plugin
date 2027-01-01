@@ -4,7 +4,7 @@
 // own configuration (`monthGridSearch`).
 // Rules: H-28 (a field has the name of its column: the titles come from src/help/terms.ts, as in the
 // tables), P-2 (a word without a field searches the category and the group, or the account), FL-9
-// (the menu "Gruppe" has the order of the group rows), ST-2 (the empty state of a search), V-11.
+// (the menu "Gruppe" has the order of the group rows), FL-8 (the date button of the debts), ST-2 (the empty state of a search), V-11.
 import { GROUP_ORDER } from '../budget/model';
 import { TERMS } from '../help/terms';
 import type { ListTexts, SearchColumn, SearchSchema } from '../list/types';
@@ -87,8 +87,8 @@ export const ACCOUNT_SEARCH: PlanSearch<AccountRow> = {
   noResults: { title: 'Kein Konto gefunden', body: 'Die Suche lässt kein Konto übrig.' },
 };
 
-/** The search of the table "Schulden im Plan". */
-export const DEBT_SEARCH: PlanSearch<DebtPlanRow> = {
+/** The search of the table "Schulden im Plan". `today` is the last booked day of the book: the coming ranges start in its month. */
+export const debtSearchOf = (today: string): PlanSearch<DebtPlanRow> => ({
   schema: {
     texts: { singular: 'Schuld', plural: 'Schulden', searchPlaceholder: 'Schulden durchsuchen' },
     columns: [
@@ -99,6 +99,7 @@ export const DEBT_SEARCH: PlanSearch<DebtPlanRow> = {
       { field: 'lastMonth', name: 'Letzte Zahlung', type: 'month' },
     ],
     searchFields: ['name'],
+    date: { field: 'lastMonth', direction: 'coming', today },
   },
-  noResults: { title: 'Keine Schuld gefunden', body: 'Die Suche lässt keine Schuld übrig.' },
-};
+  noResults: { title: 'Keine Schuld gefunden', body: 'Die Suche und die Filter lassen keine Schuld übrig.' },
+});

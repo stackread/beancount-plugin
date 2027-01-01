@@ -1228,7 +1228,9 @@ The chat shows a whole message. It does not stream text (D-3).
      gives the `MonthGrid` configuration of one year. "Konten und Schulden": `accountRows()` and
      `debtRows()`. Each tab has the search toolbar (TB-13) with the configurations of `search.ts`.
      `matchingOverview()` gives the rows and the sums of a search in "Übersicht". A row has the raw
-     number or month beside a formatted text, for example `ratePercent` beside `rate`.
+     number or month beside a formatted text, for example `ratePercent` beside `rate`. "Schulden im
+     Plan" has the date button for "Letzte Zahlung" (FL-8): `debtSearchOf(today)` gets the last
+     booked day of the book, and the coming ranges start in its month.
 - The chart and the facts come from the proposal of the draft. The tabs also need the numbers
   of today: `usualMonth()`, `debts()`, `accountBalances()` and `reportBook()` of the data layer,
   each with `useBookData()`. The report gives the label, the group and the budget of a category.
