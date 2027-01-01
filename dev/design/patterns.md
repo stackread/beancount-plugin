@@ -560,15 +560,25 @@ A table that shows a hierarchy of rows with an amount for each row. The tree sho
 one page: pagination cuts the groups apart (PG-13).
 
 - **Structure:** from top to bottom:
-  1. Count line: "15 Konten und Kategorien" (TB-2).
-  2. Table: a compressed custom `EuiTable`. The first column has the name of the row. It is the
+  1. The search toolbar of PT-10 (TB-13). Its fields are the two columns. A switch that shows hidden
+     rows, for example "Geschlossene Konten anzeigen", stays above the toolbar.
+  2. Count line: "15 Konten und Kategorien" (TB-2). It counts the rows below the first level.
+  3. Table: a compressed custom `EuiTable`. The first column has the name of the row. It is the
      row header. Each level has an indent. A parent row has an arrow button before its name. A
      row can have a token for its type before its name. The amount column is right-aligned with
      tabular numerals, and no amount is cut (PG-4 to PG-7). A group row has the sum of its group
      only if the sum has a meaning (PG-8). A column title with a special term, for example
      "Saldo", has a question-mark icon with the definition in a tooltip (H-4, H-4b).
-  3. An optional text line that tells which amount a row shows (F-11, H-35).
-  4. Empty state in place of the table (ST-1).
+  4. An optional text line that tells which amount a row shows (F-11, H-35).
+  5. Empty state in place of the count line and the table (ST-1, ST-2).
+- **Search:**
+  - The tree shows each match, its parents and all rows below it. All parents are open. After the
+    search, the rows that the end user closed are closed again.
+  - The count has only the matches: "5 von 28 Konten und Kategorien". A row that shows only as a
+    parent or a child does not count.
+  - The amounts stay the full sums. They do not follow the search, unlike the sums of PT-13.
+  - The search finds only the rows that the switch shows.
+  - The selected row stays selected, also when the search does not find it.
 - **Keyboard and roles:** the roles of a tree grid, one tab stop for the rows and the arrow keys
   (N-5). The help icon of a column title is a tab stop of its own, in the header (H-4).
 - **Arrow button:** an icon button with a tooltip (A-11). Its accessible name tells the action and
@@ -582,15 +592,15 @@ one page: pagination cuts the groups apart (PG-13).
   does not use the HTML `title` attribute as a tooltip (H-4a). The colors of the tokens of
   the account types are a recorded exception to HS-7. A test computes the contrast of each token
   in each display mode (PG-12, PG-14).
-- **Base:** `TreeTable` in `ui/src/tree/TreeTable.tsx`, on a custom `EuiTable` as
-  `MonthGrid` (PT-13). `AccountToken` in `ui/src/tree/accountToken.tsx` has the one
+- **Base:** `SearchTree` in `ui/src/tree/SearchTree.tsx`: the toolbar and the tree `TreeTable`
+  (`ui/src/tree/TreeTable.tsx`), on a custom `EuiTable` as `MonthGrid` (PT-13). `AccountToken` in `ui/src/tree/accountToken.tsx` has the one
   mapping of the account types to their tokens. The steps are in
   [Use TreeTable](../../ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
   it. The first use in the app is the chart of accounts in `ui/src/konten/` (spec #133).
   Not `EuiTreeView`: a node has one label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
-- **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2), `numbers` (F-1 to
-  F-6, F-11, F-13), `text` (A-10, A-11), `help` (H-4, H-4a, H-4b, H-35), `flows` (ST-1),
+- **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2, TB-13), `numbers` (F-1 to
+  F-6, F-11, F-13), `text` (A-10, A-11), `help` (H-4, H-4a, H-4b, H-28, H-35, H-36), `flows` (FL-9, ST-1, ST-2),
   `implementation` (CR-15, IM-1, AP-15:
   spacing from `euiTheme.size`).
 - **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
