@@ -10,6 +10,7 @@ import type { Book, ReportData } from '../report/types';
 import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { JOURNAL_HASH, JournalPage } from './JournalPage';
+import { dateButton, selectRange } from '../test/dateControl';
 import { showSyntaxHelp } from '../test/syntaxHelp';
 
 const demo = demoHousehold();
@@ -178,6 +179,22 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     fireEvent.change(search(), { target: { value: '' } });
     showSyntaxHelp(search());
     expect(screen.getByRole('heading', { name: 'Suchsyntax der Einträge' })).toBeInTheDocument();
+  });
+
+  it('writes "Letzter Monat" into the search text and keeps it after a reload (FL-8, PG-3)', async () => {
+    const { unmount } = await renderJournal();
+    expect(dateButton()).toHaveTextContent('Datum');
+    await selectRange('Letzter Monat');
+    expect(search()).toHaveValue('datum>=01.11.2026 datum<=30.11.2026');
+    expect(dateButton()).toHaveTextContent('01.11.–30.11.2026');
+    expect(bodyRows().every((row) => cellsOf(row)[0].endsWith('.11.2026'))).toBe(true);
+    const hash = window.location.hash;
+    expect(new URLSearchParams(hash.split('?')[1]).get('q')).toBe('datum>=01.11.2026 datum<=30.11.2026');
+
+    unmount();
+    await renderJournal(hash);
+    expect(dateButton()).toHaveTextContent('01.11.–30.11.2026');
+    expect(bodyRows().every((row) => cellsOf(row)[0].endsWith('.11.2026'))).toBe(true);
   });
 
   it('opens the details of a row with its postings, keeps the row in the hash and closes with Escape', async () => {

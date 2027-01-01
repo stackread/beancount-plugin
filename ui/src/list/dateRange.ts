@@ -96,7 +96,7 @@ function daysOf<T>({ operator, values }: Clause<T>): DateRange {
 /** The search compares a month as its first day, so `monat>=15.04.2026` starts with Mai. */
 function wholeMonths({ from, to }: DateRange): DateRange {
   return {
-    from: from === null || from.endsWith('-01') ? from : addDays(lastDayOf(from), 1),
+    from: from === null || from.slice(8) === '01' ? from : addDays(lastDayOf(from), 1),
     to: to === null ? null : lastDayOf(to),
   };
 }

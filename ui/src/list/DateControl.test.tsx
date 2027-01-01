@@ -44,7 +44,7 @@ function Table({ schema, items = rows }: { schema: SearchSchema<Row>; items?: Ro
 
 const field = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
 const type = (text: string) => fireEvent.change(field(), { target: { value: text } });
-const button = () => screen.getByRole('button', { name: /^Zeitraum auswählen/ });
+const button = () => screen.getByRole('button', { name: /, Zeitraum auswählen$/ });
 const open = async () => {
   await userEvent.click(button());
   return within(await screen.findByRole('dialog', { name: 'Zeitraum auswählen' }));
@@ -55,10 +55,10 @@ describe('the button', () => {
   it('shows the title of the date column, then the range that the text has', () => {
     renderWithEui(<Table schema={byDay} />);
     expect(button()).toHaveTextContent('Datum');
-    expect(button()).toHaveAccessibleName('Zeitraum auswählen, Datum');
+    expect(button()).toHaveAccessibleName('Datum, Zeitraum auswählen');
     type('datum:11.2026 buchung');
     expect(button()).toHaveTextContent('01.11.–30.11.2026');
-    expect(button()).toHaveAccessibleName('Zeitraum auswählen, Datum: 01.11.–30.11.2026');
+    expect(button()).toHaveAccessibleName('Datum: 01.11.–30.11.2026, Zeitraum auswählen');
     type('(datum:11.2026 ODER buchung)');
     expect(button()).toHaveTextContent('Eigene Bedingung');
   });
@@ -157,6 +157,20 @@ describe('the fields', () => {
   });
 });
 
+describe('the keyboard (PG-12)', () => {
+  it('closes only the calendar with the first Escape, and the popover with the second', async () => {
+    renderWithEui(<Table schema={byDay} />);
+    const dialog = await open();
+    await userEvent.click(dialog.getByLabelText('Erster Tag'));
+    expect(document.querySelector('.react-datepicker')).not.toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(document.querySelector('.react-datepicker')).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Zeitraum auswählen' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
 describe('"Zeitraum zurücksetzen"', () => {
   it('removes only the conditions of the date', async () => {
     renderWithEui(<Table schema={byDay} />);
@@ -167,7 +181,7 @@ describe('"Zeitraum zurücksetzen"', () => {
     expect(button()).toHaveTextContent('Datum');
   });
 
-  it('is disabled without a condition that it can remove', async () => {
+  it('takes no click without a condition that it can remove', async () => {
     renderWithEui(<Table schema={byDay} />);
     expect((await open()).getByRole('button', { name: RESET_DATE_LABEL })).toBeDisabled();
   });

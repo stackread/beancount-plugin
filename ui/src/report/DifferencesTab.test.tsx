@@ -9,6 +9,7 @@ import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { REPORT_HASH, ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
+import { dateButton, openDateControl, selectRange } from '../test/dateControl';
 import { showSyntaxHelp } from '../test/syntaxHelp';
 
 stubChartSize();
@@ -229,6 +230,17 @@ describe('tab "Unterschiede"', () => {
     expect(rows().every((row) => cells(row).some((cell) => cell === 'Oktober 2026'))).toBe(true);
     // The search text of a table in a tab does not go into the hash: "?jahr=" stays the only parameter.
     expect(hash()).toBe('#bericht/unterschiede');
+  });
+
+  it('has month fields and writes months (spec #451)', async () => {
+    await renderReport('#bericht/unterschiede');
+    await selectRange('Letzter Monat');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('monat>=11.2026 monat<=11.2026');
+    expect(dateButton()).toHaveTextContent('November 2026');
+    expect(rows().every((row) => cells(row)[0] === 'November 2026')).toBe(true);
+    const dialog = await openDateControl();
+    expect(dialog.getByRole('combobox', { name: 'Erster Monat' })).toHaveValue('2026-11');
+    expect(dialog.queryByLabelText('Erster Tag')).toBeNull();
   });
 
   it('closes the details when the syntax reference opens: one flyout next to the list (H-11)', async () => {

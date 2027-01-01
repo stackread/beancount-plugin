@@ -121,14 +121,15 @@ export function DateControl<T>({ setting, label, dateField, items, search, chang
             onClick={() => setIsOpen((open) => !open)}
             isSelected={isOpen}
             hasActiveFilters={text !== null}
-            aria-label={text === null ? `${DATE_TITLE}, ${label}` : `${DATE_TITLE}, ${label}: ${text}`}
+            // The column stands first: the period control of a page has the same title (FL-8).
+            aria-label={`${text === null ? label : `${label}: ${text}`}, ${DATE_TITLE}`}
           >
             {text ?? label}
           </EuiFilterButton>
         }
       >
         <EuiPopoverTitle id={titleId}>{DATE_TITLE}</EuiPopoverTitle>
-        <div style={{ width: '20em' }} /* ui-standard-ignore: IM-2 c: the two fields of the range with a date each need 20em */>
+        <div style={{ width: '24em' }} /* ui-standard-ignore: IM-2 c: the two fields of the range with a date each need 24em */>
           {ranges.length > 0 && (
             <>
               <EuiListGroup maxWidth={false}>

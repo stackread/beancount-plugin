@@ -100,6 +100,19 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
     (F-10). The button opens a popover with the ranges and the two fields "Erster Monat" and
     "Letzter Monat". The selected range has a check icon (CR-4). The fields offer only the months
     that the page can show. Do not use a date picker that selects a day.
+  - A table with a date column has a date button in its toolbar (TB-13). It limits only the table. So
+    a page can have a period in the page header and a date button: an exception to "one control".
+    - The button shows the title of the date column, or the range as text: "01.11.–30.11.2026",
+      "ab 01.11.2026", "November 2026–Jänner 2027" (F-10). For a condition that is not one range, it
+      shows "Eigene Bedingung".
+    - Its popover has the ranges, two fields and "Zeitraum zurücksetzen". A column of days has the
+      fields "Erster Tag" and "Letzter Tag", a column of months "Erster Monat" and "Letzter Monat".
+    - Rows of the past have the five ranges of a page. Coming rows have the ranges of a forecast. A
+      coming range starts on the first day of the running month, so that an overdue payment of this
+      month is in it.
+    - Offer a range only when a row that the table shows without a search is in it.
+    - The table names the date column, the direction and the running day. Do not take them from the
+      rows.
   - If a period applies only to one panel, put its control into that panel, not into the page
     header. Write the period in the chart title of the panel (D-7). Keep the period of the page in
     the page header.

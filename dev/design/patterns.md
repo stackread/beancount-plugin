@@ -206,7 +206,8 @@ filters, statuses and actions.
   actions with one primary button at the right end, CR-8, PG-1), an optional callout, an optional
   metric row and `ListTable`. `ListTable` has, from top to bottom:
   1. Toolbar: a small row with "Spalten auswählen" at the right end, then one row with the search
-     field and the filters (TB-13). A filter is a menu with the count of its options, or a toggle
+     field, the date button and the filters (TB-13). The date button offers ranges and two fields
+     for the date column of the list (FL-8). A filter is a menu with the count of its options, or a toggle
      for one value with the count of its rows (FL-9). The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34). The field
      suggests fields, operators and values (H-36). The last entry "Suchsyntax anzeigen" opens the
@@ -244,7 +245,7 @@ filters, statuses and actions.
 - **Rules:** `pages` (TB-1 to TB-13, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
   ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34, H-36), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
-- **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
+- **Typical decisions:** Which columns and which filters? Which date column, with which direction? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
   has its own panel (B-6), 4 at maximum (BU-5). This is an accepted conflict with AP-1.
   Does a delete give a toast with "Rückgängig machen" (the book can undo it) or a confirmation (FL-1, FL-2)?

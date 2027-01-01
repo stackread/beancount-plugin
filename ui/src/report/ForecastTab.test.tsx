@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EuiProvider, useEuiTheme, type EuiThemeComputed } from '@elastic/eui';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
-import { NBSP } from '../format';
+import { formatDate, NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { contrastRatio, toRgb } from '../test/contrast';
 import { expectNoSkippedLevel, titleSize } from '../test/headings';
+import { dateButton, openDateControl, selectRange } from '../test/dateControl';
 import { renderWithEui } from '../test/renderWithEui';
 import { ReportView } from './ReportPage';
+import { horizonEnd } from './forecast';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -217,11 +219,30 @@ describe('tab "Forecast": lists', () => {
     ]);
   });
 
+  it('ends "Nächste 6 Monate" on the last day of the forecast horizon (FL-8)', async () => {
+    await renderReport('prognose/zahlungen/12');
+    await selectRange('Nächste 6 Monate');
+    expect(dateButton()).toHaveTextContent(`01.12.2026–${formatDate(horizonEnd(demoHousehold(), 6))}`);
+    expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toHaveValue('datum>=01.12.2026 datum<=30.06.2027');
+  });
+
+  it('writes months for the variable expenses, and a word still finds its month (spec #451)', async () => {
+    await renderReport('prognose/variabel/6');
+    const field = () => screen.getByRole('combobox', { name: 'Monate durchsuchen' });
+    await selectRange('Nächste 3 Monate');
+    expect(field()).toHaveValue('monat>=12.2026 monat<=03.2027');
+    expect(dateButton()).toHaveTextContent('Dezember 2026–März 2027');
+    expect(screen.getByText('1–4 von 4 Monaten')).toBeInTheDocument();
+    expect((await openDateControl()).getByRole('combobox', { name: 'Letzter Monat' })).toHaveValue('2027-03');
+    fireEvent.change(field(), { target: { value: 'dezember' } });
+    expect(rows().map((row) => cellsOf(row)[0])).toEqual(['Dezember 2026']);
+  });
+
   it('has the filter "Kategorie" for the upcoming payments and no filter for the variable expenses (spec #451)', async () => {
     const names = () => [...document.querySelectorAll('.euiFilterButton')].map((button) => button.textContent?.replace(/\d+$/, ''));
     await renderReport('prognose/zahlungen/3');
-    expect(names()).toEqual(['Status', 'Kategorie']);
-    await userEvent.click([...document.querySelectorAll('.euiFilterButton')][1]);
+    expect(names()).toEqual(['Datum', 'Status', 'Kategorie']);
+    await userEvent.click([...document.querySelectorAll('.euiFilterButton')][2]);
     await userEvent.click(await screen.findByRole('option', { name: /Miete/ }));
     expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toHaveValue('kategorie:miete');
     for (const row of rows()) expect(cellsOf(row)[2]).toBe('Miete');
