@@ -192,13 +192,50 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
     expect(selectedAmount()).toBe(`Saldo: ${formatAmount(findNode(demoTree, 'Assets:Broker')!.amount!)}`);
   });
 
-  it('shows no line for "Depot" in a period with a month without a price (D5)', async () => {
+  const WITHOUT_LINE = 'Ohne Linie: Depot, weil für einen Monat des Zeitraums ein Kurs fehlt.';
+  const chartNote = () => document.querySelector('[data-test-subj="timeChartNote"]')?.textContent ?? '';
+
+  it('names "Depot" below the chart and in its description in a period with a month without a price (D6, D-33)', async () => {
+    // Dezember 2025 is the month before the first price of "Depot".
+    await renderPage('#konten/kontenplan?von=2025-12&bis=2026-06');
+    const chart = chartOf('Saldo in € am Monatsende nach Konto, Dezember 2025–Juni 2026');
+    expect(chart).not.toBeNull();
+    expect(chartNote()).toBe(WITHOUT_LINE);
+    expect(chart).toHaveAccessibleDescription(expect.stringContaining(WITHOUT_LINE));
+    expect(within(screen.getByRole('list', { name: 'Legende' })).queryByText('Depot')).toBeNull();
+    // H-35: a text line has 2 sentences at maximum, also with the sentence of the running month.
+    await goTo('#konten/kontenplan?von=2025-12&bis=2026-12');
+    await waitFor(() => expect(chartNote()).toBe(`${WITHOUT_LINE} Dezember 2026 zeigt den Saldo am 07.12.2026.`));
+    expect(sentenceCount(chartNote())).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
+    // "Dieses Jahr" has a price for each month: no such sentence.
+    await goTo(KONTENPLAN_HASH);
+    await waitFor(() => expect(chartNote()).toBe('Dezember 2026 zeigt den Saldo am 07.12.2026.'));
+    expect(chartOf('Saldo in € am Monatsende nach Konto, Jänner–Dezember 2026: die 5 größten Konten')).toHaveAccessibleDescription(
+      expect.not.stringContaining('Ohne Linie'),
+    );
+  });
+
+  it('shows the empty state at the place of the chart for "Depot" in a period with a month without a price (D5, ST-1)', async () => {
     await renderPage('#konten/kontenplan/Assets:Depot?von=2025-12&bis=2026-06');
     expect(await screen.findByRole('heading', { name: 'Depot', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
-    // "Dieses Jahr" has a price for each month: the line shows.
+    const title = screen.getByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum', level: 2 });
+    expect(screen.getByText(`${WITHOUT_LINE} Trag den fehlenden Kurs im Chat nach, oder wähl einen anderen Zeitraum.`)).toBeInTheDocument();
+    // The empty state is at the place of the chart: above the tree.
+    expect(Boolean(title.compareDocumentPosition(tree()) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+    // "Dieses Jahr" has a price for each month: the line shows, and the empty state does not.
     await goTo('#konten/kontenplan/Assets:Depot');
     expect(await screen.findByRole('heading', { name: 'Saldo in € am Monatsende, Depot, Jänner–Dezember 2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum' })).toBeNull();
+  });
+
+  it('shows no chart and no empty state for a selection without data in the period and without an unknown month', async () => {
+    const book = demoHousehold();
+    const empty = { ...book, accounts: [...book.accounts, { account: 'Assets:Bargeld', type: 'assets' as const, open: '2026-01-01', close: null, balance: 0, units: [], monthEnds: [] }] };
+    await renderPage('#konten/kontenplan/Assets:Bargeld', { books: [empty], isDemo: true });
+    expect(await screen.findByRole('heading', { name: 'Bargeld', level: 2 })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Saldo in € am Monatsende/ })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Kein Diagramm für diesen Zeitraum' })).toBeNull();
   });
 
   it('shows the empty state with "Dieses Jahr anzeigen" for a period without entries (ST-2, FL-8)', async () => {
