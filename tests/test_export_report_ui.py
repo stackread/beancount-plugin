@@ -81,7 +81,8 @@ def test_json_shape_is_the_type_book(write_book, tmp_path):
     for item in book["events"]:
         assert set(item) == {"date", "type", "description"}
     for item in book["accounts"]:
-        assert set(item) == {"account", "type", "open", "close", "balance", "units"}
+        assert set(item) == {"account", "type", "open", "close", "balance", "units", "monthEnds"}
+        assert all(set(month_end) == {"month", "balance"} for month_end in item["monthEnds"])
         assert item["type"] in ("assets", "liabilities", "income", "expenses")
         dt.date.fromisoformat(item["open"])
         assert item["close"] is None or dt.date.fromisoformat(item["close"])

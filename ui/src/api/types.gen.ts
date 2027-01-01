@@ -315,6 +315,8 @@ export interface ReportAccount {
   balance: number | null;
   /** Each position that is not in the operating currency. */
   units: Array<ReportUnits>;
+  /** One item for each month, in rising order. The first item is the month of the first posting on the account. The last item is the month of `today`: it is equal to `balance`. An empty list for an account under Income or Expenses. An empty list for an account without a posting. */
+  monthEnds: Array<ReportMonthEnd>;
 }
 
 /** The result of the tool `report_book`: one year of one bank account of the book. */
@@ -385,6 +387,14 @@ export interface ReportEvent {
   type: string;
   /** The description of the event. */
   description: string;
+}
+
+/** The balance of one account at the end of one month. */
+export interface ReportMonthEnd {
+  /** The month, for example "2026-03". */
+  month: string;
+  /** The balance at the end of the last day of the month, in the operating currency, with the sign of the book. It is the sum of each posting up to that day. The postings that Beancount makes for a `pad` count too. The month of `today` ends at `today`. A position in another currency counts at the last price of the book on or before the end of the month. Null when a position has no such price. */
+  balance: number | null;
 }
 
 /** The note of the user on the difference of one category in one month. */
