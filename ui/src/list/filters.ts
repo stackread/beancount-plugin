@@ -1,6 +1,6 @@
 // The rules of the filters of a search toolbar (TB-13, FL-9, H-34). A filter writes one clause of
 // its field into the search text. Pure functions, no EUI component: ToolbarFilters.tsx shows the
-// buttons. The page "Budget" (src/budget/search.ts) uses the same rules for its toggles.
+// buttons. Each table names its filters in its `SearchSchema`, for example src/budget/search.ts.
 import {
   executeQuery,
   selectedOptions,

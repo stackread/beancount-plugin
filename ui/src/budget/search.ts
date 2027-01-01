@@ -10,7 +10,8 @@
 // hash: "…&q=gruppe%3Avariabel&zu=Einnahmen,Variabel"), V-11 (the status text of the badge is the
 // text of the toggle and of the search). Ticket #206, V5: a period without budget months has a
 // search with only the fields of the columns that show (`NO_BUDGET_SEARCH`) and no toggles.
-import type { ListConfig, ListFilter } from '../list/types';
+import { SEARCH_PARAM, splitHashQuery } from '../list/hashQuery';
+import type { ListFilter, ListTexts, SearchSchema, SearchTexts } from '../list/types';
 import type { ForecastRow } from './forecast';
 import { GROUP_ORDER, type BudgetStatus, type Period, type PeriodRow } from './model';
 import { BUDGET_STATUS } from './overview';
@@ -61,22 +62,18 @@ const BUDGET_FILTERS = [
   GROUP_FILTER,
 ] satisfies Array<ListFilter<CategoryItem>>;
 
-/**
- * The search configuration of the categories. Only the parts that the toolbar and the syntax
- * reference read: the columns give the fields (`queryFields`), the texts give the title of the
- * reference ("Suchsyntax der Kategorien"), the accessible name of the field (H-18), the count line
- * and the empty state.
- */
-export const CATEGORY_SEARCH: ListConfig<CategoryItem> = {
-  title: 'Übersicht',
-  itemId: 'account',
-  texts: {
-    singular: 'Kategorie',
-    plural: 'Kategorien',
-    searchPlaceholder: 'Kategorien durchsuchen',
-    firstUse: { title: 'Keine Buchungen in diesem Zeitraum', body: '' },
-    noResults: { title: 'Keine Kategorie gefunden', body: 'Die Suche und die Filter lassen keine Kategorie übrig.' },
-  },
+/** The texts of the toolbar: the accessible name of the field (H-18) and the count line. */
+const CATEGORY_TEXTS: SearchTexts = { singular: 'Kategorie', plural: 'Kategorien', searchPlaceholder: 'Kategorien durchsuchen' };
+
+/** The empty state of a search of both pages (ST-2). */
+export const NO_CATEGORY: ListTexts['noResults'] = {
+  title: 'Keine Kategorie gefunden',
+  body: 'Die Suche und die Filter lassen keine Kategorie übrig.',
+};
+
+/** The search configuration of the categories: the columns give the fields (`queryFields`). */
+export const CATEGORY_SEARCH: SearchSchema<CategoryItem> = {
+  texts: CATEGORY_TEXTS,
   columns: [
     { field: 'label', name: 'Kategorie', type: 'text' },
     // The group is the group row of the tables, not a column. It is a field of the search.
@@ -97,7 +94,7 @@ export const CATEGORY_SEARCH: ListConfig<CategoryItem> = {
 const NO_BUDGET_COLUMNS = new Set<keyof CategoryItem>(['label', 'group', 'spent', 'received']);
 
 /** The search configuration of a period without budget months (V5): only the fields that show. */
-export const NO_BUDGET_SEARCH: ListConfig<CategoryItem> = {
+export const NO_BUDGET_SEARCH: SearchSchema<CategoryItem> = {
   ...CATEGORY_SEARCH,
   columns: CATEGORY_SEARCH.columns.filter((column) => NO_BUDGET_COLUMNS.has(column.field as keyof CategoryItem)),
   filters: [GROUP_FILTER],
@@ -105,7 +102,7 @@ export const NO_BUDGET_SEARCH: ListConfig<CategoryItem> = {
 };
 
 /** The search configuration of "Übersicht" for a period with or without budget months. */
-export function categorySearch(withBudget: boolean): ListConfig<CategoryItem> {
+export function categorySearch(withBudget: boolean): SearchSchema<CategoryItem> {
   return withBudget ? CATEGORY_SEARCH : NO_BUDGET_SEARCH;
 }
 
@@ -139,9 +136,8 @@ export function forecastItems(rows: ForecastRow[]): ForecastItem[] {
 }
 
 /** The search configuration of the categories of "Forecast". See `CATEGORY_SEARCH`. */
-export const FORECAST_SEARCH: ListConfig<ForecastItem> = {
-  ...(CATEGORY_SEARCH as unknown as ListConfig<ForecastItem>),
-  title: 'Forecast',
+export const FORECAST_SEARCH: SearchSchema<ForecastItem> = {
+  texts: CATEGORY_TEXTS,
   columns: [
     { field: 'label', name: 'Kategorie', type: 'text' },
     { field: 'group', name: 'Gruppe', type: 'text' },
@@ -151,11 +147,12 @@ export const FORECAST_SEARCH: ListConfig<ForecastItem> = {
     { field: 'status', name: 'Status', type: 'status' },
   ],
   searchFields: ['label', 'group'],
+  filters: BUDGET_FILTERS,
   status: { field: 'status', display: 'badge', values: BUDGET_STATUS },
 };
 
 /** The search configuration of "Forecast" for a period without budget months (V5): no budget, no status. */
-export const NO_BUDGET_FORECAST_SEARCH: ListConfig<ForecastItem> = {
+export const NO_BUDGET_FORECAST_SEARCH: SearchSchema<ForecastItem> = {
   ...FORECAST_SEARCH,
   columns: FORECAST_SEARCH.columns.filter((column) => column.field !== 'budget' && column.field !== 'status'),
   filters: [GROUP_FILTER],
@@ -163,7 +160,7 @@ export const NO_BUDGET_FORECAST_SEARCH: ListConfig<ForecastItem> = {
 };
 
 /** The search configuration of "Forecast" for a period with or without budget months. */
-export function forecastSearch(withBudget: boolean): ListConfig<ForecastItem> {
+export function forecastSearch(withBudget: boolean): SearchSchema<ForecastItem> {
   return withBudget ? FORECAST_SEARCH : NO_BUDGET_FORECAST_SEARCH;
 }
 
@@ -175,8 +172,6 @@ export function matchingRows<R extends { account: string }>(rows: R[], matches: 
 
 // ---- The hash (PG-3) ----
 
-/** The parameter of the search text in the hash, as on a list page (spec #81). */
-export const SEARCH_PARAM = 'q';
 /** The parameter of the collapsed groups: "zu=Einnahmen,Variabel". */
 export const COLLAPSED_PARAM = 'zu';
 
@@ -193,7 +188,7 @@ export function parseViewState(query: string | undefined): ViewState {
   const params = paramsOf(query);
   const names = (params.get(COLLAPSED_PARAM) ?? '').split(',');
   return {
-    query: params.get(SEARCH_PARAM) ?? '',
+    query: splitHashQuery(query ?? '').query,
     collapsed: new Set(GROUP_ORDER.filter((group) => names.includes(group))),
   };
 }

@@ -64,7 +64,7 @@ import {
 import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
-import { replaceHash, withHashQuery } from '../list/hashQuery';
+import { replaceHash, SEARCH_PARAM, withHashQuery } from '../list/hashQuery';
 import { formatCount, formatLongDate, formatWholeAmount } from '../format';
 import { euiI18nMapping } from '../i18n';
 import { balanceChartConfig, balanceWarning } from './balanceChart';
@@ -147,7 +147,7 @@ export function parseReportPath(subPath?: string): { tab: ReportTabId; view?: st
     tab,
     view: viewPart || undefined,
     year: Number.isInteger(year) && year > 0 ? year : undefined,
-    q: params.get('q') || undefined,
+    q: params.get(SEARCH_PARAM) || undefined,
   };
 }
 

@@ -99,7 +99,6 @@ import type { ActivePlan } from '../data/DataSource';
 import { DataNote } from '../help/DataNote';
 import { InfoPopover } from '../help/InfoPopover';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch, type TableSearch } from '../list/TableToolbar';
-import type { ListTexts } from '../list/types';
 import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
@@ -159,6 +158,7 @@ import {
   forecastItems,
   forecastSearch,
   matchingRows,
+  NO_CATEGORY,
   parseViewState,
   periodViewQuery,
   viewQuery,
@@ -353,8 +353,6 @@ interface BudgetLayoutProps<I> {
   /** The number of rows of the period without the search. */
   allRowCount: number;
   view: ReturnType<typeof useViewState>;
-  /** The texts of the empty state of the search. */
-  noResults: ListTexts['noResults'];
   search: TableSearch<I>;
   chart: Omit<TimeChartProps, 'height'> | null;
   tables: OverviewTables | null;
@@ -374,7 +372,6 @@ function BudgetLayout<I>({
   home,
   allRowCount,
   view,
-  noResults,
   search,
   chart,
   tables,
@@ -478,8 +475,8 @@ function BudgetLayout<I>({
             // PG-17: an empty state in the content of the page is 16 px, h2 under the h1.
             <EuiEmptyPrompt
               titleSize="xs"
-              title={<h2>{noResults.title}</h2>}
-              body={<p>{noResults.body}</p>}
+              title={<h2>{NO_CATEGORY.title}</h2>}
+              body={<p>{NO_CATEGORY.body}</p>}
               actions={<EuiButton onClick={search.resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
             />
           ) : (
@@ -590,7 +587,6 @@ export function OverviewView({
       home={thisYear}
       allRowCount={allRows.length}
       view={view}
-      noResults={schema.texts.noResults}
       search={search}
       chart={chart}
       tables={tables}
@@ -678,7 +674,6 @@ export function ForecastView({
       home={running ? defaultForecastPeriod(plan, running) : null}
       allRowCount={allRows.length}
       view={view}
-      noResults={schema.texts.noResults}
       search={search}
       chart={chart}
       tables={tables}

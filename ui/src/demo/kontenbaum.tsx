@@ -93,8 +93,3 @@ export function demoAccountRows(accounts: DemoAccount[] = demoAccountGroups, par
     };
   });
 }
-
-/** The count of the accounts and categories: each row below the two groups. */
-export function countDemoAccounts(accounts: DemoAccount[] = demoAccountGroups, isGroup = true): number {
-  return accounts.reduce((count, account) => count + (isGroup ? 0 : 1) + countDemoAccounts(account.children ?? [], false), 0);
-}

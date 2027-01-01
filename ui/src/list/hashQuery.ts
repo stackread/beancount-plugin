@@ -10,7 +10,7 @@
 // gives a page the part after "?" in its sub path.
 
 /** The parameter of the search text of the table of a page. */
-const SEARCH_PARAM = 'q';
+export const SEARCH_PARAM = 'q';
 
 /** The path of a hash and its parameters as they stand in the hash: ["jahr=2025", "q=a%20b"]. */
 function hashParts(hash: string): { path: string; params: string[] } {
@@ -60,16 +60,6 @@ export function withHashQuery(hash: string, query: string): string {
   return withHashParam(hash, SEARCH_PARAM, query);
 }
 
-/** The path with the search text: "#buchungen" and "betrag>100" give "#buchungen?q=betrag%3E100". */
-export function joinHashQuery(path: string, query: string): string {
-  return withHashQuery(path, query);
-}
-
-/** The search text of the current hash, or "" without "q". */
-export function readHashQuery(): string {
-  return readHashParam(SEARCH_PARAM);
-}
-
 /**
  * Replaces the current hash with `hash`. The function uses `history.replaceState`: the browser
  * history gets no entry for each key, and no "hashchange" event fires.
@@ -78,11 +68,6 @@ export function replaceHash(hash: string): void {
   // "#" alone is the URL without a hash.
   const next = `${window.location.pathname}${window.location.search}${hash === '#' || hash === '' ? '' : hash}`;
   window.history.replaceState(window.history.state, '', next);
-}
-
-/** `writeHashParam` for the search text in "q". */
-export function writeHashQuery(query: string): void {
-  writeHashParam(SEARCH_PARAM, query);
 }
 
 /**
@@ -97,8 +82,8 @@ export function keepHashQuery(path: string): string {
   const pathIndex = path.indexOf('?');
   if (pathIndex >= 0) new URLSearchParams(path.slice(pathIndex + 1)).forEach((value, key) => params.set(key, value));
   const base = pathIndex < 0 ? path : path.slice(0, pathIndex);
-  const query = params.get('q') ?? '';
-  params.delete('q');
+  const query = params.get(SEARCH_PARAM) ?? '';
+  params.delete(SEARCH_PARAM);
   const text = params.toString();
   return withHashQuery(text === '' ? base : `${base}?${text}`, query);
 }

@@ -13,7 +13,8 @@ import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
 import { entriesOfPeriod } from '../report/entries';
-import { accountTree, countRows, entriesOfNode, findNode, runningYear, shownTree } from './accountTree';
+import { accountTree, entriesOfNode, findNode, runningYear, shownTree } from './accountTree';
+import { treeSearchItems } from '../tree/treeSearch';
 import { kontenplanChartConfig } from './kontenplanChart';
 import {
   KONTENPLAN_HASH,
@@ -129,7 +130,7 @@ describe('Page "Kontenplan": search in the tree (spec #451, ticket #687)', { tim
   const entryField = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
   const names = () => [...tree().querySelectorAll('[data-tree-name]')].map((cell) => cell.textContent);
   const count = () => document.querySelector('[data-test-subj="treeTableCount"] p')?.textContent;
-  const total = countRows(shownTree(demoTree, false));
+  const total = treeSearchItems(shownTree(demoTree, false)).length;
   const search = async (field: HTMLElement, text: string) => {
     await userEvent.click(field);
     await userEvent.paste(text);
@@ -341,7 +342,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     ]);
     expect(textOf(treeRow('Kategorien').querySelector('td')!)).toBe('');
     expect(textOf(treeRow('Ausgaben'))).toContain(formatAmount(findNode(demoTree, 'Expenses')!.amount!));
-    expect(screen.getByText(`${countRows(shownTree(demoTree, false))} Konten und Kategorien`)).toBeInTheDocument();
+    expect(screen.getByText(`${treeSearchItems(shownTree(demoTree, false)).length} Konten und Kategorien`)).toBeInTheDocument();
     expect(screen.getByText(explanationText(demo.today))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Alle Konten', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Alle Konten anzeigen' })).toBeNull();
