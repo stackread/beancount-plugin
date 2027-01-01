@@ -113,6 +113,21 @@ describe('writeDateRange', () => {
   });
 });
 
+describe('a text with an open parenthesis or an open phrase (H-34)', () => {
+  const november = { from: '2026-11-01', to: '2026-11-30' };
+  it.each(['(bank ODER', 'empfänger:(bank', '"bank am', 'empfänger:"bank am', 'bank (datum:2025'])('puts the condition before %s', (text) => {
+    const written = writeDateRange(text, day, november);
+    expect(written).toBe(`datum>=01.11.2026 datum<=30.11.2026 ${text}`);
+    expect(readDateCondition(written, day).range).toEqual(november);
+    // A second change replaces the condition at its place.
+    expect(writeDateRange(written, day, { from: '2026-12-01', to: null })).toBe(`datum>=01.12.2026 ${text}`);
+  });
+
+  it('puts the condition after a text with a different error', () => {
+    expect(writeDateRange('bank)', day, november)).toBe('bank) datum>=01.11.2026 datum<=30.11.2026');
+  });
+});
+
 describe('clearDateConditions', () => {
   it.each([
     ['empfänger:bank datum>=01.11.2026 monat:11.2026 datum<=30.11.2026', 'empfänger:bank monat:11.2026', true],

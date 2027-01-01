@@ -177,7 +177,7 @@ export interface Overview {
   /** The period of each column, for the subtitle (F-11). */
   period: string;
   income: { rows: OverviewRow[]; sums: OverviewSums; notEachMonth: string | null };
-  expenses: { groups: OverviewGroup[]; count: number; sums: OverviewSums; notEachMonth: string | null };
+  expenses: { groups: OverviewGroup[]; sums: OverviewSums; notEachMonth: string | null };
   /** Income minus expenses, for the average and for the proposal. */
   balance: { average: number; proposal: number };
 }
@@ -264,7 +264,6 @@ export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book, 
     },
     expenses: {
       groups,
-      count: expenseRows.length,
       sums: expenseSums,
       notEachMonth: notEachMonthText(usual.not_each_month.filter((item) => item.kind !== 'income'), labelOf),
     },
@@ -292,7 +291,7 @@ export function matchingOverview(data: Overview, accounts: ReadonlySet<string>):
   return {
     ...data,
     income: { ...data.income, rows: income, sums: sumsOf(income) },
-    expenses: { ...data.expenses, groups, count: groups.reduce((total, group) => total + group.rows.length, 0), sums: sumsOf(groups) },
+    expenses: { ...data.expenses, groups, sums: sumsOf(groups) },
   };
 }
 

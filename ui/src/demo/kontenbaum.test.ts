@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { NBSP } from '../format';
 import type { AccountType } from '../tree/accountToken';
-import { countDemoAccounts, demoAccountGroups, demoAccountRows, type DemoAccount } from './kontenbaum';
+import { demoAccountGroups, demoAccountRows, type DemoAccount } from './kontenbaum';
+import { treeSearchItems } from '../tree/treeSearch';
 
 /** Each account with its depth (the groups have depth 1) and the type that it has from its parent. */
 function flat(accounts: DemoAccount[], depth = 1, parentType?: AccountType): Array<{ account: DemoAccount; depth: number; type?: AccountType }> {
@@ -41,8 +42,9 @@ describe('demo accounts of the catalog page "Baumtabelle" (ticket #171)', () => 
   });
 
   it('counts the accounts and categories without the two groups', () => {
-    expect(countDemoAccounts()).toBe(all.length - 2);
-    expect(countDemoAccounts()).toBe(16);
+    const items = treeSearchItems(demoAccountRows());
+    expect(items).toHaveLength(all.length - 2);
+    expect(items).toHaveLength(16);
   });
 
   it('maps the accounts to the rows of TreeTable: a token, the badge "Geschlossen", the units', () => {

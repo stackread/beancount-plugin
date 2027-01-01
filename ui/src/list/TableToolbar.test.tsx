@@ -205,6 +205,15 @@ describe('TableCount (TB-2, FL-9)', () => {
   });
 });
 
+describe('the count line on a narrow width (TB-13)', () => {
+  it('keeps the reset in the line of the count: the text wraps, the line does not', () => {
+    renderWithEui(<PlainTable schema={schema} />);
+    type('drogerie');
+    const line = screen.getByRole('button', { name: 'Filter zurücksetzen' }).closest('.euiFlexGroup')!;
+    expect(getComputedStyle(line).flexWrap).not.toBe('wrap');
+  });
+});
+
 describe('the filters of TableToolbar (FL-9)', () => {
   const withGroups = (number: number): Row[] =>
     Array.from({ length: number }, (_, index) => ({ ...rows[0], category: `K${index}`, group: `Gruppe ${index}` }));

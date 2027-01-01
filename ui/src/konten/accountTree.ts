@@ -259,11 +259,6 @@ export function shownTree(nodes: readonly AccountNode[], showClosed: boolean, ke
   });
 }
 
-/** The number of rows below the groups: the count line (TB-2). */
-export function countRows(nodes: readonly AccountNode[], isGroupLevel = true): number {
-  return nodes.reduce((count, node) => count + (isGroupLevel ? 0 : 1) + countRows(node.children, false), 0);
-}
-
 /** `true` when the tree has a closed account. */
 export function hasClosed(nodes: readonly AccountNode[]): boolean {
   return nodes.some((node) => node.closed || hasClosed(node.children));

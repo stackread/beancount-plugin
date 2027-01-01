@@ -32,6 +32,7 @@ import {
 } from '@elastic/eui';
 import { ListTable } from './ListTable';
 import type { ActionResult, HeaderActions, ListConfig, ListMetric } from './types';
+import { SEARCH_PARAM } from './hashQuery';
 import { useHashParam } from './useHashParam';
 import { useResultToast } from './useResultToast';
 
@@ -148,7 +149,7 @@ export function ListPage<T extends object>({
   // The search text is in the URL hash after "?q=", so that a reload and a link keep the search
   // (PG-3, spec #81 Q7). A list page has one list. The page follows a change of the hash, for
   // example a link of the menu or the "back" button of the browser.
-  const [query, changeQuery] = useHashParam('q');
+  const [query, changeQuery] = useHashParam(SEARCH_PARAM);
   // ST-3 and PG-1: a list without rows is a fully empty page. It shows only the empty state of the
   // first use, without the page header. The side menu still shows the place of the page (PG-2).
   // The action of the empty state is the one primary action of the page (BU-4): the action of the

@@ -75,7 +75,7 @@ import { MonthGrid } from '../grid/MonthGrid';
 import { DataNote } from '../help/DataNote';
 import { TERMS, tooltipText, type Term } from '../help/terms';
 import { helpTooltip } from '../list/columns';
-import { withHashParam, withHashQuery } from '../list/hashQuery';
+import { SEARCH_PARAM, withHashParam, withHashQuery } from '../list/hashQuery';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch, type TableSearch } from '../list/TableToolbar';
 import { useHashParam } from '../list/useHashParam';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
@@ -576,7 +576,7 @@ export interface ProposalViewProps {
 export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts, tab, year, hashOf, onNavigate }: ProposalViewProps) {
   const today = useTodayData(proposal);
   // The search texts of the open tab are in the address (PG-3). A second table has its own parameter.
-  const query = useHashParam('q');
+  const query = useHashParam(SEARCH_PARAM);
   const debtQuery = useHashParam(DEBT_SEARCH_PARAM);
   const chart = debtChart(proposal);
   const years = planYears(proposal);

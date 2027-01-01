@@ -4,15 +4,18 @@
 // Rules: H-28 (field names), H-29 (operators), H-30 (values as the view shows them), H-34 (a
 // selection changes only the word at the cursor), P-6 (any case, with and without umlauts).
 import {
+  CLAUSE,
   OPERATOR_MEANINGS,
   OR_KEYWORDS,
+  VALUE_EXAMPLES,
   asciiName,
+  columnType,
   findField,
   writeValue,
   type QueryField,
   type QueryOperator,
 } from './querySyntax';
-import type { ColumnType, SearchSchema } from './types';
+import type { SearchSchema } from './types';
 
 /** The type of a suggestion. It sets the token of the row: the kind of a field, an operator or a value. */
 export type SuggestionType = 'string' | 'number' | 'date' | 'operator' | 'value';
@@ -61,7 +64,6 @@ const TEXT_OPERATORS: QueryOperator[] = [':', '='];
 const NUMBER_OPERATORS: QueryOperator[] = ['=', '>', '>=', '<', '<='];
 const DATE_OPERATORS: QueryOperator[] = [':', ...NUMBER_OPERATORS];
 
-const CLAUSE = /^([\p{L}_][\p{L}\p{N}_]*)(>=|<=|:|=|>|<)(.*)$/su;
 const NAME = /^[\p{L}_][\p{L}\p{N}_]*$/u;
 /** The rest of a field name after the cursor, and an operator after it. */
 const NAME_REST = /^([\p{L}\p{N}_]*)(>=|<=|:|=|>|<)?/u;
@@ -118,9 +120,6 @@ function fieldValues<T>(field: QueryField<T>, items: T[]): string[] {
   return [...counts].sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b, 'de')).map(([value]) => value);
 }
 
-const columnType = <T>(schema: SearchSchema<T>, field: QueryField<T>): ColumnType | undefined =>
-  schema.columns.find((column) => column.field === field.field)?.type;
-
 /** The type of a field as the end user reads it, with the words of the syntax reference (V-11). */
 function typeText<T>(schema: SearchSchema<T>, field: QueryField<T>): string {
   const type = columnType(schema, field);
@@ -134,9 +133,9 @@ function typeText<T>(schema: SearchSchema<T>, field: QueryField<T>): string {
 function formats<T>(schema: SearchSchema<T>, field: QueryField<T>): Suggestion[] {
   const type = columnType(schema, field);
   const row = (text: string, description: string): Suggestion => ({ type: field.kind, text, description });
-  if (field.kind === 'number') return [type === 'number' ? row('12', 'Zahl') : row('12,50', 'Betrag')];
-  const periods = [row('11.2026', 'Monat'), row('2026', 'Jahr')];
-  return type === 'month' ? periods : [row('07.12.2026', 'Tag'), ...periods];
+  if (field.kind === 'number') return [type === 'number' ? row(VALUE_EXAMPLES.number, 'Zahl') : row(VALUE_EXAMPLES.amount, 'Betrag')];
+  const periods = [row(VALUE_EXAMPLES.month, 'Monat'), row(VALUE_EXAMPLES.year, 'Jahr')];
+  return type === 'month' ? periods : [row(VALUE_EXAMPLES.day, 'Tag'), ...periods];
 }
 
 /** The values or the formats of a field. `typed` is the value before the cursor, `from` its start. */

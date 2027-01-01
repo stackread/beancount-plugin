@@ -1,6 +1,7 @@
 // The state of a search field with the search syntax (pattern PT-10, spec #81): the
-// parsed text, the last query without an error and the error after a pause. ListTable and each
-// page with its own table (for example "Budget > Übersicht", spec #132) use it. No EUI component.
+// parsed text, the last query without an error and the error after a pause. `useTableSearch`
+// (TableToolbar.tsx) uses it for each table. The toggles (ToolbarFilters.tsx) use only
+// `useLastValidQuery`. No EUI component.
 // Rules: E-17 (the error shows at the field after a pause, not while the user types a clause),
 // E-8 (a message that shows already follows the text at once), FL-9 (the table keeps the result of
 // the last valid search, with a note in the count line).

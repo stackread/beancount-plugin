@@ -7,7 +7,6 @@ import {
   amountInNode,
   balanceAtMonthEnd,
   categoryMonthAmount,
-  countRows,
   entriesOfNode,
   findNode,
   hasClosed,
@@ -16,6 +15,7 @@ import {
   shownTree,
   type AccountNode,
 } from './accountTree';
+import { treeSearchItems } from '../tree/treeSearch';
 
 const account = (name: string, type: BookAccount['type'], balance: number | null, change: Partial<BookAccount> = {}): BookAccount => ({
   account: name,
@@ -112,7 +112,7 @@ describe('shownTree', () => {
   it('hides a closed account without a balance, and shows it with the filter (Q10)', () => {
     expect(findNode(shownTree(tree, false), 'Assets:Bank:Sparbuch')).toBeUndefined();
     expect(findNode(shownTree(tree, true), 'Assets:Bank:Sparbuch')).toBeDefined();
-    expect(countRows(shownTree(tree, false))).toBe(countRows(tree) - 1);
+    expect(treeSearchItems(shownTree(tree, false))).toHaveLength(treeSearchItems(tree).length - 1);
   });
 
   it('shows a closed account with a balance, and the selected closed account', () => {
@@ -127,7 +127,7 @@ describe('shownTree', () => {
   });
 
   it('counts each row below the groups (TB-2)', () => {
-    expect(countRows(tree)).toBe(11);
+    expect(treeSearchItems(tree)).toHaveLength(11);
   });
 });
 

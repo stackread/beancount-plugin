@@ -56,7 +56,7 @@ import { useBookData } from '../data/BookData';
 import { formatAmount, formatDate, formatUnits } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import { findItemLink } from '../list/columns';
-import { withHashParam } from '../list/hashQuery';
+import { SEARCH_PARAM, withHashParam } from '../list/hashQuery';
 import { ListTable } from '../list/ListTable';
 import { useHashParam } from '../list/useHashParam';
 import { entriesOfPeriod } from '../report/entries';
@@ -210,7 +210,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
   const [showClosed, setShowClosed] = useState(false);
   const [openId, setOpenId] = useState<string | undefined>(undefined);
   // Two searches: the entries have "q", the tree has "baum" (PG-3, spec #451).
-  const [query, changeQuery] = useHashParam('q');
+  const [query, changeQuery] = useHashParam(SEARCH_PARAM);
   const [treeQuery, changeTreeQuery] = useHashParam(TREE_SEARCH_PARAM);
 
   // The export writes one book with each entry of all years. The newest book is the book.
