@@ -175,4 +175,5 @@ A request has a solid arrow. An answer, or a step that is optional, has a dashed
 | `store`, `input`: data, files, the person | the box for data | `muted` |
 | `external`, with its type in the second line | `paper` | `muted` |
 | `optional` | `paper-2` | `muted` dashed `4 3` |
+| `optional` and `focal`: an optional step in focus | `accent-tint` | `accent` dashed `4 3` |
 | `security` | `paper-2` | `muted` dashed `4 4`, with a label that names the boundary |

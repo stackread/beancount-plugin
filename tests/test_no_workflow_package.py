@@ -30,10 +30,10 @@ THIS_FILE = "tests/test_no_workflow_package.py"
 SKILLS = "develop|feature-design|release|review|sweep|write-docs"
 PACKAGE_FILE = re.compile(rf"^\.claude/(workflow/|skills/({SKILLS})/)")
 PACKAGE_NAME = re.compile(
-    rf"\.claude/workflow|\.claude/skills/({SKILLS})\b|agent-dev-workflow|session-facts\.sh"
+    rf"\.claude/workflow|\.claude/skills/({SKILLS})(?![\w-])|agent-dev-workflow|session-facts\.sh"
     r"|frontier\.mjs|write-docs|feature-design|`/?develop\b|\b(skill|workflow) develop\b"
     r"|`/(release|sweep)\b|\bskill `(release|review|sweep)`")
-PACKAGE_LINK = re.compile(rf"\]\([^)\s]*\.claude/(workflow|skills/({SKILLS})\b)")
+PACKAGE_LINK = re.compile(rf"\]\([^)\s]*\.claude/(workflow|skills/({SKILLS})(?![\w-]))")
 # The ten deleted ADRs of the workflow (spec #515, D9).
 REPLACED_ADR = re.compile(
     r"0001-design-workflow|0003-develop-workflow-afk|0004-write-docs"
@@ -85,6 +85,14 @@ def test_no_tracked_file_is_or_names_a_part_of_the_package() -> None:
 ])
 def test_a_file_of_the_package_is_found(name: str) -> None:
     assert len(leftovers(name, "")) == 1
+
+
+@pytest.mark.parametrize("name", ["dev/README.md", "dev/adr/0585-copy-of-the-skills.md"])
+def test_the_own_skill_review_spec_is_not_the_old_skill_review(name: str) -> None:
+    assert leftovers(".claude/skills/review-spec/SKILL.md", "") == []
+    assert leftovers(name, "[`review-spec`](../.claude/skills/review-spec/SKILL.md)") == []
+    assert len(leftovers(name, "[`review`](../.claude/skills/review/SKILL.md)")) == 1
+    assert len(leftovers(name, "[`review`](../.claude/skills/review)")) == 1
 
 
 @pytest.mark.parametrize("text", [
