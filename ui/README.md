@@ -90,7 +90,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. It also checks that no module of the page build imports the demo data ([The shipped page](#the-shipped-page)). |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entries of the opening balances (the current account, a depot in units, a credit card, a loan), the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `demoAccounts()` gives the accounts with their balances: the sum of the postings up to `today`, the units at a fixed price. `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". `plan.ts` has the 2 demo drafts of a plan: `demoDrafts()`. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entries of the opening balances (the current account, a depot with 4 positions in units, a credit card, a loan), the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `demoAccounts()` gives the accounts with their balances: the sum of the postings up to `today`, the units at a fixed price. `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". `plan.ts` has the 2 demo drafts of a plan: `demoDrafts()`. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the tests in jsdom (Vitest project `dom`): DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
 | `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
@@ -1016,8 +1016,10 @@ accounts of `src/demo/kontenbaum.tsx`.
 2. Give each row its `amount` in euro. The tree formats it with `formatAmount()` (F-13). Omit the
    amount for an empty cell, for example a group without a sum (PG-23). The tree computes no sum:
    give a parent the sum of the rows below it.
-3. Optional: give `amountNote` for a second line under the amount, for example
-   `formatUnits(12, 'FONDS')` (F-6). Give `badge` for a status text after the name (PG-11).
+3. Optional: give `amountNotes` for the positions under the amount: a list with one formatted
+   text for each position, for example `[formatUnits(12, 'FONDS')]` (F-6). The note wraps between
+   positions, and a position stays whole (PG-5). A parent row with an amount shows no positions; a
+   parent row without an amount shows them. Give `badge` for a status text after the name (PG-11).
 4. Optional: give `token`, for example `<AccountToken type="asset" />`. `AccountToken` has the
    props `inUnits` and `closed`. Do not write a second mapping of the account types.
 5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the count

@@ -14,11 +14,15 @@ function flat(accounts: DemoAccount[], depth = 1, parentType?: AccountType): Arr
 describe('demo accounts of the catalog page "Baumtabelle" (ticket #171)', () => {
   const all = flat(demoAccountGroups);
 
-  it('has 2 groups, 3 levels or more, a closed account, an account in units and each of the 4 types', () => {
+  it('has 2 groups, 3 levels or more, a closed account, 2 accounts in units and each of the 4 types', () => {
     expect(demoAccountGroups.map((group) => group.name)).toEqual(['Konten', 'Kategorien']);
     expect(Math.max(...all.map((item) => item.depth))).toBeGreaterThanOrEqual(3);
     expect(all.filter((item) => item.account.closed)).toHaveLength(1);
-    expect(all.filter((item) => item.account.units)).toHaveLength(1);
+    // Spec #452: an account with 2 positions below a parent row, and a long name of one word.
+    expect(all.filter((item) => item.account.units).map((item) => `${item.account.name} ${item.account.units!.length}`)).toEqual([
+      'Fremdwährungskonto 1',
+      'Depot 2',
+    ]);
     expect(new Set(all.map((item) => item.type).filter(Boolean))).toEqual(new Set(['asset', 'liability', 'income', 'expense']));
   });
 
@@ -38,7 +42,7 @@ describe('demo accounts of the catalog page "Baumtabelle" (ticket #171)', () => 
 
   it('counts the accounts and categories without the two groups', () => {
     expect(countDemoAccounts()).toBe(all.length - 2);
-    expect(countDemoAccounts()).toBe(15);
+    expect(countDemoAccounts()).toBe(16);
   });
 
   it('maps the accounts to the rows of TreeTable: a token, the badge "Geschlossen", the units', () => {
@@ -51,7 +55,8 @@ describe('demo accounts of the catalog page "Baumtabelle" (ticket #171)', () => 
     expect(closed.badge).toBe('Geschlossen');
     expect(closed.token).toBeDefined();
     const depot = konten.children!.find((row) => row.id === 'depot')!;
-    expect(depot.amountNote).toBe(`12${NBSP}FONDS`);
+    expect(depot.amountNotes).toEqual([`3,50${NBSP}AKTIEA`, `12${NBSP}FONDS`]);
+    expect(konten.amountNotes).toBeUndefined();
     expect(depot.amount).toBe(1482.6);
   });
 });
