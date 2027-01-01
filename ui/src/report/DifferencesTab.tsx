@@ -66,6 +66,7 @@ export function differencesConfig(book: Book, onOpen: (item: Difference) => void
       { field: 'noteStatus', name: 'Notiz', type: 'status', widthEm: 18, sortable: false },
     ],
     searchFields: ['label', 'note'],
+    date: { field: 'monthKey', direction: 'past', today: book.today },
     // A note shows as its text. Only the missing note is a status (HS-3).
     status: { field: 'noteStatus', display: 'badge', values: { [NOTE_MISSING]: NOTE_MISSING_STATUS } },
     linkField: 'label',

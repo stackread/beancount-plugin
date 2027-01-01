@@ -5,6 +5,7 @@ import { EuiPageTemplate, EuiProvider } from '@elastic/eui';
 import { EventPage, eventTabHref } from '../catalog/EventPage';
 import { EventDetailPage, type EventDetailPageProps, type EventHistoryItem } from './EventDetailPage';
 import { NBSP } from '../format';
+import { dateButton, openDateControl } from '../test/dateControl';
 import { showSyntaxHelp } from '../test/syntaxHelp';
 
 function renderInTemplate(node: React.ReactNode) {
@@ -25,6 +26,7 @@ const BASE: EventDetailPageProps = {
     title: 'Frühere Überschreitungen',
     columns: { period: 'Zeitraum', event: 'Ereignis', value: 'Über Plan' },
     texts: { singular: 'Überschreitung', plural: 'Überschreitungen', searchPlaceholder: 'Überschreitungen durchsuchen' },
+    today: '2026-12-07',
     items: [],
     noResults: { title: 'Keine Überschreitungen gefunden', body: 'Text.' },
     empty: { title: 'Keine früheren Überschreitungen', body: 'Text.' },
@@ -158,6 +160,15 @@ describe('EventDetailPage history search (TB-13, spec #247)', () => {
     await userEvent.type(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }), 'unterschied>100');
     await waitFor(() => expect(bodyRows()).toHaveLength(2));
     expect(bodyRows().map((row) => cellTexts(row)[0])).toEqual(['September 2026', 'Februar 2026']);
+  });
+
+  it('has month fields that write months (spec #451)', async () => {
+    renderInTemplate(<EventDetailPage {...props()} />);
+    const dialog = await openDateControl();
+    await userEvent.selectOptions(dialog.getByRole('combobox', { name: 'Erster Monat' }), 'Mai 2026');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('monat>=05.2026');
+    expect(dateButton()).toHaveTextContent('ab Mai 2026');
+    expect(bodyRows().map((row) => cellTexts(row)[0])).toEqual(['September 2026', 'Mai 2026']);
   });
 
   it('aligns the value right, with tabular numerals, formatted by format.ts (PG-4, PG-7, F-13)', () => {

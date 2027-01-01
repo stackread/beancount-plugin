@@ -181,3 +181,9 @@ export const dauerauftraegeConfig: ListConfig<ScheduleRow> = {
   // PG-9: the soonest payment first.
   defaultSort: { field: 'nextDate', direction: 'asc' },
 };
+
+/** The configuration with the date button (FL-8). `today` is the last booked day: the status of a payment uses it too. */
+export const datedConfig = (today: string): ListConfig<ScheduleRow> => ({
+  ...dauerauftraegeConfig,
+  date: { field: 'nextDate', direction: 'coming', today },
+});

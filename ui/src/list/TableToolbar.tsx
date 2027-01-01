@@ -1,6 +1,6 @@
 // The search toolbar of each table of a page or a tab (pattern PT-10, rule TB-13, spec #247, spec #451):
 // `useTableSearch` (the state of the search), `TableToolbar` ("Spalten auswählen" in its own row,
-// then one row with the control of the view, the search field and the filters) and `TableCount`
+// then one row with the control of the view, the search field, the date button and the filters) and `TableCount`
 // (the count line with "Filter zurücksetzen"). ListTable uses them; a table without ListTable uses
 // them with its own `SearchSchema`. The three parts do not need to be next to each other: a page can
 // have a chart between the toolbar and the count line.
@@ -17,7 +17,8 @@
 //     fullWidth for a search field; display="center" for a button next to a field)
 //   components/forms/layouts/validation/ (isInvalid and error: tell what happened and how to fix
 //     it; EuiFormRow connects the error with aria-describedby)
-//   The pages of the filter buttons are at the top of ToolbarFilters.tsx.
+//   The pages of the date button are at the top of DateControl.tsx, the pages of the filter buttons
+//   at the top of ToolbarFilters.tsx.
 //   components/forms/selection/selectable/ (EuiSelectable in a popover; a width on the element
 //     around the list)
 //   components/containers/popover/ (EuiPopover with panelPaddingSize="none" and anchorPosition)
@@ -44,6 +45,7 @@ import {
 } from '@elastic/eui';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 import { formatCount, formatCountRange } from '../format';
+import { DateControl } from './DateControl';
 import { listedItems, shownFilters } from './filters';
 import { executeQuery, queryFields, type ParsedQuery, type QueryField } from './querySyntax';
 import { SuggestField, type SuggestFieldControl } from './SuggestField';
@@ -162,7 +164,7 @@ export interface TableToolbarProps<T> {
 /**
  * The toolbar above a table (TB-13). From top to bottom: a small row with "Spalten auswählen" at
  * the right end when `columns` is given, then one row with the control of the view, the search
- * field with the search syntax and the filters. "Filter zurücksetzen" is in `TableCount`.
+ * field with the search syntax, the date button when the schema has `date`, and the filters. "Filter zurücksetzen" is in `TableCount`.
  */
 export function TableToolbar<T>({ search: state, controls, columns, openItemId, onCloseItem }: TableToolbarProps<T>) {
   const { schema, items, fields, search, queryError, changeSearch } = state;
@@ -193,6 +195,10 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
     }
   };
 
+  // The date button for the date column that the table names (FL-8).
+  const date = schema.date;
+  const dateColumn = schema.columns.find((column) => column.field === date?.field);
+  const dateField = fields.find((field) => field.field === date?.field && field.kind === 'date');
   const filters = useMemo(() => shownFilters(schema, items, fields), [schema, items, fields]);
   // Each element beside the search field sits in an EuiFormRow with display="center": the row is
   // as high as the search field, so the element stays in line with it when the error line opens
@@ -245,6 +251,18 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
             />
           </EuiFormRow>
         </EuiFlexItem>
+        {date && dateColumn && dateField && (
+          <EuiFlexItem grow={false}>
+            <DateControl
+              setting={date}
+              label={dateColumn.name}
+              dateField={{ fields, field: dateField, unit: dateColumn.type === 'month' ? 'month' : 'day' }}
+              items={firstItems}
+              search={search}
+              changeSearch={changeSearch}
+            />
+          </EuiFlexItem>
+        )}
         {filters.length > 0 && (
           <EuiFlexItem grow={false}>
             <ToolbarFilters search={state} filters={filters} />

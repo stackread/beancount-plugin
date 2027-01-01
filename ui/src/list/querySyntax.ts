@@ -600,15 +600,24 @@ export function setFieldValues<T>(
   const operator = isPartOfOther ? '=' : ':';
   const clause =
     written.length === 0 ? '' : written.length === 1 ? `${name}${operator}${written[0]}` : `${name}${operator}(${written.join(' ODER ')})`;
+  return replaceClauses(text, clauses, clause);
+}
+
+/**
+ * The text with `written` in place of `clauses`, which are in the order of the text. The first
+ * clause becomes `written`, and each other clause goes away with the spaces at one side. Without a
+ * clause, `written` goes to the end. The other text stays as the end user typed it (H-34).
+ */
+export function replaceClauses(text: string, clauses: Array<{ start: number; end: number }>, written: string): string {
   if (clauses.length === 0) {
     const before = text.trimEnd();
-    return clause === '' ? text : before === '' ? clause : `${before} ${clause}`;
+    return written === '' ? text : before === '' ? written : `${before} ${written}`;
   }
   // From the last clause to the first, so that the positions stay correct.
   let result = text;
   [...clauses].reverse().forEach((token, index) => {
     const isFirst = index === clauses.length - 1;
-    const replacement = isFirst ? clause : '';
+    const replacement = isFirst ? written : '';
     let { start, end } = token;
     if (replacement === '') {
       // Remove the clause with one side of its spaces.

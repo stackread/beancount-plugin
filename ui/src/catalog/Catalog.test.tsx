@@ -36,6 +36,8 @@ describe('Catalog', () => {
     expect(header.queryByRole('link', { name: 'EUI-Dokumentation' })).toBeNull();
     expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
     expect(header.queryByRole('searchbox')).toBeNull();
+    expect(header.queryByRole('combobox')).toBeNull();
+    expect(header.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Navigation' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Katalog' })).toBeNull();
   });
