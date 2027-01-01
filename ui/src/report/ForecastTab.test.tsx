@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { EuiProvider, useEuiTheme, type EuiThemeComputed } from '@elastic/eui';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
@@ -125,6 +125,38 @@ describe('tab "Forecast": hash, horizon and chart', () => {
     expect(chart).toHaveAccessibleDescription(
       `Der Kontostand sinkt bis März 2027 auf −421${NBSP}€ und bleibt über dem Überziehungsrahmen.`,
     );
+  });
+});
+
+describe('tab "Forecast": a year without a budget (spec #453, D14)', () => {
+  const NO_BUDGET_SENTENCE =
+    'Ohne Budget rechnet der Forecast nur mit den Daueraufträgen. Deine variablen Ausgaben fehlen.';
+
+  function bookWithoutBudget(): Book {
+    const book = demoHousehold();
+    return {
+      ...book,
+      categories: book.categories.map((category) => ({ ...category, budget: Array<number>(12).fill(0) })),
+    };
+  }
+
+  it('tells that the forecast counts only the payments that come back', async () => {
+    await renderReport('prognose/zahlungen/6', bookWithoutBudget());
+    expect(screen.getByText(NO_BUDGET_SENTENCE)).toBeVisible();
+    // The sentence is on each view of the tab.
+    cleanup();
+    await renderReport('prognose/variabel/6', bookWithoutBudget());
+    expect(screen.getByText(NO_BUDGET_SENTENCE)).toBeVisible();
+  });
+
+  it('shows the sentence only on the tab "Forecast"', async () => {
+    await renderReport('ausgaben', bookWithoutBudget());
+    expect(screen.queryByText(NO_BUDGET_SENTENCE)).not.toBeInTheDocument();
+  });
+
+  it('does not show the sentence for a year with a budget', async () => {
+    await renderReport('prognose/zahlungen/6');
+    expect(screen.queryByText(NO_BUDGET_SENTENCE)).not.toBeInTheDocument();
   });
 });
 

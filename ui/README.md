@@ -274,7 +274,7 @@ The page has these states:
 | --- | --- |
 | The data loads | A skeleton with the label "Jahresbericht wird geladen" (ST-4). |
 | No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
-| No category of the book has a budget | The info callout "Noch kein Budget". |
+| No category of the book has a budget | The info callout "Noch kein Budget" with the link "Plan erstellen" to the page "Neuer Plan". Only the budget entries of the book are a budget: an approved plan writes them. The tab "Forecast" shows the sentence "Ohne Budget rechnet der Forecast nur mit den Daueraufträgen. Deine variablen Ausgaben fehlen." above its lists: the expected balance subtracts only the payments that come back. |
 | No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
 | The year has no running month: `today` is after the year, on 31. Dezember of the year, or before 31. Dezember of the year before | The chart and its title have no expected amount. The year grid has no gray column. On 31. Dezember, the tab "Forecast" starts the forecast on 1. Jänner of the next year. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
@@ -584,8 +584,8 @@ tool does not change the book. It calls the same function as the tool `report_bo
    uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
    ```
 
-2. Read the notes that the tool prints. They tell each default that the tool used, for example a
-   budget from the average of the year before.
+2. Read the notes that the tool prints. They tell each default that the tool used, for example the
+   monthly payments that it found. A note also tells when the year has no budget entry.
 3. Use `npm run dev` in `ui/` and open <http://localhost:5173/#bericht/ausgaben>. The page
    header shows the year of the book and no badge "Testbuch". The page "Übersicht" shows the same
    book.

@@ -13,7 +13,8 @@
 // the URL hash), components/display/badge/ (default color; one line that truncates at the width of
 // its parent and puts its text into the title attribute; icons on the left side), components/display/text/
 // (size "xs", color "subdued", only text in a <p>), components/layout/flex/ (wrap),
-// components/display/callout/ (always a title), components/navigation/link/, components/display/empty-prompt/,
+// components/display/callout/ (always a title; `text` takes a <p> with an inline EuiLink, read
+// January 2027), components/navigation/link/, components/display/empty-prompt/,
 // components/display/skeleton/ (EuiSkeletonRectangle with isLoading and contentAriaLabel),
 // components/forms/selection/basic-select/ (EuiSelect in EuiFormRow with a label),
 // components/containers/panel/; see src/chart/TimeChart.tsx for the chart and
@@ -26,7 +27,8 @@
 // expected balance goes below zero, spec #135, V6: the fact in the badge, the cause and the
 // recommendation as small visible text, one link of verb and noun; no warning callout), CR-10 and
 // ST-1 to ST-4 (empty states without a
-// button: the action is only in the chat; a skeleton with a label while the data loads), HS-7 and
+// button: the action is only in the chat; a skeleton with a label while the data loads), spec #453,
+// D13 (the callout "Noch kein Budget" sends to "Plan erstellen": no chat function writes a budget), HS-7 and
 // CR-13 (the badge "Testbuch" has the default color, not a severity color), D-32 (the chart is the
 // main content: its title is a heading of level 2), T-1 (info callout), F-8, F-10 and F-13 (each
 // value through format.ts), V-11 and the glossary.
@@ -65,7 +67,9 @@ import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
 import { replaceHash, withHashQuery } from '../list/hashQuery';
-import { formatCount, formatLongDate, formatWholeAmount } from '../format';
+import { CREATE_PLAN } from '../plan/PlanChat';
+import { NEW_PLAN_HASH } from '../plan/PlanPages';
+import { formatCount, formatLongDate } from '../format';
 import { euiI18nMapping } from '../i18n';
 import { balanceChartConfig, balanceWarning } from './balanceChart';
 import { DifferenceEventPage } from './DifferenceEventPage';
@@ -77,7 +81,7 @@ import { LoadErrorBanner } from './LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from './loadBook';
 import { bookedUntil, categoryRows, hasBooked, hasBudget, hasTransactions, monthTotals } from './model';
 import { monthChartConfig } from './monthChart';
-import { gridViewPath, parseGridView, type GridView } from './monthGrid';
+import { BUDGET_FROM_PLAN_TEXT, gridViewPath, parseGridView, type GridView } from './monthGrid';
 import type { Book, CategoryKind, ReportData } from './types';
 import { YearGridTab } from './YearGridTab';
 
@@ -511,11 +515,15 @@ function ReportContent({
       )}
       {!withBudget && (
         <>
+          {/* Spec #453, D13: only an approved plan gives a budget. A-4 and CR-2: one link with a
+              verb and a noun, to the page "Neuer Plan". */}
           <EuiCallOut
             title="Noch kein Budget"
-            text={`Lege im Chat ein Budget an, zum Beispiel „Budget für Lebensmittel: ${formatWholeAmount(
-              400,
-            )} im Monat“. Dann zeigt der Bericht den Unterschied zum Budget.`}
+            text={
+              <p>
+                {BUDGET_FROM_PLAN_TEXT} <EuiLink href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiLink>
+              </p>
+            }
           />
           <EuiSpacer size="l" />
         </>

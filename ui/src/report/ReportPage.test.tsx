@@ -110,11 +110,12 @@ describe('ReportView', () => {
     }));
     await renderReport(data);
     expect(screen.getByText('Noch kein Budget')).toBeInTheDocument();
-    // Testing Library changes the no-break space of the amount (F-7) to a space.
-    const body = screen.getByText(/^Lege im Chat ein Budget an/);
-    expect(body.textContent).toBe(
-      `Lege im Chat ein Budget an, zum Beispiel „Budget für Lebensmittel: 400${NBSP}€ im Monat“. Dann zeigt der Bericht den Unterschied zum Budget.`,
-    );
+    // Spec #453, D13: only an approved plan gives a budget. The link opens the page "Neuer Plan".
+    const body = screen.getByText(/^Ein Budget entsteht/);
+    expect(body.textContent).toBe('Ein Budget entsteht, wenn du einen Plan freigibst. Plan erstellen');
+    expect(within(body).getByRole('link', { name: 'Plan erstellen' })).toHaveAttribute('href', '#plan/neu');
+    // No text tells the end user to create a budget in the chat.
+    expect(screen.queryByText(/im Chat/)).not.toBeInTheDocument();
     expect(headings()).toEqual(['Ausgaben 2026 je Monat in €']);
     expect(screen.queryByText('Erwartet bis Monatsende')).not.toBeInTheDocument();
     // A local book has no badge "Testbuch".
@@ -431,6 +432,13 @@ describe('ReportView: year grid of the tabs "Ausgaben" and "Einnahmen" (PT-13)',
     await renderReport(data, 'einnahmen');
     // PG-20: the first heading in a tab is h2.
     expect(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 })).toBeInTheDocument();
+    // Spec #453, D13: the sentence of the callout "Noch kein Budget". No budget from the chat.
+    expect(
+      screen.getByText(
+        'Importiere im Chat einen Kontoauszug, dann zeigt die Tabelle deine Kategorien. Ein Budget entsteht, wenn du einen Plan freigibst.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Lege im Chat ein Budget an/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 

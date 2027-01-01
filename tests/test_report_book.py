@@ -53,33 +53,37 @@ def test_budget_from_custom_plan(write_book):
     # The account is cut to 3 levels.
     assert category(book, "Expenses:Wohnen:Energie")["budget"] == [85.0] + [0] * 11
     assert category(book, "Expenses:Freizeit")["budget"] == [0] * 12
-    # With a plan, a category without an entry has no average of the last year.
+    # With a plan, a category without an entry has the budget 0.
     assert category(book, "Expenses:Wohnen:Miete")["budget"] == [0] * 12
     # A month that is not a month is left out with a note.
     assert any('custom "plan"' in note and "2026-13" in note for note in result.notes)
-    assert not any("monthly average" in note for note in result.notes)
+    assert not any("no budget" in note or "average" in note for note in result.notes)
 
 
-def test_budget_falls_back_to_the_monthly_average_of_the_last_year(write_book):
-    extra = txn("2025-06-10", "Modehaus", "Expenses:Freizeit", "50.00") + txn(
-        "2025-07-10", "Modehaus", "Expenses:Freizeit", "-50.00"
-    )
-    result = run(write_book(household(extra)))
+def test_a_year_without_a_budget_entry_has_no_budget(write_book):
+    # The book has transactions of each category in 2025 and no custom "plan" entry for 2026.
+    result = run(write_book(household()))
     book = result.book
-    assert category(book, "Expenses:Wohnen:Miete")["budget"] == [900.0] * 12
-    assert category(book, "Expenses:Lebensmittel")["budget"] == [300.0] * 12
-    assert category(book, "Income:Gehalt")["budget"] == [2000.0] * 12
-    # No transaction in the last year, or a sum of 0: no budget.
-    assert category(book, "Assets:Sparkonto")["budget"] == [0] * 12
-    assert category(book, "Expenses:Freizeit")["budget"] == [0] * 12
-    assert any("monthly average of 2025" in note for note in result.notes)
+    assert book["categories"], "the book has categories"
+    assert [item["budget"] for item in book["categories"]] == [[0] * 12] * len(book["categories"])
+    assert category(book, "Expenses:Wohnen:Miete")["budget"] == [0] * 12
+    assert category(book, "Income:Gehalt")["budget"] == [0] * 12
+    assert 'The book has no custom "plan" entry for 2026, so the report has no budget.' in result.notes
+    assert not any("average" in note for note in result.notes)
+
+
+def test_a_budget_entry_of_another_year_gives_no_budget(write_book):
+    other_year = '2025-01-01 custom "plan" Expenses:Lebensmittel "2025-03" 400.00 EUR\n'
+    result = run(write_book(household(other_year)))
+    assert category(result.book, "Expenses:Lebensmittel")["budget"] == [0] * 12
+    assert 'The book has no custom "plan" entry for 2026, so the report has no budget.' in result.notes
 
 
 def test_no_budget_without_a_plan_and_without_a_last_year(write_book):
     text = ACCOUNTS + txn("2026-02-03", "Hausverwaltung", "Expenses:Wohnen:Miete", "950.00")
     result = run(write_book(text))
     assert category(result.book, "Expenses:Wohnen:Miete")["budget"] == [0] * 12
-    assert any("no budget" in note for note in result.notes)
+    assert 'The book has no custom "plan" entry for 2026, so the report has no budget.' in result.notes
 
 
 # ---- schedules --------------------------------------------------------------
@@ -596,7 +600,8 @@ def test_report_book_on_the_testbuch_names_the_account_and_a_year_with_transacti
     assert book.transactions
     assert {item.date[:4] for item in book.transactions} == {str(book.year)}
     assert dt.date.fromisoformat(book.today).year == book.year
-    assert any(sum(category.budget) > 0 for category in book.categories)
+    # The Testbuch has no budget entry: no category has a budget.
+    assert [category.budget for category in book.categories] == [[0.0] * 12] * len(book.categories)
 
 
 def test_report_book_takes_a_year_and_an_account(server, current_book):

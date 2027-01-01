@@ -45,6 +45,12 @@ export const DIFFERENCE_LABEL = 'Unterschied';
 export const EXPECTED_YEAR_END_LABEL = 'Erwartet bis Jahresende';
 export const DIFFERENCE_TO_BUDGET_LABEL = 'Unterschied zum Budget';
 
+/**
+ * How a book gets a budget (spec #453, D13): only an approved plan writes budget entries. The
+ * callout "Noch kein Budget" of the page and the empty state of the grid share the sentence (V-11).
+ */
+export const BUDGET_FROM_PLAN_TEXT = 'Ein Budget entsteht, wenn du einen Plan freigibst.';
+
 /** The texts of the search of the grid (TB-13, H-18, ST-2). */
 export const GRID_SEARCH_TEXTS = {
   label: 'Kategorien durchsuchen',
@@ -169,7 +175,7 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
           : `${formatMonth(`${book.year}-${String(running).padStart(2, '0')}`)} ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.`,
       empty: {
         title: 'Noch keine Kategorien',
-        body: 'Lege im Chat ein Budget an oder importiere einen Kontoauszug. Dann zeigt die Tabelle deine Kategorien.',
+        body: `Importiere im Chat einen Kontoauszug, dann zeigt die Tabelle deine Kategorien. ${BUDGET_FROM_PLAN_TEXT}`,
       },
     },
   };

@@ -56,7 +56,7 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
       withNote: 'Mit Notiz',
       runningMonth: 'laufender Monat',
       explanation: 'Dezember 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.',
-      empty: { title: 'Noch keine Kategorien', body: 'Lege im Chat ein Budget an.' },
+      empty: { title: 'Noch keine Kategorien', body: 'Ein Budget entsteht, wenn du einen Plan freigibst.' },
     },
     ...change,
   };
@@ -291,7 +291,7 @@ describe('MonthGrid (PT-13)', () => {
     renderWithEui(<MonthGrid config={config({ groups: [] })} />);
     // PG-17, PG-20: 16 px, and h2 as the first heading in a tab.
     expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 }))).toBe('xs');
-    expect(screen.getByText('Lege im Chat ein Budget an.')).toBeInTheDocument();
+    expect(screen.getByText('Ein Budget entsteht, wenn du einen Plan freigibst.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
