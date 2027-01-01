@@ -99,12 +99,13 @@ Single-context: `GLOSSARY.md` at the root, ADRs in `dev/adr/`. See `docs/agents/
 ## Work with the mattpocock skills
 
 Each change (function, view, report, import, check, message, fix, refactoring, docs) uses the skills
-in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`mattpocock/skills`), and two own
-skills for the docs, `write-user-docs` and `write-dev-docs` (ADR [0585](dev/adr/0585-copy-of-the-skills.md)). Some
-agents do not load this folder, for example Codex or Cursor. Such an agent follows the other rules of this file. It
-reads the two own skills through their path ([Way of working](#way-of-working)).
+in `.claude/skills/`. They are an unchanged copy of the skills of Matt Pocock (`mattpocock/skills`), and three own
+skills (ADR [0585](dev/adr/0585-copy-of-the-skills.md)): `write-user-docs` and `write-dev-docs` for the docs
+([Way of working](#way-of-working)), and `review-spec` for the optional
+[review of a spec](#review-of-a-spec-before-its-tickets). Some agents do not load this folder, for example Codex or
+Cursor. Such an agent follows the other rules of this file. It reads the three own skills through their path.
 
-- **Spec:** `/grill-with-docs`, `/to-spec`, the [review of the spec](#review-of-a-spec-before-its-tickets),
+- **Spec:** `/grill-with-docs`, `/to-spec`, optionally [`/review-spec`](#review-of-a-spec-before-its-tickets),
   `/to-tickets`. Then build it in one of two ways:
   - `/implement-spec <n>`: the developer starts it by hand. It builds in this session, in the cloud or on a computer.
     Follow [Build a spec with /implement-spec](#build-a-spec-with-implement-spec).
@@ -122,9 +123,9 @@ The rules for this work:
   `mattpocock-skills` is installed: `code-review`, not `mattpocock-skills:code-review`.
 - Do not change a copied skill in `.claude/skills/` by hand. [`skills-lock.json`](skills-lock.json) names the
   copied skills. The command for an update is in [Set up](dev/README.md#set-up).
-- Only a person can start some skills, for example `/grill-with-docs`, `/to-spec`, `/to-tickets`,
+- Only a person can start some skills, for example `/grill-with-docs`, `/to-spec`, `/review-spec`, `/to-tickets`,
   `/implement`, `/implement-spec` and `/triage`. When the work needs one of them, ask the developer to type it, or to
-  allow the work without it.
+  allow the work without it. The one exception is the [review of a spec in a roadmap](#review-of-a-spec-before-its-tickets).
 - **UI design:** check a UI design with `/prototype` during `/grill-with-docs`, before the build.
   The design follows [`dev/design-standard.md`](dev/design-standard.md). A prototype and its
   screenshots use only the demo data, also when the skill recommends real data.
@@ -204,7 +205,8 @@ It investigates each problem first: the cause, the ticket and the severity. Then
   starts the next build. A repair inside the decisions of the spec needs no approval of the ticket.
 - **A change that the developer wants** in the review of the pull request is always a repair of this spec.
 - The session asks the developer only in these cases:
-  - a security finding outside of the scope ([Security findings](#security-findings)),
+  - a security finding outside of the scope, when its probe shows a weakness or gives no clear result
+    ([Security findings](#security-findings)),
   - a repair that needs a new decision of the spec,
   - a changed file that runs on the Mac, before the next build of Sandcastle,
   - the same failure after three repairs.
@@ -313,7 +315,8 @@ review finding at once, or lists the review findings in a PR.
   decide alone that a security finding is out of scope.
 - Fix a security finding in the current work only when the fix is inside the scope of the
   ticket or request. Then write the fix into the PR, without the steps of an attack.
-- In each other case, stop:
+- In each other case, the result of the probe decides, in the review of a spec and in the build. When the probe shows no
+  weakness, continue and list the finding with this result. When it shows a weakness or gives no clear result, stop:
   - With the developer in the session, ask the developer.
   - Without the developer in the session, stop the ticket and do not merge it. The comment on the
     ticket is only "security finding, see the log". Then set the label `needs-info` in place of
@@ -329,23 +332,25 @@ review finding at once, or lists the review findings in a PR.
 
 ### Review of a spec before its tickets
 
-These rules apply to each spec.
+The review is optional. Only the developer starts it, with `/review-spec <n>`, except for a spec in a roadmap. The task is in
+[`.claude/skills/review-spec/SKILL.md`](.claude/skills/review-spec/SKILL.md).
 
-1. After `/to-spec` and before `/to-tickets`, start a fresh sub-agent that reviews the spec. It has
-   not seen the session.
-2. Give the sub-agent the spec issue, the repository and the sources that the spec names. Do not
-   give it the conclusions of the session. It only reads.
-3. Give the sub-agent this task:
-   - Check each statement of the spec against the source, with file and line.
-   - Find what the spec removes and whether it replaces it.
-   - Go through one change step by step, and name each step without an owner.
-   - Find contradictions, the risk of the build order, a scope that is too large, and the
-     security gaps.
-   - Mark each review finding as verified or inferred.
-   - Give a verdict: build as it is, build after named repairs, or restructure.
-4. Show the developer the full result, and each point where it differs from the view of the
-   session.
-5. The developer decides on each review finding. Create no ticket before the decision.
+1. After `/to-spec`, write one sentence to the developer, in their language: "Review recommended" or "Review not necessary",
+   with the reason. Recommend the review when at least one point is true:
+   - The spec changes the data of the end user, the security, the CI, the release or the workflow.
+   - The spec removes or replaces something that other parts use, for example a tool, a data format or a shared component.
+   - The spec waits for another open spec. A spec that only blocks another one does not count.
+2. Then end your turn. Start neither the review nor the tickets. The spec keeps the status Backlog until the developer decides.
+3. `/to-tickets` without a review is the decision of the developer against it. Before the first ticket, add the section
+   "Review" to the spec, with the reason in one sentence, and set the status Todo. After a recommendation, the sentence is:
+   "The session recommended the review, and the developer skipped it." This step wins over the sentence "Do NOT close or
+   modify any parent issue" of `/to-tickets`.
+4. While a decision of a started review is open, create no ticket.
+
+**Exception for a roadmap:** the session of a spec in a roadmap applies the criteria itself. When one is true, it reads the file
+of the skill through its path, does the review without a question and decides on the findings itself. The skill names the cases
+for the developer. The four cases of "Stop and ask the developer" ([Way of working](#way-of-working)) still apply. The
+developer still starts `/to-tickets` and approves the tickets.
 
 ### Sessions of a roadmap
 
@@ -358,6 +363,10 @@ These rules apply to each spec.
   roadmap session starts it and writes its session ID into the roadmap.
 - The session of a spec reports each change of the state of the spec to the roadmap session. The
   states: the developer approved the tickets, the spec PR is open, the spec PR is merged.
+- When a criterion is true, the session of a spec reviews it without a question to the developer
+  ([exception](#review-of-a-spec-before-its-tickets)). Then it sends the verdict and the next step to the roadmap session. It
+  reports each change of the scope, of the order or of a contract with another spec.
+- The roadmap session decides when the verdict is "restructure", and when a "must repair" is open after the second round.
 - The roadmap session sets the status of the roadmap. The session of a spec sets the status of the
   spec. The statuses are in [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md#statuses).
 
