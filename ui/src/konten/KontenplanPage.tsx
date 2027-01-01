@@ -148,10 +148,12 @@ export function countText(count: number): string {
 
 /**
  * The text under the tree (F-10, F-11): the date of the balances and the period of the sums.
- * "Konten: Saldo am 07.12.2026. Kategorien: Summe für Jänner–Dezember 2026."
+ * "Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro.
+ * Kategorien: Summe für Jänner–Dezember 2026." A parent row shows no positions (spec #452).
+ * 2 sentences (H-35).
  */
 export function explanationText(today: string, period: Period = runningYear(today)): string {
-  return `Konten: Saldo am ${formatDate(today)}. Kategorien: Summe für ${periodText(period)}.`;
+  return `Konten: Saldo am ${formatDate(today)}, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für ${periodText(period)}.`;
 }
 
 /** The first month of the month fields: Jänner of the year of the oldest entry or account. */
@@ -166,7 +168,7 @@ export function treeRows(nodes: readonly AccountNode[]): TreeTableRow[] {
     id: node.id,
     name: node.name,
     amount: node.amount,
-    amountNote: node.units.length > 0 ? node.units.map((unit) => formatUnits(unit.amount, unit.currency)).join(', ') : undefined,
+    amountNotes: node.units.map((unit) => formatUnits(unit.amount, unit.currency)),
     token: node.tokenType ? <AccountToken type={node.tokenType} inUnits={node.units.length > 0} closed={node.closed} /> : undefined,
     badge: node.closed ? CLOSED_BADGE : undefined,
     children: node.children.length > 0 ? treeRows(node.children) : undefined,
