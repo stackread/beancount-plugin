@@ -202,10 +202,10 @@ const helpIcon = (column: string, tableName: string) =>
 
 describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of spec #450)', () => {
   const HELP: Array<[string, string, string]> = [
-    [INCOME, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [INCOME, 'Budget', 'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.'],
     [INCOME, 'Eingenommen', 'Eingenommen: die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.'],
     [INCOME, 'Unterschied zum Budget', 'Unterschied zum Budget: Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.'],
-    [EXPENSES, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [EXPENSES, 'Budget', 'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.'],
     [EXPENSES, 'Ausgegeben', 'Ausgegeben: die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.'],
     [EXPENSES, 'Übrig', 'Übrig: Budget minus Ausgegeben. Ein Betrag mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.'],
   ];

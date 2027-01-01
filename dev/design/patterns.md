@@ -476,9 +476,28 @@ state up to the last booked day, and a forecast that adds the amounts of the act
      on the right side (PG-1, FL-8). The period control is a button with the period as text. It
      opens a popover with ranges and the fields "Erster Monat" and "Letzter Monat". No primary
      action when the page does not write (ST-2).
-  2. Optional blocks, directly below the page header: in the forecast mode, a block that tells
-     the plan that the forecast uses, with a link to the plan. Then the information callouts, for
-     example for data that are older than today or for a period without a plan.
+  2. Optional blocks, directly below the page header. Each block is a subdued panel with a title
+     (PG-16: `h2`, size `xs`), a description list or one sentence, and one link (A-4):
+     - In the forecast mode: a block that tells the plan that the forecast uses, with a link to
+       the plan.
+     - In the actual mode: the block of the source of the budget. It shows when the period has a
+       budget month. It has 3 cases:
+       1. A budget month of the period is at or after the first month of the active plan. The
+          title is "Dein Budget kommt aus deinem aktiven Plan". The facts are "Plan" (the name),
+          "Freigegeben am" (the date, F-8) and "Gilt" ("ab Jänner 2026", F-10). The link is
+          "Aktiven Plan ansehen".
+       2. No plan is active, or each budget month of the period is before the first month of the
+          active plan. The title is "Dein Budget kommt aus dem Haushaltsbuch". The block has one
+          sentence, no description list and the link "Plan erstellen". It does not name the plan.
+       3. The period has no budget month, or the page does not know the active plan: no block.
+          The page does not know the plan while it loads and when it cannot load. The tables do
+          not wait for the plan.
+
+     Then the information callouts, for example for data that are older than today or for a
+     period without a budget. A period without a budget month has one callout that tells why:
+     "Kein Plan aktiv" with the link "Plan erstellen", "Dein Plan gilt ab (Monat)" for a plan that
+     starts after the period, or "Dein Plan galt bis (Monat)" for a period that starts after the
+     last month of the plan.
   3. Search with a filter group: the search field of PT-10 (`querySyntax.ts`, H-28 to H-34) and,
      under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
      toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
@@ -518,6 +537,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     modes (`BudgetLayout`), with the page header, the search, the chart, the count line, the two
     tables and the empty states. It reads its period from the hash
     (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
+  - `BudgetSource.tsx`: the block of the source of the budget of "Budget > Übersicht".
   - `forecast.ts`: the model of the forecast against the active plan (V21, V22 of spec #132).
   - `PeriodControl.tsx` and `period.ts`: the period control of the page header and the ranges,
     the hash and the month fields of a period (FL-8). Use it as
@@ -538,6 +558,9 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     rows, so that each sum agrees with the rows that the user sees.
   - A period without budget entries shows only the booked amounts: no budget columns, no status
     and no filter for a status. The search offers only the columns that show.
+  - A budget is only a budget entry of the book. An approved plan writes the entries. A budget
+    never shows without its source: budget entries without an active plan that covers them show
+    with the block "Dein Budget kommt aus dem Haushaltsbuch" (spec #453).
   - A sticky first column has an edge and the background of its row, also in the footer (PG-13).
   - The name of a category is indented under its group row by the width of the button of the
     group row.
