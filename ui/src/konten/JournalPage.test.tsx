@@ -175,6 +175,7 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     expect(window.location.hash).toBe(`${JOURNAL_HASH}?q=Mietvertrag`);
     fireEvent.change(search(), { target: { value: 'betrag<-500 art:buchung' } });
     bodyRows().forEach((row) => expect(cellsOf(row)[1]).toBe('Buchung'));
+    fireEvent.change(search(), { target: { value: '' } });
     showSyntaxHelp(search());
     expect(screen.getByRole('heading', { name: 'Suchsyntax der Einträge' })).toBeInTheDocument();
   });
