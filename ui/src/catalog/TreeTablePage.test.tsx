@@ -25,16 +25,20 @@ describe('Catalog page #baumtabelle (PT-17)', () => {
     expect(screen.getByRole('link', { name: 'Baumtabelle' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { name: 'Baumtabelle', level: 1 })).toBeInTheDocument();
     const tree = screen.getByRole('treegrid', { name: 'Kontenplan' });
-    expect(screen.getByText('15 Konten und Kategorien')).toBeInTheDocument();
-    // 2 groups and 15 accounts and categories, each with an indent for its level.
-    expect(within(tree).getAllByRole('rowheader')).toHaveLength(17);
+    expect(screen.getByText('16 Konten und Kategorien')).toBeInTheDocument();
+    // 2 groups and 16 accounts and categories, each with an indent for its level.
+    expect(within(tree).getAllByRole('rowheader')).toHaveLength(18);
     expect(row('Konten')).toHaveAttribute('aria-level', '1');
     expect(row('Ausgaben')).toHaveAttribute('aria-level', '2');
     expect(row('Wohnen')).toHaveAttribute('aria-level', '3');
     expect(row('Miete')).toHaveAttribute('aria-level', '4');
     // The amounts are in one right-aligned column. The group "Kategorien" has no sum.
     expect(row('Girokonto').querySelector('td')!.textContent).toBe(`4.100,00${NBSP}€`);
-    expect(row('Depot').querySelector('td')!.textContent).toBe(`1.482,60${NBSP}€12${NBSP}FONDS`);
+    // Spec #452: an account shows its positions; a parent row shows only its value in euro.
+    expect(row('Depot').querySelector('td')!.textContent).toBe(`1.482,60${NBSP}€3,50${NBSP}AKTIEA, 12${NBSP}FONDS`);
+    expect(row('Fremdwährungskonto').querySelector('td')!.textContent).toBe(`920,00${NBSP}€1.000${NBSP}USD`);
+    expect(row('Bank').querySelector('td')!.textContent).toBe(`13.420,00${NBSP}€`);
+    expect(screen.getByText(/eine Gruppe nur als Wert in Euro/)).toBeInTheDocument();
     expect(row('Kategorien').querySelector('td')!.textContent).toBe('');
     expect(within(row('Altes Sparbuch')).getByText('Geschlossen')).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Vermögen Girokonto' })).toBeInTheDocument();

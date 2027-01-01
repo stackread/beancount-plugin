@@ -8,6 +8,8 @@
 //     keyboard focus, and `iconProps` sets its color and its `aria-label`),
 //   components/tables/layout-guidelines/ (`scrollableInline` with `tableLayout="auto"`,
 //     `responsiveBreakpoint={false}`, numbers right, no wrap of amounts: `eui-textNoWrap`),
+//   getting-started/theming/utilities/typography/ (read January 2027: `eui-textBreakNormal`
+//     "reverts the text back to the normal wrapping scheme of not forcing word breaks"),
 //   components/navigation/buttons/button/ (EuiButtonIcon: `aria-label` is necessary, the default
 //     size `xs`, wrap each icon button in EuiToolTip),
 //   components/display/tooltip/ (EuiToolTip with `disableScreenReaderOutput` when the content
@@ -25,7 +27,7 @@
 // `aria-current`, not only a color), AP-15 (spacing and colors from the theme), ST-1 (empty
 // state), F-1, F-2 and F-13 (each amount through src/format.ts), H-4, H-4b and PG-5 (the help of
 // the title of the amount column: a question-mark icon with a tooltip that the keyboard reaches).
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   EuiBadge,
   EuiButtonIcon,
@@ -59,8 +61,12 @@ export interface TreeTableRow {
   children?: TreeTableRow[];
   /** The amount in euro. Not set or `null`: an empty cell (PG-23), for example a group without a sum. */
   amount?: number | null;
-  /** A second line under the amount, already formatted: the units of an account, "12 FONDS" (F-6). */
-  amountNote?: string;
+  /**
+   * The positions under the amount, each already formatted: the units of an account, "12 FONDS"
+   * (F-6). The note wraps between positions; a position stays whole (PG-5). A parent row with an
+   * amount shows none: its value in euro is enough (spec #452).
+   */
+  amountNotes?: string[];
   /** A token before the name, for example `<AccountToken type="asset" />`. */
   token?: ReactNode;
   /** The text of a badge after the name, for example "Geschlossen" (PG-11). */
@@ -278,6 +284,10 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
             const bold = level === 1 ? { fontWeight: euiTheme.font.weight.bold } : undefined;
             const href = rowHref?.(row);
             const toggleLabel = open ? texts.collapse(row.name) : texts.expand(row.name);
+            const hasAmount = row.amount !== undefined && row.amount !== null;
+            // Spec #452: a parent row with a value in euro shows no positions. Without a value,
+            // the positions tell why the cell has no amount.
+            const notes = isParent && hasAmount ? [] : (row.amountNotes ?? []);
             return (
               <EuiTableRow
                 key={row.id}
@@ -363,7 +373,9 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                       style={{ display: 'contents' }} // ui-standard-ignore: IM-2 e: PT-17, the token, the name and the badge are the accessible name of the row header and stay items of the flex group
                     >
                     {row.token !== undefined && <EuiFlexItem grow={false}>{row.token}</EuiFlexItem>}
-                    <span data-tree-name="" className="eui-textBreakWord" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                    {/* PG-5: a name wraps only between words. The class turns off the forced word
+                        break of the EUI table cell (spec #452). */}
+                    <span data-tree-name="" className="eui-textBreakNormal" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
                       {href !== undefined ? (
                         <EuiLink
                           href={href}
@@ -389,12 +401,23 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                   </EuiFlexGroup>
                 </EuiTableRowCell>
                 <EuiTableRowCell align="right" textOnly={false} mobileOptions={{ header: texts.amountColumn }}>
-                  <span className="eui-textNumber eui-textNoWrap" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
-                    {row.amount !== undefined && row.amount !== null && formatAmount(row.amount)}
-                    {row.amountNote !== undefined && (
+                  <span className="eui-textNumber" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                    {/* PG-5: the amount and each position stay whole. The note wraps between
+                        positions, so a long note does not take the width of the names. */}
+                    {hasAmount && <span className="eui-textNumber eui-textNoWrap">{formatAmount(row.amount!)}</span>}
+                    {notes.length > 0 && (
                       <>
-                        <br />
-                        <EuiTextColor color="subdued">{row.amountNote}</EuiTextColor>
+                        {hasAmount && <br />}
+                        <EuiTextColor color="subdued">
+                          {notes.map((note, at) => (
+                            <Fragment key={note}>
+                              <span data-tree-note="" className="eui-textNoWrap">
+                                {at < notes.length - 1 ? `${note},` : note}
+                              </span>
+                              {at < notes.length - 1 && ' '}
+                            </Fragment>
+                          ))}
+                        </EuiTextColor>
                       </>
                     )}
                   </span>
