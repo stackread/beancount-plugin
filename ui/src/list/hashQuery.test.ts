@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { joinHashQuery, keepHashQuery, readHashQuery, replaceHash, splitHashQuery, withHashQuery, writeHashQuery } from './hashQuery';
+import {
+  joinHashQuery,
+  keepHashQuery,
+  readHashParam,
+  readHashQuery,
+  replaceHash,
+  splitHashQuery,
+  withHashParam,
+  withHashQuery,
+  writeHashParam,
+  writeHashQuery,
+} from './hashQuery';
 
 afterEach(() => {
   window.history.replaceState(null, '', window.location.pathname);
@@ -101,6 +112,35 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
     expect(window.location.hash).toBe('#bericht/prognose/zahlungen/6?q=miete');
     replaceHash('#');
     expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('a named parameter of the hash (spec #451, PG-3)', () => {
+  it('reads the parameter with this name, and "" without it', () => {
+    window.location.hash = '#plan/aktiv?ansicht=konten&q=saldo%3C0&schulden=zinssatz%3E4%20kredit';
+    expect(readHashParam('schulden')).toBe('zinssatz>4 kredit');
+    expect(readHashParam('q')).toBe('saldo<0');
+    expect(readHashParam('baum')).toBe('');
+    window.location.hash = '#plan/aktiv';
+    expect(readHashParam('schulden')).toBe('');
+  });
+
+  it('sets, replaces and removes one parameter and keeps the text of each other one', () => {
+    const hash = '#plan/aktiv?ansicht=konten&q=a%20b';
+    expect(withHashParam(hash, 'schulden', 'zinssatz>4')).toBe('#plan/aktiv?ansicht=konten&q=a%20b&schulden=zinssatz%3E4');
+    expect(withHashParam('#plan/aktiv?schulden=alt&q=a%20b', 'schulden', 'neu')).toBe('#plan/aktiv?q=a%20b&schulden=neu');
+    expect(withHashParam('#plan/aktiv?schulden=alt&q=a%20b', 'schulden', ' ')).toBe('#plan/aktiv?q=a%20b');
+    expect(withHashParam('#plan/aktiv?schulden=alt', 'schulden', '')).toBe('#plan/aktiv');
+  });
+
+  it('writes the parameter into the current hash without an entry in the browser history', () => {
+    window.location.hash = '#plan/aktiv?ansicht=konten&q=giro';
+    const entries = window.history.length;
+    writeHashParam('schulden', 'kredit');
+    expect(window.location.hash).toBe('#plan/aktiv?ansicht=konten&q=giro&schulden=kredit');
+    writeHashParam('schulden', '');
+    expect(window.location.hash).toBe('#plan/aktiv?ansicht=konten&q=giro');
     expect(window.history.length).toBe(entries);
   });
 });
