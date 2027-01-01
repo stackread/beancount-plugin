@@ -41,8 +41,8 @@ In a cloud session, `gh issue` does not work. Use the same call with `gh api` (R
 | Status | Roadmap | Spec | Ticket or finding |
 | --- | --- | --- | --- |
 | Draft | An idea. The parts are not named yet. | An idea without a finished spec | Not sorted yet, for example a new finding with `finding` and `needs-triage` |
-| Backlog | The parts are written. The developer did not decide them yet. | Written by `/to-spec`. The fresh review (S10) or a decision of the developer is open. | Sorted, but its spec is not started, or it must wait |
-| Todo | The parts are decided. No spec is started. | All findings of the review are decided. Next: `/to-tickets`. | Part of a started spec, also when another ticket blocks it. Or a single ticket that is next. |
+| Backlog | The parts are written. The developer did not decide them yet. | Written by `/to-spec`. A started review (S10) or a decision is open. | Sorted, but its spec is not started, or it must wait |
+| Todo | The parts are decided. No spec is started. | No decision is open. Next: `/to-tickets`. | Part of a started spec, also when another ticket blocks it. Or a single ticket that is next. |
 | In progress | The first spec is started | The first ticket is in work | An agent builds it |
 | In review | Only the pull request of the last spec to `main` is open | The pull request to `main` waits for the developer | The reviewer checks it |
 | Done | Each part is merged or dropped | Merged into `main` | Merged into the work branch |

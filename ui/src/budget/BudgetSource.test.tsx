@@ -90,12 +90,13 @@ describe('OverviewView: the source of the budget (spec #453)', () => {
     expect(screen.queryByText(/Dein Plan gilt ab/)).toBeNull();
   });
 
-  it('shows the block directly below the page header, before the callout of the last booking (D5)', () => {
+  it('shows the block directly below the page header, before the search (D5)', () => {
+    // Spec #457 removed the callout of the last booking, so the search is the next part.
     renderWithEui(<OverviewView data={withBudget()} plan={null} today="2026-12-13" />);
     const header = screen.getByRole('heading', { name: 'Übersicht', level: 1 });
-    const stale = document.querySelector('[data-test-subj="overviewStaleData"]')!;
+    const search = screen.getByRole('searchbox');
     expect(header.compareDocumentPosition(block()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(block()!.compareDocumentPosition(stale) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(block()!.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows no block while the active plan is unknown, and the tables show (D7)', () => {
