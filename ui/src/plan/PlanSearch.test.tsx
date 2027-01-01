@@ -190,6 +190,10 @@ describe('search in the tab "Konten und Schulden" of a plan (TB-13)', () => {
     expect(await accountNames(DEBTS)).toEqual(['Kredit']);
     expect(within(await basicTable(DEBTS)).getAllByText('7.400 €')).toHaveLength(2);
     expect(within(await basicTable(DEBTS)).queryByText('10.000 €')).toBeNull();
+    const input = screen.getByRole('combobox', { name: 'Schulden durchsuchen' });
+    await userEvent.clear(input);
+    await userEvent.paste('zinsen>330');
+    expect(await accountNames(DEBTS)).toEqual(['Kreditkarte']);
   });
 
   it('shows the empty state of one table and keeps the other one (ST-2)', async () => {

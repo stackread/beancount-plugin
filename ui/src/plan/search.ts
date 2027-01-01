@@ -95,7 +95,7 @@ export const DEBT_SEARCH: PlanSearch<DebtPlanRow> = {
       ACCOUNT_COLUMN,
       { field: 'balance', name: 'Schuld heute', type: 'wholeAmount' },
       RATE_COLUMN,
-      { field: 'interest', name: TERMS.interestInPlan.term, type: 'wholeAmount' },
+      { field: 'interest', name: TERMS.interestInPlan.term, searchName: 'Zinsen', type: 'wholeAmount' },
       { field: 'lastMonth', name: 'Letzte Zahlung', type: 'month' },
     ],
     searchFields: ['name'],

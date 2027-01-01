@@ -37,7 +37,8 @@ purchases with a credit card.
 4. Read the proposal: the payment per month, the last month and the interest until then. It's only a draft. Your budget
    is still the same. To change it, write for example "Take one year more".
 5. Look at the draft in the app. Type [`/beancount:report`](../reference/commands/report.md), then select the draft in
-   the menu, under „Plan“. A chart further down shows how each debt shrinks.
+   the menu, under „Plan“. A chart further down shows how each debt shrinks. The tables below it have a search field: for
+   example, `miete` shows only the rent.
 
    [![The page of a draft: „Entwurf löschen“ and „Plan freigeben“ at the top right, the proposal of Claude under them, then the field „Nachricht“ and the numbers of the proposal](../images/app-plan-draft.png)](../images/app-plan-draft.png)
 

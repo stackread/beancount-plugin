@@ -165,7 +165,9 @@ table layout, health and badge (eui.elastic.co/docs/components, read December 20
   - Also keep in the URL hash the search text of the table of a page or a tab: the parameter `q`
     next to the other parameters of the page, for example `?jahr=2025&q=kategorie%3Aauto`. Keep
     the search text for a change of the year, of the view and of the open row. Remove it for a
-    change of the tab and for a change to a view whose table has other search fields.
+    change of the tab and for a change to a view whose table has other search fields. A second
+    table with its own search on the same page or tab has its own parameter, for example
+    `schulden` for "Schulden im Plan".
   - Show a count in a tab label as text in brackets: "Unterschiede (12)". Use one form of the
     count for the whole product.
 

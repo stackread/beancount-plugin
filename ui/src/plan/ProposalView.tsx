@@ -353,6 +353,8 @@ function OverviewTab({ proposal, source, noun, query: [query, onQueryChange] }: 
   return (
     <Section title="Einnahmen und Ausgaben pro Monat" subtitle={data.period}>
       <SearchedContent search={search} noResults={noResults} data-test-subj="planCategoryCount">
+        {/* The count line counts both tables, so it stands apart from the heading of the first one. */}
+        <EuiSpacer size="s" />
         {showsIncome && (
           <>
             <EuiTitle size="xxs">
