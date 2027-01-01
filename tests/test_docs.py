@@ -49,11 +49,11 @@ LICENCES_DOC = ROOT / "THIRD_PARTY_LICENSES.md"
 DOCS = ROOT / "docs"
 REPO_URL = "https://github.com/stackread/beancount-plugin"
 COMMUNITY_DOCS = [ROOT / "CONTRIBUTING.md", ROOT / "SECURITY.md", ROOT / "CODE_OF_CONDUCT.md"]
-OWN_SKILLS = [path for name in ("write-user-docs", "write-dev-docs", "review-spec")
-              for path in sorted((ROOT / ".claude" / "skills" / name).rglob("*.md"))]
+OWN_SKILL_FILES = [path for name in ("write-user-docs", "write-dev-docs", "review-spec")
+                   for path in sorted((ROOT / ".claude" / "skills" / name).rglob("*.md"))]
 LINKED_DOCS = [ROOT / "README.md", LICENCES_DOC, *COMMUNITY_DOCS, ROOT / "AGENTS.md", ROOT / "dev" / "README.md",
                ROOT / "dev" / "language-standard.md", ROOT / "dev" / "language-standard" / "docs.md",
-               ROOT / "dev" / "diagram-style.md", *OWN_SKILLS,
+               ROOT / "dev" / "diagram-style.md", *OWN_SKILL_FILES,
                *sorted(DOCS.rglob("*.md"))]
 
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[`~]*[^\S\n]*$", re.M | re.S)

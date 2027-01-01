@@ -27,11 +27,10 @@ and [0585](adr/0585-copy-of-the-skills.md).
 Three pictures show the way of a spec from the request to the merge into `main`.
 
 **Plan.** The developer and a session clear the request and write the spec. The session then
-[recommends the review or not](../AGENTS.md#review-of-a-spec-before-its-tickets). In the optional review, a fresh subagent
-reads the spec, the session repairs the clear errors, and the developer decides on the other findings. In a roadmap, the session
-of the spec does the review and takes these decisions itself. After the approval of the tickets, the session prepares the
-build: it creates the spec branch and the work branch, compares the tickets with `main`, and sets `ready-for-agent` on the
-tickets of this build.
+[recommends the optional review or not](../AGENTS.md#review-of-a-spec-before-its-tickets). In the review, a fresh subagent
+reads the spec, and the session repairs the clear errors. The developer decides on each finding that changes the scope, the
+behaviour, the build order or the security. In a roadmap, the session of the spec starts the review and decides itself. After
+the approval of the tickets, the session creates the two branches, compares the tickets with `main` and sets `ready-for-agent`.
 
 [![Plan: /grill-with-docs clears the request, /prototype can test a UI design, and a small change goes to /implement. For a spec, /to-spec writes it, /to-tickets cuts it into tickets, and the session prepares the build. Between /to-spec and /to-tickets, the optional step /review-spec lets a fresh subagent review the spec, and the developer decides on the findings](flow-plan.png)](flow-plan.png)
 
