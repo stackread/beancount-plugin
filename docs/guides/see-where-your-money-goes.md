@@ -23,7 +23,7 @@ month and category, each account, each entry, and the payments that come back ev
 2. Look at „Übersicht“. The chart shows each month, with one line for each group of categories. The tables below show
    each category with its sum: „Eingenommen“ (received) for your income and „Ausgegeben“ (spent) for your expenses.
 
-   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, the search field, and the top of a chart with one line for each group of categories](../images/app-overview.png)](../images/app-overview.png)
+   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, the search field, and a chart with one line for each group of categories](../images/app-overview.png)](../images/app-overview.png)
 
    The note „Kein Plan aktiv“ (no active plan) says that you have no budget yet. That's normal for a new book and for a
    Testbuch. [What a plan adds](#what-a-plan-adds) shows what changes with a budget.
@@ -65,9 +65,9 @@ month and category, each account, each entry, and the payments that come back ev
 <details>
 <summary>More ways to search and filter</summary>
 
-- Click into the search field above a table to see what you can search for, for example `status` or `betrag` (the
-  amount). Select an entry, or type a part of its name and press Enter.
-- Select „Suchsyntax anzeigen“ (show the search syntax) to see all the rules of the search.
+- Click into the search field above a table. A list shows what you can search for, for example `status` or `betrag`
+  (the amount). Select an entry, or type a part of its name and press Enter.
+- The last entry of this list, „Suchsyntax anzeigen“ (show the search syntax), opens all the rules of the search.
 - In „Journal“, select the button „Datum“ (date) next to the search field, then „Letzter Monat“ (last month). You see
   only the entries of that month. For a holiday, fill in „Erster Tag“ (first day) and „Letzter Tag“ (last day).
   „Zeitraum zurücksetzen“ (reset the period) brings all entries back.
