@@ -52,8 +52,10 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ListFilter`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details, the question-mark icon of a column with `help` ([The help folder](#the-help-folder)). |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
-| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
-| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with "Suchsyntax anzeigen" and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. |
+| `src/list/SuggestField.tsx` | `SuggestField`: the search field of `TableToolbar` with its list of suggestions (H-36): the keys and roles of a combobox, and the last entry "Suchsyntax anzeigen". |
+| `src/list/suggestions.ts` | The suggestions without EUI: `suggest()` (the fields, operators, values or formats for the word at the cursor) and `applySuggestion()` (the text and the cursor after a selection). |
+| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with its suggestions and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `src/list/ToolbarFilters.tsx` | `ToolbarFilters`: the filter buttons of `TableToolbar`, a menu of values or a toggle for one value (FL-9). |
 | `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. `src/budget/search.ts` uses the rules of the toggles too. |
 | `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
@@ -798,8 +800,9 @@ file. A group that is a group row and not a column is a field too: give it an en
 
 ## Syntax reference of a list
 
-The button "Suchsyntax anzeigen" (`SyntaxHelpButton`) under the search field opens `SyntaxHelp`, a
-push flyout with the title "Suchsyntax der Buchungen". A list needs no configuration for it:
+The last entry "Suchsyntax anzeigen" of the suggestions (`SuggestField`) opens `SyntaxHelp`, a
+push flyout with the title "Suchsyntax der Buchungen". The error line of the field has the same
+action. A list needs no configuration for it:
 
 - The fields come from `queryFields()`, each with its type and the formats of its values.
 - The examples come from `syntaxExamples()`: 3 at maximum, built from the fields and the first
@@ -808,11 +811,12 @@ push flyout with the title "Suchsyntax der Buchungen". A list needs no configura
 - The user can resize the flyout from 320 px to `SYNTAX_HELP_MAX_WIDTH` (640 px) with the mouse or
   the arrow keys. The handle has a German name (`src/i18n.ts`).
 - The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
-  the flyout, on the button or on no element. The close button "Suchsyntax schließen" at the upper
-  right also closes it. The flyout has no footer (V31). The focus goes back to the button.
+  the flyout or on no element. The close button "Suchsyntax schließen" at the upper
+  right also closes it. The flyout has no footer (V31). The focus goes back to the search field, and
+  the suggestions stay closed (`returnFocus`).
 - One flyout shows next to the list. The flyout closes when the details of a row open
-  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: the button closes the details
-  before it opens the flyout.
+  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: "Suchsyntax anzeigen" closes the
+  details before it opens the flyout.
 
 ## Use DetailFlyout
 

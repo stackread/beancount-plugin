@@ -223,7 +223,7 @@ describe('tab "Forecast": lists', () => {
     expect(names()).toEqual(['Status', 'Kategorie']);
     await userEvent.click([...document.querySelectorAll('.euiFilterButton')][1]);
     await userEvent.click(await screen.findByRole('option', { name: /Miete/ }));
-    expect(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' })).toHaveValue('kategorie:miete');
+    expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toHaveValue('kategorie:miete');
     for (const row of rows()) expect(cellsOf(row)[2]).toBe('Miete');
   });
 
@@ -239,7 +239,7 @@ describe('tab "Forecast": lists', () => {
 
   it('shows the empty state "Keine Zahlungen gefunden" with "Filter zurücksetzen" (ST-2, FL-9)', async () => {
     await renderReport('prognose/zahlungen/3');
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'xyz');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' }), 'xyz');
     expect(screen.getByRole('heading', { name: 'Keine Zahlungen gefunden' })).toBeInTheDocument();
     expect(screen.getByText('Keine Zahlung passt zum Filter.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Filter zurücksetzen' }).length).toBeGreaterThan(0);

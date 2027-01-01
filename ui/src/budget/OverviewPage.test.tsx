@@ -44,7 +44,6 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
-      'Suchsyntax anzeigen',
       'Über Budget (3)',
       'Ohne Budget',
       'Gruppe4',

@@ -18,7 +18,7 @@ const legendLabels = () =>
   within(screen.getByRole('list', { name: 'Legende' }))
     .getAllByRole('listitem')
     .map((item) => item.textContent);
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' });
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' });
 
 describe('OverviewView: the line chart (V7 to V9)', () => {
   it('shows one line for each group without a search, and the legend names them', () => {

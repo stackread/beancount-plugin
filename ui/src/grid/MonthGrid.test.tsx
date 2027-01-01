@@ -7,6 +7,7 @@ import { renderWithEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
 import { MonthGrid, monthGridSearch, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 /** 12 cells with the same value; `change` sets single months (1 to 12). */
 function months(value: number | null, change: Record<number, MonthGridCell> = {}): MonthGridCell[] {
@@ -322,7 +323,7 @@ function SearchGrid({ start = '', grid = config(), onQuery }: { start?: string; 
   );
 }
 
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' });
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' });
 const typeSearch = (text: string) => fireEvent.change(searchBox(), { target: { value: text } });
 const rowNames = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const footerCells = () =>
@@ -368,7 +369,6 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     expect(screen.getByRole('button', { name: /^Gruppe/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Über Budget (1)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
     // Q11 of spec #450: the definitions are tooltips at the column titles.
     expect(screen.queryByRole('button', { name: /^Begriffe/ })).not.toBeInTheDocument();
     expect(subj('monthGridCount')[0]).toHaveTextContent(/^3 Kategorien$/);
@@ -472,15 +472,14 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     });
     const error = document.querySelector('.euiFormErrorText')!;
     expect(error).toHaveTextContent('Nach „budget>“ fehlt ein Wert.');
-    expect(live).toHaveTextContent(error.textContent!);
+    expect(live).toHaveTextContent(/^Nach „budget>“ fehlt ein Wert\. Gib einen Wert ein oder lösch „budget>“\.$/);
     expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
     expect(subj('monthGridCount')[0]).toHaveTextContent(/^1 von 3 Kategorien, Ergebnis der letzten gültigen Suche$/);
   });
 
   it('opens the reference "Suchsyntax der Kategorien" with the fields of the grid (H-22)', async () => {
-    const user = userEvent.setup();
     renderWithEui(<SearchGrid />);
-    await user.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    showSyntaxHelp(searchBox());
     const flyout = await screen.findByRole('heading', { name: 'Suchsyntax der Kategorien' });
     const reference = flyout.closest('.euiFlyout') as HTMLElement;
     const fields = within(reference)
@@ -504,7 +503,7 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
   it('keeps the first-use empty state without the toolbar for a grid without rows (ST-1)', () => {
     renderWithEui(<SearchGrid grid={config({ groups: [] })} />);
     expect(screen.getByRole('heading', { name: 'Noch keine Kategorien' })).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
   });
 });

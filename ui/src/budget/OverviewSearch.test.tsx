@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
 import type { Book, ReportData } from '../report/types';
 import { renderWithEui } from '../test/renderWithEui';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
 import { OverviewView } from './OverviewPage';
 
@@ -21,7 +22,7 @@ const withoutBudget = () =>
 
 const EXPENSES = 'Ausgaben nach Gruppe und Kategorie, Jänner–Dezember 2026';
 const INCOME = 'Einnahmen nach Kategorie, Jänner–Dezember 2026';
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' }) as HTMLInputElement;
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' }) as HTMLInputElement;
 const countLine = () => document.querySelector('[data-test-subj="overviewCount"]');
 const toggle = (name: RegExp) => screen.getByRole('button', { name });
 const OVER = /^Über Budget/;
@@ -279,9 +280,7 @@ describe('OverviewView: the syntax reference (V31)', () => {
   it('opens "Suchsyntax der Kategorien" with the fields of the columns (H-28) and the status in quotes (T4)', async () => {
     const user = userEvent.setup();
     renderWithEui(<OverviewView data={demo()} />);
-    const button = screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
-    expect(searchBox().closest('.euiFormRow')!.nextElementSibling?.className).toMatch(/euiSpacer--s/);
-    await user.click(button);
+    showSyntaxHelp(searchBox());
     const flyout = document.querySelector('.euiFlyout') as HTMLElement;
     const help = within(flyout);
     expect(help.getByRole('heading', { name: 'Suchsyntax der Kategorien', level: 2 })).toBeInTheDocument();
@@ -292,6 +291,6 @@ describe('OverviewView: the syntax reference (V31)', () => {
     expect(flyout.querySelector('.euiFlyoutFooter')).toBeNull();
     await user.click(help.getByRole('button', { name: 'Suchsyntax schließen' }));
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(button).toHaveFocus());
+    await waitFor(() => expect(searchBox()).toHaveFocus());
   });
 });

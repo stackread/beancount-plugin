@@ -121,7 +121,7 @@ describe('ListTable count line and selection (TB-2 to TB-6)', () => {
 
   it('keeps "Filter zurücksetzen" at the right of the bulk actions', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'eintrag' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'eintrag' } });
     const reset = () => screen.getByRole('button', { name: 'Filter zurücksetzen' });
     const line = reset().closest('.euiFlexGroup')!;
     expect(line).toContainElement(screen.getByText('1–25 von 45 Einträge'));
@@ -493,7 +493,7 @@ describe('ListTable filters (FL-9)', () => {
 describe('ListTable values that a filter hides at first (spec #133, Q5)', () => {
   // 15 of the 45 items have the status "check" ("Offen").
   const hiding = makeConfig({ filters: [{ field: 'status', label: 'Status', hiddenValues: ['check'] }] });
-  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' });
+  const searchBox = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
 
   it('does not show and does not count the items with a hidden value, and keeps the option', () => {
     renderWithEui(<ListTable config={hiding} items={items} />);
@@ -533,7 +533,7 @@ describe('ListTable values that a filter hides at first (spec #133, Q5)', () => 
 });
 
 describe('ListTable search syntax feld:wert (spec #81)', () => {
-  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
+  const searchBox = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
   const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
   const statusFilter = () => screen.getByRole('button', { name: /^Status.*Filter/ });
   const numberError = '„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12,50.';
@@ -754,7 +754,7 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
 
   it('shows the empty state "no results" with "Filter zurücksetzen"', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
     expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
     expect(screen.getByText('Kein Eintrag passt zur Suche oder zum Filter.')).toBeInTheDocument();
     const reset = screen.getAllByRole('button', { name: 'Filter zurücksetzen' });
@@ -768,7 +768,7 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
     expect(titleSize(firstUse)).toBe('xs');
     unmount();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
     expect(titleSize(screen.getByRole('heading', { name: 'Keine Einträge gefunden', level: 2 }))).toBe('xs');
   });
 

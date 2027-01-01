@@ -8,7 +8,7 @@ import { EuiButtonEmpty } from '@elastic/eui';
 import { renderWithEui } from '../test/renderWithEui';
 import { TableCount, TableToolbar, useTableSearch } from './TableToolbar';
 import { QUERY_ERROR_DELAY_MS } from './useQuerySearch';
-import { SYNTAX_HELP_BUTTON } from './SyntaxHelp';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 import type { SearchSchema } from './types';
 
 interface Row {
@@ -81,7 +81,7 @@ function PlainTable({ schema: own, items = rows }: { schema: SearchSchema<Row>; 
 }
 
 const isBefore = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' });
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' });
 const type = (text: string) => fireEvent.change(searchBox(), { target: { value: text } });
 const shownRows = () =>
   within(screen.getByRole('list', { name: 'Zeilen' }))
@@ -93,11 +93,10 @@ afterEach(() => {
 });
 
 describe('useTableSearch and TableToolbar with a plain SearchSchema (TB-13)', () => {
-  it('shows the toolbar with the controls, the button to the reference and the count line', () => {
+  it('shows the toolbar with the controls, the search field, the filters and the count line', () => {
     renderWithEui(<Table />);
     expect(searchBox()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ansicht' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: SYNTAX_HELP_BUTTON })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Gruppe/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).not.toBeInTheDocument();
@@ -162,7 +161,7 @@ describe('useTableSearch and TableToolbar with a plain SearchSchema (TB-13)', ()
 
   it('lists the short field name with the full column title in the syntax reference (H-28, Q11)', () => {
     renderWithEui(<Table />);
-    fireEvent.click(screen.getByRole('button', { name: SYNTAX_HELP_BUTTON }));
+    showSyntaxHelp(searchBox());
     const reference = screen.getByRole('heading', { name: 'Suchsyntax der Kategorien' }).closest('.euiFlyout') as HTMLElement;
     const names = within(reference).getAllByRole('term').map((term) => term.textContent);
     expect(names).toEqual(expect.arrayContaining(['kategorie', 'erwartet', 'status', 'gruppe']));
