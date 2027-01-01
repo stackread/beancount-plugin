@@ -475,10 +475,11 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   1. Page header: the title, one sentence that tells the last booked day, and the period control
      on the right side (PG-1, FL-8). The sentence has the long date: "Gebucht bis 7. Dezember
      2026." When the date of today is later than the last booked day, an information icon shows
-     directly after the sentence. A click opens a popover with a title and 2 paragraphs: the age
-     of the last booking, and the hint to import a bank statement in the chat (H-7 to H-10). The
-     popover has no button. The sentence and the icon are one row in the content area of the page
-     header, below the title. The period control is a button with the period as text. It
+     directly after the sentence. A click opens a popover with a title and 2 paragraphs (H-7 to
+     H-10). Paragraph 1 tells the age of the last booking. Paragraph 2 tells to import a bank
+     statement in the chat. The popover has no button. The sentence and the icon are one row in
+     the content area of the page header, below the title. The period control is a button with
+     the period as text. It
      opens a popover with ranges and the fields "Erster Monat" and "Letzter Monat". No primary
      action when the page does not write (ST-2).
   2. Optional blocks, directly below the page header: in the forecast mode, a block that tells
