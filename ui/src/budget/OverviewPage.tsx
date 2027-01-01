@@ -55,11 +55,22 @@
 // TimeChart names.
 // The states (ticket #206): V5 and V20 (a period without budget months shows only the booked
 // amounts: no status, no toggles and a search with only the fields that show), F-11 (the text line under the tables names the budget months when only some months have
-// budget entries), Q16 and ST-2 (an information callout below the page header when today is later
-// than the last booked day; no button). EUI pages (read December 2026, CR-15):
+// budget entries). EUI pages (read December 2026, CR-15):
 // components/display/callout/ (EuiCallOut with `title`, `iconType` and the default color primary
-// for information; the short text in `text`) and components/display/text/ (EuiText `size="xs"` and
-// `color="subdued"` for the text line: `DataNote` of src/help/, H-35).
+// for information; the short text in `text`: the callouts of the plan) and components/display/text/
+// (EuiText `size="xs"` and `color="subdued"` for the text line: `DataNote` of src/help/, H-35).
+// The age of the last booking (spec #457): D4 and F-8 (the sentence of the page header has the
+// long date: "Gebucht bis 7. Dezember 2026."), Q16, D3 and H-7 (when today is later than the last
+// booked day, the information icon `InfoPopover` of src/help/ shows directly after the sentence;
+// no callout of old data), D9 (the sentence and the icon are one row in the children of the page
+// header: `description` is one <p>, and a popover in a <p> is invalid HTML), D7 and PG-12 (when
+// new data remove the icon while it has the focus, the focus goes to the page title, which has
+// `tabIndex={-1}`), ST-2 (no button: the import is in the chat). EUI pages (read December 2026 for
+// the prototype of the spec, CR-15): components/layout/page-header/ ("any combination of
+// pageTitle, description, tabs, or any children"; `pageTitle` as a node, `children`),
+// components/layout/flex/ (EuiFlexGroup for one row: `gutterSize`, `alignItems`,
+// `responsive={false}`), components/display/text/ (EuiText with `grow={false}` and a <p>), and
+// the pages that `InfoPopover` names.
 // The forecast (ticket #207): V10 and V11 (one view in two modes: `OverviewView` and
 // `ForecastView` share `BudgetLayout`, the hooks of the hash and of the search, the period control,
 // the chart and the tables), Q1a, ST-1 to ST-3 and CR-10 (without an active plan, "Forecast" shows
@@ -103,8 +114,8 @@ import { hasNoData, PageState } from '../app/PageState';
 import { TimeChart, type TimeChartProps } from '../chart/TimeChart';
 import { useBookData, useWorkingData } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
-import { formatDate } from '../format';
 import { DataNote } from '../help/DataNote';
+import { InfoPopover } from '../help/InfoPopover';
 import { SyntaxHelp, SyntaxHelpButton, syntaxExamples } from '../list/SyntaxHelp';
 import { LAST_VALID_NOTE, useLastValidQuery, useQuerySearch } from '../list/useQuerySearch';
 import { ACTIVE_PLAN_HASH, ACTIVE_PLAN_KEY, loadActivePlan, NEW_PLAN_HASH } from '../plan/PlanPages';
@@ -139,10 +150,15 @@ import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
   budgetMonthsText,
   countText,
+  bookedUntilText,
   CREATE_PLAN_LABEL,
   FORECAST_HASH,
   FORECAST_TITLE,
   forecastTables,
+  LAST_BOOKING_IMPORT_TEXT,
+  LAST_BOOKING_LABEL,
+  LAST_BOOKING_TITLE,
+  lastBookingAgeText,
   NO_PLAN_FORECAST_TEXT,
   NO_PLAN_OVERVIEW_TEXT,
   NO_PLAN_TITLE,
@@ -154,8 +170,6 @@ import {
   planLaterText,
   planLaterTitle,
   periodText,
-  STALE_DATA_TEXT,
-  staleDataTitle,
   VIEW_ACTIVE_PLAN,
   type OverviewTables,
 } from './overview';
@@ -369,11 +383,12 @@ interface BudgetLayoutProps<I extends FilterItem> {
   bookedUntil: string | null;
   /** The period control, or `null` without a book. */
   periodControl: { period: Period; ranges: PeriodRange[]; first: string; last: string } | null;
-  /** The parts between the page header and the callout of old data: the block of the plan (V26). */
+  /** The parts directly below the page header: the block of the plan (V26). */
   basis?: ReactNode;
-  /** The callouts after the callout of old data: the callouts of the plan (V20). */
+  /** The callouts below `basis`: the callouts of the plan (V20). */
   callouts?: ReactNode;
-  staleDays: number;
+  /** The days from the last booked day to today (Q16). Above 0, the page header has the information icon. */
+  lastBookingDays: number;
   period: Period | null;
   /** The period of the action "Dieses Jahr anzeigen" of the empty state. */
   home: Period | null;
@@ -398,7 +413,7 @@ function BudgetLayout<I extends FilterItem>({
   periodControl,
   basis,
   callouts,
-  staleDays,
+  lastBookingDays,
   period,
   home,
   allRowCount,
@@ -420,6 +435,7 @@ function BudgetLayout<I extends FilterItem>({
   // The reference of the search syntax (V31). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
   const resetFilters = () => changeQuery('');
   const isHome = !period || !home || samePeriod(period, home);
 
@@ -504,8 +520,13 @@ function BudgetLayout<I extends FilterItem>({
   return (
     <>
       <EuiPageTemplate.Header
-        pageTitle={title}
-        description={bookedUntil ? `Gebucht bis ${formatDate(bookedUntil)}.` : undefined}
+        pageTitle={
+          // D7 of spec #457: the title takes the focus from code, and it is no stop of the Tab
+          // key. EuiTitle has no prop for `tabIndex`, so the element is inside the <h1>.
+          <span ref={titleRef} tabIndex={-1}>
+            {title}
+          </span>
+        }
         rightSideItems={
           periodControl
             ? [
@@ -520,21 +541,37 @@ function BudgetLayout<I extends FilterItem>({
               ]
             : undefined
         }
-      />
+      >
+        {bookedUntil && (
+          // D9 of spec #457: the header puts `description` into one <p>, and a popover in a <p> is
+          // invalid HTML. So the sentence and the icon are one row in the children of the header,
+          // with the look of a description: EuiText with `grow={false}`.
+          <EuiFlexGroup gutterSize="xs" alignItems="center" responsive={false}>
+            <EuiFlexItem grow={false}>
+              <EuiText grow={false}>
+                <p>{bookedUntilText(bookedUntil)}</p>
+              </EuiText>
+            </EuiFlexItem>
+            {lastBookingDays > 0 && (
+              // Q16, H-7, ST-2: the age of the last booking. The import is in the chat: no button.
+              <EuiFlexItem grow={false}>
+                <InfoPopover
+                  label={LAST_BOOKING_LABEL}
+                  title={LAST_BOOKING_TITLE}
+                  data-test-subj="overviewLastBooking"
+                  focusOnRemove={() => titleRef.current}
+                >
+                  <p>{lastBookingAgeText(lastBookingDays)}</p>
+                  <p>{LAST_BOOKING_IMPORT_TEXT}</p>
+                </InfoPopover>
+              </EuiFlexItem>
+            )}
+          </EuiFlexGroup>
+        )}
+      </EuiPageTemplate.Header>
       {basis && (
         <EuiPageTemplate.Section paddingSize="l">
           {basis}
-        </EuiPageTemplate.Section>
-      )}
-      {staleDays > 0 && (
-        // Q16, ST-2: an information callout below the page header. The import is in the chat: no button.
-        <EuiPageTemplate.Section paddingSize="l">
-          <EuiCallOut
-            title={staleDataTitle(staleDays)}
-            iconType="clock"
-            text={STALE_DATA_TEXT}
-            data-test-subj="overviewStaleData"
-          />
         </EuiPageTemplate.Section>
       )}
       {callouts && (
@@ -694,7 +731,7 @@ export function OverviewView({
       bookedUntil={bookedUntil}
       periodControl={period && first && running ? { period, ranges, first, last: running } : null}
       callouts={callouts}
-      staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
+      lastBookingDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
       home={thisYear}
       allRowCount={allRows.length}
@@ -785,7 +822,7 @@ export function ForecastView({
       bookedUntil={bookedUntil}
       periodControl={period && first && last ? { period, ranges, first, last } : null}
       basis={<PlanBasis plan={plan} start={start} bookedUntil={bookedUntil} />}
-      staleDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
+      lastBookingDays={daysSinceLastBooking(bookedUntil, today ?? isoDay(new Date()))}
       period={period}
       // The default period: the empty state of another period selects it.
       home={running ? defaultForecastPeriod(plan, running) : null}
