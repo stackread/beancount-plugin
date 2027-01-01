@@ -217,6 +217,16 @@ describe('tab "Forecast": lists', () => {
     ]);
   });
 
+  it('has the filter "Kategorie" for the upcoming payments and no filter for the variable expenses (spec #451)', async () => {
+    const names = () => [...document.querySelectorAll('.euiFilterButton')].map((button) => button.textContent?.replace(/\d+$/, ''));
+    await renderReport('prognose/zahlungen/3');
+    expect(names()).toEqual(['Status', 'Kategorie']);
+    await userEvent.click([...document.querySelectorAll('.euiFilterButton')][1]);
+    await userEvent.click(await screen.findByRole('option', { name: /Miete/ }));
+    expect(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' })).toHaveValue('kategorie:miete');
+    for (const row of rows()) expect(cellsOf(row)[2]).toBe('Miete');
+  });
+
   it('shows the empty state for a book without a schedule; the control of the horizon stays (ST-1, ST-2)', async () => {
     await renderReport('prognose/zahlungen/3', { ...demoHousehold(), schedules: [] });
     expect(screen.getByRole('heading', { name: 'Keine kommenden Zahlungen' })).toBeInTheDocument();

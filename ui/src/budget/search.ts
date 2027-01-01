@@ -13,7 +13,7 @@
 // of the toggle and of the search). Ticket #206, V5: a period without budget months has a search
 // with only the fields of the columns that show (`NO_BUDGET_SEARCH`): `kategorie`, `gruppe`,
 // `ausgegeben`, `eingenommen`.
-import { formatCount } from '../format';
+import { pressedToggles, switchToggle, toggleCount, toggleLabel as labelWithCount, withoutToggles, type ToggleGroup } from '../list/filters';
 import { executeQuery, queryFields, selectedOptions, setFieldValues, type ParsedQuery, type QueryField } from '../list/querySyntax';
 import type { ListConfig } from '../list/types';
 import type { ForecastRow } from './forecast';
@@ -206,10 +206,19 @@ const STATUS_LABELS = Object.values(BUDGET_STATUS).map((value) => value.label);
 /** The statuses of the toggles, in their order in the filter group (V16, V30). */
 export const STATUS_TOGGLES: readonly BudgetStatus[] = ['over', 'none'];
 
+/** The toggles of the field `status` for the shared rules of src/list/filters.ts. */
+function statusGroup<T>(fields: Array<QueryField<T>>): ToggleGroup<T> {
+  return {
+    fields,
+    field: fieldOf(fields, 'status'),
+    toggles: STATUS_TOGGLES.map((status) => BUDGET_STATUS[status].label),
+    options: STATUS_LABELS,
+  };
+}
+
 /** The label of a toggle: "Über Budget (5)", without "(0)" (V29). */
 export function toggleLabel(status: BudgetStatus, count: number): string {
-  const label = BUDGET_STATUS[status].label;
-  return count > 0 ? `${label} (${formatCount(count)})` : label;
+  return labelWithCount(BUDGET_STATUS[status].label, count);
 }
 
 /** The statuses of the toggles that the search text selects alone (review T6). */
@@ -217,8 +226,8 @@ export function pressedStatuses<T = CategoryItem>(
   text: string,
   fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
 ): BudgetStatus[] {
-  const selected = selectedOptions(text, fields, fieldOf(fields, 'status'), STATUS_LABELS);
-  return STATUS_TOGGLES.filter((status) => selected.includes(BUDGET_STATUS[status].label));
+  const pressed = pressedToggles(text, statusGroup(fields));
+  return STATUS_TOGGLES.filter((status) => pressed.includes(BUDGET_STATUS[status].label));
 }
 
 /**
@@ -230,10 +239,7 @@ export function toggleStatus<T = CategoryItem>(
   status: BudgetStatus,
   fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
 ): string {
-  const pressed = pressedStatuses(text, fields);
-  const next = pressed.includes(status) ? pressed.filter((value) => value !== status) : [...pressed, status];
-  const labels = next.map((value) => BUDGET_STATUS[value].label);
-  return setFieldValues(text, fields, fieldOf(fields, 'status'), labels, STATUS_LABELS);
+  return switchToggle(text, BUDGET_STATUS[status].label, statusGroup(fields));
 }
 
 /** The search text without the `status` clause of the toggles. The other text stays. */
@@ -241,7 +247,7 @@ export function withoutStatus<T = CategoryItem>(
   text: string,
   fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
 ): string {
-  return setFieldValues(text, fields, fieldOf(fields, 'status'), [], STATUS_LABELS);
+  return withoutToggles(text, statusGroup(fields));
 }
 
 /** The groups of the menu "Gruppe" that the search text selects alone: `gruppe:variabel` marks "Variabel". */
@@ -283,12 +289,9 @@ export function toggleCounts<T extends FilterItem = CategoryItem>(
   items: T[],
   fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
 ): Record<BudgetStatus, number> {
-  const found = matchingAccounts(query, items, fields);
-  const counts: Record<BudgetStatus, number> = { in: 0, over: 0, none: 0 };
-  for (const item of items) {
-    if (item.status !== null && found.has(item.account)) counts[item.status] += 1;
-  }
-  return counts;
+  const group = statusGroup(fields);
+  const count = (status: BudgetStatus) => toggleCount(query, items, BUDGET_STATUS[status].label, group, SEARCH_FIELDS);
+  return { in: count('in'), over: count('over'), none: count('none') };
 }
 
 // ---- The hash (PG-3) ----

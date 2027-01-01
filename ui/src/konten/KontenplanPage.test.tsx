@@ -286,6 +286,15 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     expect(screen.getByText(new RegExp(`von ${below.length.toLocaleString('de-DE')} Einträgen$`))).toBeInTheDocument();
   });
 
+  it('shows the filter "Konto" only when the selected part has at most 12 accounts (spec #451)', async () => {
+    const filters = () => [...document.querySelectorAll('.euiFilterButton')].map((button) => button.textContent?.replace(/\d+$/, ''));
+    await renderPage();
+    expect(filters()).toEqual(['Art', 'Status']);
+    await goTo('#konten/kontenplan/Expenses:Wohnen');
+    expect(await screen.findByRole('heading', { name: 'Wohnen', level: 2 })).toBeInTheDocument();
+    expect(filters()).toEqual(['Art', 'Status', 'Konto']);
+  });
+
   it('shows positive amounts and "Summe: …" for a category of expenses (F-3)', async () => {
     await renderPage('#konten/kontenplan/Expenses:Lebensmittel');
     expect(await screen.findByRole('heading', { name: 'Lebensmittel', level: 2 })).toBeInTheDocument();

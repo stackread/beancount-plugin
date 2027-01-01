@@ -33,6 +33,7 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
     year: 2026,
     runningMonth: 12,
     monthFormat: 'amount',
+    overBudgetToggle: true,
     yearColumns: [
       { id: 'booked', name: 'Ausgegeben', format: 'amount', help: 'Ausgegeben: die gebuchten Ausgaben.' },
       { id: 'budget', name: 'Budget', format: 'amount' },
@@ -339,15 +340,17 @@ describe('monthGridSearch (spec #247 Q3, Q5)', () => {
       'erwartet',
       'unterschied',
     ]);
-    expect(schema.filters?.map((filter) => filter.label)).toEqual(['Gruppe', 'Status']);
+    expect(schema.filters?.map((filter) => filter.label)).toEqual(['Status', 'Gruppe']);
     expect(schema.searchFields).toEqual(['name']);
     expect(items.map((item) => item.status)).toEqual(['', 'over', '']);
     expect(items[1]).toMatchObject({ name: 'Lebensmittel', group: 'Variabel', year_difference: 443 });
   });
 
-  it('has no group filter with 1 named group and no status filter without a mark (V-8)', () => {
+  it('has no group filter with 1 named group and no status filter without a budget (V-8)', () => {
     const plain = (row: MonthGridRow): MonthGridRow => ({ ...row, months: row.months.map((cell) => ({ value: cell.value })) });
-    const { schema } = monthGridSearch(config({ groups: [{ id: 'all', rows: [rent, food, car].map(plain) }] }));
+    const { schema } = monthGridSearch(
+      config({ overBudgetToggle: false, groups: [{ id: 'all', rows: [rent, food, car].map(plain) }] }),
+    );
     expect(schema.filters).toEqual([]);
     expect(schema.status).toBeUndefined();
   });
@@ -363,7 +366,7 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
     expect(searchBox()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Gruppe/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Status/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Über Budget (1)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
     // Q11 of spec #450: the definitions are tooltips at the column titles.
@@ -389,13 +392,35 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     expect(searchBox()).toHaveValue('miet');
   });
 
-  it('writes the clause of the filter "Status" into the search text (FL-9)', async () => {
+  it('writes the clause of the toggle "Über Budget (1)" into the search text and removes it (FL-9)', async () => {
     const user = userEvent.setup();
     renderWithEui(<SearchGrid />);
-    await user.click(screen.getByRole('button', { name: /^Status/ }));
-    await user.click(await screen.findByRole('option', { name: /Über Budget/ }));
+    const toggle = screen.getByRole('button', { name: 'Über Budget (1)' });
+    await user.click(toggle);
     expect(searchBox()).toHaveValue('status:"über budget"');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
+    await user.click(toggle);
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('counts the toggle on the search without its clause, and does not show "(0)" (FL-9)', () => {
+    renderWithEui(<SearchGrid />);
+    typeSearch('gruppe:fixkosten status:"über budget"');
+    expect(screen.getByRole('button', { name: 'Über Budget' })).toHaveAttribute('aria-pressed', 'true');
+    typeSearch('lebens');
+    expect(screen.getByRole('button', { name: 'Über Budget (1)' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows "Filter zurücksetzen" in the count line only with a search text (TB-2)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid />);
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
+    typeSearch('lebens');
+    const reset = screen.getByRole('button', { name: 'Filter zurücksetzen' });
+    expect(subj('monthGridCount')[0].closest('.euiFlexGroup')).toContainElement(reset);
+    await user.click(reset);
+    expect(searchBox()).toHaveValue('');
   });
 
   it('writes the clause of the filter "Gruppe" into the search text (FL-9)', async () => {

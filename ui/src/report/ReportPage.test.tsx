@@ -648,7 +648,7 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
   it('writes the search text of the history of an event page, and a reload keeps it (PG-3, ticket #251)', async () => {
     const view = await renderRouted(demo(), 'unterschiede/Expenses:Auto-04/verlauf');
     const field = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
-    expect(screen.getByText('1 von 1 Unterschied')).toBeInTheDocument();
+    expect(screen.getByText('1 Unterschied')).toBeInTheDocument();
     await userEvent.type(field, 'notiz:fehlt');
     expect(window.location.hash).toBe('#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt');
     expect(screen.getByText('1 von 1 Unterschied')).toBeInTheDocument();
@@ -724,15 +724,16 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
     expect(screen.getByRole('tab', { name: 'Einnahmen' })).toHaveAttribute('href', '#bericht/einnahmen');
   });
 
-  it('shows the filter "Status" only in the view "Ausgegeben" of the expenses (spec #250, V-8)', async () => {
+  it('shows the toggle "Über Budget (n)" only in the view "Ausgegeben" of the expenses (spec #451, V-8)', async () => {
     const view = await renderRouted(demo(), 'ausgaben');
-    await userEvent.click(screen.getByRole('button', { name: /^Status/ }));
-    await userEvent.click(await screen.findByRole('option', { name: /Über Budget/ }));
+    const toggle = screen.getByRole('button', { name: /^Über Budget \(\d+\)$/ });
+    await userEvent.click(toggle);
     expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toHaveValue('status:"über budget"');
     const body = screen.getByRole('table').querySelector('tbody') as HTMLElement;
     const categories = within(body)
       .getAllByRole('row')
       .filter((row) => row.getAttribute('data-test-subj') !== 'monthGridGroupRow');
+    expect(toggle).toHaveTextContent(`Über Budget (${categories.length})`);
     expect(categories.length).toBeGreaterThan(0);
     for (const row of categories) expect(within(row).getAllByLabelText('Über Budget').length).toBeGreaterThan(0);
     view.unmount();
@@ -741,11 +742,11 @@ describe('ReportView: the search text of a tab in the hash (PG-3, spec #247 Q4)'
   // One test for each view: each renders the whole year grid, and one test for all of them takes
   // too long on a slow runner.
   it.each(['ausgaben/budget', 'ausgaben/unterschied', 'einnahmen'])(
-    'shows no filter "Status" in the view %s (spec #250, V-8)',
+    'shows no toggle "Über Budget" in the view %s (spec #451, V-8)',
     async (start) => {
       const view = await renderRouted(demo(), start);
       expect(screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Status/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Status|^Über Budget/ })).not.toBeInTheDocument();
       view.unmount();
     },
   );

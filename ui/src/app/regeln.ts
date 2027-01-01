@@ -110,6 +110,7 @@ export const regelnConfig: ListConfig<RuleRow> = {
   filters: [
     { field: 'kind', label: 'Art' },
     { field: 'status', label: 'Status' },
+    { field: 'category', label: 'Kategorie' },
   ],
   status: {
     field: 'status',

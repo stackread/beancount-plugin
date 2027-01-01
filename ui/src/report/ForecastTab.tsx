@@ -97,7 +97,10 @@ export function paymentsConfig(months: Horizon): ListConfig<PaymentRow> {
       },
     ],
     searchFields: ['payee', 'category'],
-    filters: [{ field: 'status', label: 'Status' }],
+    filters: [
+      { field: 'status', label: 'Status' },
+      { field: 'category', label: 'Kategorie' },
+    ],
     status: {
       field: 'status',
       display: 'badge',

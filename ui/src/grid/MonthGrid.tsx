@@ -19,7 +19,8 @@
 //   utilities/css-utility-classes/ and getting-started/theming/utilities/typography/
 //     (eui-textNumber: tabular numerals, eui-textNoWrap: no line break).
 //   The pages of the search toolbar (search, search-bar, forms/layouts/row, forms/layouts/validation,
-//   filter-group, selectable, popover, flyout, link) are at the top of src/list/TableToolbar.tsx.
+//   selectable, popover, flyout, link) are at the top of src/list/TableToolbar.tsx, the page of the
+//   filter buttons at the top of src/list/ToolbarFilters.tsx.
 // Rules: PG-13 and CR-9 (all rows on one page, a count line, group rows with sums, a footer row,
 // a first column that stays visible on horizontal scroll), PG-4 to PG-8 (amounts right, not cut,
 // widths in em, tabular numerals, footer "Summe"), TB-2 (the count above the table on the left;
@@ -30,7 +31,7 @@
 // line under the grid), H-4 to H-6, PG-5 and PG-12 (a year column with `help` has a question-mark
 // icon in the primary color directly after its title; the icon takes the keyboard focus and shows
 // the definition in a tooltip; no link "Begriffe anzeigen", Q4 and Q11 of spec #450), BU-9 (a note
-// is a tooltip), V-8 (a filter only when a row has its value), IM-2 (custom CSS only with a marker), F-1, F-2, F-4, F-5, F-9
+// is a tooltip), V-8 (the toggle "Über Budget" only when the cells show the mark), IM-2 (custom CSS only with a marker), F-1, F-2, F-4, F-5, F-9
 // and F-13 (each value through src/format.ts).
 import { isValidElement, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
@@ -48,10 +49,9 @@ import {
   EuiTableHeaderCell,
   EuiTableRow,
   EuiTableRowCell,
-  EuiText,
   useEuiTheme,
 } from '@elastic/eui';
-import { formatCount, formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
+import { formatShortMonth, formatSignedAmount, formatWholeAmount } from '../format';
 import { DataNote } from '../help/DataNote';
 import { helpTooltip } from '../list/columns';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
@@ -119,6 +119,12 @@ export interface MonthGridConfig {
   /** The format of each month cell. */
   monthFormat: GridValueFormat;
   yearColumns: MonthGridYearColumn[];
+  /**
+   * The rows have a budget: the search has the field `status` and the toggle "Über Budget (5)", which
+   * counts the rows with an arrow on a month (FL-9). Set it only when a budget exists and the month
+   * cells can have `overBudget`.
+   */
+  overBudgetToggle?: boolean;
   /** The groups in their order. The grid shows the rows in the order of the configuration. */
   groups: MonthGridGroup[];
   texts: {
@@ -176,7 +182,7 @@ export type MonthGridSearchItem = Record<string, string | number>;
 
 /** The name of the field of the group in the search syntax and of its filter. */
 const GROUP_LABEL = 'Gruppe';
-/** The name of the field of the status "Über Budget" in the search syntax and of its filter. */
+/** The name of the field of the status "Über Budget" in the search syntax. */
 const STATUS_LABEL = 'Status';
 /** The value of the status of a row with at least one month over the budget. */
 const OVER_BUDGET = 'over';
@@ -187,9 +193,9 @@ const rowKey = (group: MonthGridGroup, row: MonthGridRow): string => `${group.id
 /**
  * The search of a grid (spec #247 Q3, Q5): the schema and one item for each row. A word without a
  * field searches the row name (`kategorie`). The fields: the row name, the group (only with more
- * than 1 named group), the status "Über Budget" (only when a row has a month over the budget, V-8)
- * and each year column as a number. The months are no fields. The group and the status have a
- * filter and no column (H-28).
+ * than 1 named group), the status "Über Budget" (only with `overBudgetToggle`) and each year column
+ * as a number. The months are no fields. The group has a menu and the status a toggle; both have
+ * no column (H-28).
  */
 export function monthGridSearch(
   config: MonthGridConfig,
@@ -197,7 +203,7 @@ export function monthGridSearch(
 ): { schema: SearchSchema<MonthGridSearchItem>; items: MonthGridSearchItem[] } {
   const { texts } = config;
   const hasGroups = config.groups.filter((group) => group.name !== undefined).length > 1;
-  const hasStatus = config.groups.some((group) => group.rows.some((row) => row.months.some((cell) => cell.overBudget === true)));
+  const hasStatus = config.overBudgetToggle === true;
   const yearField = (id: string) => `year_${id}`;
   // The row name and the year columns come first and the filters after them, so that the keys of
   // the fields stay the same when a view has no status (querySyntax.ts gives the keys in order).
@@ -211,8 +217,9 @@ export function monthGridSearch(
     })),
   ];
   const filters: Array<ListFilter<MonthGridSearchItem>> = [
+    // The toggle first, as on the pages of "Budget".
+    ...(hasStatus ? [{ field: 'status', label: STATUS_LABEL, toggle: OVER_BUDGET }] : []),
     ...(hasGroups ? [{ field: 'group', label: GROUP_LABEL }] : []),
-    ...(hasStatus ? [{ field: 'status', label: STATUS_LABEL }] : []),
   ];
   const items = config.groups.flatMap((group) =>
     group.rows.map((row) => {
@@ -388,8 +395,6 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
     );
   };
 
-  const count = `${formatCount(rows.length)} ${rows.length === 1 ? texts.count.one : texts.count.other}`;
-
   return (
     <>
       {search && (
@@ -401,13 +406,21 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
           <TableToolbar
             search={tableSearch}
             controls={isValidElement(controls) ? controls : undefined}
-            columns={{
-              options: config.yearColumns.map((column) => ({ key: column.id, label: column.name, visible: !hiddenYears.has(column.id) })),
+            columns={
               // At least 1 year column stays visible (Q6).
-              onChange: (hidden) => {
-                if (hidden.size < config.yearColumns.length) setHiddenYears(hidden);
-              },
-            }}
+              config.yearColumns.length > 1
+                ? {
+                    options: config.yearColumns.map((column) => ({
+                      key: column.id,
+                      label: column.name,
+                      visible: !hiddenYears.has(column.id),
+                    })),
+                    onChange: (hidden) => {
+                      if (hidden.size < config.yearColumns.length) setHiddenYears(hidden);
+                    },
+                  }
+                : undefined
+            }
           />
           <EuiSpacer size="m" />
         </>
@@ -438,18 +451,8 @@ export function MonthGrid({ config, controls, search, emptyTitleLevel = 2 }: Mon
         />
       ) : (
         <>
-          {/* TB-2, PG-13: only the count, above the grid on the left: "14 Kategorien". During a
-              search, TableCount: "5 von 14 Kategorien", without a range, and during an error the
-              note of the last valid search (FL-9). */}
-          {isSearching ? (
-            <div data-test-subj="monthGridCount">
-              <TableCount search={tableSearch} shown={rows.length} />
-            </div>
-          ) : (
-            <EuiText size="xs" data-test-subj="monthGridCount">
-              {count}
-            </EuiText>
-          )}
+          {/* TB-2, PG-13: "14 Kategorien", and during a search "5 von 14 Kategorien", without a range. */}
+          <TableCount search={tableSearch} data-test-subj="monthGridCount" />
           <EuiSpacer size="s" />
           <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
             <EuiScreenReaderOnly>

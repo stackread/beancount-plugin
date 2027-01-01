@@ -128,6 +128,8 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
       .filter((group) => group.rows.length > 0);
   }
 
+  // Only the cells of this view have the arrow "Über Budget".
+  const hasArrows = kind === 'expense' && view === 'booked' && withBudget;
   const viewLabel = gridViews(kind).find((item) => item.id === view)!.label;
   return {
     title: `${words.measure} ${book.year} je Kategorie und Monat in €: ${viewLabel}`,
@@ -156,6 +158,7 @@ export function monthGridConfig(book: Book, kind: CategoryKind, rows: CategoryRo
         help: tooltipText(TERMS.differenceToBudgetOfYear),
       },
     ],
+    overBudgetToggle: hasArrows,
     groups,
     texts: {
       count: { one: 'Kategorie', other: 'Kategorien' },
