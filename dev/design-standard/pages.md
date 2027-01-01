@@ -121,8 +121,8 @@ data grids can have different needs.
   1. A row with "Spalten auswählen" at the right end: an empty button of size `xs`. It shows only
      when the user can hide a column.
   2. One row with the control of the view, the search field with the search syntax (H-28 to H-34)
-     and the filters that the table names (FL-9). The button "Suchsyntax anzeigen" is under the
-     field (H-21). The row wraps on a narrow width.
+     and the filters that the table names (FL-9). The field opens a list of suggestions, with
+     "Suchsyntax anzeigen" as the last entry (H-36, H-21). The row wraps on a narrow width.
   3. The count line with "Filter zurücksetzen" (TB-2). It is directly above the table, also when a
      chart is between the toolbar and the table.
 

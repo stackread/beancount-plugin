@@ -208,8 +208,9 @@ filters, statuses and actions.
   1. Toolbar: a small row with "Spalten auswählen" at the right end, then one row with the search
      field and the filters (TB-13). A filter is a menu with the count of its options, or a toggle
      for one value with the count of its rows (FL-9). The search field reads the search syntax
-     `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34). Under the field,
-     the button "Suchsyntax anzeigen" opens the syntax reference in a push flyout (H-21).
+     `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34). The field
+     suggests fields, operators and values (H-36). The last entry "Suchsyntax anzeigen" opens the
+     syntax reference in a push flyout (H-21).
      `ListPage` and the tabs of the page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
      `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
      [`ui/README.md`](../../ui/README.md#search-text-in-the-url)).
@@ -241,7 +242,7 @@ filters, statuses and actions.
   [`ui/README.md`](../../ui/README.md#add-a-list-for-a-new-data-type). Model: the
   structure of REF-E6 and REF-E7, not their code.
 - **Rules:** `pages` (TB-1 to TB-13, PG-4 to PG-11, S-9), `flows` (FL-1 to FL-3, FL-9, ST-1 to
-  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34), `messages` (E-12 to
+  ST-6), `status` (HS-0 to HS-5), `numbers` (F-13), `help` (H-11, H-16, H-20b, H-21, H-22, H-24, H-28 to H-34, H-36), `messages` (E-12 to
   E-14, E-17), `prevention` (P-2, P-6).
 - **Typical decisions:** Which columns and which filters? Which bulk actions? Does the data type
   show the metric row? Show it only if it answers the primary goal of the page (B-1). Each metric
@@ -338,7 +339,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
 - **Structure:** from top to bottom:
   1. The search toolbar of PT-10 (TB-13): "Spalten auswählen" in its own row; then the controls,
      for example a button group that selects the values of the grid, the search field with
-     "Suchsyntax anzeigen" and the filters. The toolbar has no link "Begriffe": each
+     its suggestions (H-36) and the filters. The toolbar has no link "Begriffe": each
      column title with a special term has a question-mark icon with the definition in a tooltip
      (H-4, H-4b). The terms of the buttons that
      select the values have their tooltip at the column of the year sum. A grid without rows
@@ -372,7 +373,7 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   [`ui/README.md`](../../ui/README.md#use-monthgrid) tells. Use in the app:
   `ui/src/report/YearGridTab.tsx`. Demo: `#monatsraster` on the catalog page.
 - **Rules:** `pages` (PG-3 to PG-9, PG-13, TB-2, TB-13), `numbers` (F-1 to F-5, F-9, F-13), `help`
-  (H-4 to H-6, H-21, H-22, H-27 to H-35), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
+  (H-4 to H-6, H-21, H-22, H-27 to H-36), `text` (A-2, A-10), `flows` (FL-9, ST-1, ST-2), `messages`
   (E-17), `implementation` (CR-15, IM-1, IM-2).
 - **Typical decisions:** Which groups, and does a single group need a group row? Which views does
   the button group offer? Which year columns? Which value does a future month show? When is a

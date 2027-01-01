@@ -57,7 +57,9 @@ month and category, each account, each entry, and the payments that come back ev
 <details>
 <summary>More ways to search and filter</summary>
 
-- Select „Suchsyntax anzeigen“ (show the search syntax) under a search field to see what you can type there.
+- Click into the search field above a table to see what you can search for, for example `status` or `betrag` (the
+  amount). Select an entry, or type a part of its name and press Enter.
+- Select „Suchsyntax anzeigen“ (show the search syntax) to see all the rules of the search.
 - On „Übersicht“, `gruppe:variabel` shows only the group „Variabel“ (variable costs). The chart then shows only these
   categories.
 - On „Übersicht“, „Über Budget“ (over the budget) shows only the categories that cost more than planned.
