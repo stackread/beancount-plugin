@@ -8,7 +8,7 @@
 // 2026"), PG-11, CR-4, E-20 and HS-3 (a status with a text; "Über Budget" has the warning level,
 // an icon and a tooltip that tells the next step; a group row shows the count), H-4 to H-6 and Q11
 // of spec #450 (each column title with a term has a tooltip with its definition; the texts are in
-// src/help/terms.ts, this file holds no definition), TB-2 and PG-13 (the count line), L-11.
+// src/help/terms.ts, this file holds no definition), L-11.
 // The states of ticket #206: V5 and V20 (a period without budget months shows only the booked
 // amounts), F-11 (the text line names the budget months when the status uses fewer months than
 // the page), Q16 and ST-2 (the callout of old data, without a button), F-7 (a no-break space
@@ -71,13 +71,6 @@ export function periodText({ from, to }: Period): string {
   return from === to ? formatMonth(from) : formatMonthRange(from, to);
 }
 
-/** The count line: "18 Kategorien in 4 Gruppen" (TB-2, PG-13). */
-export function countText(categories: number, groups: number): string {
-  return `${formatCount(categories)} ${categories === 1 ? 'Kategorie' : 'Kategorien'} in ${formatCount(groups)} ${
-    groups === 1 ? 'Gruppe' : 'Gruppen'
-  }`;
-}
-
 /** The warning of a group row: the count of its categories over the budget, with a tooltip (E-20). */
 function groupWarning(group: PeriodGroup): PeriodTableGroup['warning'] {
   if (group.over === 0) return undefined;
@@ -135,8 +128,6 @@ export interface OverviewTables {
   income: GroupedPeriodTableConfig | null;
   /** The table of the expense groups with the footer "Summe Ausgaben". `null` without an expense category. */
   expenses: GroupedPeriodTableConfig | null;
-  /** The number of group rows of both tables. */
-  groupCount: number;
 }
 
 /**
@@ -151,7 +142,6 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
   const expenses = periodGroups(rows, 'expense');
   const expenseSum = sumRows(rows.filter((row) => row.kind === 'expense'));
   return {
-    groupCount: income.length + expenses.length,
     income:
       income.length === 0
         ? null
@@ -295,7 +285,6 @@ export function forecastTables(rows: ForecastRow[], period: Period, withBudget =
   const expenseSum = sumRows(expenseRows);
   const expenseForecast = forecastSum(expenseRows);
   return {
-    groupCount: income.length + expenses.length,
     income:
       income.length === 0
         ? null

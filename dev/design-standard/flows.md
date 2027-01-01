@@ -107,12 +107,12 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
   "Apply" ("Anwenden") only for a filter in a popover (S-3).
   - In a table with the search toolbar (TB-13), "Filter zurücksetzen" is an empty button of size
     `xs` at the right end of the count line. It shows only when the search text is not empty, and it
-    empties the search text. The pages "Budget › Übersicht" and "Budget › Forecast" do not have it
-    yet: #685 adds it.
+    empties the search text.
   - The empty state after a search or a filter keeps its own action "Filter zurücksetzen" (ST-2).
   - Each table names its filters. Do not add a filter from the data.
   - A filter button opens a menu of values. It shows only with 2 to 12 options. The field of a column
-    with more values stays in the search syntax.
+    with more values stays in the search syntax. The options are in alphabetical order. If the rows
+    have a fixed order, for example the groups of "Budget", the options have the same order.
   - A filter for one value with one click is a toggle button. A pressed toggle has a check icon (CR-4, A-10).
     A count of the rows that the toggle selects is text in brackets in its label: "Über Budget
     (5)". Do not show "(0)": write the label without a count.
