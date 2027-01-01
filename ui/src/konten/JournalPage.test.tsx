@@ -10,18 +10,22 @@ import type { Book, ReportData } from '../report/types';
 import { reportSource } from '../test/fakeSource';
 import { renderWithEui } from '../test/renderWithEui';
 import { JOURNAL_HASH, JournalPage } from './JournalPage';
+import { dateButton, selectRange } from '../test/dateControl';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 const demo = demoHousehold();
 const demoData = async (): Promise<ReportData> => ({ books: [demoHousehold()], isDemo: true });
 const SHOWN_AT_FIRST = demo.entries.filter((entry) => entry.type !== 'open' && entry.type !== 'close').length;
 const OPENED = demo.entries.filter((entry) => entry.type === 'open').length;
+/** The rows of the first page of the opened accounts: a page has 25 rows. */
+const OPENED_ON_PAGE = Math.min(OPENED, 25);
 
 const bodyRows = () => screen.getAllByRole('row').filter((row) => within(row).queryAllByRole('columnheader').length === 0);
 // EUI adds hidden marks for a copy of the table ("↦" after a cell, "↵" after a row).
 const textOf = (element: HTMLElement) => (element.textContent ?? '').replace(/[↦↵]/g, '');
 const cellsOf = (row: HTMLElement) => within(row).getAllByRole('cell').map(textOf);
 const flyout = () => document.querySelector<HTMLElement>('.euiFlyout');
-const search = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' });
+const search = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
 
 /** The page follows the hash, as inside the app. */
 function Routed() {
@@ -112,8 +116,8 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     await renderJournal();
     fireEvent.change(search(), { target: { value: 'datum<=01.01.2025' } });
     expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
-    // The toolbar and the empty state have the action (FL-9, ST-2).
-    fireEvent.click(screen.getAllByRole('button', { name: 'Filter zurücksetzen' })[1]);
+    // Only the empty state has the action: it has no count line (FL-9, ST-2).
+    fireEvent.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(screen.getByText(`1–25 von ${SHOWN_AT_FIRST} Einträgen`)).toBeInTheDocument();
     expect(screen.queryByText('Konto eröffnet')).toBeNull();
     expect(screen.queryByText('Konto geschlossen')).toBeNull();
@@ -123,9 +127,9 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     await renderJournal();
     await selectFilter('Art', 'Konto eröffnet');
     expect(search()).toHaveValue('art:"konto eröffnet"');
-    expect(screen.getByText(`1–${OPENED} von ${OPENED} Einträgen`)).toBeInTheDocument();
+    expect(screen.getByText(`1–${OPENED_ON_PAGE} von ${OPENED} Einträgen`)).toBeInTheDocument();
     const rows = bodyRows();
-    expect(rows).toHaveLength(OPENED);
+    expect(rows).toHaveLength(OPENED_ON_PAGE);
     rows.forEach((row) => expect(cellsOf(row)[1]).toBe('Konto eröffnet'));
     // The amount cell and the status cell of an opened account are empty (PG-23).
     expect(cellsOf(rows[0]).slice(4)).toEqual(['', '']);
@@ -174,7 +178,25 @@ describe('Page "Journal" (#konten/journal)', { timeout: 30000 }, () => {
     expect(window.location.hash).toBe(`${JOURNAL_HASH}?q=Mietvertrag`);
     fireEvent.change(search(), { target: { value: 'betrag<-500 art:buchung' } });
     bodyRows().forEach((row) => expect(cellsOf(row)[1]).toBe('Buchung'));
-    expect(screen.getByRole('button', { name: /Suchsyntax anzeigen/ })).toBeInTheDocument();
+    fireEvent.change(search(), { target: { value: '' } });
+    showSyntaxHelp(search());
+    expect(screen.getByRole('heading', { name: 'Suchsyntax der Einträge' })).toBeInTheDocument();
+  });
+
+  it('writes "Letzter Monat" into the search text and keeps it after a reload (FL-8, PG-3)', async () => {
+    const { unmount } = await renderJournal();
+    expect(dateButton()).toHaveTextContent('Datum');
+    await selectRange('Letzter Monat');
+    expect(search()).toHaveValue('datum>=01.11.2026 datum<=30.11.2026');
+    expect(dateButton()).toHaveTextContent('01.11.–30.11.2026');
+    expect(bodyRows().every((row) => cellsOf(row)[0].endsWith('.11.2026'))).toBe(true);
+    const hash = window.location.hash;
+    expect(new URLSearchParams(hash.split('?')[1]).get('q')).toBe('datum>=01.11.2026 datum<=30.11.2026');
+
+    unmount();
+    await renderJournal(hash);
+    expect(dateButton()).toHaveTextContent('01.11.–30.11.2026');
+    expect(bodyRows().every((row) => cellsOf(row)[0].endsWith('.11.2026'))).toBe(true);
   });
 
   it('opens the details of a row with its postings, keeps the row in the hash and closes with Escape', async () => {

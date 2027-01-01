@@ -59,6 +59,11 @@ import { icon as sparkles } from '@elastic/eui/es/components/icon/assets/sparkle
 import { icon as stopFill } from '@elastic/eui/es/components/icon/assets/stop_fill';
 import { icon as sun } from '@elastic/eui/es/components/icon/assets/sun';
 import { icon as tableOfContents } from '@elastic/eui/es/components/icon/assets/table_of_contents';
+import { icon as tokenDate } from '@elastic/eui/es/components/icon/assets/token_date';
+import { icon as tokenKeyword } from '@elastic/eui/es/components/icon/assets/token_keyword';
+import { icon as tokenNumber } from '@elastic/eui/es/components/icon/assets/token_number';
+import { icon as tokenOperator } from '@elastic/eui/es/components/icon/assets/token_operator';
+import { icon as tokenString } from '@elastic/eui/es/components/icon/assets/token_string';
 import { icon as visBarVertical } from '@elastic/eui/es/components/icon/assets/chart_bar_vertical';
 import { icon as warning } from '@elastic/eui/es/components/icon/assets/warning';
 
@@ -69,8 +74,8 @@ export const ERROR_ICON = 'warning';
 export const APP_ICONS = {
   calendar, chartLine, check, chevronSingleDown, chevronSingleRight, clock, comment, contrast, copy,
   documentation, documents, empty, eye, flag, gear, globe, info, inspect, list, minus, money, moon,
-  payment, sortDown, sortLeft, sortRight, sortUp, sparkles, sun, tableOfContents, visBarVertical,
-  warning,
+  payment, sortDown, sortLeft, sortRight, sortUp, sparkles, sun, tableOfContents, tokenDate,
+  tokenKeyword, tokenNumber, tokenOperator, tokenString, visBarVertical, warning,
 };
 
 /**

@@ -36,6 +36,8 @@ describe('Catalog', () => {
     expect(header.queryByRole('link', { name: 'EUI-Dokumentation' })).toBeNull();
     expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
     expect(header.queryByRole('searchbox')).toBeNull();
+    expect(header.queryByRole('combobox')).toBeNull();
+    expect(header.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Navigation' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Katalog' })).toBeNull();
   });
@@ -109,7 +111,7 @@ describe('Catalog', () => {
     renderCatalog('#buchungen?q=betrag%3E100');
     expect(screen.getByRole('link', { name: 'Buchungen' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { name: 'Buchungen', level: 1 })).toBeInTheDocument();
-    expect(screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' })).toHaveValue('betrag>100');
+    expect(screen.getByRole('combobox', { name: 'Buchungen durchsuchen' })).toHaveValue('betrag>100');
     // The demo data have 60 transactions. The search shows fewer.
     expect(screen.queryByText(/von 60 Buchungen/)).not.toBeInTheDocument();
     expect(screen.getByText(/von \d+ Buchung/)).toBeInTheDocument();

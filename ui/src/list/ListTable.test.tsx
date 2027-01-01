@@ -119,6 +119,25 @@ describe('ListTable count line and selection (TB-2 to TB-6)', () => {
     expect(await screen.findByRole('menuitem', { name: 'Einträge löschen' })).toBeInTheDocument();
   });
 
+  it('keeps "Filter zurücksetzen" at the right of the bulk actions', () => {
+    renderWithEui(<ListTable config={makeConfig()} items={items} />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'eintrag' } });
+    const reset = () => screen.getByRole('button', { name: 'Filter zurücksetzen' });
+    const line = reset().closest('.euiFlexGroup')!;
+    expect(line).toContainElement(screen.getByText('1–25 von 45 Einträge'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Zeile 1 auswählen' }));
+    const bulk = screen.getByRole('button', { name: '1 ausgewählt' });
+    expect(reset().closest('.euiFlexGroup')).toBe(line);
+    expect(line).toContainElement(bulk);
+    expect(line.lastElementChild).toContainElement(reset());
+  });
+
+  it('has no row "Spalten auswählen" for a table with one column', () => {
+    const { columns } = makeConfig();
+    renderWithEui(<ListTable config={makeConfig({ columns: columns.slice(0, 1) })} items={items} />);
+    expect(screen.queryByRole('button', { name: 'Spalten auswählen' })).toBeNull();
+  });
+
   it('offers "Alle 45 auswählen", then "Alle 45 ausgewählt" and "Auswahl aufheben"', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Alle Zeilen dieser Seite auswählen' }));
@@ -474,7 +493,7 @@ describe('ListTable filters (FL-9)', () => {
 describe('ListTable values that a filter hides at first (spec #133, Q5)', () => {
   // 15 of the 45 items have the status "check" ("Offen").
   const hiding = makeConfig({ filters: [{ field: 'status', label: 'Status', hiddenValues: ['check'] }] });
-  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' });
+  const searchBox = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
 
   it('does not show and does not count the items with a hidden value, and keeps the option', () => {
     renderWithEui(<ListTable config={hiding} items={items} />);
@@ -514,7 +533,7 @@ describe('ListTable values that a filter hides at first (spec #133, Q5)', () => 
 });
 
 describe('ListTable search syntax feld:wert (spec #81)', () => {
-  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
+  const searchBox = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
   const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
   const statusFilter = () => screen.getByRole('button', { name: /^Status.*Filter/ });
   const numberError = '„12x“ ist keine Zahl. Gib eine Zahl ein, zum Beispiel betrag>12,50.';
@@ -692,11 +711,10 @@ describe('ListTable search syntax feld:wert (spec #81)', () => {
     type('status:offen');
     const toolbar = searchBox().closest('.euiFlexGroup')!;
     expect(toolbar.className).toMatch(/flexStart-flexStart/);
-    // Each button sits in an EuiFormRow with display="center": the row is as high as the field.
+    expect(statusFilter().closest('.euiFlexGroup')).toBe(toolbar);
+    // "Spalten auswählen" and "Filter zurücksetzen" are in their own rows (spec #451, Q11, Q14).
     for (const name of ['Spalten auswählen', 'Filter zurücksetzen']) {
-      const row = screen.getByRole('button', { name }).closest<HTMLElement>('.euiFormRow')!;
-      expect(row.className).toMatch(/euiFormRow-center/);
-      expect(row.closest('.euiFlexGroup')).toBe(toolbar);
+      expect(screen.getByRole('button', { name }).closest('.euiFlexGroup')).not.toBe(toolbar);
     }
   });
 
@@ -708,10 +726,11 @@ describe('ListTable search syntax feld:wert (spec #81)', () => {
       vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS);
     });
     expect(screen.getByText(numberError, { selector: '.euiFormErrorText' })).toBeInTheDocument();
-    for (const name of ['Spalten auswählen', 'Filter zurücksetzen']) {
-      const row = screen.getByRole('button', { name }).closest<HTMLElement>('.euiFormRow')!;
-      expect(row.className).toMatch(/euiFormRow-center/);
-      expect(row.querySelector('.euiFormErrorText')).toBeNull();
+    // The error line is in the row of the field. No button is in that row.
+    const field = searchBox().closest<HTMLElement>('.euiFormRow')!;
+    expect(field.querySelector('.euiFormErrorText')).not.toBeNull();
+    for (const button of [statusFilter(), ...['Spalten auswählen', 'Filter zurücksetzen'].map((name) => screen.getByRole('button', { name }))]) {
+      expect(field).not.toContainElement(button);
     }
   });
 });
@@ -735,7 +754,7 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
 
   it('shows the empty state "no results" with "Filter zurücksetzen"', () => {
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
     expect(screen.getByRole('heading', { name: 'Keine Einträge gefunden' })).toBeInTheDocument();
     expect(screen.getByText('Kein Eintrag passt zur Suche oder zum Filter.')).toBeInTheDocument();
     const reset = screen.getAllByRole('button', { name: 'Filter zurücksetzen' });
@@ -749,7 +768,7 @@ describe('ListTable empty states and loading (ST-1, ST-2, ST-4)', () => {
     expect(titleSize(firstUse)).toBe('xs');
     unmount();
     renderWithEui(<ListTable config={makeConfig()} items={items} />);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Einträge durchsuchen' }), { target: { value: 'xyz' } });
     expect(titleSize(screen.getByRole('heading', { name: 'Keine Einträge gefunden', level: 2 }))).toBe('xs');
   });
 

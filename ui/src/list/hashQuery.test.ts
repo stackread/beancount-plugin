@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { joinHashQuery, keepHashQuery, readHashQuery, replaceHash, splitHashQuery, withHashQuery, writeHashQuery } from './hashQuery';
+import {
+  keepHashQuery,
+  readHashParam,
+  replaceHash,
+  SEARCH_PARAM,
+  splitHashQuery,
+  withHashParam,
+  withHashQuery,
+  writeHashParam,
+} from './hashQuery';
 
 afterEach(() => {
   window.history.replaceState(null, '', window.location.pathname);
@@ -16,15 +25,15 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
 
   it('reads a text with a space, an umlaut, a quote and a plus sign as the page wrote it', () => {
     const text = 'empfänger:"Bäckerei am Platz" betrag<-50 a+b';
-    expect(splitHashQuery(joinHashQuery('#buchungen', text))).toEqual({ path: '#buchungen', query: text });
-    expect(joinHashQuery('#buchungen', 'betrag<-50')).toBe('#buchungen?q=betrag%3C-50');
+    expect(splitHashQuery(withHashQuery('#buchungen', text))).toEqual({ path: '#buchungen', query: text });
+    expect(withHashQuery('#buchungen', 'betrag<-50')).toBe('#buchungen?q=betrag%3C-50');
   });
 
   it('reads the search text of the current hash', () => {
     window.location.hash = '#buchungen?q=betrag%3E100';
-    expect(readHashQuery()).toBe('betrag>100');
+    expect(readHashParam(SEARCH_PARAM)).toBe('betrag>100');
     window.location.hash = '#buchungen';
-    expect(readHashQuery()).toBe('');
+    expect(readHashParam(SEARCH_PARAM)).toBe('');
   });
 
   it('writes the search text with history.replaceState and keeps the path', () => {
@@ -33,9 +42,9 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
     const onHashChange = vi.fn();
     window.addEventListener('hashchange', onHashChange);
     const entries = window.history.length;
-    writeHashQuery('status:offen');
+    writeHashParam(SEARCH_PARAM, 'status:offen');
     expect(window.location.hash).toBe('#buchungen/b-60?q=status%3Aoffen');
-    writeHashQuery('status:neu');
+    writeHashParam(SEARCH_PARAM, 'status:neu');
     expect(window.location.hash).toBe('#buchungen/b-60?q=status%3Aneu');
     expect(replaceState).toHaveBeenCalledTimes(2);
     expect(window.history.length).toBe(entries);
@@ -46,18 +55,18 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
 
   it('removes "?q=" for an empty search text', () => {
     window.location.hash = '#buchungen?q=status%3Aoffen';
-    writeHashQuery('');
+    writeHashParam(SEARCH_PARAM, '');
     expect(window.location.hash).toBe('#buchungen');
-    writeHashQuery('a');
-    writeHashQuery('   ');
+    writeHashParam(SEARCH_PARAM, 'a');
+    writeHashParam(SEARCH_PARAM, '   ');
     expect(window.location.hash).toBe('#buchungen');
   });
 
   it('writes the search text also without a page in the hash', () => {
-    writeHashQuery('a');
+    writeHashParam(SEARCH_PARAM, 'a');
     expect(window.location.hash).toBe('#?q=a');
     expect(window.location.search).toBe('');
-    writeHashQuery('');
+    writeHashParam(SEARCH_PARAM, '');
     expect(window.location.hash).toBe('');
   });
 
@@ -82,9 +91,9 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
 
   it('writes the search text and keeps "jahr="', () => {
     window.location.hash = '#bericht/unterschiede?jahr=2025';
-    writeHashQuery('auto');
+    writeHashParam(SEARCH_PARAM, 'auto');
     expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025&q=auto');
-    writeHashQuery('');
+    writeHashParam(SEARCH_PARAM, '');
     expect(window.location.hash).toBe('#bericht/unterschiede?jahr=2025');
   });
 
@@ -101,6 +110,35 @@ describe('hashQuery (spec #81 Q7, PG-3)', () => {
     expect(window.location.hash).toBe('#bericht/prognose/zahlungen/6?q=miete');
     replaceHash('#');
     expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(entries);
+  });
+});
+
+describe('a named parameter of the hash (spec #451, PG-3)', () => {
+  it('reads the parameter with this name, and "" without it', () => {
+    window.location.hash = '#plan/aktiv?ansicht=konten&q=saldo%3C0&schulden=zinssatz%3E4%20kredit';
+    expect(readHashParam('schulden')).toBe('zinssatz>4 kredit');
+    expect(readHashParam('q')).toBe('saldo<0');
+    expect(readHashParam('baum')).toBe('');
+    window.location.hash = '#plan/aktiv';
+    expect(readHashParam('schulden')).toBe('');
+  });
+
+  it('sets, replaces and removes one parameter and keeps the text of each other one', () => {
+    const hash = '#plan/aktiv?ansicht=konten&q=a%20b';
+    expect(withHashParam(hash, 'schulden', 'zinssatz>4')).toBe('#plan/aktiv?ansicht=konten&q=a%20b&schulden=zinssatz%3E4');
+    expect(withHashParam('#plan/aktiv?schulden=alt&q=a%20b', 'schulden', 'neu')).toBe('#plan/aktiv?q=a%20b&schulden=neu');
+    expect(withHashParam('#plan/aktiv?schulden=alt&q=a%20b', 'schulden', ' ')).toBe('#plan/aktiv?q=a%20b');
+    expect(withHashParam('#plan/aktiv?schulden=alt', 'schulden', '')).toBe('#plan/aktiv');
+  });
+
+  it('writes the parameter into the current hash without an entry in the browser history', () => {
+    window.location.hash = '#plan/aktiv?ansicht=konten&q=giro';
+    const entries = window.history.length;
+    writeHashParam('schulden', 'kredit');
+    expect(window.location.hash).toBe('#plan/aktiv?ansicht=konten&q=giro&schulden=kredit');
+    writeHashParam('schulden', '');
+    expect(window.location.hash).toBe('#plan/aktiv?ansicht=konten&q=giro');
     expect(window.history.length).toBe(entries);
   });
 });

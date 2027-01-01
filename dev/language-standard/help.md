@@ -88,8 +88,10 @@ Help content is text in the product that helps the user understand a concept or 
     only at the upper right. Reason: the developer accepted this conflict with EUI for the syntax
     reference (V31 of spec #132).
   - A push flyout of EUI (H-11) does not close on Escape. The component of the flyout must add
-    the Escape key. Escape closes the flyout when the focus is in the flyout, on the control that
-    opened it, or on no element. Escape in a different part of the page stays with that part.
+    the Escape key. Escape closes the flyout when the focus is in the flyout, on the button that
+    opened it, or on no element. Escape in a different part of the page stays with that part, for
+    example in a filter popover. A search field with suggestions (H-36) is such a button: its first
+    Escape closes the open suggestions, the next one the reference.
     Example and test: `SyntaxHelp.tsx` and `SyntaxHelp.test.tsx` in `ui/src/list/`.
 - **H-15a** Give help in the product. Do not only send the user to external documentation. A
   flyout next to the work area keeps the help and the task on the same screen. The flyout body can
@@ -121,6 +123,8 @@ All mechanisms in this section are optional.
 
 - **H-21** Put a documentation icon in the primary color directly next to or under the field. If
   possible, add link text. When the user clicks it, open a flyout (pushed) or a popover.
+  A search field with suggestions (H-36) has no such icon: the last entry of its list has the icon
+  and the text, and the error line of the field has the same action.
 - **H-22** The title tells the scope of the reference. Structure the body for scanning, with
   sections or pages. Format code and input examples so that the user can find and copy them.
   Use sentence case and full punctuation.
@@ -183,13 +187,29 @@ These rules apply to a search field that reads conditions in the form `feld:wert
   tells the problem and the repair with an example for this list (E-12 to E-14). Show the error
   after a pause of 700 ms, not at each key. Connect the text to the field with `aria-describedby`,
   and announce it with a live region.
+  The error line of a field with suggestions ends with the action "Suchsyntax anzeigen" (H-21).
 - **H-33** During an error, keep the result of the last search without an error. Tell it in the
   count line: "1–3 von 3 Buchungen, Ergebnis der letzten gültigen Suche" (FL-9, TB-2).
 - **H-34** Keep the text as the user typed it. A control that changes the search, for example a
   filter button, changes only the condition of its field: `status:offen`,
-  `status:(offen ODER neu)`. A typed condition marks the control (FL-9). Give the button
-  "Suchsyntax anzeigen" under the field (H-21). Its reference lists the fields of this list with
+  `status:(offen ODER neu)`. The date button writes a range as two conditions:
+  `datum>=01.11.2026 datum<=30.11.2026` (FL-8). A typed condition marks the control (FL-9). Give the action
+  "Suchsyntax anzeigen" (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).
+- **H-36** Show suggestions in a flat list below the field while the field has the focus. The word
+  at the cursor decides the content: the fields, then the operators of the field, then its values.
+  - Each row has a token for its type. A field and an operator also have a short description: "Datum",
+    "größer als". Use the words of the syntax reference (V-11). Do not offer `:` for a number field.
+  - The values come from the rows that the table shows without a search, the most frequent first, 8 at
+    maximum. A number field and a date field show the format of a value (H-30). This row writes
+    nothing.
+  - A selection replaces only the word at the cursor. The cursor is then after the new text.
+  - The field is a combobox: the focus stays in the field. The arrow keys move the active row, Enter
+    selects it, Escape closes the list, Tab leaves the field. When the user typed a part of a word, or
+    after an operator, the first row is active. In an empty field, no row is active.
+  - Without a suggestion, close the list: it covers the error line (H-32).
+  - The last entry is "Suchsyntax anzeigen" (H-21). When the reference closes, the focus goes back to
+    the field and the list stays closed.
 
 ### Checks of the UI checker
 

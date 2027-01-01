@@ -91,7 +91,7 @@ describe('repetitionText (spec #136 Q7)', () => {
 
 describe('the status configuration (V-11)', () => {
   it('uses the same objects as the list "Kommende Zahlungen" of "Budget > Prognose"', () => {
-    const forecast = paymentsConfig(6).status!.values;
+    const forecast = paymentsConfig(6, '2026-12-07').status!.values;
     const schedules = dauerauftraegeConfig.status!.values;
     for (const key of ['overdue', 'due', 'planned', 'paid'] as const) {
       expect(schedules[key]).toBe(PAYMENT_STATUS_VALUES[key]);

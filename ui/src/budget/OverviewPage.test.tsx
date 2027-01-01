@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATES, NO_BOOK } from '../app/PageState';
 import { BookDataProvider } from '../data/BookData';
@@ -8,11 +8,22 @@ import { MINUS, NBSP } from '../format';
 import { NOTE_MAX_SENTENCES, sentenceCount } from '../help/noteText';
 import type { Book, ReportData } from '../report/types';
 import { FakeSource } from '../test/fakeSource';
-import { renderWithEui } from '../test/renderWithEui';
+import { renderWithEui, withEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
+import { follows } from '../test/domOrder';
+import { watchNestingErrors } from '../test/nestingErrors';
 import { OverviewPage, OverviewView } from './OverviewPage';
 import { TERMS, tooltipText } from '../help/terms';
-import { BUDGET_STATUS, budgetMonthsText, countText, overviewTables, periodText, staleDataTitle } from './overview';
+import {
+  BUDGET_STATUS,
+  budgetMonthsText,
+  LAST_BOOKING_IMPORT_TEXT,
+  LAST_BOOKING_LABEL,
+  LAST_BOOKING_TITLE,
+  lastBookingAgeText,
+  overviewTables,
+  periodText,
+} from './overview';
 import { periodRows } from './model';
 
 const demo = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
@@ -35,16 +46,17 @@ const amount = (text: string): number =>
 
 describe('OverviewView: page header (PG-1, Q11)', () => {
   it('shows the title, the last booked day and no action', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    // A fixed date of today, the last booked day: the list of the buttons does not depend on the
+    // day of the run (spec #457).
+    renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Gebucht bis 07.12.2026.')).toBeInTheDocument();
+    expect(screen.getByText('Gebucht bis 7. Dezember 2026.')).toBeInTheDocument();
     // The page does not write (ST-2): the only buttons are the period, the search, the filters, the
     // help icons of the column titles and the group buttons. No button "Begriffe anzeigen" (Q11 of
     // spec #450).
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
-      'Suchsyntax anzeigen',
       'Über Budget (3)',
       'Ohne Budget',
       'Gruppe4',
@@ -73,9 +85,9 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
 });
 
 describe('OverviewView: the demo book (PT-16)', () => {
-  it('shows the count line "18 Kategorien in 4 Gruppen" (TB-2)', () => {
+  it('shows the count line "18 Kategorien" (TB-2)', () => {
     renderWithEui(<OverviewView data={demo()} />);
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
   });
 
   it('shows two tables in one panel: income, then the expense groups (V3)', () => {
@@ -183,7 +195,7 @@ describe('OverviewView: group rows that collapse', () => {
     expect(within(table(EXPENSES)).queryByRole('rowheader', { name: 'Miete' })).toBeNull();
     // The other groups, the count line and the footer do not change.
     expect(within(table(EXPENSES)).getByRole('rowheader', { name: 'Lebensmittel' })).toBeInTheDocument();
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
     expect(screen.getByRole('button', { name: 'Gruppe Variabel einklappen' })).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -202,10 +214,10 @@ const helpIcon = (column: string, tableName: string) =>
 
 describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of spec #450)', () => {
   const HELP: Array<[string, string, string]> = [
-    [INCOME, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [INCOME, 'Budget', 'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.'],
     [INCOME, 'Eingenommen', 'Eingenommen: die Summe der gebuchten Einnahmen der Kategorie im Zeitraum.'],
     [INCOME, 'Unterschied zum Budget', 'Unterschied zum Budget: Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.'],
-    [EXPENSES, 'Budget', 'Budget: der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.'],
+    [EXPENSES, 'Budget', 'Budget: der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.'],
     [EXPENSES, 'Ausgegeben', 'Ausgegeben: die Summe der gebuchten Ausgaben der Kategorie im Zeitraum.'],
     [EXPENSES, 'Übrig', 'Übrig: Budget minus Ausgegeben. Ein Betrag mit „−“ heißt: Die Kategorie ist über dem Budget oder hat kein Budget.'],
   ];
@@ -229,7 +241,7 @@ describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of
 
   it('gives each help icon the keyboard focus, and the focus shows the tooltip (PG-12)', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
     const icons = HELP.map(([tableName, column]) => helpIcon(column, tableName));
     // The Tab key reaches each icon, in the order of the columns.
     const reached: Element[] = [];
@@ -255,6 +267,7 @@ describe('OverviewView: states', () => {
   it('shows the empty state "Keine Buchungen in diesem Zeitraum" under the page header (ST-1, ST-2)', () => {
     renderWithEui(
       <OverviewView
+        today="2026-12-07"
         data={withBook((book) => ({
           ...book,
           transactions: [],
@@ -287,13 +300,22 @@ describe('OverviewView: states', () => {
       />,
     );
     expect(screen.getAllByRole('table')).toHaveLength(1);
-    expect(countLine()).toHaveTextContent('14 Kategorien in 3 Gruppen');
+    expect(countLine()).toHaveTextContent(/^14 Kategorien$/);
+  });
+
+  it('writes the count line with the singular for a book with one category', () => {
+    renderWithEui(
+      <OverviewView
+        data={withBook((book) => ({ ...book, categories: book.categories.filter((category) => category.label === 'Miete') }))}
+      />,
+    );
+    expect(countLine()).toHaveTextContent(/^1 Kategorie$/);
   });
 
   it('shows the period up to the running month in the names of the tables (Q11)', () => {
     renderWithEui(<OverviewView data={withBook((book) => ({ ...book, today: '2026-03-10' }))} />);
     expect(screen.getByRole('table', { name: 'Einnahmen nach Kategorie, Jänner–März 2026' })).toBeInTheDocument();
-    expect(screen.getByText('Gebucht bis 10.03.2026.')).toBeInTheDocument();
+    expect(screen.getByText('Gebucht bis 10. März 2026.')).toBeInTheDocument();
   });
 
   it('shows the error banner of a local book that cannot be read (E-16)', () => {
@@ -317,7 +339,7 @@ describe('OverviewPage: states of the data (ST-4, E-15)', () => {
     renderPage(new FakeSource());
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Übersicht wird geladen' })).toBeInTheDocument();
-    expect(await screen.findByText('18 Kategorien in 4 Gruppen')).toBeInTheDocument();
+    expect(await screen.findByText('18 Kategorien')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
@@ -343,12 +365,6 @@ describe('texts of the page', () => {
     expect(periodText({ from: '2026-12', to: '2026-12' })).toBe('Dezember 2026');
     expect(periodText({ from: '2026-01', to: '2026-12' })).toBe('Jänner–Dezember 2026');
     expect(periodText({ from: '2025-11', to: '2026-02' })).toBe('November 2025–Februar 2026');
-  });
-
-  it('writes the count line with the singular and the plural', () => {
-    expect(countText(18, 4)).toBe('18 Kategorien in 4 Gruppen');
-    expect(countText(1, 1)).toBe('1 Kategorie in 1 Gruppe');
-    expect(countText(1234, 2)).toBe('1.234 Kategorien in 2 Gruppen');
   });
 
   it('writes the tooltip of a group for one and for more categories over the budget', () => {
@@ -512,33 +528,152 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
   });
 });
 
-describe('OverviewView: old data (Q16)', () => {
-  const callout = () => document.querySelector('[data-test-subj="overviewStaleData"]');
+describe('OverviewView: the age of the last booking (spec #457)', () => {
+  const sentence = () => screen.getByText('Gebucht bis 7. Dezember 2026.');
+  const infoButton = () => screen.getByRole('button', { name: LAST_BOOKING_LABEL });
+  /** The part of the page title that takes the focus from code: an element in the heading. */
+  const title = () => within(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).getByText('Übersicht');
+  /** The paragraphs of the content of a popover, without the hint of EUI for a screen reader. */
+  const paragraphs = (popover: HTMLElement) =>
+    within(popover)
+      .getAllByRole('paragraph')
+      .filter((paragraph) => paragraph.id !== popover.getAttribute('aria-describedby'))
+      .map((paragraph) => paragraph.textContent);
 
-  it('shows the callout with the count of days when today is 6 days after the last booked day', () => {
+  it('shows no callout of old data when today is 6 days after the last booked day (D1)', () => {
     renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
-    expect(callout()?.textContent).toContain(`Letzte Buchung vor 6${NBSP}Tagen`);
-    expect(callout()).toHaveTextContent('Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.');
-    // ST-2: the import is in the chat, so the callout has no button.
-    expect(within(callout() as HTMLElement).queryByRole('button')).toBeNull();
+    expect(document.querySelector('[data-test-subj="overviewStaleData"]')).toBeNull();
+    expect(screen.queryByText(/Letzte Buchung vor/)).toBeNull();
+    // The sentence of the import shows only in the popover.
+    expect(screen.queryByText(LAST_BOOKING_IMPORT_TEXT)).toBeNull();
   });
 
-  it('shows no callout when today is the last booked day', () => {
+  it('shows the information icon directly after the sentence of the page header (D3, D6, D9)', () => {
+    const nesting = watchNestingErrors();
+    renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    const button = infoButton();
+    expect(button.tagName).toBe('BUTTON');
+    // H-7: an icon in the primary color. The test of InfoPopover checks the name of the icon.
+    expect(button.querySelector('svg, [data-euiicon-type]')).not.toBeNull();
+    expect(button.className).toMatch(/primary/);
+    // The button is the first control after the sentence, and the first stop of the Tab key.
+    expect(follows(sentence(), button)).toBe(true);
+    expect(screen.getAllByRole('button')[0]).toBe(button);
+    // D9: valid HTML. The sentence is one paragraph, and the button is not in a paragraph.
+    expect(sentence().tagName).toBe('P');
+    expect(button.closest('p')).toBeNull();
+    expect(nesting.errors()).toEqual([]);
+    nesting.restore();
+  });
+
+  it('opens a popover with the title, the age of the last booking and the import sentence (D5)', async () => {
+    const nesting = watchNestingErrors();
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(infoButton());
+    const popover = await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE });
+    expect(paragraphs(popover)).toEqual([
+      `Die letzte Buchung ist 6${NBSP}Tage her.`,
+      LAST_BOOKING_IMPORT_TEXT,
+    ]);
+    // ST-2, H-10: the import is in the chat, so the popover has no button and no footer.
+    expect(within(popover).queryByRole('button')).toBeNull();
+    expect(within(popover).queryByRole('link')).toBeNull();
+    expect(nesting.errors()).toEqual([]);
+    nesting.restore();
+  });
+
+  it('writes "1 Tag" when today is 1 day after the last booked day (F-7)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} today="2026-12-08" />);
+    await user.click(infoButton());
+    const popover = await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE });
+    expect(paragraphs(popover)[0]).toBe(`Die letzte Buchung ist 1${NBSP}Tag her.`);
+  });
+
+  it('shows no information icon when today is the last booked day (D3)', () => {
     renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
-    expect(callout()).toBeNull();
+    expect(sentence()).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: LAST_BOOKING_LABEL })).toBeNull();
   });
 
-  it('shows the callout also above the empty state of a period without data', () => {
+  it('shows no sentence and no information icon without a last booked day (D3)', () => {
+    renderWithEui(<OverviewView data={{ books: [], isDemo: false }} today="2026-12-13" />);
+    expect(screen.queryByText(/Gebucht bis/)).toBeNull();
+    expect(screen.queryByRole('button', { name: LAST_BOOKING_LABEL })).toBeNull();
+  });
+
+  it('shows the information icon also above the empty state of a period without data', () => {
     renderWithEui(<OverviewView data={demo()} today="2026-12-08" subPath="?von=2020-01&bis=2020-02" />);
-    expect(callout()?.textContent).toContain(`Letzte Buchung vor 1${NBSP}Tag`);
+    const empty = screen.getByRole('heading', { name: 'Keine Buchungen in diesem Zeitraum', level: 2 });
+    expect(follows(infoButton(), empty)).toBe(true);
+    // The empty state keeps its text.
+    expect(screen.getByText('Das Haushaltsbuch hat für Jänner–Februar 2020 keine Buchung und kein Budget.')).toBeInTheDocument();
+  });
+
+  it('opens with the Enter key and closes with Escape; the focus goes back to the icon (PG-12)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    await user.tab();
+    expect(infoButton()).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(infoButton()).toHaveFocus());
+  });
+
+  it('closes on a second click on the icon and on a click outside (D6)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    await user.click(infoButton());
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await user.click(infoButton());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(infoButton());
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await user.click(countLine()!);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('removes the open popover with its icon when new data are of today; the focus goes to the page title (D7)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    const heading = title();
+    await user.click(infoButton());
+    const popover = await screen.findByRole('dialog', { name: LAST_BOOKING_TITLE });
+    await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true));
+    // HS-10: the book changes, and the page shows the new data without a click.
+    rerender(withEui(<OverviewView data={withBook((book) => ({ ...book, today: '2026-12-13' }))} today="2026-12-13" />));
+    expect(screen.getByText('Gebucht bis 13. Dezember 2026.')).toBeInTheDocument();
+    // The page is the same page: its title is the same element.
+    expect(title()).toBe(heading);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: LAST_BOOKING_LABEL })).toBeNull();
+    await waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  it('does not make the page title a stop of the Tab key (D7)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<OverviewView data={demo()} today="2026-12-13" />);
+    expect(title().tabIndex).toBe(-1);
+    await user.tab();
+    expect(title()).not.toHaveFocus();
   });
 });
 
 describe('texts of the states (ticket #206)', () => {
-  it('writes the title of the callout with the singular and the plural (F-7)', () => {
-    expect(staleDataTitle(1)).toBe(`Letzte Buchung vor 1${NBSP}Tag`);
-    expect(staleDataTitle(6)).toBe(`Letzte Buchung vor 6${NBSP}Tagen`);
-    expect(staleDataTitle(1234)).toBe(`Letzte Buchung vor 1.234${NBSP}Tagen`);
+  it('writes the age of the last booking with the singular and the plural (F-7, F-13)', () => {
+    expect(lastBookingAgeText(1)).toBe(`Die letzte Buchung ist 1${NBSP}Tag her.`);
+    expect(lastBookingAgeText(6)).toBe(`Die letzte Buchung ist 6${NBSP}Tage her.`);
+    expect(lastBookingAgeText(1234)).toBe(`Die letzte Buchung ist 1.234${NBSP}Tage her.`);
+  });
+
+  it('has the title, the accessible name and the import sentence of the popover (H-8, CR-2, ST-2)', () => {
+    expect(LAST_BOOKING_TITLE).toBe('Letzte Buchung');
+    expect(LAST_BOOKING_LABEL).toBe('Letzte Buchung anzeigen');
+    expect(LAST_BOOKING_IMPORT_TEXT).toBe('Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.');
   });
 
   it('writes the budget months as runs, and no text for all or no months', () => {

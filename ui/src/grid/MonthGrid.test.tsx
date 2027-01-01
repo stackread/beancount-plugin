@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { titleSize } from '../test/headings';
+import { filterOptions } from '../list/filters';
 import { renderWithEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
 import { MonthGrid, monthGridSearch, sumRows, type MonthGridCell, type MonthGridConfig, type MonthGridRow } from './MonthGrid';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 /** 12 cells with the same value; `change` sets single months (1 to 12). */
 function months(value: number | null, change: Record<number, MonthGridCell> = {}): MonthGridCell[] {
@@ -33,6 +35,7 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
     year: 2026,
     runningMonth: 12,
     monthFormat: 'amount',
+    overBudgetToggle: true,
     yearColumns: [
       { id: 'booked', name: 'Ausgegeben', format: 'amount', help: 'Ausgegeben: die gebuchten Ausgaben.' },
       { id: 'budget', name: 'Budget', format: 'amount' },
@@ -56,7 +59,7 @@ function config(change: Partial<MonthGridConfig> = {}): MonthGridConfig {
       withNote: 'Mit Notiz',
       runningMonth: 'laufender Monat',
       explanation: 'Dezember 2026 ist der laufende Monat. Seine Spalte hat einen grauen Hintergrund.',
-      empty: { title: 'Noch keine Kategorien', body: 'Lege im Chat ein Budget an.' },
+      empty: { title: 'Noch keine Kategorien', body: 'Ein Budget entsteht, wenn du einen Plan freigibst.' },
     },
     ...change,
   };
@@ -291,7 +294,7 @@ describe('MonthGrid (PT-13)', () => {
     renderWithEui(<MonthGrid config={config({ groups: [] })} />);
     // PG-17, PG-20: 16 px, and h2 as the first heading in a tab.
     expect(titleSize(screen.getByRole('heading', { name: 'Noch keine Kategorien', level: 2 }))).toBe('xs');
-    expect(screen.getByText('Lege im Chat ein Budget an.')).toBeInTheDocument();
+    expect(screen.getByText('Ein Budget entsteht, wenn du einen Plan freigibst.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -321,7 +324,7 @@ function SearchGrid({ start = '', grid = config(), onQuery }: { start?: string; 
   );
 }
 
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' });
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' });
 const typeSearch = (text: string) => fireEvent.change(searchBox(), { target: { value: text } });
 const rowNames = () => screen.getAllByRole('rowheader').map((cell) => cell.textContent);
 const footerCells = () =>
@@ -339,15 +342,25 @@ describe('monthGridSearch (spec #247 Q3, Q5)', () => {
       'erwartet',
       'unterschied',
     ]);
-    expect(schema.filters?.map((filter) => filter.label)).toEqual(['Gruppe', 'Status']);
+    expect(schema.filters?.map((filter) => filter.label)).toEqual(['Status', 'Gruppe']);
     expect(schema.searchFields).toEqual(['name']);
     expect(items.map((item) => item.status)).toEqual(['', 'over', '']);
     expect(items[1]).toMatchObject({ name: 'Lebensmittel', group: 'Variabel', year_difference: 443 });
   });
 
-  it('has no group filter with 1 named group and no status filter without a mark (V-8)', () => {
+  it('gives the groups of the filter in the order of the group rows (FL-9)', () => {
+    const grid = config();
+    grid.groups = [...grid.groups].reverse();
+    const { schema, items } = monthGridSearch(grid);
+    const filter = schema.filters!.find((item) => item.label === 'Gruppe')!;
+    expect(filterOptions(schema, filter, items).map((option) => option.label)).toEqual(['Variabel', 'Fixkosten']);
+  });
+
+  it('has no group filter with 1 named group and no status filter without a budget (V-8)', () => {
     const plain = (row: MonthGridRow): MonthGridRow => ({ ...row, months: row.months.map((cell) => ({ value: cell.value })) });
-    const { schema } = monthGridSearch(config({ groups: [{ id: 'all', rows: [rent, food, car].map(plain) }] }));
+    const { schema } = monthGridSearch(
+      config({ overBudgetToggle: false, groups: [{ id: 'all', rows: [rent, food, car].map(plain) }] }),
+    );
     expect(schema.filters).toEqual([]);
     expect(schema.status).toBeUndefined();
   });
@@ -363,12 +376,27 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
     expect(searchBox()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Gruppe/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Status/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Über Budget (1)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Spalten auswählen' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Suchsyntax anzeigen' })).toBeInTheDocument();
     // Q11 of spec #450: the definitions are tooltips at the column titles.
     expect(screen.queryByRole('button', { name: /^Begriffe/ })).not.toBeInTheDocument();
     expect(subj('monthGridCount')[0]).toHaveTextContent(/^3 Kategorien$/);
+  });
+
+  // TB-13: "Spalten auswählen" shows when the user can hide a column. The last year column stays
+  // (Q6), so a grid with 1 year column has no column to hide (ticket #704 of spec #453).
+  it('has no "Spalten auswählen" for a grid with 1 year column; the search stays', () => {
+    const oneYear = (row: MonthGridRow): MonthGridRow => ({ ...row, years: row.years.slice(0, 1) });
+    const base = config();
+    const grid = config({
+      yearColumns: base.yearColumns.slice(0, 1),
+      groups: base.groups.map((group) => ({ ...group, rows: group.rows.map(oneYear) })),
+    });
+    renderWithEui(<SearchGrid grid={grid} />);
+    expect(screen.queryByRole('button', { name: 'Spalten auswählen' })).not.toBeInTheDocument();
+    expect(searchBox()).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent).slice(13)).toEqual(['Ausgegeben']);
+    expect(cellsOf('Lebensmittel').slice(12)).toEqual([euro('7.263')]);
   });
 
   it('shows only the matching rows with their group rows; the sums add only these rows (Q7)', () => {
@@ -389,13 +417,35 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     expect(searchBox()).toHaveValue('miet');
   });
 
-  it('writes the clause of the filter "Status" into the search text (FL-9)', async () => {
+  it('writes the clause of the toggle "Über Budget (1)" into the search text and removes it (FL-9)', async () => {
     const user = userEvent.setup();
     renderWithEui(<SearchGrid />);
-    await user.click(screen.getByRole('button', { name: /^Status/ }));
-    await user.click(await screen.findByRole('option', { name: /Über Budget/ }));
+    const toggle = screen.getByRole('button', { name: 'Über Budget (1)' });
+    await user.click(toggle);
     expect(searchBox()).toHaveValue('status:"über budget"');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
+    await user.click(toggle);
+    expect(searchBox()).toHaveValue('');
+  });
+
+  it('counts the toggle on the search without its clause, and does not show "(0)" (FL-9)', () => {
+    renderWithEui(<SearchGrid />);
+    typeSearch('gruppe:fixkosten status:"über budget"');
+    expect(screen.getByRole('button', { name: 'Über Budget' })).toHaveAttribute('aria-pressed', 'true');
+    typeSearch('lebens');
+    expect(screen.getByRole('button', { name: 'Über Budget (1)' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows "Filter zurücksetzen" in the count line only with a search text (TB-2)', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<SearchGrid />);
+    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
+    typeSearch('lebens');
+    const reset = screen.getByRole('button', { name: 'Filter zurücksetzen' });
+    expect(subj('monthGridCount')[0].closest('.euiFlexGroup')).toContainElement(reset);
+    await user.click(reset);
+    expect(searchBox()).toHaveValue('');
   });
 
   it('writes the clause of the filter "Gruppe" into the search text (FL-9)', async () => {
@@ -447,15 +497,14 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
     });
     const error = document.querySelector('.euiFormErrorText')!;
     expect(error).toHaveTextContent('Nach „budget>“ fehlt ein Wert.');
-    expect(live).toHaveTextContent(error.textContent!);
+    expect(live).toHaveTextContent(/^Nach „budget>“ fehlt ein Wert\. Gib einen Wert ein oder lösch „budget>“\.$/);
     expect(rowNames()).toEqual(['Variabel', 'Lebensmittel']);
     expect(subj('monthGridCount')[0]).toHaveTextContent(/^1 von 3 Kategorien, Ergebnis der letzten gültigen Suche$/);
   });
 
   it('opens the reference "Suchsyntax der Kategorien" with the fields of the grid (H-22)', async () => {
-    const user = userEvent.setup();
     renderWithEui(<SearchGrid />);
-    await user.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    showSyntaxHelp(searchBox());
     const flyout = await screen.findByRole('heading', { name: 'Suchsyntax der Kategorien' });
     const reference = flyout.closest('.euiFlyout') as HTMLElement;
     const fields = within(reference)
@@ -479,7 +528,7 @@ describe('MonthGrid with the search toolbar (TB-13, spec #247)', () => {
   it('keeps the first-use empty state without the toolbar for a grid without rows (ST-1)', () => {
     renderWithEui(<SearchGrid grid={config({ groups: [] })} />);
     expect(screen.getByRole('heading', { name: 'Noch keine Kategorien' })).toBeInTheDocument();
-    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ansicht wählen' })).toBeInTheDocument();
   });
 });

@@ -447,6 +447,10 @@ TB13_MUST_FIRE = [
     "<EuiBasicTable items={rows} /> {/* ui-standard-ignore: TB-13 other: a reason */}",
     # A pending marker names the issue that adds the toolbar.
     "<EuiTable /* ui-standard-ignore: TB-13 pending: a follow-up adds the toolbar */>",
+    # A marker for a toolbar in a different file names the file and the reason.
+    "<EuiTable /* ui-standard-ignore: TB-13 toolbar in a different file: one search for two tables */>",
+    "<EuiTable /* ui-standard-ignore: TB-13 toolbar in ui/src/budget/OverviewPage.tsx */>",
+    "<EuiTable /* ui-standard-ignore: TB-13 toolbar in ui/src/budget/OverviewPage.tsx: */>",
     # An import of a different name that holds "ListTable" is no import of ListTable.
     "import { ListTableProps } from './types';\n<EuiBasicTable items={rows} />",
 ]
@@ -461,6 +465,7 @@ TB13_MUST_NOT_FIRE = [
     "const columns: Array<EuiBasicTableColumn<Row>> = [];",
     "<EuiBasicTable items={rows} /> {/* ui-standard-ignore: TB-13 sub-table: the postings in a flyout */}",
     "<EuiTable /* ui-standard-ignore: TB-13 pending: #250 adds the toolbar */>",
+    "<EuiTable /* ui-standard-ignore: TB-13 toolbar in ui/src/budget/OverviewPage.tsx: one search for two tables */>",
     "// <EuiBasicTable items={rows} />",
 ]
 
@@ -471,6 +476,7 @@ def test_tb13_reports_a_table_without_the_toolbar(tmp_path: Path) -> None:
     assert [(f.line, f.rule) for f in findings] == [(2, "TB-13")]
     assert findings[0].message == "Table without the search toolbar."
     assert "ui-standard-ignore: TB-13 sub-table: <reason>" in findings[0].repair
+    assert "ui-standard-ignore: TB-13 toolbar in <file>: <reason>" in findings[0].repair
 
 
 @pytest.mark.parametrize("source", TB13_MUST_FIRE)

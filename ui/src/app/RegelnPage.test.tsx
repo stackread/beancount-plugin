@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { demoRules } from '../data/demoSource';
 import { TERMS, tooltipText } from '../help/terms';
 import { FakeSource, ruleList, setTabVisible } from '../test/fakeSource';
@@ -47,7 +48,7 @@ const places = () =>
     .getAllByRole('row')
     .slice(1)
     .map((row) => within(row).getAllByRole('cell')[0].textContent?.replace(/^Reihenfolge|[↦↵]/g, ''));
-const search = () => screen.getByRole('searchbox', { name: 'Regeln durchsuchen' });
+const search = () => screen.getByRole('combobox', { name: 'Regeln durchsuchen' });
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -142,6 +143,20 @@ describe('page "Regeln" with the rules of the book (spec #71)', () => {
     fireEvent.change(search(), { target: { value: 'muster:supermarkt' } });
     await waitFor(() => expect(patterns()).toEqual(['SUPERMARKT|BÄCKEREI']));
     expect(places()).toEqual(['6']);
+  });
+
+  it('has the filters "Art", "Status" and "Kategorie" (spec #451)', async () => {
+    const source = new FakeSource();
+    const list = ruleList(['BILLA', 'MIETE']);
+    source.rulesAnswer = { ...list, rules: [list.rules[0], { ...list.rules[1], kind: 'text', account: 'Expenses:Miete' }] };
+    renderApp(source);
+    await screen.findByText('1–2 von 2 Regeln');
+    const names = [...document.querySelectorAll('.euiFilterButton')].map((button) => button.textContent?.replace(/\d+$/, ''));
+    expect(names).toEqual(['Art', 'Status', 'Kategorie']);
+    fireEvent.click(screen.getByRole('button', { name: /^Kategorie.*Filter/ }));
+    await userEvent.click(await screen.findByRole('option', { name: /Lebensmittel/ }));
+    expect(search()).toHaveValue('kategorie:lebensmittel');
+    expect(screen.getByText('1 von 1 Regel')).toBeInTheDocument();
   });
 
   it('shows the short name of the account and the full account in a tooltip (F-12)', async () => {

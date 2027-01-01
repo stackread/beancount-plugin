@@ -49,10 +49,10 @@ const localBook = (): Book => ({
   ],
   events: [{ date: '2025-02-01', type: 'Wohnort', description: 'Graz' }],
   accounts: [
-    { account: 'Assets:Bank:Giro', type: 'assets', open: '2024-01-01', close: null, balance: 300.5, units: [] },
-    { account: 'Assets:Depot', type: 'assets', open: '2024-01-01', close: '2025-04-04', balance: null, units: [{ amount: 1.5, currency: 'FONDS' }] },
-    { account: 'Expenses:Wohnen:Miete', type: 'expenses', open: '2024-01-01', close: null, balance: 900, units: [] },
-    { account: 'Income:Gehalt', type: 'income', open: '2024-01-01', close: null, balance: -2000, units: [] },
+    { account: 'Assets:Bank:Giro', type: 'assets', open: '2024-01-01', close: null, balance: 300.5, units: [], monthEnds: [{ month: '2024-12', balance: 120 }, { month: '2025-01', balance: 300.5 }] },
+    { account: 'Assets:Depot', type: 'assets', open: '2024-01-01', close: '2025-04-04', balance: null, units: [{ amount: 1.5, currency: 'FONDS' }], monthEnds: [{ month: '2025-01', balance: null }] },
+    { account: 'Expenses:Wohnen:Miete', type: 'expenses', open: '2024-01-01', close: null, balance: 900, units: [], monthEnds: [] },
+    { account: 'Income:Gehalt', type: 'income', open: '2024-01-01', close: null, balance: -2000, units: [], monthEnds: [] },
   ],
 });
 
@@ -159,6 +159,14 @@ describe('parseLocalBook', () => {
     ['accounts[1].units[0].amount', (book: Record<string, any>) => (book.accounts[1].units[0].amount = '1,5')],
     ['accounts[1].units[0].currency', (book: Record<string, any>) => delete book.accounts[1].units[0].currency],
     ['accounts[1].units[0]', (book: Record<string, any>) => (book.accounts[1].units[0] = '1.5 FONDS')],
+    // Spec #456, D9: a file of an export before the month ends. The developer must export again.
+    ['accounts[0].monthEnds', (book: Record<string, any>) => delete book.accounts[0].monthEnds],
+    ['accounts[2].monthEnds', (book: Record<string, any>) => (book.accounts[2].monthEnds = null)],
+    ['accounts[0].monthEnds[1].month', (book: Record<string, any>) => (book.accounts[0].monthEnds[1].month = '2025-13')],
+    ['accounts[0].monthEnds[0].month', (book: Record<string, any>) => (book.accounts[0].monthEnds[0].month = '2024-12-31')],
+    ['accounts[0].monthEnds[0].balance', (book: Record<string, any>) => (book.accounts[0].monthEnds[0].balance = '120,00')],
+    ['accounts[1].monthEnds[0].balance', (book: Record<string, any>) => delete book.accounts[1].monthEnds[0].balance],
+    ['accounts[1].monthEnds[0]', (book: Record<string, any>) => (book.accounts[1].monthEnds[0] = 12)],
   ])('names the entry "%s" that does not match the type', (entry, change) => {
     expect(parseLocalBook(changed(change))).toEqual({ error: { line: null, entry } });
   });

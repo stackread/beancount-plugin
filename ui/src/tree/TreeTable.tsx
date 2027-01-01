@@ -8,6 +8,8 @@
 //     keyboard focus, and `iconProps` sets its color and its `aria-label`),
 //   components/tables/layout-guidelines/ (`scrollableInline` with `tableLayout="auto"`,
 //     `responsiveBreakpoint={false}`, numbers right, no wrap of amounts: `eui-textNoWrap`),
+//   getting-started/theming/utilities/typography/ (read January 2027: `eui-textBreakNormal`
+//     "reverts the text back to the normal wrapping scheme of not forcing word breaks"),
 //   components/navigation/buttons/button/ (EuiButtonIcon: `aria-label` is necessary, the default
 //     size `xs`, wrap each icon button in EuiToolTip),
 //   components/display/tooltip/ (EuiToolTip with `disableScreenReaderOutput` when the content
@@ -25,7 +27,7 @@
 // `aria-current`, not only a color), AP-15 (spacing and colors from the theme), ST-1 (empty
 // state), F-1, F-2 and F-13 (each amount through src/format.ts), H-4, H-4b and PG-5 (the help of
 // the title of the amount column: a question-mark icon with a tooltip that the keyboard reaches).
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import {
   EuiBadge,
   EuiButtonIcon,
@@ -40,7 +42,6 @@ import {
   EuiTableHeaderCell,
   EuiTableRow,
   EuiTableRowCell,
-  EuiText,
   EuiTextColor,
   EuiToolTip,
   useEuiTheme,
@@ -48,6 +49,7 @@ import {
 import { formatAmount } from '../format';
 import { DataNote } from '../help/DataNote';
 import { helpTooltip } from '../list/columns';
+import { useClosedRows } from './treeSearch';
 
 /** One row of the tree. */
 export interface TreeTableRow {
@@ -59,8 +61,12 @@ export interface TreeTableRow {
   children?: TreeTableRow[];
   /** The amount in euro. Not set or `null`: an empty cell (PG-23), for example a group without a sum. */
   amount?: number | null;
-  /** A second line under the amount, already formatted: the units of an account, "12 FONDS" (F-6). */
-  amountNote?: string;
+  /**
+   * The positions under the amount, each already formatted: the units of an account, "12 FONDS"
+   * (F-6). The note wraps between positions; a position stays whole (PG-5). A parent row with an
+   * amount shows none: its value in euro is enough (spec #452).
+   */
+  amountNotes?: string[];
   /** A token before the name, for example `<AccountToken type="asset" />`. */
   token?: ReactNode;
   /** The text of a badge after the name, for example "Geschlossen" (PG-11). */
@@ -80,16 +86,16 @@ export interface TreeTableTexts {
    * (H-4). Take the text from `tooltipText()` of src/help/terms.ts: "Saldo: der Stand …" (H-6).
    */
   amountColumnHelp?: string;
-  /** The count line above the tree: "15 Konten und Kategorien" (TB-2). */
-  count: string;
+  /** The count line above the tree (TB-2). `SearchTree` gives it: "15 Konten und Kategorien". */
+  count: ReactNode;
   /** The name and the tooltip of the arrow button of an open parent: "Bank zuklappen" (A-11). */
   collapse: (name: string) => string;
   /** The name and the tooltip of the arrow button of a closed parent: "Bank aufklappen" (A-11). */
   expand: (name: string) => string;
   /** A text line under the tree that tells which amount a row shows (F-11). */
   explanation?: string;
-  /** The empty state of a tree without rows (ST-1). */
-  empty: { title: string; body: string };
+  /** The empty state of a tree without rows (ST-1), or without a match of the search (ST-2). */
+  empty: { title: string; body: string; action?: ReactNode };
 }
 
 export interface TreeTableProps {
@@ -102,6 +108,8 @@ export interface TreeTableProps {
   rowHref?: (row: TreeTableRow) => string | undefined;
   /** Runs when the user selects a row with a click or with Enter. */
   onSelect?: (row: TreeTableRow) => void;
+  /** The text of the search that `rows` follows. A search has its own closed rows (`useClosedRows`). */
+  searchText?: string;
 }
 
 /** One row with its place in the tree. */
@@ -135,9 +143,9 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
 
-export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTableProps) {
+export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchText = '' }: TreeTableProps) {
   const { euiTheme } = useEuiTheme();
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [collapsed, setCollapsed] = useClosedRows(searchText);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
   const [focusRingId, setFocusRingId] = useState<string | undefined>(undefined);
   const rowRefs = useRef(new Map<string, HTMLTableRowElement>());
@@ -165,7 +173,7 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
   const tabStopId = has(focusedId) ? focusedId : has(selectedId) ? selectedId : visible[0]?.row.id;
 
   if (rows.length === 0) {
-    return <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} />;
+    return <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h3>{texts.empty.title}</h3>} body={<p>{texts.empty.body}</p>} actions={texts.empty.action} />;
   }
 
   const setOpen = (id: string, open: boolean) =>
@@ -247,11 +255,9 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
   return (
     <>
       {/* TB-2, PG-13: only the count, above the tree on the left. */}
-      <EuiText size="xs" data-test-subj="treeTableCount">
-        {texts.count}
-      </EuiText>
+      <div data-test-subj="treeTableCount">{texts.count}</div>
       <EuiSpacer size="s" />
-      <EuiTable /* ui-standard-ignore: TB-13 pending: #247 the tree of spec #133 came to main before TB-13; a follow-up ticket of spec #247 adds the toolbar */
+      <EuiTable /* ui-standard-ignore: TB-13 toolbar in ui/src/tree/SearchTree.tsx: it gives the matching rows and the count line */
         role="treegrid"
         aria-label={texts.label}
         tableLayout="auto"
@@ -278,6 +284,10 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
             const bold = level === 1 ? { fontWeight: euiTheme.font.weight.bold } : undefined;
             const href = rowHref?.(row);
             const toggleLabel = open ? texts.collapse(row.name) : texts.expand(row.name);
+            const hasAmount = row.amount !== undefined && row.amount !== null;
+            // Spec #452: a parent row with a value in euro shows no positions, open or closed.
+            // Without a value, the positions tell why the cell has no amount.
+            const notes = isParent && hasAmount ? [] : (row.amountNotes ?? []);
             return (
               <EuiTableRow
                 key={row.id}
@@ -363,7 +373,9 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                       style={{ display: 'contents' }} // ui-standard-ignore: IM-2 e: PT-17, the token, the name and the badge are the accessible name of the row header and stay items of the flex group
                     >
                     {row.token !== undefined && <EuiFlexItem grow={false}>{row.token}</EuiFlexItem>}
-                    <span data-tree-name="" className="eui-textBreakWord" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                    {/* PG-5: a name wraps only between words. The class turns off the forced word
+                        break of the EUI table cell (spec #452). */}
+                    <span data-tree-name="" className="eui-textBreakNormal" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
                       {href !== undefined ? (
                         <EuiLink
                           href={href}
@@ -389,12 +401,27 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                   </EuiFlexGroup>
                 </EuiTableRowCell>
                 <EuiTableRowCell align="right" textOnly={false} mobileOptions={{ header: texts.amountColumn }}>
-                  <span className="eui-textNumber eui-textNoWrap" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
-                    {row.amount !== undefined && row.amount !== null && formatAmount(row.amount)}
-                    {row.amountNote !== undefined && (
+                  <span className="eui-textNumber" style={bold} /* ui-standard-ignore: IM-2 e: PT-17 shows the rows of the first level in bold with the font weight of the theme */>
+                    {/* PG-5: the amount and each position stay whole. The note wraps between
+                        positions, so a long note does not take the width of the names. */}
+                    {hasAmount && <span className="eui-textNumber eui-textNoWrap">{formatAmount(row.amount!)}</span>}
+                    {notes.length > 0 && (
                       <>
-                        <br />
-                        <EuiTextColor color="subdued">{row.amountNote}</EuiTextColor>
+                        {hasAmount && <br />}
+                        <EuiTextColor color="subdued">
+                          {notes.map((note, index) => {
+                            const isLast = index === notes.length - 1;
+                            return (
+                              // The order of the positions is fixed, so the index is a stable key.
+                              <Fragment key={index}>
+                                <span data-tree-note="" className="eui-textNoWrap">
+                                  {isLast ? note : `${note},`}
+                                </span>
+                                {!isLast && ' '}
+                              </Fragment>
+                            );
+                          })}
+                        </EuiTextColor>
                       </>
                     )}
                   </span>
