@@ -105,8 +105,8 @@ describe('KontenplanPage helpers', () => {
   it('writes the count line and the text under the tree (TB-2, F-11)', () => {
     expect(countText(15)).toBe('15 Konten und Kategorien');
     expect(countText(1)).toBe('1 Konto oder Kategorie');
-    expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026, eine Gruppe nur als Wert in Euro. Kategorien: Summe für Jänner–Dezember 2026.');
-    expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026, eine Gruppe nur als Wert in Euro. Kategorien: Summe für Juli–Dezember 2026.');
+    expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für Jänner–Dezember 2026.');
+    expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für Juli–Dezember 2026.');
     // H-35: a text line has 2 sentences at maximum.
     expect(sentenceCount(explanationText('2026-12-07'))).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });

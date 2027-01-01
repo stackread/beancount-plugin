@@ -285,8 +285,8 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
             const href = rowHref?.(row);
             const toggleLabel = open ? texts.collapse(row.name) : texts.expand(row.name);
             const hasAmount = row.amount !== undefined && row.amount !== null;
-            // Spec #452: a parent row with a value in euro shows no positions. Without a value,
-            // the positions tell why the cell has no amount.
+            // Spec #452: a parent row with a value in euro shows no positions, open or closed.
+            // Without a value, the positions tell why the cell has no amount.
             const notes = isParent && hasAmount ? [] : (row.amountNotes ?? []);
             return (
               <EuiTableRow
@@ -409,14 +409,18 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect }: TreeTa
                       <>
                         {hasAmount && <br />}
                         <EuiTextColor color="subdued">
-                          {notes.map((note, at) => (
-                            <Fragment key={note}>
-                              <span data-tree-note="" className="eui-textNoWrap">
-                                {at < notes.length - 1 ? `${note},` : note}
-                              </span>
-                              {at < notes.length - 1 && ' '}
-                            </Fragment>
-                          ))}
+                          {notes.map((note, index) => {
+                            const isLast = index === notes.length - 1;
+                            return (
+                              // The order of the positions is fixed, so the index is a stable key.
+                              <Fragment key={index}>
+                                <span data-tree-note="" className="eui-textNoWrap">
+                                  {isLast ? note : `${note},`}
+                                </span>
+                                {!isLast && ' '}
+                              </Fragment>
+                            );
+                          })}
                         </EuiTextColor>
                       </>
                     )}

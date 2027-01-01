@@ -14,7 +14,7 @@ export interface DemoAccount {
   type?: AccountType;
   /** The balance or the sum in euro. A parent has the sum of the accounts below it. */
   amount?: number;
-  /** The positions of an account that are not in euro (F-6). */
+  /** The units of an account that are not in euro, one entry for each position (F-6). */
   units?: Array<{ number: number; code: string }>;
   closed?: boolean;
   children?: DemoAccount[];

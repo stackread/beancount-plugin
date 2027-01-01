@@ -21,7 +21,7 @@ const TEXTS: Omit<TreeTableTexts, 'count'> = {
   amountColumnHelp: tooltipText(TERMS.balanceOfAccount),
   collapse: (name) => `${name} zuklappen`,
   expand: (name) => `${name} aufklappen`,
-  explanation: 'Ein Konto zeigt den Saldo des letzten gebuchten Tages, eine Gruppe nur als Wert in Euro. Eine Kategorie zeigt die Summe des Jahres 2026.',
+  explanation: 'Ein Konto zeigt den Saldo des letzten gebuchten Tages, eine Zeile mit Unterkonten nur den Wert in Euro. Eine Kategorie zeigt die Summe des Jahres 2026.',
   empty: { title: 'Noch keine Konten', body: 'Lege im Chat ein Konto an.' },
 };
 

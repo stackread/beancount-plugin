@@ -161,6 +161,10 @@ describe('TreeTable (PT-17)', () => {
     const cell = (name: string) => row(name).querySelector('td')!;
     expect(cell('Konten').textContent).toBe(`1.482,60${NBSP}€`);
     expect(cell('Konten').querySelector('[data-tree-note]')).toBeNull();
+    // A closed parent row does not get its positions back.
+    fireEvent.click(screen.getByRole('button', { name: 'Konten zuklappen' }));
+    expect(cell('Konten').textContent).toBe(`1.482,60${NBSP}€`);
+    fireEvent.click(screen.getByRole('button', { name: 'Konten aufklappen' }));
     expect(cell('Depot').querySelectorAll('[data-tree-note]')).toHaveLength(2);
     // Without a value in euro, the positions are the only content of the cell.
     expect(cell('Ohne Kurs').textContent).toBe(`300${NBSP}CHF, 12${NBSP}FONDS`);

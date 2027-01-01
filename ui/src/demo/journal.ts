@@ -11,7 +11,7 @@ export const DEMO_CLOSED_ACCOUNT = 'Assets:Bank:Sparbuch';
 
 /** The account that gives the current account its first balance. */
 export const DEMO_OPENING_ACCOUNT = 'Equity:Opening-Balances';
-/** An account in units of a fund (F-6). */
+/** An account with 4 positions in units: a fund, 2 shares and gold (F-6). */
 export const DEMO_DEPOT = 'Assets:Depot';
 /** The credit card of the demo household. */
 export const DEMO_CREDIT_CARD = 'Liabilities:Kreditkarte';

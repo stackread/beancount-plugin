@@ -38,7 +38,7 @@ describe('Catalog page #baumtabelle (PT-17)', () => {
     expect(row('Depot').querySelector('td')!.textContent).toBe(`1.482,60${NBSP}€3,50${NBSP}AKTIEA, 12${NBSP}FONDS`);
     expect(row('Fremdwährungskonto').querySelector('td')!.textContent).toBe(`920,00${NBSP}€1.000${NBSP}USD`);
     expect(row('Bank').querySelector('td')!.textContent).toBe(`13.420,00${NBSP}€`);
-    expect(screen.getByText(/eine Gruppe nur als Wert in Euro/)).toBeInTheDocument();
+    expect(screen.getByText(/eine Zeile mit Unterkonten nur den Wert in Euro/)).toBeInTheDocument();
     expect(row('Kategorien').querySelector('td')!.textContent).toBe('');
     expect(within(row('Altes Sparbuch')).getByText('Geschlossen')).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Vermögen Girokonto' })).toBeInTheDocument();

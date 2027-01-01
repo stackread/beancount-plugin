@@ -148,11 +148,12 @@ export function countText(count: number): string {
 
 /**
  * The text under the tree (F-10, F-11): the date of the balances and the period of the sums.
- * "Konten: Saldo am 07.12.2026, eine Gruppe nur als Wert in Euro. Kategorien: Summe für
- * Jänner–Dezember 2026." A parent row shows no positions (spec #452). 2 sentences (H-35).
+ * "Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro.
+ * Kategorien: Summe für Jänner–Dezember 2026." A parent row shows no positions (spec #452).
+ * 2 sentences (H-35).
  */
 export function explanationText(today: string, period: Period = runningYear(today)): string {
-  return `Konten: Saldo am ${formatDate(today)}, eine Gruppe nur als Wert in Euro. Kategorien: Summe für ${periodText(period)}.`;
+  return `Konten: Saldo am ${formatDate(today)}, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für ${periodText(period)}.`;
 }
 
 /** The first month of the month fields: Jänner of the year of the oldest entry or account. */
