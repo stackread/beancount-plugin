@@ -2583,7 +2583,101 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 14530.5,
-   "units": []
+   "units": [],
+   "monthEnds": [
+    {
+     "month": "2025-01",
+     "balance": 1800.0
+    },
+    {
+     "month": "2025-02",
+     "balance": 2600.0
+    },
+    {
+     "month": "2025-03",
+     "balance": 3400.0
+    },
+    {
+     "month": "2025-04",
+     "balance": 4200.0
+    },
+    {
+     "month": "2025-05",
+     "balance": 5000.0
+    },
+    {
+     "month": "2025-06",
+     "balance": 5800.0
+    },
+    {
+     "month": "2025-07",
+     "balance": 6600.0
+    },
+    {
+     "month": "2025-08",
+     "balance": 7400.0
+    },
+    {
+     "month": "2025-09",
+     "balance": 8200.0
+    },
+    {
+     "month": "2025-10",
+     "balance": 9000.0
+    },
+    {
+     "month": "2025-11",
+     "balance": 9800.0
+    },
+    {
+     "month": "2025-12",
+     "balance": 10600.0
+    },
+    {
+     "month": "2026-01",
+     "balance": 11160.0
+    },
+    {
+     "month": "2026-02",
+     "balance": 11720.0
+    },
+    {
+     "month": "2026-03",
+     "balance": 12280.0
+    },
+    {
+     "month": "2026-04",
+     "balance": 12840.0
+    },
+    {
+     "month": "2026-05",
+     "balance": 13400.0
+    },
+    {
+     "month": "2026-06",
+     "balance": 13960.0
+    },
+    {
+     "month": "2026-07",
+     "balance": 14520.0
+    },
+    {
+     "month": "2026-08",
+     "balance": 15080.0
+    },
+    {
+     "month": "2026-09",
+     "balance": 15640.0
+    },
+    {
+     "month": "2026-10",
+     "balance": 16154.5
+    },
+    {
+     "month": "2026-11",
+     "balance": 14530.5
+    }
+   ]
   },
   {
    "account": "Assets:Sparkonto",
@@ -2591,7 +2685,53 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 2200.0,
-   "units": []
+   "units": [],
+   "monthEnds": [
+    {
+     "month": "2026-01",
+     "balance": 200.0
+    },
+    {
+     "month": "2026-02",
+     "balance": 400.0
+    },
+    {
+     "month": "2026-03",
+     "balance": 600.0
+    },
+    {
+     "month": "2026-04",
+     "balance": 800.0
+    },
+    {
+     "month": "2026-05",
+     "balance": 1000.0
+    },
+    {
+     "month": "2026-06",
+     "balance": 1200.0
+    },
+    {
+     "month": "2026-07",
+     "balance": 1400.0
+    },
+    {
+     "month": "2026-08",
+     "balance": 1600.0
+    },
+    {
+     "month": "2026-09",
+     "balance": 1800.0
+    },
+    {
+     "month": "2026-10",
+     "balance": 2000.0
+    },
+    {
+     "month": "2026-11",
+     "balance": 2200.0
+    }
+   ]
   },
   {
    "account": "Expenses:Freizeit",
@@ -2599,7 +2739,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 84.0,
-   "units": []
+   "units": [],
+   "monthEnds": []
   },
   {
    "account": "Expenses:Lebensmittel",
@@ -2607,7 +2748,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 7055.5,
-   "units": []
+   "units": [],
+   "monthEnds": []
   },
   {
    "account": "Expenses:Reisen",
@@ -2615,7 +2757,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 0.0,
-   "units": []
+   "units": [],
+   "monthEnds": []
   },
   {
    "account": "Expenses:Rounding",
@@ -2623,7 +2766,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 0.0,
-   "units": []
+   "units": [],
+   "monthEnds": []
   },
   {
    "account": "Expenses:Wohnen:Energie:Strom",
@@ -2631,7 +2775,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 880.0,
-   "units": []
+   "units": [],
+   "monthEnds": []
   },
   {
    "account": "Expenses:Wohnen:Miete",
@@ -2639,7 +2784,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": 21250.0,
-   "units": []
+   "units": [],
+   "monthEnds": []
   },
   {
    "account": "Income:Gehalt",
@@ -2647,7 +2793,8 @@
    "open": "2024-01-01",
    "close": null,
    "balance": -45000.0,
-   "units": []
+   "units": [],
+   "monthEnds": []
   }
  ]
 }
