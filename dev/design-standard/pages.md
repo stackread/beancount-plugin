@@ -126,6 +126,9 @@ data grids can have different needs.
   `EuiBasicTable` and imports neither `ListTable` nor `TableToolbar`. Write the marker in a
   comment on the line of the table:
   - a sub-table: `ui-standard-ignore: TB-13 sub-table: <reason>`,
+  - a table whose toolbar is in a different file, for example one search for two tables:
+    `ui-standard-ignore: TB-13 toolbar in <file>: <reason>`. `<file>` is the `.tsx` file that
+    renders the toolbar,
   - a table that an open issue changes: `ui-standard-ignore: TB-13 pending: #<issue> <reason>`.
     That issue removes the marker.
 
