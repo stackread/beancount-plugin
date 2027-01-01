@@ -11,14 +11,17 @@
 // src/help/terms.ts, this file holds no definition), TB-2 and PG-13 (the count line), L-11.
 // The states of ticket #206: V5 and V20 (a period without budget months shows only the booked
 // amounts), F-11 (the text line names the budget months when the status uses fewer months than
-// the page), Q16 and ST-2 (the callout of old data, without a button), F-7 (a no-break space
-// between the count and "Tagen").
+// the page).
+// The age of the last booking (spec #457): D4 and F-8 (the sentence of the page header has the
+// long date), D5, H-8 and CR-2 (the title and the accessible name of the information icon), Q16 and
+// ST-2 (the popover has no button: the import is in the chat), F-7 and F-13 (the count helper and
+// a no-break space between the count and "Tage").
 import type { ActivePlan } from '../data/DataSource';
-import { formatCount, formatDate, formatMonth, formatMonthRange, NBSP } from '../format';
+import { formatCount, formatDate, formatLongDate, formatMonth, formatMonthRange, NBSP } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import type { StatusValue } from '../list/types';
 import type { GroupedPeriodTableConfig, PeriodTableGroup } from './GroupedPeriodTable';
-import { forecastSum, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
+import { forecastSum, planEnd, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
 import {
   monthRuns,
   monthsOf,
@@ -58,13 +61,24 @@ export function budgetMonthsText(months: IsoMonth[], periodMonths: number): stri
   return `Budget und Status zählen nur die Monate mit Budget: ${monthRuns(months).map(periodText).join(', ')}.`;
 }
 
-/** The title of the callout of old data (Q16): "Letzte Buchung vor 6 Tagen", "vor 1 Tag". */
-export function staleDataTitle(days: number): string {
-  return days === 1 ? `Letzte Buchung vor 1${NBSP}Tag` : `Letzte Buchung vor ${formatCount(days)}${NBSP}Tagen`;
+/** The sentence of the page header: "Gebucht bis 7. Dezember 2026." The long date of running text (F-8). */
+export function bookedUntilText(day: string): string {
+  return `Gebucht bis ${formatLongDate(day)}.`;
 }
 
-/** The text of the callout of old data (Q16). No button: the import is in the chat (ST-2). */
-export const STALE_DATA_TEXT = 'Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.';
+/** The accessible name of the information icon after the sentence of the page header (CR-2). */
+export const LAST_BOOKING_LABEL = 'Letzte Buchung anzeigen';
+
+/** The title of the popover of the information icon (H-8). */
+export const LAST_BOOKING_TITLE = 'Letzte Buchung';
+
+/** Paragraph 1 of the popover: "Die letzte Buchung ist 6 Tage her.", "1 Tag" for one day (F-7). */
+export function lastBookingAgeText(days: number): string {
+  return `Die letzte Buchung ist ${formatCount(days)}${NBSP}${days === 1 ? 'Tag' : 'Tage'} her.`;
+}
+
+/** Paragraph 2 of the popover. The page has no button for it: the import is in the chat (ST-2). */
+export const LAST_BOOKING_IMPORT_TEXT = 'Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.';
 
 /** "Dezember 2026" for one month, "Jänner–Dezember 2026" for more (F-10). */
 export function periodText({ from, to }: Period): string {
@@ -120,7 +134,8 @@ const HELP = {
 
 /** The tooltip of each column title of "Forecast" (H-4, V32). */
 const FORECAST_HELP = {
-  budget: tooltipText(TERMS.budgetOfPlan),
+  // Spec #453, D5 and D11: "Übersicht" and "Forecast" share the definition of the budget of a period.
+  budget: HELP.budget,
   booked: tooltipText(TERMS.bookedInPeriod),
   forecast: tooltipText(TERMS.forecastOfPeriod),
 };
@@ -207,8 +222,10 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
 export const FORECAST_TITLE = 'Forecast';
 export const FORECAST_HASH = '#budget/forecast';
 
-/** The action and the title of the states without a plan (V23, as spec #134). */
-export const CREATE_PLAN_LABEL = 'Plan erstellen';
+/**
+ * The title of the states without a plan (V23, as spec #134). Their action is `CREATE_PLAN` of
+ * src/plan/PlanPages.tsx: the UI has one constant for the label "Plan erstellen" (V-11).
+ */
 export const NO_PLAN_TITLE = 'Kein Plan aktiv';
 /** The body of the empty state of "Forecast" without an active plan (Q1a). */
 export const NO_PLAN_FORECAST_TEXT =
@@ -221,10 +238,43 @@ export function planLaterTitle(plan: ForecastPlan): string {
   return `Dein Plan gilt ab ${formatMonth(plan.first_month)}`;
 }
 
-/** The text of the callout of "Übersicht" when the plan starts after the period (V20). */
-export function planLaterText(period: Period): string {
+/** The title of the callout of "Übersicht" when the period starts after the last month of the plan (spec #453, D15). */
+export function planEndedTitle(plan: ForecastPlan): string {
+  return `Dein Plan galt bis ${formatMonth(planEnd(plan))}`;
+}
+
+/**
+ * The text of the two callouts of "Übersicht" for a period without a budget month and with an
+ * active plan: "Dein Plan gilt ab (Monat)" (the plan starts after the period, V20) and "Dein Plan
+ * galt bis (Monat)" (the period starts after the last month of the plan, spec #453, D15).
+ */
+export function periodWithoutBudgetText(period: Period): string {
   return `Für ${periodText(period)} hat das Haushaltsbuch kein Budget. Die Übersicht zeigt hier nur die gebuchten Beträge.`;
 }
+
+// ---- The block of the source of the budget on "Übersicht" (spec #453: D5, D6, D10) ----
+// Rules: V-7 and A-4 (a title, a description list and one link that tells what it opens), F-8 (the
+// date of the approval with the year), F-10 (one end of a range with "ab"), CR-2 (the link has a
+// verb and a noun), H-6a (the title holds no definition).
+
+/** The title of the block when the active plan gives the budget (D5). */
+export const BUDGET_SOURCE_PLAN_TITLE = 'Dein Budget kommt aus deinem aktiven Plan';
+
+/** The facts of the block for the active plan (D5): "Plan", "Freigegeben am" and "Gilt". */
+export function budgetSourceFacts(
+  plan: Pick<ActivePlan, 'name' | 'approved' | 'first_month'>,
+): Array<{ title: string; description: string }> {
+  return [
+    { title: 'Plan', description: plan.name },
+    { title: 'Freigegeben am', description: formatDate(plan.approved) },
+    { title: 'Gilt', description: `ab ${formatMonth(plan.first_month)}` },
+  ];
+}
+
+/** The title of the block when no active plan gives the budget of the period (D6, D10). */
+export const BUDGET_SOURCE_BOOK_TITLE = 'Dein Budget kommt aus dem Haushaltsbuch';
+/** The text of the block when no active plan gives the budget of the period (D6). */
+export const BUDGET_SOURCE_BOOK_TEXT = 'Das Haushaltsbuch hat ein Budget, aber keinen aktiven Plan für diesen Zeitraum.';
 
 /** The title of the block of the plan (V26). */
 export const PLAN_BASIS_TITLE = 'Grundlage: dein aktiver Plan';

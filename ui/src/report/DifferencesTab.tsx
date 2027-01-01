@@ -5,7 +5,10 @@
 // components/display/badge/, components/display/tooltip/ and components/navigation/link/ through
 // ListTable.tsx, columns.tsx and DetailFlyout.tsx (see the comments at the top of these files),
 // components/display/text/, getting-started/theming/utilities/typography/ (eui-textNumber and
-// eui-textNoWrap for dates and amounts, IM-2).
+// eui-textNoWrap for dates and amounts, IM-2), components/display/empty-prompt/ (read January 2027:
+// `title` with a heading, `titleSize`, `body` with a <p>, `actions` with one button; secondary
+// actions when a page has more than one empty state) and components/navigation/buttons/button/
+// (EuiButton with `href`) for the empty state of a year without a budget.
 // Rules: CR-9, TB-2 and TB-7 (count line and 25 rows through ListTable), PG-4 and PG-7 (amounts
 // right-aligned with digits of equal width), PG-9 (the transactions by date, the newest first; the
 // differences by size, the largest first), PG-10 and BU-7 (1 row action), CR-2 and A-4 ("Details
@@ -13,19 +16,23 @@
 // text, colors of the theme), HS-3 (the warning status tells where the user writes the note), BU-4
 // (no primary action: the budget and the notes change only in the chat), BU-5 (4 key facts), PG-3
 // (the open row in the hash), PG-12 (Escape closes the details, the focus goes back to the row
-// link), ST-1 and ST-2 (empty state without a button), F-1, F-4, F-5, F-8, F-10 and F-13 (each
+// link), ST-1 and ST-2 (empty state without a button; a year without a budget: "Noch kein Budget"
+// with the action "Plan erstellen", ticket #704 of spec #453), F-1, F-4, F-5, F-8, F-10 and F-13 (each
 // value through format.ts), V-11 and the glossary (Budget, Ausgegeben, Kategorie, Empfänger, Notiz),
 // H-4 to H-6 (the help of "Budget", "Ausgegeben" and "Unterschied": src/help/terms.ts).
 import { useMemo } from 'react';
-import { EuiBasicTable, EuiText, type EuiBasicTableColumn } from '@elastic/eui';
+import { EuiBasicTable, EuiButton, EuiEmptyPrompt, EuiText, type EuiBasicTableColumn } from '@elastic/eui';
 import { DetailFlyout } from '../detail/DetailFlyout';
 import { formatAmount, formatDate, formatMonth, formatSignedAmount, formatWholeAmount } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import { findItemLink } from '../list/columns';
 import { ListTable } from '../list/ListTable';
 import type { ListConfig } from '../list/types';
+import { CREATE_PLAN, NEW_PLAN_HASH } from '../plan/PlanPages';
 import { lastCompleteMonth, monthTransactions, NOTE_MISSING, type Difference } from './differences';
 import { detailTitle, differenceSentence, noteSentence, NOTE_MISSING_STATUS, statusOf } from './differenceText';
+import { hasBudget } from './model';
+import { BUDGET_FROM_PLAN_TEXT, NO_BUDGET_TITLE } from './monthGrid';
 import type { Book, Transaction } from './types';
 
 /** The text of the empty state: the months that the list covers. */
@@ -174,6 +181,21 @@ export interface DifferencesTabProps {
 export function DifferencesTab({ book, items, openId, onOpen, historyHref, query, onQueryChange }: DifferencesTabProps) {
   const config = useMemo(() => differencesConfig(book, (item) => onOpen(item.id)), [book, onOpen]);
   const open = items.find((item) => item.id === openId);
+  // Ticket #704 of spec #453 (D13): a year without a budget has no difference to a budget, so the
+  // empty state tells how a budget starts. A month with a note still shows in the list.
+  if (items.length === 0 && !hasBudget(book)) {
+    return (
+      // PG-17, PG-20: the first heading in a tab is h2, 16 px in the panel of the tabs. The props are
+      // the props of the empty state of ListTable. The action is not filled: the page can show more
+      // than one empty state (empty-prompt page, "Multiple empty states").
+      <EuiEmptyPrompt
+        titleSize="xs"
+        title={<h2>{NO_BUDGET_TITLE}</h2>}
+        body={<p>{BUDGET_FROM_PLAN_TEXT}</p>}
+        actions={<EuiButton href={NEW_PLAN_HASH}>{CREATE_PLAN}</EuiButton>}
+      />
+    );
+  }
   return (
     <>
       {/* onCloseItem: the syntax reference of the search field closes the details first (H-11). */}

@@ -32,7 +32,8 @@ One undo takes back one whole change:
 
 - **An import:** all its entries go away at once, and the accounts and categories that it created. Rules that you saved
   with it stay, because they're a change of their own.
-- **An approved plan:** your old budget is back, but not the draft of the plan.
+- **An approved plan:** your budget is as it was before the approval, and the draft of the plan doesn't come back.
+  If it was your first plan, you have no budget again.
 - **An undo:** the change that you took back is in your book again.
 
 An older change often needs more than one undo. The feature page has the list of

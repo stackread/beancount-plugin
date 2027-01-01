@@ -8,11 +8,11 @@ and households. It isn't for the books of a business or for a project.
 first bank statement. To look around first, use a [Testbuch](docs/guides/try-the-plugin-with-a-testbuch.md), an example
 book with made-up data.
 
-<a href="docs/images/app-yearly-report.png"><img src="docs/images/app-yearly-report.png" width="640" alt="The app in the browser: a line chart with the spending of each month of a year, next to the budget"></a>
+<a href="docs/images/app-yearly-report.png"><img src="docs/images/app-yearly-report.png" width="640" alt="The app in the browser, on the page „Jahresbericht 2026“: the note „Noch kein Budget“ with the link „Plan erstellen“, and a chart with one line for the spending of each month of the year"></a>
 
 This is the app „Haushaltsbuch“ (household book) in your browser, with made-up data. At the top left, the app calls
-itself "Beancount". Its labels are German: here you see what a household spent in each month („Ausgegeben“), next to its
-budget.
+itself "Beancount". Its labels are German: here you see what a household spent in each month („Ausgaben 2026 je Monat“).
+The note „Noch kein Budget“ says that this household has no budget yet: a budget comes with a plan that you approve.
 
 ## What you can do
 

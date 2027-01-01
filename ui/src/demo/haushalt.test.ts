@@ -69,7 +69,8 @@ describe('demoHousehold', () => {
     const [opening] = all;
     const transactions = all.filter((entry) => entry.date >= '2026-01-01');
     // The other transactions before the year give the other accounts their opening balances.
-    expect(all.filter((entry) => entry.date < '2026-01-01')).toHaveLength(4);
+    // The depot has 4 of them, one for each position (spec #452).
+    expect(all.filter((entry) => entry.date < '2026-01-01')).toHaveLength(7);
     // The first transaction gives the current account the opening balance of the report.
     expect([opening.date < '2026-01-01', opening.postings]).toEqual([
       true,
@@ -134,8 +135,17 @@ describe('demoHousehold', () => {
     const closed = accounts.filter((account) => account.close !== null);
     expect(closed.map((account) => [account.account, account.balance])).toEqual([[DEMO_CLOSED_ACCOUNT, 0]]);
     const depot = accounts.find((account) => account.account === DEMO_DEPOT)!;
-    expect(depot.units).toEqual([{ amount: 12, currency: 'FONDS' }]);
-    expect(depot.balance).toBe(12 * DEMO_PRICES.FONDS);
+    // 4 positions in the order of their codes, so that the tree shows an account with more
+    // than one position (spec #452).
+    expect(depot.units).toEqual([
+      { amount: 3.5, currency: 'AKTIEA' },
+      { amount: 40, currency: 'AKTIEB' },
+      { amount: 12, currency: 'FONDS' },
+      { amount: 0.25, currency: 'GOLD' },
+    ]);
+    const value = depot.units.reduce((sum, unit) => sum + unit.amount * DEMO_PRICES[unit.currency], 0);
+    expect(depot.balance).toBe(Math.round(value * 100) / 100);
+    expect(depot.balance).toBe(2663.15);
     expect(accounts.filter((account) => account.units.length > 0)).toEqual([depot]);
   });
 
