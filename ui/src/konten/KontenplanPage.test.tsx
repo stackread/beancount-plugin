@@ -105,8 +105,8 @@ describe('KontenplanPage helpers', () => {
   it('writes the count line and the text under the tree (TB-2, F-11)', () => {
     expect(countText(15)).toBe('15 Konten und Kategorien');
     expect(countText(1)).toBe('1 Konto oder Kategorie');
-    expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Jänner–Dezember 2026.');
-    expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Juli–Dezember 2026.');
+    expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für Jänner–Dezember 2026.');
+    expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für Juli–Dezember 2026.');
     // H-35: a text line has 2 sentences at maximum.
     expect(sentenceCount(explanationText('2026-12-07'))).toBeLessThanOrEqual(NOTE_MAX_SENTENCES);
   });
@@ -335,7 +335,14 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     expect(screen.getByText('Testbuch')).toBeInTheDocument();
     const konten = textOf(treeRow('Konten'));
     expect(konten).toContain(formatAmount(findNode(demoTree, 'Konten')!.amount!));
-    expect(konten).toContain(`12${NBSP}FONDS`);
+    // Spec #452: a parent row shows only its value in euro; the account has its positions.
+    expect(treeRow('Konten').querySelector('td')!.textContent).toBe(formatAmount(findNode(demoTree, 'Konten')!.amount!));
+    expect([...treeRow('Depot').querySelectorAll('[data-tree-note]')].map((note) => note.textContent)).toEqual([
+      `3,50${NBSP}AKTIEA,`,
+      `40${NBSP}AKTIEB,`,
+      `12${NBSP}FONDS,`,
+      `0,25${NBSP}GOLD`,
+    ]);
     expect(textOf(treeRow('Kategorien').querySelector('td')!)).toBe('');
     expect(textOf(treeRow('Ausgaben'))).toContain(formatAmount(findNode(demoTree, 'Expenses')!.amount!));
     expect(screen.getByText(countText(countRows(shownTree(demoTree, false))))).toBeInTheDocument();

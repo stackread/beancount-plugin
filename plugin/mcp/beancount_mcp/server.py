@@ -1421,8 +1421,9 @@ def report_book(year: int = 0, account: str = "") -> reportbook.ReportBook:
     the year of the report; 0 gives the year of the last transaction of the
     bank account. `today` in the result is the last booked day.
 
-    A book without `custom "plan"` entries gets the monthly average of the
-    year before as its budget. A book without `custom "schedule"` entries gets
+    The budget comes only from the `custom "plan"` entries of the year. A
+    year without such an entry has the budget 0 for each category: the book
+    has no budget then. A book without `custom "schedule"` entries gets
     the monthly payments that the tool finds in the last 4 complete months.
     The tool does not convert currencies: it leaves out a posting that is not
     in the currency of the bank account.

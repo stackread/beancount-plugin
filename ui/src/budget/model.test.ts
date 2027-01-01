@@ -329,7 +329,7 @@ describe('monthRuns', () => {
   });
 });
 
-describe('old data (Q16)', () => {
+describe('days since the last booking', () => {
   it('counts the days from the last booked day to today', () => {
     expect(daysSinceLastBooking('2026-12-07', '2026-12-13')).toBe(6);
     expect(daysSinceLastBooking('2026-12-31', '2027-01-01')).toBe(1);
