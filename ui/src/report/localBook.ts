@@ -74,9 +74,14 @@ const ACCOUNT: Shape = {
   open: isDate,
   close: isNullable(isDate),
   balance: isNullable(isNumber),
-  // The check of each item of `units` follows in `firstWrongUnits`.
+  // The check of each item of `units` and of `monthEnds` follows in `firstWrongAccountList`.
   units: Array.isArray,
+  // Spec #456, D9: a file of an export before the month ends has no such list. It is a wrong
+  // entry: the page has no second calculation for old data.
+  monthEnds: Array.isArray,
 };
+const isMonth: Check = (value) => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
+const MONTH_END: Shape = { month: isMonth, balance: isNullable(isNumber) };
 
 const BOOK: Shape = { year: YEAR, today: isDate, openingBalance: isNumber, overdraftLimit: isNumber };
 const LISTS: Record<string, Shape> = {
@@ -124,10 +129,15 @@ function firstWrongPosting(entries: Array<Record<string, unknown>>): string | nu
   return null;
 }
 
-/** The first units of the accounts that do not match the type `Units`, as "accounts[2].units[0].amount", or `null`. */
-function firstWrongUnits(accounts: Array<Record<string, unknown>>): string | null {
+/**
+ * The first item of the units or of the month ends of the accounts that does not match the type
+ * `Units` or `MonthEnd`, as "accounts[2].units[0].amount", or `null`.
+ */
+function firstWrongAccountList(accounts: Array<Record<string, unknown>>): string | null {
   for (const [index, account] of accounts.entries()) {
-    const wrong = firstWrongItem(account.units, `accounts[${index}].units`, UNITS);
+    const wrong =
+      firstWrongItem(account.units, `accounts[${index}].units`, UNITS) ??
+      firstWrongItem(account.monthEnds, `accounts[${index}].monthEnds`, MONTH_END);
     if (wrong) return wrong;
   }
   return null;
@@ -148,7 +158,7 @@ function firstWrongEntry(value: Record<string, unknown>): string | null {
   }
   const posting = value.entries === undefined ? null : firstWrongPosting(value.entries as Array<Record<string, unknown>>);
   if (posting) return posting;
-  return value.accounts === undefined ? null : firstWrongUnits(value.accounts as Array<Record<string, unknown>>);
+  return value.accounts === undefined ? null : firstWrongAccountList(value.accounts as Array<Record<string, unknown>>);
 }
 
 /**

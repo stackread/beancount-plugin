@@ -70,6 +70,7 @@ word for UI text and for chat answers in German.
 | Message of the end user on a draft that Claude has not answered yet (a task for Claude) | Aufgabe |
 | Approval of a draft: the way to a goal becomes the budget of the book | Freigabe |
 | List of all accounts of the book (`open`) | Kontenplan |
+| Value in euro of an account and of each account below it on one day, with the sign of the book. A position in another currency counts at its market value: the last direct `price` on or before the day. The cost does not count | Saldo |
 | Dated events of the book that are not transactions (`event`) | Ereignisse |
 | Payment that repeats at a fixed interval | Dauerauftrag |
 | `Income` minus `Expenses` of a period, with a sign (F-4) | Überschuss |
