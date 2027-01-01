@@ -19,7 +19,8 @@
 //   utilities/css-utility-classes/ and getting-started/theming/utilities/typography/
 //     (eui-textNumber: tabular numerals, eui-textNoWrap: no line break).
 //   The pages of the search toolbar (search, search-bar, forms/layouts/row, forms/layouts/validation,
-//   filter-group, selectable, popover, flyout, link) are at the top of src/list/TableToolbar.tsx.
+//   selectable, popover, flyout, link) are at the top of src/list/TableToolbar.tsx, the page of the
+//   filter buttons at the top of src/list/ToolbarFilters.tsx.
 // Rules: PG-13 and CR-9 (all rows on one page, a count line, group rows with sums, a footer row,
 // a first column that stays visible on horizontal scroll), PG-4 to PG-8 (amounts right, not cut,
 // widths in em, tabular numerals, footer "Summe"), TB-2 (the count above the table on the left;
@@ -30,7 +31,7 @@
 // line under the grid), H-4 to H-6, PG-5 and PG-12 (a year column with `help` has a question-mark
 // icon in the primary color directly after its title; the icon takes the keyboard focus and shows
 // the definition in a tooltip; no link "Begriffe anzeigen", Q4 and Q11 of spec #450), BU-9 (a note
-// is a tooltip), V-8 (a filter only when a row has its value), IM-2 (custom CSS only with a marker), F-1, F-2, F-4, F-5, F-9
+// is a tooltip), V-8 (the toggle "Über Budget" only when the cells show the mark), IM-2 (custom CSS only with a marker), F-1, F-2, F-4, F-5, F-9
 // and F-13 (each value through src/format.ts).
 import { isValidElement, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {

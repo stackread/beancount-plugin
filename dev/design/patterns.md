@@ -180,7 +180,7 @@ pattern. They are examples, not a model to copy.
   do the action only in the chat. Tabs (PG-3). A grid of facts:
   actual, expected, period, status. A panel with the threshold chart at full width (D-27). Then the
   history panel: a table of the earlier events with the toolbar of PT-10 (TB-13, `TableToolbar`
-  and `TableCount`) and the count line "2 von 5 Unterschieden" (TB-2).
+  and `TableCount`) and the count line "5 Unterschiede", during a search "2 von 5 Unterschieden" (TB-2).
   The threshold band and the marker have a text label (D-36, CR-4).
 - **Base:** `EventDetailPage` and `ThresholdChart` in `ui/src/event/`. `ThresholdChart` is a
   configuration of `TimeChart` (PT-12). Use them as
@@ -205,14 +205,16 @@ filters, statuses and actions.
 - **Structure:** `ListPage` has the page header (title, optional description of one sentence,
   actions with one primary button at the right end, CR-8, PG-1), an optional callout, an optional
   metric row and `ListTable`. `ListTable` has, from top to bottom:
-  1. Toolbar: search field, filter buttons with the count of options, "Filter zurücksetzen" when
-     the search is not empty (FL-9), "Spalten auswählen". The search field reads the search syntax
+  1. Toolbar: a small row with "Spalten auswählen" at the right end, then one row with the search
+     field and the filters (TB-13). A filter is a menu with the count of its options, or a toggle
+     for one value with the count of its rows (FL-9). The search field reads the search syntax
      `feld:wert`, for example `empfänger:supermarkt betrag<-50` (H-28 to H-34). Under the field,
      the button "Suchsyntax anzeigen" opens the syntax reference in a push flyout (H-21).
      `ListPage` and the tabs of the page "Jahresbericht" keep the search text in the URL hash (`#konten/journal?q=…`,
      `#bericht/unterschiede?jahr=2025&q=…`, PG-3; see
      [`ui/README.md`](../../ui/README.md#search-text-in-the-url)).
   2. Count line: "1–25 von 45 Buchungen" (TB-2), or the bulk actions "2 ausgewählt" (TB-4 to TB-6).
+     At its right end: "Filter zurücksetzen" when the search text is not empty (FL-9).
   3. Table: check boxes on the left (TB-1), row actions on the right, 2 visible at maximum (PG-10,
      BU-7), 25 rows (CR-9).
   4. Pagination: "Zeilen pro Seite: 25" and the options 10, 25, 50, 100 (TB-7 to TB-9). The
@@ -334,14 +336,15 @@ A grid of rows × the 12 months of one year. One configuration object sets the c
 shows all rows on one page: pagination cuts the groups apart (PG-13, an exception to CR-9).
 
 - **Structure:** from top to bottom:
-  1. The search toolbar of PT-10 (TB-13): the controls at its left, for example a button group
-     that selects the values of the grid; the search field with "Suchsyntax anzeigen"; the
-     filters; "Filter zurücksetzen"; "Spalten auswählen". The toolbar has no link "Begriffe": each
+  1. The search toolbar of PT-10 (TB-13): "Spalten auswählen" in its own row; then the controls,
+     for example a button group that selects the values of the grid, the search field with
+     "Suchsyntax anzeigen" and the filters. The toolbar has no link "Begriffe": each
      column title with a special term has a question-mark icon with the definition in a tooltip
      (H-4, H-4b). The terms of the buttons that
      select the values have their tooltip at the column of the year sum. A grid without rows
      shows only the controls, without the search.
-  2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range (TB-2).
+  2. Count line: "24 Kategorien"; during a search "5 von 14 Kategorien", without a range, and
+     "Filter zurücksetzen" at its right end (TB-2).
   3. Table: a first column with the row name that stays visible on horizontal scroll, 12 month
      columns ("Jän." to "Dez.", F-9), then the year columns. A group row has the sums of its
      group. The footer row "Summe" has the sums of all rows (PG-8). Amounts are right-aligned
@@ -350,10 +353,11 @@ shows all rows on one page: pagination cuts the groups apart (PG-13, an exceptio
   5. Empty state in place of the table (ST-1). When no row matches the search: "Keine Kategorie
      gefunden" with the action "Filter zurücksetzen" (ST-2).
 - **Search:** a word without a field searches the row name. The fields are the row name, the
-  group (only with more than 1 named group), the status "Über Budget" (only when a row has the
-  mark, V-8) and each year column as a number. A long column title has a short field name:
-  `erwartet`, `unterschied` (H-28). The months are no fields. The filters "Gruppe" and "Status"
-  have the same conditions and write a clause into the search text (FL-9). During a search, the
+  group (only with more than 1 named group), the status "Über Budget" (only when the
+  cells show the mark and a budget exists, V-8) and each year column as a number. A long column title has a short field name:
+  `erwartet`, `unterschied` (H-28). The months are no fields. The toggle
+  "Über Budget (5)" and the menu "Gruppe" have the same conditions and write a clause into the search
+  text (FL-9). During a search, the
   grid shows only the matching rows; a group row stays when 1 of its rows matches. The group rows
   and "Summe" sum only the matching rows. During an error, the grid keeps the result of the last
   valid search (FL-9). A page keeps the search text in the hash (PG-3).
@@ -483,7 +487,7 @@ state up to the last booked day, and a forecast that adds the amounts of the act
      under it, the button "Suchsyntax anzeigen" (H-21). Next to the field, one filter group:
      toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
      groups. Each filter writes one clause into the search text and removes it again (H-34). The
-     toolbar has no button "Filter zurücksetzen" (FL-9). The search is above the chart and the
+     toolbar has no button "Filter zurücksetzen" yet (FL-9). The search is above the chart and the
      table, because it controls both.
   4. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
      line for each group. With a search or a filter: one line for each category of the result, 5

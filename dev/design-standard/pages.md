@@ -80,9 +80,15 @@ must understand it with one look.
 
 - **TB-1** Put the first column with check boxes for selection at the left side. Put the row
   actions (a "more actions" icon button) at the right end of each row.
-- **TB-2** If no row is selected, show only the count above the table on the left side. Format:
-  "Showing 1–10 of 45". Do not put other controls there. Put controls for columns and table style
-  in a different location.
+- **TB-2** If no row is selected, show only the count above the table on the left side. Do not put
+  other controls there. Put controls for columns and table style in a different location.
+  - The count line is directly above the header of the table, as text of size `s` in the color
+    `subdued`. It has one of these forms:
+    - a table with pages: "1–25 von 112 Einträgen",
+    - a table without pages and without a search: "14 Kategorien",
+    - a table without pages during a search: "5 von 14 Kategorien".
+  - Exception: "Filter zurücksetzen" is at the right end of the count line when the search text is
+    not empty (FL-9). It stays there when the bulk actions replace the count (TB-4).
 - **TB-3** Do not show the button for bulk actions if no row is selected. A bulk-action button
   without a selection makes the toolbar full and less clear.
 - **TB-4** If some rows are selected, replace the count with a small secondary button in the
@@ -111,13 +117,14 @@ data grids can have different needs.
 ### Toolbar of each table
 
 - **TB-13** Give each table of a page or of a tab the toolbar of
-  [PT-10](../design/patterns.md#pt-10-list-page). The toolbar has these parts:
-  - the search field with the search syntax (H-28 to H-34),
-  - the button "Suchsyntax anzeigen" under the field (H-21),
-  - the filters of the data of the table,
-  - the reset of the filters: "Filter zurücksetzen", or the clear button of the field (FL-9),
-  - the count line (TB-2),
-  - "Spalten auswählen", when the user can hide a column.
+  [PT-10](../design/patterns.md#pt-10-list-page). The toolbar has these parts, from top to bottom:
+  1. A row with "Spalten auswählen" at the right end: an empty button of size `xs`. It shows only
+     when the user can hide a column.
+  2. One row with the control of the view, the search field with the search syntax (H-28 to H-34)
+     and the filters that the table names (FL-9). The button "Suchsyntax anzeigen" is under the
+     field (H-21). The row wraps on a narrow width.
+  3. The count line with "Filter zurücksetzen" (TB-2). It is directly above the table, also when a
+     chart is between the toolbar and the table.
 
   Use `ListTable`. For a table without `ListTable`, use `TableToolbar` with `useTableSearch`. Do not
   use a plain search field: it is a second kind of search.
@@ -261,7 +268,7 @@ without `titleSize` (PG-17). It does not check the order of the heading levels.
   one page, without pagination. This is an exception to TB-7 to TB-9 and CR-9: pagination cuts
   the groups apart. The grid has these parts:
   - the search toolbar above the grid (TB-13), with "Spalten auswählen" for the year columns
-    only,
+    only. A grid whose rows have a budget has the toggle "Über Budget (5)" (FL-9),
   - a count line above the grid: "24 Kategorien"; during a search "5 von 14 Kategorien", without
     a range,
   - a group row with the sum of each group,

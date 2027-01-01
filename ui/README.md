@@ -53,7 +53,9 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details, the question-mark icon of a column with `help` ([The help folder](#the-help-folder)). |
 | `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
-| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (search field, "Suchsyntax anzeigen", filters, "Filter zurücksetzen", optional "Spalten auswählen") and `TableCount` ("5 von 14 Kategorien"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with "Suchsyntax anzeigen" and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/ToolbarFilters.tsx` | `ToolbarFilters`: the filter buttons of `TableToolbar`, a menu of values or a toggle for one value (FL-9). |
+| `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. `src/budget/search.ts` uses the rules of the toggles too. |
 | `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
 | `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `replaceHash()`, `writeHashQuery()`, `keepHashQuery()`. |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
@@ -303,7 +305,7 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 
 | File | Content |
 | --- | --- |
-| `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the filters "Art" and "Status". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-23). |
+| `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the filters "Art", "Status" and "Konto". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-23). |
 | `EntryDetails.tsx` | `EntryDetails`: the details of one entry in `DetailFlyout` (PT-8): the fields of the entry and, for a transaction, the table of its postings. No action: the UI only reads. |
 | `JournalPage.tsx` | The page "Journal" on `#konten/journal`: `ListPage` with each entry of the book. It reads the book with `useBookData()` and `loadReportData()` ([Data of the book](#data-of-the-book)). The hash keeps the open row and the search text: `#konten/journal/<id>?q=…`. A demo household shows the badge "Testbuch"; a local book that cannot be read shows `LoadErrorBanner`. |
 | `accountTree.ts` | Pure functions for the page "Kontenplan". `accountTree()` makes the 2 groups from the list `accounts`: "Konten" (the accounts of assets and liabilities, below their first level) with the sum of the balances, and "Kategorien" ("Einnahmen" and "Ausgaben") without a sum (spec #133, Q2, Q19). A part of an account name without an account is a parent row. A category has the sum of `period` up to `today`, positive (F-3); the default period is `runningYear(today)`, "Dieses Jahr" (ticket #173). An account has the balance of `today` in each period (F-11). `balanceAtMonthEnd()` gives the balance of an account at the end of a month: the balance of `today` minus the later postings in euro. `categoryMonthAmount()` gives the amount of a category in a month. `shownTree()` hides a closed account without a balance (Q10). `entriesOfNode()` and `amountInNode()` give the entries of a row and their amounts: an account has the sign of the money that moves, a category is positive, a group keeps the amount of the journal. |
@@ -685,7 +687,9 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       A value of the status field without a status value shows as plain text. A word without a
       field searches the `searchFields`. A filter button writes the clause of its field into the
       search text. A filter without a column is a field with the name of its `label`. The search
-      reads the text of a status, not its value.
+      reads the text of a status, not its value. A filter is a menu that shows only with 2 to 12
+      options. With `toggle`, it is a button for one value with a count of rows, for example
+      "Über Budget (5)" (FL-9). Give the filters in the order of the buttons.
       Give a filter `hiddenValues` for the values that the list does not show at first, for
       example the type "Konto eröffnet" in a list of entries (spec #133, Q5). An item with such a
       value shows when the search text has a clause of the field of the filter. Until then, the
@@ -771,17 +775,20 @@ for example a grid with group rows, uses the toolbar of `ListTable` (`src/list/T
 2. Call `useTableSearch({ schema, items, query, onQueryChange, onChange })`. Give `query` and
    `onQueryChange` to keep the search text in the URL hash (PG-3). `onChange` runs after each
    change of the text by the user, for example to go to page 1.
-3. Render `<TableToolbar search={…} />` above the table. Give `columns` for "Spalten auswählen",
-   `controls` for a control at the left of the field, `extra` for an element at the right end,
-   and `openItemId` with `onCloseItem` when a row opens its details in a flyout (PT-8).
+3. Render `<TableToolbar search={…} />` above the table. Give `columns` for "Spalten auswählen" when
+   the user can hide a column, `controls` for a control at the left of the field, and `openItemId` with `onCloseItem` when a row opens its details in a flyout (PT-8).
 4. Show the rows of `search.matches`: the result of the last valid search (FL-9).
-5. Render `<TableCount search={…} />` above a table without pages: "5 von 14 Kategorien", with
-   "Ergebnis der letzten gültigen Suche" during an error.
+5. Render `<TableCount search={…} />` directly above the table: "14 Kategorien", and during a search
+   "5 von 14 Kategorien" with "Filter zurücksetzen" at the right end (TB-2). During an error, it adds
+   "Ergebnis der letzten gültigen Suche". Give `range` for a table with pages, and `children` for
+   the bulk actions in place of the count. A chart can be between the toolbar and the count line.
+   Render no count line when no row matches: the empty state has its own button with
+   `search.resetFilters` (ST-2).
 6. Render `<EuiScreenReaderLive>{search.queryError ?? ''}</EuiScreenReaderLive>` once, outside
    of each conditional wrapper, so that a screen reader reads the error.
 
-`tools/check_ui_standard.py` checks TB-13. The markers for a sub-table and for a table that an
-open issue changes are in [TB-13](../dev/design-standard/pages.md#toolbar-of-each-table).
+`tools/check_ui_standard.py` checks TB-13. The markers for a sub-table, for a table whose toolbar is
+in a different file and for a table that an open issue changes are in [TB-13](../dev/design-standard/pages.md#toolbar-of-each-table).
 
 The page "Budget > Übersicht" has its own toolbar from before TB-13. It uses the parts of
 `ListTable` one by one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
@@ -793,9 +800,8 @@ The page "Budget > Übersicht" has its own toolbar from before TB-13. It uses th
   `executeQuery(validQuery, …)`, so that the table keeps the last valid result.
 - `EuiFieldSearch` in an `EuiFormRow` with `error`, then `SyntaxHelpButton`, then `SyntaxHelp`
   with the same `ListConfig`, and `EuiScreenReaderLive` with the error.
-- Each filter writes one clause with `setFieldValues()`. A toggle is pressed for the options of
-  `selectedOptions()`: a clause value that finds this option alone. A count of a toggle counts on
-  the search without the clause of its field. Do not give `numFilters` a count of rows.
+- Each filter writes one clause with `setFieldValues()`. The toggles use the rules of
+  `src/list/filters.ts`. Do not give `numFilters` a count of rows.
 - No button "Filter zurücksetzen" in the toolbar: the clear button of the field removes each
   filter (V28). The empty state of no result has the action.
 
@@ -978,6 +984,8 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    a difference with its sign (F-4, F-5).
 5. Optional: set `overBudget` or `note` on a month cell. The grid shows an icon with the text of
    `texts.overBudget` or `texts.withNote`. The note is the tooltip of its icon (A-2, CR-4).
+   Set `overBudgetToggle` when the cells can have `overBudget` and a budget exists: the search gets
+   the field `status` and the toggle "Über Budget (5)", the number of rows with an arrow (FL-9).
 6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
    screen reader and `texts.explanation` for the text line under the grid (CR-4, H-35). The text line has 2
    sentences at maximum.
