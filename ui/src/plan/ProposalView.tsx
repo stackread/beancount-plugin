@@ -16,33 +16,38 @@
 // a screen reader reads the content as the description of the element), components/navigation/buttons/group/ (children API
 // of EUI 124.0.0: `variant="selection"`, `type="single"`, `legend`, one EuiButton child with an id
 // that is unique on the page for each year, `idSelected`, `onChange(id)`; no deprecated `options`,
-// `color` or `name`), components/display/skeleton/,
-// components/layout/panel/, components/display/title/, components/display/text/; see
+// `color` or `name`), components/display/skeleton/, components/display/empty-prompt/ (`title`,
+// `body`, `actions`, `titleSize="xs"`), utilities/accessibility/ (EuiScreenReaderLive: present
+// from the first render), components/layout/panel/, components/display/title/,
+// components/display/text/; see src/list/TableToolbar.tsx for the search toolbar,
 // src/chart/TimeChart.tsx for the chart and src/grid/MonthGrid.tsx for the grid.
 // Rules: AP-1 and BU-5 (no row of metric tiles: 4 facts in a description list), B-3 (the chart
 // before the tables), CR-4 (a change has a sign, not only a color), CR-7, D-7, D-12, D-17, D-31,
-// D-33 and D-37 (through TimeChart), CR-9, TB-2 and PG-13 (a count line above each table; all
-// rows of the grid), PG-3 and BU-6 (3 tabs of the medium size; the tab and the year of the grid
-// in the URL hash), PG-4 to PG-8 (amounts right, not cut, digits of equal width, a footer "Summe"
-// where the sum has a meaning: not for the balances of asset accounts next to debts), F-3 (2
-// tables, "Einnahmen" and "Ausgaben"; "Einnahmen minus Ausgaben" with a sign), F-4, F-5 (whole
-// euros on each component of the page), F-11 (the period of each column in the subtitle), F-13
-// (each value through src/format.ts), H-4, H-4b, H-5, H-6 and H-27 (a question-mark icon with the
-// definition of src/help/terms.ts at each column title with a special term), F-12, PG-12 and H-4a
-// (the full account in a tooltip that the keyboard reaches, no HTML `title` attribute), ST-4 (a skeleton
-// while the numbers of today load), E-2 and E-16 (the numbers of today do not load: an error
-// banner in the tab, and the chart and the facts stay), HS-10 (the numbers load again after a
-// change of the book), AP-15 (only tokens of the theme), IM-2 (EUI utility classes
-// eui-textNumber and eui-textNoWrap, getting-started/theming/utilities/typography/), V-11 and the
-// glossary.
-import { useId, type ReactNode } from 'react';
+// D-33 and D-37 (through TimeChart), CR-9, TB-2, TB-13 and PG-13 (a search toolbar and a count
+// line for each table, one of both for "Einnahmen" and "Ausgaben"; all rows of the grid), ST-2
+// (the empty state of a search), PG-3 and BU-6 (3 tabs of the medium size; the tab, the year of
+// the grid and the search texts in the URL hash), PG-4 to PG-8 (amounts right, not cut, digits of
+// equal width, a footer "Summe" where the sum has a meaning: not for the balances of asset
+// accounts next to debts), F-3 (2 tables, "Einnahmen" and "Ausgaben"; "Einnahmen minus Ausgaben"
+// with a sign), F-4, F-5 (whole euros on each component of the page), F-11 (the period of each
+// column in the subtitle), F-13 (each value through src/format.ts), H-4, H-4b, H-5, H-6 and H-27
+// (a question-mark icon with the definition of src/help/terms.ts at each column title with a
+// special term), F-12, PG-12 and H-4a (the full account in a tooltip that the keyboard reaches, no
+// HTML `title` attribute), ST-4 (a skeleton while the numbers of today load), E-2 and E-16 (the
+// numbers of today do not load: an error banner in the tab, and the chart and the facts stay),
+// HS-10 (the numbers load again after a change of the book), AP-15 (only tokens of the theme),
+// IM-2 (EUI utility classes eui-textNumber and eui-textNoWrap,
+// getting-started/theming/utilities/typography/), V-11 and the glossary.
+import { useId, useMemo, type ReactNode } from 'react';
 import {
   EuiBasicTable,
   EuiButton,
   EuiButtonGroup,
   EuiCallOut,
   EuiDescriptionList,
+  EuiEmptyPrompt,
   EuiPanel,
+  EuiScreenReaderLive,
   EuiScreenReaderOnly,
   EuiSkeletonText,
   EuiSpacer,
@@ -65,16 +70,20 @@ import { CommandTextView, ERROR_STATES, hasNoData } from '../app/PageState';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData, type BookData } from '../data/BookData';
 import type { DataSource, PlanProposal } from '../data/DataSource';
-import { formatCount, formatLongDate, formatSignedAmount, formatWholeAmount } from '../format';
+import { formatLongDate, formatSignedAmount, formatWholeAmount } from '../format';
 import { MonthGrid } from '../grid/MonthGrid';
 import { DataNote } from '../help/DataNote';
 import { TERMS, tooltipText, type Term } from '../help/terms';
 import { helpTooltip } from '../list/columns';
+import { withHashParam, withHashQuery } from '../list/hashQuery';
+import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch, type TableSearch } from '../list/TableToolbar';
+import { useHashParam } from '../list/useHashParam';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import {
   accountRows,
   debtChart,
   debtRows,
+  matchingOverview,
   overview,
   planGrid,
   planYears,
@@ -86,6 +95,16 @@ import {
   type OverviewRow,
   type OverviewSums,
 } from './proposal';
+import {
+  ACCOUNT_SEARCH,
+  CATEGORY_SEARCH,
+  CATEGORY_SEARCH_LABEL,
+  categoryItems,
+  DEBT_SEARCH,
+  DEBT_SEARCH_PARAM,
+  NO_CATEGORY,
+  type PlanSearch,
+} from './search';
 
 /** The tabs below the chart, in their order (Q22). The first one is the default. */
 export const PROPOSAL_TABS = [
@@ -152,14 +171,48 @@ function Amount({ value, signed = false, bold = false }: { value: number; signed
   return <Element className="eui-textNumber eui-textNoWrap">{signed ? formatSignedAmount(value) : formatWholeAmount(value)}</Element>;
 }
 
-/** "1 Kategorie", "15 Kategorien" (TB-2). */
-function Count({ count, one, other }: { count: number; one: string; other: string }) {
+interface SearchedContentProps<T> {
+  search: TableSearch<T>;
+  /** The empty state of a search without a match (ST-2). */
+  noResults: PlanSearch<T>['noResults'];
+  'data-test-subj': string;
+  /** The table, or the tables of one search. */
+  children: ReactNode;
+}
+
+/**
+ * The toolbar of a table and its count line (TB-13, TB-2), then the table. Without a match, the
+ * empty state replaces the count line and the table. Without rows, there is nothing to search.
+ */
+function SearchedContent<T>({ search, noResults, 'data-test-subj': testSubject, children }: SearchedContentProps<T>) {
+  const isEmpty = search.items.length === 0;
   return (
-    <EuiText size="xs">
-      <p>
-        {formatCount(count)} {count === 1 ? one : other}
-      </p>
-    </EuiText>
+    <>
+      {/* Announces the error of the search. Present from the first render (utilities/accessibility/). */}
+      <EuiScreenReaderLive>{search.queryError ?? ''}</EuiScreenReaderLive>
+      {!isEmpty && (
+        <>
+          <TableToolbar search={search} />
+          <EuiSpacer size="m" />
+        </>
+      )}
+      {!isEmpty && search.matches.length === 0 ? (
+        // PG-17, PG-18: under a panel title, the title of the empty state is h3, 16 px at maximum.
+        <EuiEmptyPrompt
+          hasBorder={false}
+          titleSize="xs"
+          title={<h3>{noResults.title}</h3>}
+          body={<p>{noResults.body}</p>}
+          actions={<EuiButton onClick={search.resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
+        />
+      ) : (
+        <>
+          <TableCount search={search} data-test-subj={testSubject} />
+          <EuiSpacer size="s" />
+          {children}
+        </>
+      )}
+    </>
   );
 }
 
@@ -216,7 +269,7 @@ interface OverviewTableProps {
 function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
   const { euiTheme } = useEuiTheme();
   return (
-    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */>
+    <EuiTable tableLayout="auto" scrollableInline compressed responsiveBreakpoint={false}>
       <EuiScreenReaderOnly>
         <caption>{caption}</caption>
       </EuiScreenReaderOnly>
@@ -271,38 +324,69 @@ function OverviewTable({ noun, caption, groups, sums }: OverviewTableProps) {
   );
 }
 
-function OverviewTab({ proposal, source, noun }: { proposal: PlanProposal; source: TodayData; noun: PlanNoun }) {
-  const data = overview(proposal, source.usual, source.book, noun);
+/** The search text of a table, and the function that changes it (`useHashParam`). */
+type SearchText = ReturnType<typeof useHashParam>;
+
+interface OverviewTabProps {
+  proposal: PlanProposal;
+  source: TodayData;
+  noun: PlanNoun;
+  query: SearchText;
+}
+
+function OverviewTab({ proposal, source, noun, query: [query, onQueryChange] }: OverviewTabProps) {
+  const { usual, book } = source;
+  const data = useMemo(() => overview(proposal, usual, book, noun), [proposal, usual, book, noun]);
+  const items = useMemo(() => categoryItems(data), [data]);
+  const { schema, noResults } = CATEGORY_SEARCH[noun];
+  // One search for both tables. The group rows and "Summe" sum only the matching rows (PT-13).
+  const search = useTableSearch({ schema, items, query, onQueryChange });
+  const { income, expenses } = useMemo(
+    () => (search.hasFilter ? matchingOverview(data, new Set(search.matches.map((item) => item.account))) : data),
+    [data, search.hasFilter, search.matches],
+  );
+  // During a search, a table without a match does not show. Without one, each table shows.
+  const showsIncome = !search.hasFilter || income.rows.length > 0;
+  const showsExpenses = !search.hasFilter || expenses.groups.length > 0;
   // H-35: the text line directly below a table.
   const note = (text: string | null) => text && <DataNote data-test-subj="proposalNote">{text}</DataNote>;
   return (
     <Section title="Einnahmen und Ausgaben pro Monat" subtitle={data.period}>
-      <EuiTitle size="xxs">
-        <h3>Einnahmen</h3>
-      </EuiTitle>
-      <Count count={data.income.rows.length} one="Kategorie" other="Kategorien" />
-      <EuiSpacer size="s" />
-      <OverviewTable
-        noun={noun}
-        caption={`Einnahmen pro Monat in €: Durchschnitt, Budget und ${noun}, nach Kategorie`}
-        groups={[{ rows: data.income.rows, ...data.income.sums }]}
-        sums={data.income.sums}
-      />
-      {note(data.income.notEachMonth)}
+      <SearchedContent search={search} noResults={noResults} data-test-subj="planCategoryCount">
+        {showsIncome && (
+          <>
+            <EuiTitle size="xxs">
+              <h3>Einnahmen</h3>
+            </EuiTitle>
+            <EuiSpacer size="s" />
+            <OverviewTable
+              noun={noun}
+              caption={`Einnahmen pro Monat in €: Durchschnitt, Budget und ${noun}, nach Kategorie`}
+              groups={[{ rows: income.rows, ...income.sums }]}
+              sums={income.sums}
+            />
+            {note(income.notEachMonth)}
+          </>
+        )}
+        {showsIncome && showsExpenses && <EuiSpacer size="l" />}
+        {showsExpenses && (
+          <>
+            <EuiTitle size="xxs">
+              <h3>Ausgaben</h3>
+            </EuiTitle>
+            <EuiSpacer size="s" />
+            <OverviewTable
+              noun={noun}
+              caption={`Ausgaben pro Monat in €: Durchschnitt, Budget und ${noun}, nach Gruppe und Kategorie`}
+              groups={expenses.groups}
+              sums={expenses.sums}
+            />
+            {note(expenses.notEachMonth)}
+          </>
+        )}
+      </SearchedContent>
       <EuiSpacer size="l" />
-      <EuiTitle size="xxs">
-        <h3>Ausgaben</h3>
-      </EuiTitle>
-      <Count count={data.expenses.count} one="Kategorie" other="Kategorien" />
-      <EuiSpacer size="s" />
-      <OverviewTable
-        noun={noun}
-        caption={`Ausgaben pro Monat in €: Durchschnitt, Budget und ${noun}, nach Gruppe und Kategorie`}
-        groups={data.expenses.groups}
-        sums={data.expenses.sums}
-      />
-      {note(data.expenses.notEachMonth)}
-      <EuiSpacer size="l" />
+      {/* A fact of the plan: it does not follow the search. */}
       <EuiDescriptionList
         type="column"
         compressed
@@ -323,15 +407,20 @@ interface MonthsTabProps {
   year: number;
   years: number[];
   onSelectYear: (year: number) => void;
+  query: SearchText;
 }
 
-function MonthsTab({ proposal, noun, source, year, years, onSelectYear }: MonthsTabProps) {
+function MonthsTab({ proposal, noun, source, year, years, onSelectYear, query: [query, onQueryChange] }: MonthsTabProps) {
   // Each button needs an id that is unique on the page: the id goes into the DOM.
   const prefix = `${useId()}-`;
+  const { book } = source;
+  const config = useMemo(() => planGrid(proposal, book, year, noun), [proposal, book, year, noun]);
   return (
     <Section title="Ausgaben nach Kategorie und Monat">
       <MonthGrid
-        config={planGrid(proposal, source.book, year, noun)}
+        config={config}
+        search={{ query, onQueryChange, label: CATEGORY_SEARCH_LABEL, noResults: NO_CATEGORY }}
+        emptyTitleLevel={3}
         controls={
           // PG-3: a button group for the year when the plan covers more than one year.
           years.length > 1 ? (
@@ -355,70 +444,82 @@ function MonthsTab({ proposal, noun, source, year, years, onSelectYear }: Months
   );
 }
 
-function AccountsTab({ proposal, source }: { proposal: PlanProposal; source: TodayData }) {
-  const accounts = accountRows(source.balances, source.debts);
-  const debts = debtRows(proposal, source.debts);
-  const total = (pick: (row: DebtPlanRow) => number) => debts.reduce((sum, row) => sum + pick(row), 0);
+interface AccountsTabProps {
+  proposal: PlanProposal;
+  source: TodayData;
+  /** The search text of "Konten". */
+  query: SearchText;
+  /** The search text of "Schulden im Plan". */
+  debtQuery: SearchText;
+}
+
+function AccountsTab({ proposal, source, query, debtQuery }: AccountsTabProps) {
+  const accounts = useMemo(() => accountRows(source.balances, source.debts), [source.balances, source.debts]);
+  const debts = useMemo(() => debtRows(proposal, source.debts), [proposal, source.debts]);
+  const accountSearch = useTableSearch({ schema: ACCOUNT_SEARCH.schema, items: accounts, query: query[0], onQueryChange: query[1] });
+  const debtSearch = useTableSearch({ schema: DEBT_SEARCH.schema, items: debts, query: debtQuery[0], onQueryChange: debtQuery[1] });
+  // "Summe" is the sum of the rows that show (PG-8).
+  const total = (pick: (row: DebtPlanRow) => number) => debtSearch.matches.reduce((sum, row) => sum + pick(row), 0);
   return (
     <>
       <Section title="Konten" subtitle={`Stand ${formatLongDate(source.balances.as_of)}.`}>
-        <Count count={accounts.length} one="Konto" other="Konten" />
-        <EuiSpacer size="s" />
-        <EuiBasicTable<AccountRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
-          tableCaption="Konten mit Saldo in €, Zinssatz und Mindestrate"
-          items={accounts}
-          itemId="account"
-          tableLayout="auto"
-          scrollableInline
-          responsiveBreakpoint={false}
-          noItemsMessage="Das Haushaltsbuch hat kein Konto mit einem Saldo."
-          columns={[
-            { name: 'Konto', minWidth: NAME_MIN_WIDTH, render: (row: AccountRow) => <AccountName name={row.name} account={row.account} /> },
-            // F-3: a view with assets and debts shows a debt with "−".
-            { ...termColumn(TERMS.balanceOfPlanAccount), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <Amount value={row.balance} /> },
-            { ...termColumn(TERMS.interestRate), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
-            { ...termColumn(TERMS.minimumPayment), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.minimum}</span> },
-          ]}
-        />
+        <SearchedContent search={accountSearch} noResults={ACCOUNT_SEARCH.noResults} data-test-subj="planAccountCount">
+          <EuiBasicTable<AccountRow>
+            tableCaption="Konten mit Saldo in €, Zinssatz und Mindestrate"
+            items={accountSearch.matches}
+            itemId="account"
+            tableLayout="auto"
+            scrollableInline
+            responsiveBreakpoint={false}
+            noItemsMessage="Das Haushaltsbuch hat kein Konto mit einem Saldo."
+            columns={[
+              { name: 'Konto', minWidth: NAME_MIN_WIDTH, render: (row: AccountRow) => <AccountName name={row.name} account={row.account} /> },
+              // F-3: a view with assets and debts shows a debt with "−".
+              { ...termColumn(TERMS.balanceOfPlanAccount), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <Amount value={row.balance} /> },
+              { ...termColumn(TERMS.interestRate), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
+              { ...termColumn(TERMS.minimumPayment), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: AccountRow) => <span className="eui-textNumber eui-textNoWrap">{row.minimum}</span> },
+            ]}
+          />
+        </SearchedContent>
       </Section>
       {debts.length > 0 && (
         <>
           <EuiSpacer size="l" />
           <Section title="Schulden im Plan">
-            <Count count={debts.length} one="Schuld" other="Schulden" />
-            <EuiSpacer size="s" />
-            <EuiBasicTable<DebtPlanRow> /* ui-standard-ignore: TB-13 pending: #247 a table of a draft from spec #134, before TB-13; a follow-up ticket of spec #247 adds the toolbar */
-              tableCaption="Schulden im Plan: Schuld heute, Zinssatz, Zinsen im Plan und Monat der letzten Zahlung"
-              items={debts}
-              itemId="account"
-              tableLayout="auto"
-              scrollableInline
-              responsiveBreakpoint={false}
-              columns={[
-                {
-                  name: 'Konto',
-                  minWidth: NAME_MIN_WIDTH,
-                  render: (row: DebtPlanRow) => <AccountName name={row.name} account={row.account} />,
-                  footer: <strong>Summe</strong>,
-                },
-                {
-                  name: 'Schuld heute',
-                  align: 'right',
-                  minWidth: AMOUNT_MIN_WIDTH,
-                  render: (row: DebtPlanRow) => <Amount value={row.balance} />,
-                  footer: <Amount value={total((row) => row.balance)} bold />,
-                },
-                { ...termColumn(TERMS.interestRate), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: DebtPlanRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
-                {
-                  ...termColumn(TERMS.interestInPlan),
-                  align: 'right',
-                  minWidth: AMOUNT_MIN_WIDTH,
-                  render: (row: DebtPlanRow) => <Amount value={row.interest} />,
-                  footer: <Amount value={total((row) => row.interest)} bold />,
-                },
-                { name: 'Letzte Zahlung', minWidth: '10em', render: (row: DebtPlanRow) => <span className="eui-textNoWrap">{row.lastPayment}</span> },
-              ]}
-            />
+            <SearchedContent search={debtSearch} noResults={DEBT_SEARCH.noResults} data-test-subj="planDebtCount">
+              <EuiBasicTable<DebtPlanRow>
+                tableCaption="Schulden im Plan: Schuld heute, Zinssatz, Zinsen im Plan und Monat der letzten Zahlung"
+                items={debtSearch.matches}
+                itemId="account"
+                tableLayout="auto"
+                scrollableInline
+                responsiveBreakpoint={false}
+                columns={[
+                  {
+                    name: 'Konto',
+                    minWidth: NAME_MIN_WIDTH,
+                    render: (row: DebtPlanRow) => <AccountName name={row.name} account={row.account} />,
+                    footer: <strong>Summe</strong>,
+                  },
+                  {
+                    name: 'Schuld heute',
+                    align: 'right',
+                    minWidth: AMOUNT_MIN_WIDTH,
+                    render: (row: DebtPlanRow) => <Amount value={row.balance} />,
+                    footer: <Amount value={total((row) => row.balance)} bold />,
+                  },
+                  { ...termColumn(TERMS.interestRate), align: 'right', minWidth: AMOUNT_MIN_WIDTH, render: (row: DebtPlanRow) => <span className="eui-textNumber eui-textNoWrap">{row.rate}</span> },
+                  {
+                    ...termColumn(TERMS.interestInPlan),
+                    align: 'right',
+                    minWidth: AMOUNT_MIN_WIDTH,
+                    render: (row: DebtPlanRow) => <Amount value={row.interest} />,
+                    footer: <Amount value={total((row) => row.interest)} bold />,
+                  },
+                  { name: 'Letzte Zahlung', minWidth: '10em', render: (row: DebtPlanRow) => <span className="eui-textNoWrap">{row.lastPayment}</span> },
+                ]}
+              />
+            </SearchedContent>
           </Section>
         </>
       )}
@@ -471,11 +572,16 @@ export interface ProposalViewProps {
 
 export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts, tab, year, hashOf, onNavigate }: ProposalViewProps) {
   const today = useTodayData(proposal);
+  // The search texts of the open tab are in the address (PG-3). A second table has its own parameter.
+  const query = useHashParam('q');
+  const debtQuery = useHashParam(DEBT_SEARCH_PARAM);
   const chart = debtChart(proposal);
   const years = planYears(proposal);
   const shownYear = year !== undefined && years.includes(year) ? year : years[0];
   // The first year is the default and has no part in the hash.
   const hashYear = (value: number) => (value === years[0] ? undefined : value);
+
+  const withSearch = (hash: string) => withHashParam(withHashQuery(hash, query[0]), DEBT_SEARCH_PARAM, debtQuery[0]);
 
   let content: ReactNode;
   if (today.status === 'loading') {
@@ -502,13 +608,15 @@ export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts
         source={today.data}
         year={shownYear}
         years={years}
-        onSelectYear={(value) => onNavigate(hashOf('monate', hashYear(value)))}
+        // A new year keeps the search.
+        onSelectYear={(value) => onNavigate(withSearch(hashOf('monate', hashYear(value))))}
+        query={query}
       />
     );
   } else if (tab === 'konten') {
-    content = <AccountsTab proposal={proposal} source={today.data} />;
+    content = <AccountsTab proposal={proposal} source={today.data} query={query} debtQuery={debtQuery} />;
   } else {
-    content = <OverviewTab proposal={proposal} source={today.data} noun={noun} />;
+    content = <OverviewTab proposal={proposal} source={today.data} noun={noun} query={query} />;
   }
 
   return (
@@ -532,8 +640,9 @@ export function ProposalView({ proposal, noun = 'Vorschlag', title = noun, facts
         {PROPOSAL_TABS.map((item) => (
           <EuiTab
             key={item.id}
-            // The year stays in the hash while the user changes the tab.
-            href={hashOf(item.id, hashYear(shownYear))}
+            // The year stays in the hash while the user changes the tab. The search does not: each
+            // tab has its own fields. The link of the open tab keeps it.
+            href={item.id === tab ? withSearch(hashOf(item.id, hashYear(shownYear))) : hashOf(item.id, hashYear(shownYear))}
             isSelected={item.id === tab}
           >
             {item.label}
