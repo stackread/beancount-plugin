@@ -13,7 +13,7 @@ export const DEMO_CLOSED_ACCOUNT = 'Assets:Bank:Sparbuch';
 
 /** The account that gives the current account its first balance. */
 export const DEMO_OPENING_ACCOUNT = 'Equity:Opening-Balances';
-/** An account in units of a fund (F-6). */
+/** An account with 4 positions in units: a fund, 2 shares and gold (F-6). */
 export const DEMO_DEPOT = 'Assets:Depot';
 /** The credit card of the demo household. */
 export const DEMO_CREDIT_CARD = 'Liabilities:Kreditkarte';
@@ -43,12 +43,18 @@ export interface DemoPrice {
 /** The last day of each complete month of the demo year, and the last booked day of Dezember. */
 const PRICE_DAYS = ['01-31', '02-28', '03-31', '04-30', '05-31', '06-30', '07-31', '08-31', '09-30', '10-31', '11-30', '12-07'].map((day) => `2026-${day}`);
 const ETF_PRICES = [91.2, 92.5, 89.8, 93.1, 94.6, 95.2, 96.9, 95.4, 97.3, 99, 100.2, 98.4];
-const FONDS_PRICES = [116.4, 117.1, 115.3, 118.2, 119, 119.8, 120.6, 121, 121.9, 122.7, 123.1, 123.55];
+/** The prices of the 4 positions of the depot (spec #452), one for each day of `PRICE_DAYS`. */
+const DEPOT_PRICES: Readonly<Record<string, readonly number[]>> = {
+  FONDS: [116.4, 117.1, 115.3, 118.2, 119, 119.8, 120.6, 121, 121.9, 122.7, 123.1, 123.55],
+  AKTIEA: [40.1, 39.6, 38.9, 40.4, 41, 40.7, 41.5, 42.1, 41.3, 40.8, 41.6, 41.2],
+  AKTIEB: [12.5, 12.4, 12.1, 12.3, 12.6, 12.8, 12.7, 12.9, 13, 12.6, 12.8, 12.75],
+  GOLD: [2080, 2076.5, 2090, 2101.2, 2095, 2088.4, 2110, 2120.6, 2098, 2102.5, 2099, 2105.4],
+};
 
 /**
  * The prices of the book in the order of the dates: one price for each month end. "ETF" has a
- * price from the month before the demo year. "FONDS" has a price only from Jänner of the demo
- * year. The depot holds its units from the month before. So the balance of the depot at the end
+ * price from the month before the demo year. Each position of the depot has a price only from
+ * Jänner of the demo year. The depot holds its units from the month before. So the balance of the depot at the end
  * of that month is not known. The period "Dieses Jahr" shows each line. A period with the month
  * before shows a row without a line.
  */
@@ -56,7 +62,7 @@ export const DEMO_PRICE_HISTORY: readonly DemoPrice[] = [
   { date: '2025-12-31', currency: BROKER_UNIT, price: 90 },
   ...PRICE_DAYS.flatMap((date, index) => [
     { date, currency: BROKER_UNIT, price: ETF_PRICES[index] },
-    { date, currency: 'FONDS', price: FONDS_PRICES[index] },
+    ...Object.entries(DEPOT_PRICES).map(([currency, prices]) => ({ date, currency, price: prices[index] })),
   ]),
 ];
 
@@ -69,8 +75,8 @@ function priceOn(currency: string, date: string): number | undefined {
 
 /** The balances of the broker on the day of the opening entry: the cash, and 20 units that cost 1,800 EUR. */
 const BROKER_OPENING: Array<{ id: string; text: string; posting: Posting; equity: number }> = [
-  { id: 'e-4', text: 'Verrechnungskonto zum Jahresbeginn', posting: { account: DEMO_BROKER_CASH, amount: 3000, currency: 'EUR' }, equity: -3000 },
-  { id: 'e-5', text: 'Wertpapiere zum Jahresbeginn', posting: { account: DEMO_BROKER_SECURITIES, amount: 20, currency: BROKER_UNIT }, equity: -1800 },
+  { id: 'eb-1', text: 'Verrechnungskonto zum Jahresbeginn', posting: { account: DEMO_BROKER_CASH, amount: 3000, currency: 'EUR' }, equity: -3000 },
+  { id: 'eb-2', text: 'Wertpapiere zum Jahresbeginn', posting: { account: DEMO_BROKER_SECURITIES, amount: 20, currency: BROKER_UNIT }, equity: -1800 },
 ];
 
 /** The price in euro of each unit that the demo household has: the price on the last booked day. */
@@ -78,13 +84,17 @@ export const DEMO_PRICES: Readonly<Record<string, number>> = Object.fromEntries(
 
 /**
  * The opening balances of the other accounts on the day of the opening entry, each against the
- * opening account. The depot has 12 units of a fund that cost 1,400 EUR in total. The type
- * `Posting` has no cost, so the depot entry does not balance in each currency as in Beancount.
+ * opening account. The depot has 12 units of a fund that cost 1,400 EUR in total, and 3 more
+ * positions, so that the tree of the accounts shows an account with 4 positions (spec #452). The
+ * type `Posting` has no cost, so a depot entry does not balance in each currency as in Beancount.
  */
 const OPENING_BALANCES: Array<{ id: string; text: string; posting: Posting; equity: number }> = [
   { id: 'e-1', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 12, currency: 'FONDS' }, equity: -1400 },
   { id: 'e-2', text: 'Kreditkarte zum Jahresbeginn', posting: { account: DEMO_CREDIT_CARD, amount: -312.4, currency: 'EUR' }, equity: 312.4 },
   { id: 'e-3', text: 'Kredit zum Jahresbeginn', posting: { account: DEMO_LOAN, amount: -18000, currency: 'EUR' }, equity: 18000 },
+  { id: 'e-4', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 3.5, currency: 'AKTIEA' }, equity: -140 },
+  { id: 'e-5', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 40, currency: 'AKTIEB' }, equity: -500 },
+  { id: 'e-6', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 0.25, currency: 'GOLD' }, equity: -520 },
 ];
 
 /** The type of an account from the first part of its name. Equity has none: the data have no Equity account. */

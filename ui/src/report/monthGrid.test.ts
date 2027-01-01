@@ -117,6 +117,49 @@ describe('monthGridConfig', () => {
     expect(cells.some((cell) => cell.overBudget)).toBe(false);
   });
 
+  // Ticket #704 of spec #453: a year without a budget has no budget view and no budget column.
+  describe('for a year without a budget', () => {
+    const noBudget: Book = {
+      ...book,
+      categories: book.categories.map((category) => ({ ...category, budget: Array<number>(12).fill(0) })),
+    };
+
+    it('offers only the view of the booked amount', () => {
+      expect(gridViews('expense', false).map((view) => view.label)).toEqual(['Ausgegeben']);
+      expect(gridViews('income', false).map((view) => view.label)).toEqual(['Eingenommen']);
+    });
+
+    it.each(['expense', 'income'] as const)('has only the year column of the booked amount: %s', (kind) => {
+      const rows = categoryRows(noBudget, kind);
+      const config = monthGridConfig(noBudget, kind, rows, 'booked');
+      expect(config.yearColumns.map((column) => column.name)).toEqual([kind === 'expense' ? 'Ausgegeben' : 'Eingenommen']);
+      const first = config.groups[0].rows[0];
+      expect(first.years).toEqual([rows.find((row) => row.category.label === first.name)!.spent]);
+    });
+
+    it.each(['budget', 'difference'] as const)('shows the booked amounts when the view is "%s"', (view) => {
+      const rows = categoryRows(noBudget, 'expense');
+      const config = monthGridConfig(noBudget, 'expense', rows, view);
+      expect(config).toEqual(monthGridConfig(noBudget, 'expense', rows, 'booked'));
+      expect(config.title).toBe('Ausgaben 2026 je Kategorie und Monat in €: Ausgegeben');
+      const food = rows.find((row) => row.category.label === 'Lebensmittel')!;
+      const cells = config.groups.flatMap((group) => group.rows).find((row) => row.name === 'Lebensmittel')!.months;
+      expect(cells.map((cell) => cell.value)).toEqual(food.months.map((cell) => (cell.state === 'future' ? null : cell.spent)));
+    });
+
+    it('keeps the views and the 4 year columns of the income when only the expenses have a budget', () => {
+      const expensesOnly: Book = {
+        ...book,
+        categories: book.categories.map((category) =>
+          category.kind === 'income' ? { ...category, budget: Array<number>(12).fill(0) } : category,
+        ),
+      };
+      const config = monthGridConfig(expensesOnly, 'income', categoryRows(expensesOnly, 'income'), 'budget');
+      expect(config.yearColumns).toHaveLength(4);
+      expect(config.title).toBe('Einnahmen 2026 je Kategorie und Monat in €: Budget');
+    });
+  });
+
   it('leaves a future month empty in the views of the booked amount and the difference', () => {
     const june: Book = { ...book, today: '2026-06-15' };
     const rows = categoryRows(june, 'expense');

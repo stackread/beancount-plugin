@@ -75,6 +75,15 @@ export function planPeriod(plan: ForecastPlan): Period {
   return { from: plan.first_month, to: planEnd(plan) };
 }
 
+/**
+ * The plan that the block of the source of the budget names (spec #453, D10): the active plan when
+ * a budget month of the period is at or after its first month. Else `null`: the budget months come
+ * from entries of the book that this plan did not write.
+ */
+export function planOfBudget<P extends Pick<ActivePlan, 'first_month'>>(plan: P | null, budgetMonths: IsoMonth[]): P | null {
+  return plan && budgetMonths.some((month) => month >= plan.first_month) ? plan : null;
+}
+
 function inPlan(plan: ForecastPlan, month: IsoMonth): boolean {
   return month >= plan.first_month && month <= planEnd(plan);
 }

@@ -68,10 +68,11 @@ const DRAFT = 'Schuldenfrei in 2 Jahren';
  * The pictures with the same rules and the same draft share one Testbuch.
  */
 const PICTURES = [
-  // README, and docs/guides/see-where-your-money-goes.md, step 4: the spending of each month against the budget.
+  // README, and docs/guides/see-where-your-money-goes.md, step 4: the spending of each month. The Testbuch has no
+  // plan, so the page has the callout „Noch kein Budget“ and the chart has no budget line (spec #453).
   // It ends just below the panel of the chart.
-  { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 680 },
-    crop: { x: 0, y: 0, width: 768, height: 592 } },
+  { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 760 },
+    crop: { x: 0, y: 0, width: 768, height: 676 } },
   // docs/guides/see-where-your-money-goes.md, step 2: the menu, the button of the period and the chart of „Übersicht“.
   { name: 'app-overview', hash: '#budget/uebersicht', viewport: { width: 768, height: 860 },
     crop: { x: 0, y: 0, width: 768, height: 781 } },

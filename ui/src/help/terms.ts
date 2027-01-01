@@ -90,11 +90,15 @@ export const TERMS = {
     term: 'Unterschied zum Budget',
     definition: 'Erwartet bis Jahresende minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
   },
-  /** The tables of "Budget › Übersicht": the budget of a period (`periodRows()` of src/budget/model.ts). */
+  /**
+   * The tables of "Budget › Übersicht" and "Budget › Forecast": the budget of a period
+   * (`periodRows()` of src/budget/model.ts, `forecastRows()` of src/budget/forecast.ts). It tells
+   * the source of the budget, with and without an active plan (spec #453, D5).
+   */
   budgetOfPeriod: {
     term: 'Budget',
     definition:
-      'Der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.',
+      'Der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.',
   },
   /** The table of the expenses of "Budget › Übersicht". */
   spentInPeriod: {
@@ -116,12 +120,6 @@ export const TERMS = {
   differenceToBudgetOfIncome: {
     term: 'Unterschied zum Budget',
     definition: 'Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
-  },
-  /** The tables of "Budget › Forecast": the budget of the plan (`forecastRows()` of src/budget/forecast.ts). */
-  budgetOfPlan: {
-    term: 'Budget',
-    definition:
-      'Der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen. Der laufende Monat zählt mit seinem ganzen Budget.',
   },
   /** The tables of "Budget › Forecast". */
   bookedInPeriod: {

@@ -1410,9 +1410,8 @@ Returns these values:
 
 The tool uses these defaults:
 
-- The budget comes from the `custom "plan"` entries of the year. Without such an entry, each month
-  gets the monthly average of the year before. Without a transaction in the year before, the
-  budget is 0.
+- The budget comes only from the `custom "plan"` entries of the year. An approved plan writes
+  them. Without such an entry, the budget is 0 for each category and each month.
 - The schedules come from the `custom "schedule"` entries. Without such an entry, the tool finds
   the monthly payments of the last 4 complete months.
 - The tool cuts each account to 3 levels, for example `Expenses:Wohnen:Miete`.

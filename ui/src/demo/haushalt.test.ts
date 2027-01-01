@@ -84,7 +84,8 @@ describe('demoHousehold', () => {
     const [opening] = all;
     const transactions = all.filter((entry) => entry.date >= '2026-01-01');
     // The other transactions before the year give the other accounts their opening balances.
-    expect(all.filter((entry) => entry.date < '2026-01-01')).toHaveLength(4);
+    // The depot has 4 of them, one for each position (spec #452).
+    expect(all.filter((entry) => entry.date < '2026-01-01')).toHaveLength(7);
     expect(book.entries.filter((entry) => entry.date < '2026-01-01' && isOfBroker(entry) && entry.type === 'transaction')).toHaveLength(2);
     // The first transaction gives the current account the opening balance of the report.
     expect([opening.date < '2026-01-01', opening.postings]).toEqual([
@@ -150,8 +151,17 @@ describe('demoHousehold', () => {
     const closed = accounts.filter((account) => account.close !== null);
     expect(closed.map((account) => [account.account, account.balance])).toEqual([[DEMO_CLOSED_ACCOUNT, 0]]);
     const depot = accounts.find((account) => account.account === DEMO_DEPOT)!;
-    expect(depot.units).toEqual([{ amount: 12, currency: 'FONDS' }]);
-    expect(depot.balance).toBe(12 * DEMO_PRICES.FONDS);
+    // 4 positions in the order of their codes, so that the tree shows an account with more
+    // than one position (spec #452).
+    expect(depot.units).toEqual([
+      { amount: 3.5, currency: 'AKTIEA' },
+      { amount: 40, currency: 'AKTIEB' },
+      { amount: 12, currency: 'FONDS' },
+      { amount: 0.25, currency: 'GOLD' },
+    ]);
+    const value = depot.units.reduce((sum, unit) => sum + unit.amount * DEMO_PRICES[unit.currency], 0);
+    expect(depot.balance).toBe(Math.round(value * 100) / 100);
+    expect(depot.balance).toBe(2663.15);
     const securities = accounts.find((account) => account.account === DEMO_BROKER_SECURITIES)!;
     expect(accounts.filter((account) => account.units.length > 0)).toEqual([securities, depot]);
   });
@@ -177,10 +187,10 @@ describe('demoHousehold', () => {
     expect(cash.balance).toBeLessThan(3000);
   });
 
-  it('has a price for each month end: "ETF" from the month before the demo year, "FONDS" only from Jänner', () => {
+  it('has a price for each month end: "ETF" from the month before the demo year, each position of the depot only from Jänner', () => {
     const monthsOf = (currency: string) => DEMO_PRICE_HISTORY.filter((item) => item.currency === currency).map((item) => item.date.slice(0, 7));
     expect(monthsOf('ETF')).toEqual(['2025-12', ...DEMO_MONTHS]);
-    expect(monthsOf('FONDS')).toEqual(DEMO_MONTHS);
+    for (const unit of ['FONDS', 'AKTIEA', 'AKTIEB', 'GOLD']) expect(monthsOf(unit)).toEqual(DEMO_MONTHS);
     expect(DEMO_PRICE_HISTORY.map((item) => item.date)).toEqual(DEMO_PRICE_HISTORY.map((item) => item.date).sort());
     // The price of a complete month is on its last day. The running month has the last booked day.
     for (const item of DEMO_PRICE_HISTORY) {
@@ -219,8 +229,8 @@ describe('demoHousehold', () => {
         }
       }
     }
-    // "FONDS" of the depot and "ETF" of the broker.
-    expect(positions).toBeGreaterThanOrEqual(2);
+    // The 4 positions of the depot and "ETF" of the broker.
+    expect(positions).toBeGreaterThanOrEqual(5);
     // A new position needs a price for each month end of the demo year. Else its row has no line.
     expect(missing).toEqual([]);
   });
@@ -269,8 +279,8 @@ describe('demoHousehold', () => {
     expect(before).toEqual({ month: '2025-12', balance: null });
     expect(year.map((item) => item.month)).toEqual(DEMO_MONTHS);
     expect(year.every((item) => item.balance !== null && item.balance > 0)).toBe(true);
-    // 12 units at 116,40 at the end of Jänner.
-    expect(year[0].balance).toBe(1396.8);
+    // The 4 positions at the prices of the end of Jänner.
+    expect(year[0].balance).toBe(2557.15);
   });
 
   it('has month ends that agree with the balance checks: a check on the first day of a month is the month end before it', () => {

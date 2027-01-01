@@ -137,6 +137,11 @@ export interface BalanceWarning {
 /** The cause (E-13) when the variable expenses take more from the account than the planned payments. */
 export const VARIABLE_CAUSE = 'Bis dahin senken die variablen Ausgaben laut Budget den Kontostand mehr als die kommenden Zahlungen.';
 
+/** The recommendation (E-14) when a payment or the variable expenses lower the balance. */
+const MOVE_PAYMENT = 'Verschiebe eine Zahlung oder bring Geld auf das Girokonto.';
+/** The recommendation (E-14) when no payment and no variable expenses are before the low balance. */
+const ADD_MONEY = 'Bring Geld auf das Girokonto.';
+
 /**
  * The warning when the expected balance goes below zero within the horizon, or `null`. `days`,
  * `payments` and `variable` are the results of `dailyBalance()`, `upcomingPayments()` and
@@ -144,6 +149,9 @@ export const VARIABLE_CAUSE = 'Bis dahin senken die variablen Ausgaben laut Budg
  * zero, so the user sees when the problem starts. A later and lower balance is in the chart.
  * The cause is the larger sum up to that day (spec #119, Q2): the planned payments, then the text
  * names the largest one, or the variable expenses by budget.
+ * Without variable expenses up to that day, for example in a year without a budget, the text does
+ * not name them (ticket #704 of spec #453): it names the largest payment. Without a payment, it
+ * has no cause and only the recommendation to add money.
  */
 export function balanceWarning(
   days: BalanceDay[],
@@ -155,12 +163,12 @@ export function balanceWarning(
   const from = days.find((day) => day.expected)?.date ?? low.date;
   const planned = plannedOutflowsUntil(payments, low.date);
   const largest = largestPaymentBefore(payments, low.date);
+  const variableSum = variableExpensesUntil(variable, from, low.date);
+  const title = `Kontostand sinkt im ${formatMonth(low.date)} auf ${formatWholeAmount(low.value)}`;
+  if (!largest && variableSum <= 0) return { title, body: ADD_MONEY };
   const cause =
-    largest && planned > variableExpensesUntil(variable, from, low.date)
+    largest && (planned > variableSum || variableSum <= 0)
       ? `Die größte Zahlung davor ist „${largest.category}“ am ${formatLongDate(largest.date)} mit ${formatWholeAmount(Math.abs(largest.amount))}.`
       : VARIABLE_CAUSE;
-  return {
-    title: `Kontostand sinkt im ${formatMonth(low.date)} auf ${formatWholeAmount(low.value)}`,
-    body: `${cause} Verschiebe eine Zahlung oder bring Geld auf das Girokonto.`,
-  };
+  return { title, body: `${cause} ${MOVE_PAYMENT}` };
 }

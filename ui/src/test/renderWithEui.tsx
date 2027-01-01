@@ -4,10 +4,19 @@ import { render } from '@testing-library/react';
 import { EuiContext, EuiProvider } from '@elastic/eui';
 import { euiI18nMapping } from '../i18n';
 
-export function renderWithEui(ui: ReactElement) {
-  return render(
+/**
+ * The component inside the two providers. `rerender` of the result of `renderWithEui` replaces the
+ * providers too, so each element mounts again. A test that must keep the elements of the page
+ * gives `rerender` the result of this function.
+ */
+export function withEui(ui: ReactElement) {
+  return (
     <EuiProvider colorMode="light">
       <EuiContext i18n={{ mapping: euiI18nMapping }}>{ui}</EuiContext>
-    </EuiProvider>,
+    </EuiProvider>
   );
+}
+
+export function renderWithEui(ui: ReactElement) {
+  return render(withEui(ui));
 }

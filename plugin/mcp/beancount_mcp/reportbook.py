@@ -25,8 +25,8 @@ TypeScript types from them. Add a field for a new need. Do not change a field.
   "Fixkosten" for an Expenses account with a schedule and "Variabel" for each other account. The
   metadata `gruppe:` on the open directive of an expense account sets a different group.
 - budget: 12 values for each category from the entries
-  `2026-01-01 custom "plan" Expenses:Lebensmittel "2026-03" 400 EUR` of the year. If the year has
-  no such entry, each month gets the monthly average of the year before.
+  `2026-01-01 custom "plan" Expenses:Lebensmittel "2026-03" 400 EUR` of the year. A month without
+  such an entry has the budget 0. If the year has no such entry, the budget is 0 for each category.
 - schedules: the entries `2026-01-01 custom "schedule" Expenses:Wohnen:Miete 1150.00 EUR` with the
   metadata `payee:`, `day:`, `months: "1,4,7,10"` and `year:` (a single payment). Defaults: the
   last part of the account, the day of the entry, each month. A later entry for the same account
@@ -508,15 +508,6 @@ def read_custom(entries, year: int, depth: int, notes: list[str]):
     return budget, schedules, book_notes
 
 
-def average_budget(flows: list[Flow], year: int) -> dict[str, list[Decimal]]:
-    """For each category, 12 times the monthly average of the year before `year`."""
-    totals: dict[str, Decimal] = defaultdict(Decimal)
-    for flow in flows:
-        if flow.date.year == year - 1:
-            totals[flow.account] += amount_of(flow)
-    return {account: [total / 12] * 12 for account, total in totals.items() if total > 0}
-
-
 def labels_of(accounts: list[str]) -> dict[str, str]:
     """The last part of each account, or the last two parts when two accounts end the same."""
     last = [account.split(":")[-1] for account in accounts]
@@ -818,12 +809,7 @@ def build(path: str | Path, bank: str = "", *, year: int | None = None, today: d
     budget, schedules, book_notes = read_custom(entries, year, depth, notes)
     found_schedules = not schedules
     if not budget:
-        budget = average_budget(flows, year)
-        notes.append(
-            f'The book has no custom "plan" entry for {year}. '
-            + (f"The budget is the monthly average of {year - 1}." if budget
-               else f"It has no transaction in {year - 1}, so the report has no budget.")
-        )
+        notes.append(f'The book has no custom "plan" entry for {year}, so the report has no budget.')
     if not schedules:
         schedules = find_schedules(flows, today)
         notes.append(
