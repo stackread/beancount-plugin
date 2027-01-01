@@ -519,7 +519,15 @@ def test_usual_month_refuses_a_saving_account_that_is_not_open(ledger):
         debt_plan_book.usual(ledger, ["Assets:Gibt:Es:Nicht"], today=TODAY)
 
 
-def test_server_tool_usual_month_returns_the_model(book, ledger):
+def test_server_tool_usual_month_returns_the_model(book, ledger, monkeypatch):
+    # The tool reads the date of today. Without a fixed date, December 2026 is a complete month
+    # from 2027-01-01, and the saving account is then not in each month of the average.
+    class Today(datetime.date):
+        @classmethod
+        def today(cls):
+            return TODAY
+
+    monkeypatch.setattr(debt_plan_book, "date", Today)
     result = book.usual_month([SAVING])
     assert isinstance(result, debt_plan.UsualMonth)
     assert SAVING in {category.account for category in result.categories}
