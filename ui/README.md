@@ -51,18 +51,19 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional callout, optional metric row, `ListTable`. A list without items shows only the empty state, without the page header (ST-3). It keeps the search text in the URL hash ([Search text in the URL](#search-text-in-the-url)). Optional: `headerBadge` shows a badge in the page header, for example "Testbuch", and `banner` shows content above the list or above the empty state, for example `LoadErrorBanner`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ListFilter`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details, the question-mark icon of a column with `help` ([The help folder](#the-help-folder)). |
-| `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
+| `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, the clause of a filter button, and `VALUE_EXAMPLES`, one example of each value format. |
 | `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. |
 | `src/list/SuggestField.tsx` | `SuggestField`: the search field of `TableToolbar` with its list of suggestions (H-36): the keys and roles of a combobox, and the last entry "Suchsyntax anzeigen". |
 | `src/list/suggestions.ts` | The suggestions without EUI: `suggest()` (the fields, operators, values or formats for the word at the cursor) and `applySuggestion()` (the text and the cursor after a selection). |
 | `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with its suggestions, the date button and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `src/list/DateControl.tsx` | `DateControl`: the date button of `TableToolbar` with its popover (FL-8): the ranges, two fields for days or months, and "Zeitraum zurücksetzen". |
+| `src/list/RangeParts.tsx` | The common parts of `DateControl` and `PeriodControl` (FL-8): `RangeList` with one mark (`useMarkedRange()`), `MonthFields` (more than 12 options: a field for the month and a field for the year) and `useRangePopover()` (the focus after a selection). |
 | `src/list/dateRange.ts` | The rules of the date button without EUI: `readDateCondition()` and `writeDateRange()` (the range in the search text), `clearDateConditions()`, `namedRanges()` and `rangesWithRows()` (the ranges), `dateRangeText()`. |
 | `src/list/calendarLocale.ts` | `CALENDAR_LOCALE`: the Austrian locale of moment for the calendar of `EuiDatePicker`. The global locale of moment stays English, because the charts use moment too. |
 | `src/list/ToolbarFilters.tsx` | `ToolbarFilters`: the filter buttons of `TableToolbar`, a menu of values or a toggle for one value (FL-9). |
-| `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. `src/budget/search.ts` uses the rules of the toggles too. |
-| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
-| `src/list/hashQuery.ts` | The search text in the URL hash. `readHashParam()`, `withHashParam()` and `writeHashParam()` read and write a named parameter. For `q`: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `writeHashQuery()`. `replaceHash()`, `keepHashQuery()`. |
+| `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. |
+| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` uses it. The toggles in `ToolbarFilters.tsx` use only `useLastValidQuery()`, the query without the error. |
+| `src/list/hashQuery.ts` | The search text in the URL hash. `readHashParam()`, `withHashParam()` and `writeHashParam()` read and write a named parameter. For the parameter `q` (`SEARCH_PARAM`): `splitHashQuery()` and `withHashQuery()`. `replaceHash()`, `keepHashQuery()`. |
 | `src/list/useHashParam.ts` | `useHashParam(name)`: a named parameter of the hash as the state of a page. See [Search text in the URL](#search-text-in-the-url). |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
@@ -845,9 +846,11 @@ action. A list needs no configuration for it:
 - The user can resize the flyout from 320 px to `SYNTAX_HELP_MAX_WIDTH` (640 px) with the mouse or
   the arrow keys. The handle has a German name (`src/i18n.ts`).
 - The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
-  the flyout or on no element. The close button "Suchsyntax schließen" at the upper
-  right also closes it. The flyout has no footer (V31). The focus goes back to the search field, and
+  the flyout, in the search field with its error line, or on no element. Escape in the open
+  suggestions closes only the suggestions. The close button "Suchsyntax schließen" at the upper
+  right also closes the flyout. The flyout has no footer (V31). The focus goes back to the search field, and
   the suggestions stay closed (`returnFocus`).
+- A page with two toolbars shows one reference: the second one closes the first one.
 - One flyout shows next to the list. The flyout closes when the details of a row open
   (`openItemId`). Give `onCloseItem` together with `onOpenItem`: "Suchsyntax anzeigen" closes the
   details before it opens the flyout.
