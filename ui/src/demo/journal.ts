@@ -11,7 +11,7 @@ export const DEMO_CLOSED_ACCOUNT = 'Assets:Bank:Sparbuch';
 
 /** The account that gives the current account its first balance. */
 export const DEMO_OPENING_ACCOUNT = 'Equity:Opening-Balances';
-/** An account in units of a fund (F-6). */
+/** An account with 4 positions in units: a fund, 2 shares and gold (F-6). */
 export const DEMO_DEPOT = 'Assets:Depot';
 /** The credit card of the demo household. */
 export const DEMO_CREDIT_CARD = 'Liabilities:Kreditkarte';
@@ -19,17 +19,21 @@ export const DEMO_CREDIT_CARD = 'Liabilities:Kreditkarte';
 export const DEMO_LOAN = 'Liabilities:Kredit';
 
 /** The price in euro of each unit that the demo household has: the price on the last booked day. */
-export const DEMO_PRICES: Readonly<Record<string, number>> = { FONDS: 123.55 };
+export const DEMO_PRICES: Readonly<Record<string, number>> = { FONDS: 123.55, AKTIEA: 41.2, AKTIEB: 12.75, GOLD: 2105.4 };
 
 /**
  * The opening balances of the other accounts on the day of the opening entry, each against the
- * opening account. The depot has 12 units of a fund that cost 1,400 EUR in total. The type
- * `Posting` has no cost, so the depot entry does not balance in each currency as in Beancount.
+ * opening account. The depot has 12 units of a fund that cost 1,400 EUR in total, and 3 more
+ * positions, so that the tree of the accounts shows an account with 4 positions (spec #452). The
+ * type `Posting` has no cost, so a depot entry does not balance in each currency as in Beancount.
  */
 const OPENING_BALANCES: Array<{ id: string; text: string; posting: Posting; equity: number }> = [
   { id: 'e-1', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 12, currency: 'FONDS' }, equity: -1400 },
   { id: 'e-2', text: 'Kreditkarte zum Jahresbeginn', posting: { account: DEMO_CREDIT_CARD, amount: -312.4, currency: 'EUR' }, equity: 312.4 },
   { id: 'e-3', text: 'Kredit zum Jahresbeginn', posting: { account: DEMO_LOAN, amount: -18000, currency: 'EUR' }, equity: 18000 },
+  { id: 'e-4', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 3.5, currency: 'AKTIEA' }, equity: -140 },
+  { id: 'e-5', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 40, currency: 'AKTIEB' }, equity: -500 },
+  { id: 'e-6', text: 'Depot zum Jahresbeginn', posting: { account: DEMO_DEPOT, amount: 0.25, currency: 'GOLD' }, equity: -520 },
 ];
 
 /** The type of an account from the first part of its name. Equity has none: the data have no Equity account. */

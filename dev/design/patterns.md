@@ -559,6 +559,13 @@ one page: pagination cuts the groups apart (PG-13).
      tabular numerals, and no amount is cut (PG-4 to PG-7). A group row has the sum of its group
      only if the sum has a meaning (PG-8). A column title with a special term, for example
      "Saldo", has a question-mark icon with the definition in a tooltip (H-4, H-4b).
+     - A name wraps only between words and never breaks inside a word: the EUI class
+       `eui-textBreakNormal` (PG-5). When the tree is narrower than the longest word and the
+       amount, it scrolls horizontally (PG-6).
+     - An amount stays on one line. A row can show positions under its amount, for example
+       "12 FONDS" (F-6). Each position stays whole, and the note wraps between positions.
+     - A parent row with an amount shows no positions: its value in euro is enough. A parent row
+       without an amount shows them, so that the empty amount has a reason.
   3. An optional text line that tells which amount a row shows (F-11, H-35).
   4. Empty state in place of the table (ST-1).
 - **Keyboard and roles:** the roles of a tree grid, one tab stop for the rows and the arrow keys

@@ -25,7 +25,7 @@ const rows: TreeTableRow[] = [
           { id: 'alt', name: 'Altes Sparbuch', amount: 0, badge: 'Geschlossen' },
         ],
       },
-      { id: 'depot', name: 'Depot', amount: 1482.6, amountNote: `12${NBSP}FONDS` },
+      { id: 'depot', name: 'Depot', amount: 1482.6, amountNotes: [`12${NBSP}FONDS`] },
       { id: 'karte', name: 'Kreditkarte', amount: -312.4 },
     ],
   },
@@ -132,6 +132,43 @@ describe('TreeTable (PT-17)', () => {
     expect(row('Depot').querySelector('td')!.textContent).toBe(`1.482,60${NBSP}€12${NBSP}FONDS`);
     expect(subject('token-bank', row('Bank'))).toHaveLength(1);
     expect(within(row('Altes Sparbuch')).getByText('Geschlossen')).toHaveClass('euiBadge__text');
+  });
+
+  it('breaks a name only between words, and keeps the amount and each position whole (PG-5, F-6, spec #452)', () => {
+    const depot: TreeTableRow = { id: 'depot', name: 'Depot', amount: 2663.15, amountNotes: [`3,50${NBSP}AKTIEA`, `12${NBSP}FONDS`] };
+    renderWithEui(<TreeTable rows={[depot]} texts={texts} />);
+    const name = row('Depot').querySelector('[data-tree-name]')!;
+    expect(name).toHaveClass('eui-textBreakNormal');
+    expect(name).not.toHaveClass('eui-textBreakWord');
+    const cell = row('Depot').querySelector('td')!;
+    // The amount is its own no-wrap element: the note wraps below it, not inside it.
+    expect(cell.querySelector('.eui-textNumber.eui-textNoWrap')!.textContent).toBe(`2.663,15${NBSP}€`);
+    const notes = [...cell.querySelectorAll('[data-tree-note]')];
+    expect(notes.map((note) => note.textContent)).toEqual([`3,50${NBSP}AKTIEA,`, `12${NBSP}FONDS`]);
+    notes.forEach((note) => expect(note).toHaveClass('eui-textNoWrap'));
+    // No no-wrap element holds 2 positions: the note can wrap between them.
+    expect(notes[0].closest('.eui-textNoWrap')).toBe(notes[0]);
+    expect(cell.textContent).toBe(`2.663,15${NBSP}€3,50${NBSP}AKTIEA, 12${NBSP}FONDS`);
+  });
+
+  it('shows no position on a parent row with an amount, and the positions on a parent row without one (spec #452)', () => {
+    const notes = [`300${NBSP}CHF`, `12${NBSP}FONDS`];
+    const tree: TreeTableRow[] = [
+      { id: 'konten', name: 'Konten', amount: 1482.6, amountNotes: notes, children: [{ id: 'depot', name: 'Depot', amount: 1482.6, amountNotes: notes }] },
+      { id: 'ohne', name: 'Ohne Kurs', amount: null, amountNotes: notes, children: [{ id: 'fremd', name: 'Fremdwährung', amount: null, amountNotes: notes }] },
+    ];
+    renderWithEui(<TreeTable rows={tree} texts={texts} />);
+    const cell = (name: string) => row(name).querySelector('td')!;
+    expect(cell('Konten').textContent).toBe(`1.482,60${NBSP}€`);
+    expect(cell('Konten').querySelector('[data-tree-note]')).toBeNull();
+    // A closed parent row does not get its positions back.
+    fireEvent.click(screen.getByRole('button', { name: 'Konten zuklappen' }));
+    expect(cell('Konten').textContent).toBe(`1.482,60${NBSP}€`);
+    fireEvent.click(screen.getByRole('button', { name: 'Konten aufklappen' }));
+    expect(cell('Depot').querySelectorAll('[data-tree-note]')).toHaveLength(2);
+    // Without a value in euro, the positions are the only content of the cell.
+    expect(cell('Ohne Kurs').textContent).toBe(`300${NBSP}CHF, 12${NBSP}FONDS`);
+    expect(cell('Fremdwährung').textContent).toBe(`300${NBSP}CHF, 12${NBSP}FONDS`);
   });
 
   it('shows a row of the first level in bold, and an empty cell for a row without an amount (PG-23)', () => {
