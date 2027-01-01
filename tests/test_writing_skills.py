@@ -1,11 +1,12 @@
-"""The two writing skills of this repository (spec #598, ticket #614, ADR 0585).
+"""The own skills of this repository: two writing skills and review-spec (specs #598 and #680, ADR 0585).
 
 These tests fail when .claude/skills/ holds an own skill that this file does not name, when a copied
 skill is missing, when an agent cannot start a writing skill by itself or cannot see its reader in the
-description, when a page template has no link, when a file that agents must read does not name both
-skills, when a section whose rules moved holds rules again, or when the notice of a source is missing.
+description, when an agent can start review-spec by itself, when a page template has no link, when a
+file that agents must read does not name both writing skills, when a section whose rules moved holds
+rules again, or when the notice of a source is missing.
 
-tests/test_docs.py checks each relative link and each anchor of the two skills (LINKED_DOCS).
+tests/test_docs.py checks each relative link and each anchor of the three skills (LINKED_DOCS).
 """
 
 from __future__ import annotations
@@ -20,6 +21,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / ".claude" / "skills"
 # Name of the skill → the first words of its description, which name its reader.
 WRITING_SKILLS = {"write-user-docs": "End users:", "write-dev-docs": "Developers and agents:"}
+# Only the developer starts this skill: the review of a spec is optional. The one exception is a spec in a
+# roadmap: its session reads the file of the skill through its path (spec #680, Q6).
+REVIEW_SKILL = "review-spec"
+OWN_SKILLS = {*WRITING_SKILLS, REVIEW_SKILL}
 USER_TEMPLATES = SKILLS / "write-user-docs" / "templates"
 LANGUAGE = ROOT / "dev" / "language-standard.md"
 DOCS_MODULE = ROOT / "dev" / "language-standard" / "docs.md"
@@ -37,12 +42,12 @@ def _section(path: Path, heading: str) -> str:
     return match.group(1)
 
 
-def test_the_folder_holds_the_copied_skills_and_the_two_own_skills() -> None:
+def test_the_folder_holds_the_copied_skills_and_the_own_skills() -> None:
     copied = set(json.loads(_text(ROOT / "skills-lock.json"))["skills"])
     present = {path.parent.name for path in SKILLS.glob("*/SKILL.md")}
-    assert present - copied == set(WRITING_SKILLS), (
+    assert present - copied == OWN_SKILLS, (
         "The own skills are the skills that skills-lock.json does not name. ADR 0585 allows only "
-        f"{sorted(WRITING_SKILLS)}, the folder has {sorted(present - copied)}.")
+        f"{sorted(OWN_SKILLS)}, the folder has {sorted(present - copied)}.")
     assert copied <= present, f"Copied skills without a folder: {sorted(copied - present)}"
 
 
@@ -55,6 +60,16 @@ def test_an_agent_can_start_the_skill_and_sees_its_reader(name: str, reader: str
     assert re.search(rf'^description: "?{re.escape(reader)}', front, re.M), (
         f"{name}/SKILL.md: the description must start with its reader, \"{reader}\".")
     assert "disable-model-invocation" not in front, f"An agent must be able to start {name}."
+
+
+def test_only_the_developer_starts_the_review_of_a_spec() -> None:
+    front = _text(SKILLS / REVIEW_SKILL / "SKILL.md").split("---\n")[1]
+    assert re.search(rf"^name: {REVIEW_SKILL}$", front, re.M), "review-spec/SKILL.md: wrong name."
+    assert re.search(r"^disable-model-invocation: true$", front, re.M), (
+        "The review is optional: only the developer starts review-spec. The one exception is a spec in a "
+        "roadmap. Its session reads the file through its path, so the front matter keeps this line.")
+    assert f".claude/skills/{REVIEW_SKILL}/SKILL.md" in _text(ROOT / "AGENTS.md"), (
+        "AGENTS.md must name the path of review-spec, for an agent that does not load skills.")
 
 
 def test_each_page_template_has_a_link() -> None:
