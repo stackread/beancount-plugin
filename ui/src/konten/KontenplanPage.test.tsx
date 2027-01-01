@@ -20,7 +20,6 @@ import {
   KontenplanPage,
   NO_ENTRIES_IN_PERIOD,
   SHOW_THIS_YEAR,
-  countText,
   explanationText,
   kontenplanHash,
   periodOfHash,
@@ -102,9 +101,7 @@ describe('KontenplanPage helpers', () => {
     expect(selectedIdOf('100%')).toBe('100%');
   });
 
-  it('writes the count line and the text under the tree (TB-2, F-11)', () => {
-    expect(countText(15)).toBe('15 Konten und Kategorien');
-    expect(countText(1)).toBe('1 Konto oder Kategorie');
+  it('writes the text under the tree (F-11)', () => {
     expect(explanationText('2026-12-07')).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Jänner–Dezember 2026.');
     expect(explanationText('2026-12-07', { from: '2026-07', to: '2026-12' })).toBe('Konten: Saldo am 07.12.2026. Kategorien: Summe für Juli–Dezember 2026.');
     // H-35: a text line has 2 sentences at maximum.
@@ -119,6 +116,95 @@ describe('KontenplanPage helpers', () => {
     expect(rowHash('Assets:Bank:Giro', { from: '2026-07', to: '2026-12' })).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
     expect(rowHash(undefined, { from: '2026-07', to: '2026-12' })).toBe('#konten/kontenplan?von=2026-07&bis=2026-12');
     expect(rowHash('Assets:Bank:Giro', undefined)).toBe('#konten/kontenplan/Assets:Bank:Giro');
+  });
+
+  it('keeps the search text of the tree in the links of the tree (spec #451)', () => {
+    expect(rowHash('Assets:Bank:Giro', undefined, 'saldo>100')).toBe('#konten/kontenplan/Assets:Bank:Giro?baum=saldo%3E100');
+    expect(rowHash(undefined, { from: '2026-07', to: '2026-12' }, 'giro')).toBe('#konten/kontenplan?von=2026-07&bis=2026-12&baum=giro');
+  });
+});
+
+describe('Page "Kontenplan": search in the tree (spec #451, ticket #687)', { timeout: 30000 }, () => {
+  const treeField = () => screen.getByRole('combobox', { name: 'Konten und Kategorien durchsuchen' });
+  const entryField = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' });
+  const names = () => [...tree().querySelectorAll('[data-tree-name]')].map((cell) => cell.textContent);
+  const count = () => document.querySelector('[data-test-subj="treeTableCount"] p')?.textContent;
+  const total = countRows(shownTree(demoTree, false));
+  const search = async (field: HTMLElement, text: string) => {
+    await userEvent.click(field);
+    await userEvent.paste(text);
+  };
+
+  it('has two search fields with different names', async () => {
+    await renderPage();
+    expect(treeField()).not.toBe(entryField());
+    expect(screen.getAllByRole('combobox', { name: /durchsuchen$/ })).toHaveLength(2);
+  });
+
+  it('writes the text into `baum` and shows the match with its parents and the full sums', async () => {
+    await renderPage('#konten/kontenplan?von=2026-07&bis=2026-12&q=miete');
+    const bank = textOf(treeRow('Bank'));
+    await search(treeField(), 'giro');
+    expect(window.location.hash).toBe('#konten/kontenplan?von=2026-07&bis=2026-12&q=miete&baum=giro');
+    expect(names()).toEqual(['Konten', 'Bank', 'Giro']);
+    expect(count()).toBe(`1 von ${total} Konten und Kategorien`);
+    expect(textOf(treeRow('Bank'))).toBe(bank);
+    expect(entryField()).toHaveValue('miete');
+  });
+
+  it('reads `baum` from the address, and the search of the entries does not change it', async () => {
+    await renderPage('#konten/kontenplan?baum=giro');
+    expect(treeField()).toHaveValue('giro');
+    expect(entryField()).toHaveValue('');
+    await search(entryField(), 'miete');
+    expect(window.location.hash).toBe('#konten/kontenplan?baum=giro&q=miete');
+    expect(names()).toEqual(['Konten', 'Bank', 'Giro']);
+  });
+
+  it('keeps `baum` and the period and drops `q` with a click on a row and with "Alle Konten anzeigen"', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan?von=2026-07&bis=2026-12&q=miete&baum=giro');
+    await user.click(treeRow('Giro').querySelector('td')!);
+    const selected = '#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12&baum=giro';
+    await waitFor(() => expect(window.location.hash).toBe(selected));
+    await goTo(selected);
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    expect(treeField()).toHaveValue('giro');
+    expect(names()).toEqual(['Konten', 'Bank', 'Giro']);
+    expect(screen.getByRole('link', { name: 'Alle Konten anzeigen' })).toHaveAttribute('href', '#konten/kontenplan?von=2026-07&bis=2026-12&baum=giro');
+  });
+
+  it('keeps `baum` when the user selects a period', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan?baum=giro');
+    await user.click(screen.getByRole('button', { name: /^Zeitraum auswählen, / }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan?baum=giro&von=2026-11&bis=2026-11'));
+  });
+
+  it('keeps the selected account and its entries when the search does not find it', async () => {
+    await renderPage('#konten/kontenplan/Assets:Bank:Giro?baum=miete');
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    expect(names()).not.toContain('Giro');
+    expect(entryRows().length).toBeGreaterThan(0);
+  });
+
+  it('finds a closed account only with the switch on, also when it is selected', async () => {
+    const user = userEvent.setup();
+    await renderPage('#konten/kontenplan/Assets:Bank:Sparbuch?baum=sparbuch');
+    expect(await screen.findByRole('heading', { name: 'Kein Konto gefunden' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sparbuch', level: 2 })).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Geschlossene Konten anzeigen' }));
+    expect(names()).toEqual(['Konten', 'Bank', 'Sparbuch']);
+    expect(count()).toBe(`1 von ${total + 1} Konten und Kategorien`);
+  });
+
+  it('shows "Kein Konto gefunden", and "Filter zurücksetzen" removes only `baum`', async () => {
+    await renderPage('#konten/kontenplan?q=miete&baum=xyzxyz');
+    const title = screen.getByRole('heading', { name: 'Kein Konto gefunden', level: 3 });
+    await userEvent.click(within(title.closest<HTMLElement>('.euiEmptyPrompt')!).getByRole('button', { name: 'Filter zurücksetzen' }));
+    expect(window.location.hash).toBe('#konten/kontenplan?q=miete');
+    expect(count()).toBe(`${total} Konten und Kategorien`);
   });
 });
 
@@ -189,7 +275,7 @@ describe('Page "Kontenplan": period and chart (ticket #173)', { timeout: 30000 }
   it('keeps the period when the user searches, and the search when the user selects a period (PG-3)', async () => {
     const user = userEvent.setup();
     await renderPage('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12');
-    await user.type(screen.getByRole('combobox'), 'miete');
+    await user.type(screen.getByRole('combobox', { name: 'Einträge durchsuchen' }), 'miete');
     await waitFor(() => expect(window.location.hash).toBe('#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12&q=miete'));
     await user.click(periodButton());
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Letzter Monat' }));
@@ -248,7 +334,7 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     expect(konten).toContain(`12${NBSP}FONDS`);
     expect(textOf(treeRow('Kategorien').querySelector('td')!)).toBe('');
     expect(textOf(treeRow('Ausgaben'))).toContain(formatAmount(findNode(demoTree, 'Expenses')!.amount!));
-    expect(screen.getByText(countText(countRows(shownTree(demoTree, false))))).toBeInTheDocument();
+    expect(screen.getByText(`${countRows(shownTree(demoTree, false))} Konten und Kategorien`)).toBeInTheDocument();
     expect(screen.getByText(explanationText(demo.today))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Alle Konten', level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Alle Konten anzeigen' })).toBeNull();
