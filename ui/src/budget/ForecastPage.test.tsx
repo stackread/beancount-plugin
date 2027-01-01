@@ -1,7 +1,7 @@
 // Tests of the page "Budget > Forecast" (ticket #207 of spec #132: Q1a, V10, V11, V21, V22, V26,
 // V32) and of the callouts of "Übersicht" that need the active plan (V20, V23).
 import { describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BookDataProvider } from '../data/BookData';
 import type { ActivePlan } from '../data/DataSource';
@@ -13,7 +13,7 @@ import type { Book, ReportData } from '../report/types';
 import { stubChartSize } from '../test/chartSize';
 import { expectDataNote } from '../test/dataNote';
 import { FakeSource } from '../test/fakeSource';
-import { renderWithEui } from '../test/renderWithEui';
+import { renderWithEui, withEui } from '../test/renderWithEui';
 import { monthsOf } from './model';
 import { ForecastPage, ForecastView, OverviewView } from './OverviewPage';
 import { forecastChartConfig } from './overviewChart';
@@ -111,7 +111,7 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   it('shows the page header with the period control, then the block of the plan', () => {
     renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
     expect(screen.getByRole('heading', { name: 'Forecast', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('Gebucht bis 07.12.2026.')).toBeInTheDocument();
+    expect(screen.getByText('Gebucht bis 7. Dezember 2026.')).toBeInTheDocument();
     // The default range: "Nächste 12 Monate", from Jänner of the running year.
     expect(screen.getByRole('button', { name: /Jänner 2026–Dezember 2027$/ })).toBeInTheDocument();
     const basis = document.querySelector('[data-test-subj="forecastPlanBasis"]') as HTMLElement;
@@ -240,9 +240,56 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
     expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
   });
 
-  it('shows the callout of old data (Q16)', () => {
+});
+
+describe('ForecastView: the age of the last booking (spec #457)', () => {
+  const LABEL = 'Letzte Buchung anzeigen';
+
+  it('shows no callout of old data, and the information icon after the sentence of the page header', () => {
     renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-13" />);
-    expect(document.querySelector('[data-test-subj="overviewStaleData"]')?.textContent).toContain(`Letzte Buchung vor 6${NBSP}Tagen`);
+    expect(document.querySelector('[data-test-subj="overviewStaleData"]')).toBeNull();
+    expect(screen.queryByText(/Letzte Buchung vor/)).toBeNull();
+    const sentence = screen.getByText('Gebucht bis 7. Dezember 2026.');
+    const button = screen.getByRole('button', { name: LABEL });
+    expect(sentence.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The icon is in the page header, above the block of the plan.
+    const basis = document.querySelector('[data-test-subj="forecastPlanBasis"]') as HTMLElement;
+    expect(button.compareDocumentPosition(basis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.closest('p')).toBeNull();
+  });
+
+  it('opens the popover "Letzte Buchung" with the age of the last booking and the import sentence', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-13" />);
+    await user.click(screen.getByRole('button', { name: LABEL }));
+    const popover = await screen.findByRole('dialog', { name: 'Letzte Buchung' });
+    expect(popover.textContent).toContain(`Die letzte Buchung ist 6${NBSP}Tage her.`);
+    expect(popover).toHaveTextContent('Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.');
+    expect(within(popover).queryByRole('button')).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(screen.getByRole('button', { name: LABEL })).toHaveFocus());
+  });
+
+  it('shows no information icon when today is the last booked day', () => {
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+    expect(screen.getByText('Gebucht bis 7. Dezember 2026.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: LABEL })).toBeNull();
+  });
+
+  it('removes the open popover with its icon when new data are of today; the focus goes to the page title (D7)', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-13" />);
+    await user.click(screen.getByRole('button', { name: LABEL }));
+    const popover = await screen.findByRole('dialog', { name: 'Letzte Buchung' });
+    await waitFor(() => expect(popover.contains(document.activeElement)).toBe(true));
+    const newData: ReportData = { books: [{ ...demoHousehold(), today: '2026-12-13' }], isDemo: true };
+    rerender(withEui(<ForecastView data={newData} plan={demoPlan()} today="2026-12-13" />));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('button', { name: LABEL })).toBeNull();
+    const title = within(screen.getByRole('heading', { name: 'Forecast', level: 1 })).getByText('Forecast');
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(title.tabIndex).toBe(-1);
   });
 });
 

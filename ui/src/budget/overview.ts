@@ -11,10 +11,13 @@
 // src/help/terms.ts, this file holds no definition), TB-2 and PG-13 (the count line), L-11.
 // The states of ticket #206: V5 and V20 (a period without budget months shows only the booked
 // amounts), F-11 (the text line names the budget months when the status uses fewer months than
-// the page), Q16 and ST-2 (the callout of old data, without a button), F-7 (a no-break space
-// between the count and "Tagen").
+// the page).
+// The age of the last booking (spec #457): D4 and F-8 (the sentence of the page header has the
+// long date), D5, H-8 and CR-2 (the title and the accessible name of the information icon), Q16 and
+// ST-2 (the popover has no button: the import is in the chat), F-7 and F-13 (the count helper and
+// a no-break space between the count and "Tage").
 import type { ActivePlan } from '../data/DataSource';
-import { formatCount, formatDate, formatMonth, formatMonthRange, NBSP } from '../format';
+import { formatCount, formatDate, formatLongDate, formatMonth, formatMonthRange, NBSP } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import type { StatusValue } from '../list/types';
 import type { GroupedPeriodTableConfig, PeriodTableGroup } from './GroupedPeriodTable';
@@ -58,12 +61,23 @@ export function budgetMonthsText(months: IsoMonth[], periodMonths: number): stri
   return `Budget und Status zählen nur die Monate mit Budget: ${monthRuns(months).map(periodText).join(', ')}.`;
 }
 
-/** The title of the callout of old data (Q16): "Letzte Buchung vor 6 Tagen", "vor 1 Tag". */
-export function staleDataTitle(days: number): string {
-  return days === 1 ? `Letzte Buchung vor 1${NBSP}Tag` : `Letzte Buchung vor ${formatCount(days)}${NBSP}Tagen`;
+/** The sentence of the page header: "Gebucht bis 7. Dezember 2026." The long date of running text (F-8). */
+export function bookedUntilText(day: string): string {
+  return `Gebucht bis ${formatLongDate(day)}.`;
 }
 
-/** The text of the callout of old data (Q16). No button: the import is in the chat (ST-2). */
+/** The accessible name of the information icon after the sentence of the page header (CR-2). */
+export const LAST_BOOKING_LABEL = 'Letzte Buchung anzeigen';
+
+/** The title of the popover of the information icon (H-8). */
+export const LAST_BOOKING_TITLE = 'Letzte Buchung';
+
+/** Paragraph 1 of the popover: "Die letzte Buchung ist 6 Tage her.", "1 Tag" for one day (F-7). */
+export function lastBookingAgeText(days: number): string {
+  return `Die letzte Buchung ist ${formatCount(days)}${NBSP}${days === 1 ? 'Tag' : 'Tage'} her.`;
+}
+
+/** Paragraph 2 of the popover. The page has no button for it: the import is in the chat (ST-2). */
 export const STALE_DATA_TEXT = 'Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell.';
 
 /** "Dezember 2026" for one month, "Jänner–Dezember 2026" for more (F-10). */
