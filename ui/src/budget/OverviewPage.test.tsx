@@ -29,6 +29,12 @@ import { periodRows } from './model';
 const demo = (): ReportData => ({ books: [demoHousehold()], isDemo: true });
 const withBook = (change: (book: Book) => Book): ReportData => ({ books: [change(demoHousehold())], isDemo: false });
 
+/**
+ * The query of the hash that selects the tab "Zeitraum" (spec #454): the tab with the two tables
+ * of the period. Each test of these tables selects it. OverviewTabs.test.tsx has the tests of the
+ * tabs and of the month table of the first tab.
+ */
+const ZEITRAUM = '?tab=zeitraum';
 const INCOME = 'Einnahmen nach Kategorie, Jänner–Dezember 2026';
 const EXPENSES = 'Ausgaben nach Gruppe und Kategorie, Jänner–Dezember 2026';
 /** EUI marks a part for a test with `data-test-subj`. */
@@ -48,12 +54,13 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
   it('shows the title, the last booked day and no action', () => {
     // A fixed date of today, the last booked day: the list of the buttons does not depend on the
     // day of the run (spec #457).
-    renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
+    renderWithEui(<OverviewView data={demo()} today="2026-12-07" subPath={ZEITRAUM} />);
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Gebucht bis 7. Dezember 2026.')).toBeInTheDocument();
     // The page does not write (ST-2): the only buttons are the period, the search, the filters, the
     // help icons of the column titles and the group buttons. No button "Begriffe anzeigen" (Q11 of
-    // spec #450).
+    // spec #450). The tabs are links (spec #454): OverviewTabs.test.tsx has the list of the tab "Monate".
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Monate', 'Zeitraum']);
     const buttons = screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     expect(buttons).toEqual([
       'Jänner–Dezember 2026',
@@ -73,8 +80,8 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
     ]);
   });
 
-  it('starts with the search, the chart and the tables, not with a row of metrics (AP-1)', () => {
-    const { container } = renderWithEui(<OverviewView data={demo()} />);
+  it('starts with the chart and the panel of the tabs, not with a row of metrics (AP-1)', () => {
+    const { container } = renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(container.querySelector('.euiStat')).toBeNull();
     // The headings: the page title and the title of the chart (ticket #205).
     expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
@@ -86,12 +93,12 @@ describe('OverviewView: page header (PG-1, Q11)', () => {
 
 describe('OverviewView: the demo book (PT-16)', () => {
   it('shows the count line "18 Kategorien" (TB-2)', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
   });
 
   it('shows two tables in one panel: income, then the expense groups (V3)', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     const headers = (name: string) =>
       within(table(name))
         .getAllByRole('columnheader')
@@ -103,7 +110,7 @@ describe('OverviewView: the demo book (PT-16)', () => {
   });
 
   it('shows 4 group rows with the count of their categories', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect([...document.querySelectorAll('[data-test-subj="periodTableGroupRow"]')]).toHaveLength(4);
     expect(rowOf(/^Einnahmen/, INCOME)).toHaveTextContent('Einnahmen (4)');
     expect(rowOf(/^Fixkosten/)).toHaveTextContent('Fixkosten (5)');
@@ -112,7 +119,7 @@ describe('OverviewView: the demo book (PT-16)', () => {
   });
 
   it('shows in each group row the sums of its categories, and in the footer the sums of the expenses', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     const footer = [0, 0, 0];
     for (const [tableName, group] of [
       [INCOME, 'Einnahmen'],
@@ -140,7 +147,7 @@ describe('OverviewView: the demo book (PT-16)', () => {
   });
 
   it('shows "Übrig" without "+" and "Unterschied zum Budget" with a sign (R9, F-4)', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(cellsOf('Internet und Telefon')[2]).toBe(`62${NBSP}€`);
     expect(cellsOf('Miete')[2]).toBe(`0${NBSP}€`);
     expect(cellsOf('Energie')[2]).toBe(`${MINUS}115${NBSP}€`);
@@ -151,7 +158,7 @@ describe('OverviewView: the demo book (PT-16)', () => {
 
   it('marks a category above its budget with the badge "Über Budget", an icon and a tooltip (CR-4, V15)', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     const [budget, spent, , status] = cellsOf('Energie');
     expect(amount(spent)).toBeGreaterThan(amount(budget));
     expect(status).toBe('Über Budget');
@@ -164,7 +171,7 @@ describe('OverviewView: the demo book (PT-16)', () => {
   });
 
   it('shows a status with a text in each expense row, and no status in an income row', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     const labels = Object.values(BUDGET_STATUS).map((value) => value.label);
     for (const row of within(table(EXPENSES)).getAllByRole('row')) {
       if (row.closest('thead, tfoot') || row.getAttribute('data-test-subj') === 'periodTableGroupRow') continue;
@@ -174,7 +181,7 @@ describe('OverviewView: the demo book (PT-16)', () => {
   });
 
   it('shows the count of the categories over the budget in the group row', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(cellsOf(/^Fixkosten/)[3]).toBe('1 über Budget');
     expect(cellsOf(/^Variabel/)[3]).toBe('2 über Budget');
     expect(cellsOf(/^Sparen und Kredit/)[3]).toBe('');
@@ -188,7 +195,7 @@ describe('OverviewView: group rows that collapse', () => {
     ['Space', async (user: ReturnType<typeof userEvent.setup>, button: HTMLElement) => (act(() => button.focus()), user.keyboard(' '))],
   ])('hides the categories of a group with %s and sets aria-expanded to false', async (_, activate) => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(within(table(EXPENSES)).getByRole('rowheader', { name: 'Miete' })).toBeInTheDocument();
     await activate(user, screen.getByRole('button', { name: 'Gruppe Fixkosten einklappen' }));
     expect(screen.getByRole('button', { name: 'Gruppe Fixkosten ausklappen' })).toHaveAttribute('aria-expanded', 'false');
@@ -201,7 +208,7 @@ describe('OverviewView: group rows that collapse', () => {
 
   it('collapses the income group in its own table', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     await user.click(screen.getByRole('button', { name: 'Gruppe Einnahmen einklappen' }));
     expect(within(table(INCOME)).queryByRole('rowheader', { name: 'Familienbeihilfe' })).toBeNull();
     expect(within(table(INCOME)).getAllByRole('row')).toHaveLength(2);
@@ -223,14 +230,14 @@ describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of
   ];
 
   it('has no button "Begriffe anzeigen"', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(screen.queryByRole('button', { name: 'Begriffe anzeigen' })).toBeNull();
     expect(screen.queryByText('Begriffe anzeigen')).toBeNull();
   });
 
   it.each(HELP)('%s: the title "%s" has a help icon with a tooltip that starts with the term', async (tableName, column, text) => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     const icon = helpIcon(column, tableName);
     // H-4: the icon is in the cell of its column title.
     expect(icon.closest('th')).toHaveTextContent(column);
@@ -241,7 +248,7 @@ describe('OverviewView: the definitions of the column titles (H-4 to H-6, Q11 of
 
   it('gives each help icon the keyboard focus, and the focus shows the tooltip (PG-12)', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
+    renderWithEui(<OverviewView data={demo()} today="2026-12-07" subPath={ZEITRAUM} />);
     const icons = HELP.map(([tableName, column]) => helpIcon(column, tableName));
     // The Tab key reaches each icon, in the order of the columns.
     const reached: Element[] = [];
@@ -296,10 +303,12 @@ describe('OverviewView: states', () => {
   it('shows only the expense table for a book without income', () => {
     renderWithEui(
       <OverviewView
+        subPath={ZEITRAUM}
         data={withBook((book) => ({ ...book, categories: book.categories.filter((category) => category.kind === 'expense') }))}
       />,
     );
     expect(screen.getAllByRole('table')).toHaveLength(1);
+    expect(table(EXPENSES)).toBeInTheDocument();
     expect(countLine()).toHaveTextContent(/^14 Kategorien$/);
   });
 
@@ -313,13 +322,13 @@ describe('OverviewView: states', () => {
   });
 
   it('shows the period up to the running month in the names of the tables (Q11)', () => {
-    renderWithEui(<OverviewView data={withBook((book) => ({ ...book, today: '2026-03-10' }))} />);
+    renderWithEui(<OverviewView data={withBook((book) => ({ ...book, today: '2026-03-10' }))} subPath={ZEITRAUM} />);
     expect(screen.getByRole('table', { name: 'Einnahmen nach Kategorie, Jänner–März 2026' })).toBeInTheDocument();
     expect(screen.getByText('Gebucht bis 10. März 2026.')).toBeInTheDocument();
   });
 
   it('shows the error banner of a local book that cannot be read (E-16)', () => {
-    renderWithEui(<OverviewView data={{ ...demo(), loadError: { line: 3 } }} />);
+    renderWithEui(<OverviewView data={{ ...demo(), loadError: { line: 3 } }} subPath={ZEITRAUM} />);
     expect(screen.getByText('Das Buch kann nicht gelesen werden')).toBeInTheDocument();
     expect(screen.getByText(/Bis dahin zeigt die Seite „Übersicht“ das Testbuch\./)).toBeInTheDocument();
     expect(screen.getAllByRole('table')).toHaveLength(2);
@@ -384,7 +393,7 @@ describe('OverviewView: the period (ticket #203, FL-8, PG-3)', () => {
   const button = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
 
   it('shows the running year up to the running month without a period in the hash (Q11)', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     expect(button()).toHaveTextContent('Jänner–Dezember 2026');
     expect(table(EXPENSES)).toBeInTheDocument();
   });
@@ -399,7 +408,7 @@ describe('OverviewView: the period (ticket #203, FL-8, PG-3)', () => {
   });
 
   it('shows the values of the period of the hash (a reload keeps it)', () => {
-    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-11&bis=2026-11" />);
+    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-11&bis=2026-11&tab=zeitraum" />);
     expect(button()).toHaveTextContent(/^November 2026$/);
     const november = 'Ausgaben nach Gruppe und Kategorie, November 2026';
     expect(table(november)).toBeInTheDocument();
@@ -447,7 +456,7 @@ describe('OverviewView: a period without budget months (V5, V20, ticket #206)', 
     }));
 
   it('shows only the booked amounts: no column "Budget", "Übrig" or "Status"', () => {
-    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath={ZEITRAUM} />);
     const headers = (name: string) =>
       within(table(name))
         .getAllByRole('columnheader')
@@ -467,7 +476,7 @@ describe('OverviewView: a period without budget months (V5, V20, ticket #206)', 
   });
 
   it('shows a help icon only at the columns that show', () => {
-    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath={ZEITRAUM} />);
     expect(screen.getByLabelText('Erklärung zu Eingenommen')).toBeInTheDocument();
     expect(screen.getByLabelText('Erklärung zu Ausgegeben')).toBeInTheDocument();
     expect(screen.getAllByLabelText(/^Erklärung zu /)).toHaveLength(2);
@@ -475,10 +484,10 @@ describe('OverviewView: a period without budget months (V5, V20, ticket #206)', 
   });
 
   it('has a search with only the fields that show: a budget field is an error', async () => {
-    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?q=budget%3E0" />);
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?q=budget%3E0&tab=zeitraum" />);
     // The error shows after a pause (E-17). The tables keep each category.
     expect(await screen.findByText(/budget/i, { selector: '.euiFormErrorText' }, { timeout: 3000 })).toBeInTheDocument();
-    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?q=ausgegeben%3E1000" />);
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?q=ausgegeben%3E1000&tab=zeitraum" />);
     expect(screen.getAllByRole('table').length).toBeGreaterThan(0);
   });
 });
@@ -509,7 +518,7 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
   const tableName = 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026';
 
   it('names the budget months in a text line under the tables', () => {
-    renderWithEui(<OverviewView data={data} today="2026-03-10" />);
+    renderWithEui(<OverviewView data={data} today="2026-03-10" subPath={ZEITRAUM} />);
     // H-35: the text line has the form of DataNote.
     expect(expectDataNote('overviewBudgetMonths')).toHaveTextContent(
       'Budget und Status zählen nur die Monate mit Budget: Februar–März 2026.',
@@ -517,13 +526,14 @@ describe('OverviewView: a period with budget entries only in some months (V20, F
   });
 
   it('gives the status of a row only from the budget months', () => {
-    renderWithEui(<OverviewView data={data} today="2026-03-10" />);
+    renderWithEui(<OverviewView data={data} today="2026-03-10" subPath={ZEITRAUM} />);
     // 1.400 € booked in the period, but only 400 € in Februar and März, against a budget of 800 €.
     expect(cellsOf('Lebensmittel', tableName)).toEqual([`800${NBSP}€`, `1.400${NBSP}€`, `${MINUS}600${NBSP}€`, 'Im Budget']);
   });
 
   it('shows no text line when each month of the period has budget entries', () => {
-    renderWithEui(<OverviewView data={data} today="2026-03-10" subPath="?von=2026-02&bis=2026-03" />);
+    renderWithEui(<OverviewView data={data} today="2026-03-10" subPath="?von=2026-02&bis=2026-03&tab=zeitraum" />);
+    expect(screen.getByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Februar–März 2026' })).toBeInTheDocument();
     expect(document.querySelector('[data-test-subj="overviewBudgetMonths"]')).toBeNull();
   });
 });

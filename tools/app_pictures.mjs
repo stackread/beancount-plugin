@@ -73,10 +73,10 @@ const PICTURES = [
   // It ends just below the panel of the chart.
   { name: 'app-yearly-report', hash: '#bericht/ausgaben', viewport: { width: 768, height: 760 },
     crop: { x: 0, y: 0, width: 768, height: 676 } },
-  // docs/guides/see-where-your-money-goes.md, step 2: the menu, the button of the period and the chart of „Übersicht“.
-  // It ends just below the panel of the chart.
-  { name: 'app-overview', hash: '#budget/uebersicht', viewport: { width: 768, height: 860 },
-    crop: { x: 0, y: 0, width: 768, height: 843 } },
+  // docs/guides/see-where-your-money-goes.md, step 2: the menu, the button of the period, the chart of „Übersicht“,
+  // the two tabs and the first rows of the month table (spec #454). It ends below the first row of „Fixkosten“.
+  { name: 'app-overview', hash: '#budget/uebersicht', viewport: { width: 768, height: 1200 },
+    crop: { x: 0, y: 0, width: 768, height: 1167 } },
   // docs/guides/see-where-your-money-goes.md, step 5: the page „Ist“ with the account „Giro“ in its filter „Konto“
   // (spec #459): the chart of the account and its entries below it, without the menu. In a window of less than
   // 1200 px, the table of the entries scrolls and the picture cuts the column „Betrag“.

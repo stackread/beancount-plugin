@@ -87,7 +87,7 @@ the Claude desktop app.
 | You want to | Select |
 | --- | --- |
 | See the plan | „Aktiver Plan“ |
-| See the next months with the plan | „Forecast“, under „Budget“. The dashed lines are the months to come. |
+| See the next months with the plan | „Forecast“, under „Budget“. The dashed lines are the months to come. Below the chart, the tab „Monate“ (months) has the amount of each month. |
 | Take the approval back | „Freigabe rückgängig machen“ (undo the approval) on „Aktiver Plan“. Your budget is as it was before the approval: with your first plan, you have none again. The draft doesn't come back. |
 | Delete a draft that you don't need | „Entwurf löschen“ (delete the draft) on the draft. The app asks you once more, because the draft doesn't come back. |
 

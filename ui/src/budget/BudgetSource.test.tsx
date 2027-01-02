@@ -91,7 +91,8 @@ describe('OverviewView: the source of the budget (spec #453)', () => {
   });
 
   it('shows the block directly below the page header, before the search (D5)', () => {
-    // Spec #457 removed the callout of the last booking, so the search is the next part.
+    // Spec #457 removed the callout of the last booking. Spec #454 moved the search into the panel
+    // of the tabs, below the chart: the block stays above both.
     renderWithEui(<OverviewView data={withBudget()} plan={null} today="2026-12-13" />);
     const header = screen.getByRole('heading', { name: 'Übersicht', level: 1 });
     const search = screen.getByRole('combobox');
@@ -100,7 +101,8 @@ describe('OverviewView: the source of the budget (spec #453)', () => {
   });
 
   it('shows no block while the active plan is unknown, and the tables show (D7)', () => {
-    renderWithEui(<OverviewView data={withBudget()} today="2026-12-07" />);
+    // The tab "Zeitraum" has the two tables of the period (spec #454).
+    renderWithEui(<OverviewView data={withBudget()} today="2026-12-07" subPath="?tab=zeitraum" />);
     expect(block()).toBeNull();
     expect(screen.getAllByRole('table')).toHaveLength(2);
   });
@@ -158,7 +160,7 @@ describe('OverviewView: a period without a budget month (spec #453)', () => {
   });
 
   it('shows no callout of the plan and no block while the active plan is unknown (D7)', () => {
-    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" />);
+    renderWithEui(<OverviewView data={noBudget()} today="2026-12-07" subPath="?tab=zeitraum" />);
     expect(block()).toBeNull();
     expect(screen.queryByText('Kein Plan aktiv')).toBeNull();
     expect(screen.queryByText(/Dein Plan g/)).toBeNull();
@@ -167,10 +169,10 @@ describe('OverviewView: a period without a budget month (spec #453)', () => {
 });
 
 describe('OverviewPage: the active plan of the data layer (spec #453, D7)', () => {
-  function renderPage(source: FakeSource) {
+  function renderPage(source: FakeSource, subPath?: string) {
     return renderWithEui(
       <BookDataProvider source={source}>
-        <OverviewPage today="2026-12-07" />
+        <OverviewPage today="2026-12-07" subPath={subPath} />
       </BookDataProvider>,
     );
   }
@@ -190,7 +192,7 @@ describe('OverviewPage: the active plan of the data layer (spec #453, D7)', () =
   it('shows the tables and no block when the active plan cannot load', async () => {
     const source = new FakeSource();
     source.activeAnswer = 'tool';
-    renderPage(source);
+    renderPage(source, '?tab=zeitraum');
     expect(await screen.findByText('18 Kategorien')).toBeInTheDocument();
     expect(screen.getAllByRole('table')).toHaveLength(2);
     expect(block()).toBeNull();
