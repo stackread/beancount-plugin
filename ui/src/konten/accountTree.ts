@@ -11,16 +11,21 @@
 // Ticket #173: the sums of the categories are the sums of the period of the page (FL-8); the
 // balance of an account stays the balance of the last booked day. `balanceAtMonthEnd()` and
 // `categoryMonthAmount()` give the values of the line chart (PT-12).
+// Spec #456 (D2, D4): the balance of each month end comes from the export of the book
+// (`monthEnds` of an account). This file only adds up the rows below a row. It calculates no
+// balance from the entries.
 import type { IsoMonth, Period } from '../budget/model';
 import { BOOK_CURRENCY } from '../format';
 import { isAccountOrBelow, shortName } from '../report/entries';
-import type { BookAccount, BookAccountType, Category, Entry, Units } from '../report/types';
+import type { BookAccount, BookAccountType, Category, Entry, MonthEnd, Units } from '../report/types';
 import type { AccountType } from '../tree/accountToken';
 
 /** The id of the group of the accounts of assets and liabilities. It is also its name. */
 export const ACCOUNTS_GROUP = 'Konten';
 /** The id of the group of the categories of income and expenses. It is also its name. */
 export const CATEGORIES_GROUP = 'Kategorien';
+/** The text for a closed account: a badge in the tree and in the filter, the status and a field of the details (PG-11, V-11). */
+export const CLOSED_LABEL = 'Geschlossen';
 
 /** The name of the first level of a category type (Q19): "Income" is "Einnahmen". */
 const CATEGORY_ROOT_NAME: Partial<Record<BookAccountType, string>> = { income: 'Einnahmen', expenses: 'Ausgaben' };
@@ -53,6 +58,12 @@ export interface AccountNode {
   amount: number | null;
   /** The positions that are not in euro, of the row and of the rows below it. */
   units: Units[];
+  /**
+   * An account: the balance in euro at the end of each month, of the row and of the rows below it,
+   * in rising order (spec #456, D2 and D4). The export of the book calculates the balances; the
+   * page only adds them up. `null`: the balance of the month is not known. A category: empty.
+   */
+  monthEnds: MonthEnd[];
   /** `true`: the book has a `close` directive for this account. */
   closed: boolean;
   /** `true`: the book has an `open` directive for this account. `false` for a part of a name and for a group. */
@@ -91,6 +102,11 @@ export function runningYear(today: string): Period {
   return { from: `${today.slice(0, 4)}-01`, to: today.slice(0, 7) };
 }
 
+/** The period of one calendar year: "2025" gives Jänner to Dezember 2025. */
+export function calendarYear(year: string): Period {
+  return { from: `${year}-01`, to: `${year}-12` };
+}
+
 /** True for a date in a month of the period, up to `today`. */
 const inPeriod = (period: Period, today: string) => (date: string) =>
   date.slice(0, 7) >= period.from && date.slice(0, 7) <= period.to && date <= today;
@@ -103,6 +119,32 @@ function addUnits(lists: Units[][]): Units[] {
     .filter(([, amount]) => Math.round(amount * 1e6) !== 0)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, amount]) => ({ amount: Math.round(amount * 1e6) / 1e6, currency }));
+}
+
+/**
+ * The balance of the item with the latest month on or before `month`. The order of the list does
+ * not count. A month before each item gives 0.
+ */
+function balanceAtOrBefore(monthEnds: readonly MonthEnd[], month: IsoMonth): number | null {
+  let latest: MonthEnd | undefined;
+  for (const item of monthEnds) {
+    if (item.month <= month && (latest === undefined || item.month > latest.month)) latest = item;
+  }
+  return latest === undefined ? 0 : latest.balance;
+}
+
+/**
+ * The sum of the month ends of several rows, for each month that one of the rows has (D4). A row
+ * counts 0 in a month before its first item. One unknown balance makes the sum of the month
+ * unknown: a sum without it would be wrong.
+ */
+function addMonthEnds(lists: ReadonlyArray<readonly MonthEnd[]>): MonthEnd[] {
+  const months = [...new Set(lists.flatMap((list) => list.map((item) => item.month)))].sort();
+  return months.map((month) => {
+    const parts = lists.map((list) => balanceAtOrBefore(list, month));
+    const balance = parts.some((part) => part === null) ? null : toCents(parts.reduce<number>((total, part) => total + (part ?? 0), 0));
+    return { month, balance };
+  });
 }
 
 interface PathNode {
@@ -180,6 +222,7 @@ export function accountTree({ accounts, entries, categories = [], today, period 
       tokenType: TOKEN_TYPE[path.type],
       amount,
       units: addUnits([ownUnits, ...children.map((child) => child.units)]),
+      monthEnds: isCategory ? [] : addMonthEnds([path.account?.monthEnds ?? [], ...children.map((child) => child.monthEnds)]),
       closed: path.account?.close != null,
       hasAccount: path.account !== undefined,
       scope: [path.path],
@@ -205,6 +248,7 @@ export function accountTree({ accounts, entries, categories = [], today, period 
       isCategory: false,
       amount: amounts.some((amount) => amount === null) ? null : toCents(amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0)),
       units: addUnits(accountRoots.map((root) => root.units)),
+      monthEnds: addMonthEnds(accountRoots.map((root) => root.monthEnds)),
       closed: false,
       hasAccount: false,
       scope: accountRoots.map((root) => root.id),
@@ -220,6 +264,7 @@ export function accountTree({ accounts, entries, categories = [], today, period 
       // Q19: a sum of income and expenses has no meaning (PG-8).
       amount: null,
       units: [],
+      monthEnds: [],
       closed: false,
       hasAccount: false,
       scope: categoryRows.map((row) => row.id),
@@ -259,11 +304,6 @@ export function shownTree(nodes: readonly AccountNode[], showClosed: boolean, ke
   });
 }
 
-/** The number of rows below the groups: the count line (TB-2). */
-export function countRows(nodes: readonly AccountNode[], isGroupLevel = true): number {
-  return nodes.reduce((count, node) => count + (isGroupLevel ? 0 : 1) + countRows(node.children, false), 0);
-}
-
 /** `true` when the tree has a closed account. */
 export function hasClosed(nodes: readonly AccountNode[]): boolean {
   return nodes.some((node) => node.closed || hasClosed(node.children));
@@ -299,28 +339,13 @@ export function amountInNode(entry: Entry, node: AccountNode): number | null | u
 }
 
 /**
- * The balance of a row of an account at the end of a month: the balance of the last booked day
- * (`node.amount`) minus the postings in euro after the end of the month (F-3, F-6). A month that
- * ends after `today` gives the balance of `today`. `null`: the balance is not known, also for a
- * row with units or with a later posting in another currency: the price of an earlier month is
- * not in the data.
+ * The balance of a row of an account at the end of a month, from its month ends (spec #456, D2):
+ * the page does not calculate a balance from the entries. A month before the first item counts 0:
+ * the account has no posting yet (D3). A month after the last item has the balance of the last
+ * item: the list ends with the balance of the last booked day. `null`: the balance is not known.
  */
-export function balanceAtMonthEnd(node: AccountNode, entries: readonly Entry[], today: string, month: IsoMonth): number | null {
-  if (node.amount === null) return null;
-  const end = lastDayOfMonth(month);
-  if (end >= today) return node.amount;
-  if (node.units.length > 0) return null;
-  const later = (date: string) => date > end && date <= today;
-  const otherCurrency = entries.some(
-    (entry) =>
-      later(entry.date) &&
-      entry.postings.some(
-        (posting) =>
-          (posting.currency ?? BOOK_CURRENCY) !== BOOK_CURRENCY && node.scope.some((account) => isAccountOrBelow(posting.account, account)),
-      ),
-  );
-  if (otherCurrency) return null;
-  return toCents(node.amount - postingSum(entries, node.scope, later));
+export function balanceAtMonthEnd(node: AccountNode, month: IsoMonth): number | null {
+  return balanceAtOrBefore(node.monthEnds, month);
 }
 
 /**

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { expectNoSkippedLevel, titleSize } from '../test/headings';
 import { renderWithEui } from '../test/renderWithEui';
 import { Catalog } from './Catalog';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 function openCatalog(hash: string) {
   window.location.hash = hash;
@@ -140,7 +141,7 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
     fireEvent.click(rowLink(bodyRows()[0]));
     await flyoutOpens();
     expect(window.location.hash).toMatch(/^#buchungen\/b-\d+\?q=status%3Aoffen$/);
-    expect(screen.getByRole('searchbox', { name: 'Buchungen durchsuchen' })).toHaveValue('status:offen');
+    expect(screen.getByRole('combobox', { name: 'Buchungen durchsuchen' })).toHaveValue('status:offen');
     expect(screen.getByText(count)).toBeInTheDocument();
     fireEvent.click(inFlyout().getByRole('button', { name: 'Details schließen' }));
     await flyoutCloses();
@@ -151,7 +152,7 @@ describe('Catalog page #buchungen with DetailFlyout (PT-8)', { timeout: 30000 },
   it('closes the details when the syntax reference opens, and the reference when a row opens (H-11)', async () => {
     openCatalog('#buchungen/b-60');
     await flyoutOpens();
-    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    showSyntaxHelp(screen.getByRole('combobox', { name: 'Buchungen durchsuchen' }));
     await waitFor(() => expect(document.querySelector('.euiFlyout h2')).toHaveTextContent('Suchsyntax der Buchungen'));
     expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1);
     expect(window.location.hash).toBe('#buchungen');

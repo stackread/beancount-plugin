@@ -117,8 +117,10 @@ export function fieldMonths(period: Period, { first, last }: PeriodLimits): IsoM
   return monthsOf({ from: period.from < first ? period.from : first, to: last });
 }
 
-/** `month` inside the months of a field: the nearest month that the field offers. */
+/**
+ * `month` inside the months of a field: the next month that the field offers, or its last month.
+ * The months are in their order and can have gaps.
+ */
 export function clampMonth(month: IsoMonth, months: readonly IsoMonth[]): IsoMonth {
-  if (months.length === 0 || months.includes(month)) return month;
-  return month < months[0] ? months[0] : months[months.length - 1];
+  return months.find((offered) => offered >= month) ?? months[months.length - 1] ?? month;
 }

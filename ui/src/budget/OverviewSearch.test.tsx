@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
 import type { Book, ReportData } from '../report/types';
 import { renderWithEui } from '../test/renderWithEui';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 import { QUERY_ERROR_DELAY_MS } from '../list/useQuerySearch';
 import { OverviewView } from './OverviewPage';
 
@@ -19,9 +20,15 @@ const withoutBudget = () =>
     ),
   }));
 
+/**
+ * The query of the hash that selects the tab "Zeitraum" (spec #454): the tab with the two tables
+ * of the period. Each test that reads these tables selects it. OverviewTabs.test.tsx has the tests
+ * of the search on the tab "Monate".
+ */
+const ZEITRAUM = '?tab=zeitraum';
 const EXPENSES = 'Ausgaben nach Gruppe und Kategorie, Jänner–Dezember 2026';
 const INCOME = 'Einnahmen nach Kategorie, Jänner–Dezember 2026';
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' }) as HTMLInputElement;
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' }) as HTMLInputElement;
 const countLine = () => document.querySelector('[data-test-subj="overviewCount"]');
 const toggle = (name: RegExp) => screen.getByRole('button', { name });
 const OVER = /^Über Budget/;
@@ -39,20 +46,47 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('OverviewView: place of the search (V19)', () => {
-  it('shows the search field directly below the page header, above the tables', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+describe('OverviewView: place of the search (spec #454, D8: it replaces V19)', () => {
+  it('shows the search field in the panel of the tabs, below the tabs and above the tables', () => {
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
     const field = searchBox();
     expect(field).toHaveAttribute('placeholder', 'kategorie:gehalt');
     expect(field.compareDocumentPosition(screen.getByRole('table', { name: INCOME })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole('heading', { level: 1 }).compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('tablist').compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(field.closest('.euiPanel')).toBe(screen.getByRole('tablist').closest('.euiPanel'));
   });
 
-  it('has no button "Filter zurücksetzen" in the toolbar, also with a filter (V28)', async () => {
+  it('shows the chart above the search, and the count line between the search and the first table', () => {
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} />);
+    const chart = document.querySelector('.echChart')!;
+    const isBefore = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(isBefore(chart, searchBox())).toBe(true);
+    expect(isBefore(searchBox(), countLine()!)).toBe(true);
+    expect(isBefore(countLine()!, screen.getByRole('table', { name: INCOME }))).toBe(true);
+  });
+});
+
+describe('OverviewView: the count line with "Filter zurücksetzen" (TB-2, FL-9, spec #451)', () => {
+  const resetButton = () => screen.queryByRole('button', { name: 'Filter zurücksetzen' });
+
+  it('shows the number of categories without a search, and no reset', () => {
+    renderWithEui(<OverviewView data={demo()} />);
+    expect(countLine()?.textContent).toBe('18 Kategorien');
+    expect(resetButton()).toBeNull();
+  });
+
+  it('shows "1 von 18 Kategorien" and the reset during a search, and the reset shows all categories', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} onReplace={vi.fn()} />);
-    await user.click(toggle(OVER));
-    expect(screen.queryByRole('button', { name: 'Filter zurücksetzen' })).toBeNull();
+    const onReplace = vi.fn();
+    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-01&bis=2026-12&q=miete&zu=Variabel&tab=zeitraum" onReplace={onReplace} />);
+    expect(countLine()?.textContent).toBe('1 von 18 Kategorien');
+    expect(resetButton()!.compareDocumentPosition(screen.getByRole('table', { name: EXPENSES })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(resetButton()!);
+    expect(searchBox()).toHaveValue('');
+    expect(countLine()?.textContent).toBe('18 Kategorien');
+    expect(resetButton()).toBeNull();
+    // The period, the collapsed groups and the tab stay.
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/uebersicht?von=2026-01&bis=2026-12&zu=Variabel&tab=zeitraum');
   });
 });
 
@@ -60,7 +94,7 @@ describe('OverviewView: the toggles "Über Budget" and "Ohne Budget" (V16, V29, 
   it('writes status:"über budget" into the search and shows only these categories and their groups', async () => {
     const user = userEvent.setup();
     const onReplace = vi.fn();
-    renderWithEui(<OverviewView data={demo()} onReplace={onReplace} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} onReplace={onReplace} />);
     const over = toggle(OVER);
     expect(over).toHaveTextContent('Über Budget (3)');
     expect(over).toHaveAttribute('aria-pressed', 'false');
@@ -76,14 +110,14 @@ describe('OverviewView: the toggles "Über Budget" and "Ohne Budget" (V16, V29, 
     expect(toggle(OVER)).toHaveTextContent('Über Budget (3)');
     expect(expenseRows()).toEqual(['Fixkosten (1)', 'Energie', 'Variabel (2)', 'Urlaub', 'Freizeit']);
     expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
-    expect(countLine()).toHaveTextContent('3 Kategorien in 2 Gruppen');
-    expect(onReplace).toHaveBeenLastCalledWith('#budget/uebersicht?q=status%3A%22%C3%BCber+budget%22');
+    expect(countLine()).toHaveTextContent('3 von 18 Kategorien');
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/uebersicht?tab=zeitraum&q=status%3A%22%C3%BCber+budget%22');
 
     // A second click removes the clause again (FL-9).
     await user.click(toggle(OVER));
     expect(searchBox()).toHaveValue('');
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
-    expect(onReplace).toHaveBeenLastCalledWith('#budget/uebersicht');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/uebersicht?tab=zeitraum');
   });
 
   it('removes the text and each filter with the clear button of the search field (V28)', async () => {
@@ -96,12 +130,12 @@ describe('OverviewView: the toggles "Über Budget" and "Ohne Budget" (V16, V29, 
     expect(searchBox()).toHaveValue('');
     expect(toggle(OVER)).toHaveAttribute('aria-pressed', 'false');
     expect(toggle(NONE)).toHaveAttribute('aria-pressed', 'false');
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
   });
 
   it('combines the two toggles in one clause, and a free word stays', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={withoutBudget()} subPath="?q=variabel" onReplace={vi.fn()} />);
+    renderWithEui(<OverviewView data={withoutBudget()} subPath="?q=variabel&tab=zeitraum" onReplace={vi.fn()} />);
     expect(toggle(NONE)).toHaveTextContent('Ohne Budget (1)');
     await user.click(toggle(NONE));
     expect(searchBox()).toHaveValue('variabel status:"ohne budget"');
@@ -148,7 +182,7 @@ describe('OverviewView: the toggles "Über Budget" and "Ohne Budget" (V16, V29, 
 describe('OverviewView: the menu "Gruppe" (V30)', () => {
   it('marks "Variabel" for a typed gruppe:variabel', async () => {
     const user = userEvent.setup();
-    renderWithEui(<OverviewView data={demo()} onReplace={vi.fn()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} onReplace={vi.fn()} />);
     await user.type(searchBox(), 'gruppe:variabel');
     expect(expenseRows()[0]).toBe('Variabel (7)');
     await user.click(groupMenu());
@@ -162,7 +196,8 @@ describe('OverviewView: the menu "Gruppe" (V30)', () => {
     renderWithEui(<OverviewView data={demo()} onReplace={vi.fn()} />);
     await user.click(groupMenu());
     const menu = () => within(screen.getByRole('listbox', { name: 'Gruppe' }));
-    expect(menu().getAllByRole('option').map((option) => option.textContent)).toEqual([
+    // A list with a search field adds a hint for a screen reader to each option.
+    expect(menu().getAllByRole('option').map((option) => option.textContent?.split('.')[0])).toEqual([
       'Einnahmen',
       'Fixkosten',
       'Variabel',
@@ -173,16 +208,16 @@ describe('OverviewView: the menu "Gruppe" (V30)', () => {
     expect(searchBox()).toHaveValue('gruppe:(fixkosten ODER variabel)');
     await user.click(menu().getByRole('option', { name: /Sparen und Kredit/ }));
     expect(searchBox()).toHaveValue('gruppe:(fixkosten ODER variabel ODER "sparen und kredit")');
-    expect(countLine()).toHaveTextContent('14 Kategorien in 3 Gruppen');
+    expect(countLine()).toHaveTextContent('14 von 18 Kategorien');
   });
 });
 
 describe('OverviewView: errors and the empty result (H-32, H-33, ST-2)', () => {
   it('shows an error under the field after the pause, and the tables keep the last result', async () => {
     vi.useFakeTimers();
-    renderWithEui(<OverviewView data={demo()} onReplace={vi.fn()} />);
+    renderWithEui(<OverviewView data={demo()} subPath={ZEITRAUM} onReplace={vi.fn()} />);
     fireEvent.change(searchBox(), { target: { value: 'miete' } });
-    expect(countLine()).toHaveTextContent('1 Kategorie in 1 Gruppe');
+    expect(countLine()).toHaveTextContent('1 von 18 Kategorien');
     fireEvent.change(searchBox(), { target: { value: 'miete farbe:rot' } });
     act(() => {
       vi.advanceTimersByTime(QUERY_ERROR_DELAY_MS - 1);
@@ -195,7 +230,7 @@ describe('OverviewView: errors and the empty result (H-32, H-33, ST-2)', () => {
     const error = document.querySelector('.euiFormErrorText');
     expect(error).toHaveTextContent('„farbe“ ist kein Feld dieser Liste.');
     expect(searchBox()).toHaveAttribute('aria-invalid', 'true');
-    expect(countLine()).toHaveTextContent('1 Kategorie in 1 Gruppe, Ergebnis der letzten gültigen Suche');
+    expect(countLine()).toHaveTextContent('1 von 18 Kategorien, Ergebnis der letzten gültigen Suche');
     expect(expenseRows()).toEqual(['Fixkosten (1)', 'Miete']);
   });
 
@@ -209,13 +244,13 @@ describe('OverviewView: errors and the empty result (H-32, H-33, ST-2)', () => {
     expect(searchBox()).toHaveValue('xyz');
     await user.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
     expect(searchBox()).toHaveValue('');
-    expect(countLine()).toHaveTextContent('18 Kategorien in 4 Gruppen');
+    expect(countLine()).toHaveTextContent(/^18 Kategorien$/);
   });
 });
 
 describe('OverviewView: the search and the collapsed groups in the hash (PG-3)', () => {
   it('shows the search and the collapsed groups of the hash after a reload', () => {
-    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-01&bis=2026-12&q=gruppe%3A%28fixkosten+ODER+variabel%29&zu=Fixkosten" />);
+    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-01&bis=2026-12&q=gruppe%3A%28fixkosten+ODER+variabel%29&zu=Fixkosten&tab=zeitraum" />);
     expect(searchBox()).toHaveValue('gruppe:(fixkosten ODER variabel)');
     expect(screen.getByRole('button', { name: 'Gruppe Fixkosten ausklappen' })).toHaveAttribute('aria-expanded', 'false');
     expect(expenseRows()).toEqual(['Fixkosten (5)', 'Variabel (7)', 'Lebensmittel', 'Auto', 'Urlaub', 'Freizeit', 'Kleidung', 'Geschenke', 'Gesundheit']);
@@ -252,9 +287,7 @@ describe('OverviewView: the syntax reference (V31)', () => {
   it('opens "Suchsyntax der Kategorien" with the fields of the columns (H-28) and the status in quotes (T4)', async () => {
     const user = userEvent.setup();
     renderWithEui(<OverviewView data={demo()} />);
-    const button = screen.getByRole('button', { name: 'Suchsyntax anzeigen' });
-    expect(searchBox().closest('.euiFormRow')!.nextElementSibling?.className).toMatch(/euiSpacer--s/);
-    await user.click(button);
+    showSyntaxHelp(searchBox());
     const flyout = document.querySelector('.euiFlyout') as HTMLElement;
     const help = within(flyout);
     expect(help.getByRole('heading', { name: 'Suchsyntax der Kategorien', level: 2 })).toBeInTheDocument();
@@ -265,6 +298,6 @@ describe('OverviewView: the syntax reference (V31)', () => {
     expect(flyout.querySelector('.euiFlyoutFooter')).toBeNull();
     await user.click(help.getByRole('button', { name: 'Suchsyntax schließen' }));
     await waitFor(() => expect(document.querySelector('.euiFlyout')).toBeNull());
-    await waitFor(() => expect(button).toHaveFocus());
+    await waitFor(() => expect(searchBox()).toHaveFocus());
   });
 });

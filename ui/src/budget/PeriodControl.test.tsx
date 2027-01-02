@@ -78,14 +78,24 @@ describe('PeriodControl (FL-8, V2)', () => {
       .getAllByRole('button')
       .filter((button) => button.getAttribute('aria-current') === 'true')
       .map((button) => button.textContent);
-    // "Dieses Jahr" and "Letzte 12 Monate" are the same period in Dezember.
-    expect(current).toEqual(['Dieses Jahr', 'Letzte 12 Monate']);
+    // "Dieses Jahr" and "Letzte 12 Monate" are the same period in Dezember: one mark, on the first.
+    expect(current).toEqual(['Dieses Jahr']);
     // The check icon draws a path. The icon "empty" of the other ranges draws nothing. EUI loads an
     // icon after the first render, and it writes `data-icon-type` only on the first load.
     const drawsIcon = (name: string) =>
       within(dialog()).getByRole('button', { name }).querySelector('svg.euiIcon path') !== null;
     await waitFor(() => expect(drawsIcon('Dieses Jahr')).toBe(true), { timeout: 3000 });
     expect(drawsIcon('Letzter Monat')).toBe(false);
+  });
+
+  it('marks the range that the user selected last when two ranges are the same period', async () => {
+    const user = userEvent.setup();
+    renderWithEui(<Controlled start={{ from: '2026-11', to: '2026-11' }} />);
+    await user.click(periodButton());
+    await user.click(within(dialog()).getByRole('button', { name: 'Letzte 12 Monate' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(periodButton());
+    expect(within(dialog()).getByRole('button', { current: true })).toHaveTextContent('Letzte 12 Monate');
   });
 
   it('selects a range, closes the popover and puts the focus on the button (PG-12)', async () => {

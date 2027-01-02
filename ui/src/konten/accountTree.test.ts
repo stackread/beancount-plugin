@@ -7,15 +7,16 @@ import {
   amountInNode,
   balanceAtMonthEnd,
   categoryMonthAmount,
-  countRows,
   entriesOfNode,
   findNode,
   hasClosed,
   lastDayOfMonth,
+  calendarYear,
   runningYear,
   shownTree,
   type AccountNode,
 } from './accountTree';
+import { treeSearchItems } from '../tree/treeSearch';
 
 const account = (name: string, type: BookAccount['type'], balance: number | null, change: Partial<BookAccount> = {}): BookAccount => ({
   account: name,
@@ -24,6 +25,7 @@ const account = (name: string, type: BookAccount['type'], balance: number | null
   close: null,
   balance,
   units: [],
+  monthEnds: [],
   ...change,
 });
 
@@ -112,7 +114,7 @@ describe('shownTree', () => {
   it('hides a closed account without a balance, and shows it with the filter (Q10)', () => {
     expect(findNode(shownTree(tree, false), 'Assets:Bank:Sparbuch')).toBeUndefined();
     expect(findNode(shownTree(tree, true), 'Assets:Bank:Sparbuch')).toBeDefined();
-    expect(countRows(shownTree(tree, false))).toBe(countRows(tree) - 1);
+    expect(treeSearchItems(shownTree(tree, false))).toHaveLength(treeSearchItems(tree).length - 1);
   });
 
   it('shows a closed account with a balance, and the selected closed account', () => {
@@ -127,7 +129,7 @@ describe('shownTree', () => {
   });
 
   it('counts each row below the groups (TB-2)', () => {
-    expect(countRows(tree)).toBe(11);
+    expect(treeSearchItems(tree)).toHaveLength(11);
   });
 });
 
@@ -153,6 +155,7 @@ describe('entries of a row', () => {
 describe('period (ticket #173)', () => {
   it('gives "Dieses Jahr" and the last day of a month', () => {
     expect(runningYear('2026-12-07')).toEqual({ from: '2026-01', to: '2026-12' });
+    expect(calendarYear('2025')).toEqual({ from: '2025-01', to: '2025-12' });
     expect(lastDayOfMonth('2026-02')).toBe('2026-02-28');
     expect(lastDayOfMonth('2028-02')).toBe('2028-02-29');
     expect(lastDayOfMonth('2026-12')).toBe('2026-12-31');
@@ -168,23 +171,80 @@ describe('period (ticket #173)', () => {
     expect(findNode(last, 'Income')!.amount).toBe(0);
   });
 
-  it('gives the balance at the end of a month from the balance of the last booked day', () => {
-    const giro = node('Assets:Bank:Giro');
-    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-01')).toBe(3500);
-    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-02')).toBe(2350);
-    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-03')).toBe(4100);
-    // The running month ends after the last booked day: the balance of that day.
-    expect(balanceAtMonthEnd(giro, entries, '2026-12-07', '2026-12')).toBe(4100);
-    const noPrice = accountTree({ accounts: [account('Assets:Fonds', 'assets', null)], entries: [], today: '2026-12-07' });
-    expect(balanceAtMonthEnd(findNode(noPrice, 'Assets:Fonds')!, [], '2026-12-07', '2026-01')).toBeNull();
-    // Units: the price of an earlier month is not known.
-    expect(balanceAtMonthEnd(node('Assets:Depot'), entries, '2026-12-07', '2026-01')).toBeNull();
-    expect(balanceAtMonthEnd(node('Assets:Depot'), entries, '2026-12-07', '2026-12')).toBe(1482.6);
-    // A later posting in another currency: the balance of an earlier month is not known.
-    const sale = [transaction('2026-05-02', [['Assets:Depot', -1, 'FONDS']])];
-    const sold = accountTree({ accounts: [account('Assets:Depot', 'assets', 100)], entries: sale, today: '2026-12-07' });
-    expect(balanceAtMonthEnd(findNode(sold, 'Assets:Depot')!, sale, '2026-12-07', '2026-04')).toBeNull();
-    expect(balanceAtMonthEnd(findNode(sold, 'Assets:Depot')!, sale, '2026-12-07', '2026-05')).toBe(100);
+  it('gives an account the balance of each month end of the data, and 0 for a month before its first item (spec #456, D2)', () => {
+    const ends = accountTree({
+      accounts: [
+        account('Assets:Bank:Giro', 'assets', 4100, {
+          monthEnds: [
+            { month: '2026-02', balance: 2350 },
+            { month: '2026-03', balance: 4100 },
+          ],
+        }),
+      ],
+      entries: [],
+      today: '2026-03-07',
+    });
+    const giro = findNode(ends, 'Assets:Bank:Giro')!;
+    expect(balanceAtMonthEnd(giro, '2026-02')).toBe(2350);
+    expect(balanceAtMonthEnd(giro, '2026-03')).toBe(4100);
+    expect(balanceAtMonthEnd(giro, '2026-01')).toBe(0);
+    expect(balanceAtMonthEnd(giro, '2025-12')).toBe(0);
+  });
+
+  it('reads the balance of a month from month ends in each order', () => {
+    const monthEnds = [
+      { month: '2026-02', balance: 5 },
+      { month: '2026-01', balance: 3 },
+    ];
+    const unordered = accountTree({ accounts: [account('Assets:Bank:Giro', 'assets', 5, { monthEnds })], entries: [], today: '2026-02-07' });
+    const giro = findNode(unordered, 'Assets:Bank:Giro')!;
+    expect(balanceAtMonthEnd(giro, '2026-01')).toBe(3);
+    expect(balanceAtMonthEnd(giro, '2026-02')).toBe(5);
+    expect(balanceAtMonthEnd(giro, '2026-03')).toBe(5);
+    expect(balanceAtMonthEnd(giro, '2025-12')).toBe(0);
+    // A row that is not from `accountTree()` has its list as it is.
+    expect(balanceAtMonthEnd({ ...giro, monthEnds }, '2026-01')).toBe(3);
+  });
+
+  it('gives a row with rows below it the sum of the month ends; one unknown month makes that month unknown (D4)', () => {
+    const broker = accountTree({
+      accounts: [
+        // An account with rows below it: its own month ends count too.
+        account('Assets:Broker', 'assets', 10, { monthEnds: [{ month: '2026-03', balance: 10 }] }),
+        account('Assets:Broker:Verrechnungskonto', 'assets', 500.1, {
+          monthEnds: [
+            { month: '2026-01', balance: 900.1 },
+            { month: '2026-02', balance: 700.1 },
+            { month: '2026-03', balance: 500.1 },
+          ],
+        }),
+        // The first posting is in Februar. Februar has no price.
+        account('Assets:Broker:Wertpapiere', 'assets', 450.2, {
+          units: [{ amount: 4, currency: 'ETF' }],
+          monthEnds: [
+            { month: '2026-02', balance: null },
+            { month: '2026-03', balance: 450.2 },
+          ],
+        }),
+        account('Liabilities:Kreditkarte', 'liabilities', -300, { monthEnds: [{ month: '2026-03', balance: -300 }] }),
+        account('Expenses:Miete', 'expenses', 0),
+      ],
+      entries: [],
+      today: '2026-03-07',
+    });
+    const group = findNode(broker, 'Assets:Broker')!;
+    expect(group.monthEnds).toEqual([
+      { month: '2026-01', balance: 900.1 },
+      { month: '2026-02', balance: null },
+      { month: '2026-03', balance: 960.3 },
+    ]);
+    // The last month end of a row is its "Saldo".
+    expect(balanceAtMonthEnd(group, '2026-03')).toBe(group.amount);
+    const all = findNode(broker, ACCOUNTS_GROUP)!;
+    expect([1, 2, 3].map((month) => balanceAtMonthEnd(all, `2026-0${month}`))).toEqual([900.1, null, 660.3]);
+    expect(balanceAtMonthEnd(all, '2026-03')).toBe(all.amount);
+    expect(findNode(broker, 'Expenses:Miete')!.monthEnds).toEqual([]);
+    expect(findNode(broker, CATEGORIES_GROUP)!.monthEnds).toEqual([]);
   });
 
   it('gives a category the amount of each month, positive, up to the last booked day (F-3)', () => {

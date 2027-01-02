@@ -147,6 +147,30 @@ describe('balanceWarning (E-20a)', () => {
     );
   });
 
+  // Ticket #704 of spec #453: without a budget, the forecast has no variable expenses.
+  describe('for a year without a budget', () => {
+    const withoutBudget = (book: Book): Book => ({
+      ...book,
+      categories: book.categories.map((category) => ({ ...category, budget: Array<number>(12).fill(0) })),
+    });
+
+    it('names the largest payment and not the variable expenses', () => {
+      const book = demoHousehold();
+      const { body } = warningOf(withoutBudget({ ...book, openingBalance: book.openingBalance - 14000 }), 6)!;
+      expect(body).toMatch(/^Die größte Zahlung davor ist „/);
+      expect(body).not.toMatch(/variablen Ausgaben|Budget/);
+    });
+
+    it('gives no cause when no payment is before the lowest balance', () => {
+      const book = demoHousehold();
+      const flat = withoutBudget({ ...book, openingBalance: book.openingBalance - 20000, schedules: [] });
+      const warning = warningOf(flat, 3)!;
+      expect(warning.title).toMatch(/^Kontostand sinkt im Dezember 2026 auf −/);
+      // No payment to move: the text has only the step that the user can do.
+      expect(warning.body).toBe('Bring Geld auf das Girokonto.');
+    });
+  });
+
   it('names the variable expenses and no payment when they are the larger sum (spec #119, Q2)', () => {
     const book = demoHousehold();
     // Only the telephone is planned: 62 € a month against more than 1.000 € of variable expenses.

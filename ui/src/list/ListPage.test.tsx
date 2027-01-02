@@ -212,7 +212,7 @@ describe('ListPage metric row (B-1, B-6, BU-5)', () => {
 });
 
 describe('ListPage search text in the URL hash (spec #81 Q7, PG-3)', () => {
-  const searchBox = () => screen.getByRole('searchbox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
+  const searchBox = () => screen.getByRole('combobox', { name: 'Einträge durchsuchen' }) as HTMLInputElement;
   const type = (value: string) => fireEvent.change(searchBox(), { target: { value } });
 
   afterEach(() => {

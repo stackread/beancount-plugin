@@ -98,16 +98,43 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
   - A page whose amounts are amounts of a month, for example a budget, has a period of whole
     months. Its control is a button with the period as text, for example "Jänner–Dezember 2026"
     (F-10). The button opens a popover with the ranges and the two fields "Erster Monat" and
-    "Letzter Monat". The selected range has a check icon (CR-4). The fields offer only the months
+    "Letzter Monat". The selected range has a check icon (CR-4). When two ranges are equal, only the
+    range that the end user selected last has it, else the first one. The fields offer only the months
     that the page can show. Do not use a date picker that selects a day.
+  - A table with a date column has a date button in its toolbar (TB-13). It limits only the table. So
+    a page can have a period in the page header and a date button: an exception to "one control".
+    - The button shows the title of the date column, or the range as text: "01.11.–30.11.2026",
+      "ab 01.11.2026", "November 2026–Jänner 2027" (F-10). For a condition that is not one range, it
+      shows "Eigene Bedingung".
+    - Its popover has the ranges, two fields and "Zeitraum zurücksetzen". A column of days has the
+      fields "Erster Tag" and "Letzter Tag", a column of months "Erster Monat" and "Letzter Monat".
+      An open end of a month field is "Offen".
+    - Rows of the past have the five ranges of a page. Coming rows have the ranges of a forecast. A
+      coming range starts on the first day of the running month, so that an overdue payment of this
+      month is in it.
+    - Offer a range only when a row that the table shows without a search is in it.
+    - The table names the date column, the direction and the running day. Do not take them from the
+      rows.
   - If a period applies only to one panel, put its control into that panel, not into the page
     header. Write the period in the chart title of the panel (D-7). Keep the period of the page in
     the page header.
 - **FL-9** Show the active filters near the content. Give the action "Filter zurücksetzen". Use
   "Apply" ("Anwenden") only for a filter in a popover (S-3).
-  - A toolbar whose filters are clauses of the search text (H-34) needs no button "Filter
-    zurücksetzen". The clear button of the search field removes the text and each filter.
-  - The empty state after a search or a filter keeps the action "Filter zurücksetzen" (ST-2).
-  - A filter with one click is a toggle button. A pressed toggle has a check icon (CR-4, A-10).
+  - In a table with the search toolbar (TB-13), "Filter zurücksetzen" is an empty button of size
+    `xs` at the right end of the count line. It shows only when the search text is not empty, and it
+    empties the search text.
+  - The empty state after a search or a filter keeps its own action "Filter zurücksetzen" (ST-2).
+  - Exception (spec #459): a filter that a page owns also changes a part outside the table, for
+    example a chart. "Filter zurücksetzen" does not change it. The page shows it near the content
+    with its own action ([PT-10](../design/patterns.md#pt-10-list-page)).
+  - Each table names its filters. Do not add a filter from the data.
+  - A filter button opens a menu of values. It shows only with 2 to 12 options. The field of a column
+    with more values stays in the search syntax. The options are in alphabetical order. If the rows
+    have a fixed order, for example the groups of "Budget", the options have the same order.
+  - A filter for one value with one click is a toggle button. A pressed toggle has a check icon (CR-4, A-10).
     A count of the rows that the toggle selects is text in brackets in its label: "Über Budget
-    (5)". The count follows the search. Do not show "(0)": write the label without a count.
+    (5)". Do not show "(0)": write the label without a count.
+    - The count follows the search without the condition of the toggle. So it is the number of rows
+      that the toggle would show.
+    - The toggle is pressed only when the search text selects its value alone.
+    - A toggle about the budget shows only when a budget exists.

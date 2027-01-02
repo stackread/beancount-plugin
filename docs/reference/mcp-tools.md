@@ -1382,8 +1382,8 @@ Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
 bank account with their categories, the budget, the payments that come back and the notes. It
 also gives the entries, the events and the accounts of the whole book. The app "Haushaltsbuch"
-calls this tool for its pages "Übersicht", "Kennzahlen", "Jahresbericht", "Kontenplan", "Journal"
-and "Ereignisse". For a sum or a balance,
+calls this tool for its pages "Übersicht", "Kennzahlen", "Jahresbericht", "Ist", "Kontenplan",
+"Journal" and "Ereignisse". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |
@@ -1406,13 +1406,12 @@ Returns these values:
 | `notes` | The notes on a difference to the budget. Each one has `account`, `month` and `text`. |
 | `entries` | Each transaction, `balance`, `note`, `document`, `open` and `close` of the book, of all years and all accounts, in the order of the dates. Each one has `id`, `date`, `type`, `flag` (`*` or `!` for a transaction, else `null`), `payee`, `text` and `postings`. A posting has `account`, `amount` and `currency`, with the sign of the book; a posting without an amount has `null` for both. |
 | `events` | Each `event` of the book. Each one has `date`, `type` and `description`. |
-| `accounts` | Each account with an `open` entry, except Equity, in the order of the names. Each one has `account`, `type` (`assets`, `liabilities`, `income` or `expenses`), `open`, `close` (`null` for an open account), `balance` and `units`. `balance` is the balance at the end of `today` in the operating currency; a position in a different currency counts at the last price of the book. `balance` is `null` when a position has no price. `units` has each position in a different currency. |
+| `accounts` | Each account with an `open` entry, except Equity, in the order of the names. Each one has `account`, `type` (`assets`, `liabilities`, `income` or `expenses`), `open`, `close` (`null` for an open account), `balance`, `units` and `monthEnds`. `balance` is the balance at the end of `today` in the operating currency; a position in a different currency counts at the last price of the book. `balance` is `null` when a position has no price. `units` has each position in a different currency. `monthEnds` has the balance at the end of each month, from the month of the first posting on the account to the month of `today`. Each item has `month`, for example `2026-03`, and `balance`. A `pad` of the book counts. A position in a different currency counts at the last price on or before the end of the month; `balance` is `null` when the book has no such price. The item of the month of `today` is equal to `balance` of the account. An account under `Income` or `Expenses`, and an account without a posting, has an empty list. |
 
 The tool uses these defaults:
 
-- The budget comes from the `custom "plan"` entries of the year. Without such an entry, each month
-  gets the monthly average of the year before. Without a transaction in the year before, the
-  budget is 0.
+- The budget comes only from the `custom "plan"` entries of the year. An approved plan writes
+  them. Without such an entry, the budget is 0 for each category and each month.
 - The schedules come from the `custom "schedule"` entries. Without such an entry, the tool finds
   the monthly payments of the last 4 complete months.
 - The tool cuts each account to 3 levels, for example `Expenses:Wohnen:Miete`.

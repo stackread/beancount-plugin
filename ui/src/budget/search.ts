@@ -1,21 +1,20 @@
-// The search and the filters of the page "Budget > Übersicht" (PT-16, spec #132: V16, V19, V28 to
-// V31): the search syntax of spec #81 on the categories of a period, the toggles "Über Budget" and
-// "Ohne Budget", the menu "Gruppe", and the search and the collapsed groups in the URL hash. No EUI
-// component (IM-1): pure functions; OverviewPage.tsx shows the controls.
+// The search of the pages "Budget > Übersicht" and "Budget > Forecast" (PT-16, spec #132: V16, V19,
+// V30, V31): the configuration of the shared toolbar (TB-13) for the categories of a period, and the
+// search and the collapsed groups in the URL hash. No EUI component (IM-1): pure functions and typed
+// configurations. src/list/TableToolbar.tsx shows the controls, and src/list/filters.ts has the
+// rules of the toggles and of the menu.
 // Rules: H-28 (a field has the name of its column, in lowercase, without spaces: `kategorie`,
 // `gruppe`, `budget`, `ausgegeben`, `eingenommen`, `übrig`, `unterschiedzumbudget`, `status`),
-// P-2 (a word without a field searches the category and the group), FL-9 (each filter writes one
-// clause into the search text and removes it again; a typed clause marks its control), V29 (a
-// count is text in brackets; no "(0)"), H-34 and the review findings T3 and T6 of the design run
-// (a count is the number of rows that the toggle would show; a toggle is pressed only when the
-// clause selects its value alone), PG-3 (the search and the collapsed groups are in the hash:
-// "…&q=gruppe%3Avariabel&zu=Einnahmen,Variabel"), V-11 (the status text of the badge is the text
-// of the toggle and of the search). Ticket #206, V5: a period without budget months has a search
-// with only the fields of the columns that show (`NO_BUDGET_SEARCH`): `kategorie`, `gruppe`,
-// `ausgegeben`, `eingenommen`.
-import { formatCount } from '../format';
-import { executeQuery, queryFields, selectedOptions, setFieldValues, type ParsedQuery, type QueryField } from '../list/querySyntax';
-import type { ListConfig } from '../list/types';
+// P-2 (a word without a field searches the category and the group), FL-9 (the toggles "Über Budget"
+// and "Ohne Budget" and the menu "Gruppe"), PG-3 (the search and the collapsed groups are in the
+// hash: "…&q=gruppe%3Avariabel&zu=Einnahmen,Variabel"), V-11 (the status text of the badge is the
+// text of the toggle and of the search). Ticket #206, V5: a period without budget months has a
+// search with only the fields of the columns that show (`NO_BUDGET_SEARCH`) and no toggles.
+// Spec #454: D22 (both tabs of a page use the same configuration, also the fields of columns that
+// only the tab "Zeitraum" shows) and D18 (the tab is in the hash: `parseTab()`, `tabQuery()`; the
+// view of the month table is a part of the view state: `parseMonthView()`, `viewQuery()`).
+import { SEARCH_PARAM, splitHashQuery } from '../list/hashQuery';
+import type { ListFilter, ListTexts, SearchSchema, SearchTexts } from '../list/types';
 import type { ForecastRow } from './forecast';
 import { GROUP_ORDER, type BudgetStatus, type Period, type PeriodRow } from './model';
 import { BUDGET_STATUS } from './overview';
@@ -56,21 +55,28 @@ export function categoryItems(rows: PeriodRow[]): CategoryItem[] {
   });
 }
 
-/**
- * The search configuration of the categories. Only the parts that the search syntax and the
- * syntax reference read: the columns give the fields (`queryFields`), the texts give the title of
- * the reference ("Suchsyntax der Kategorien") and the accessible name of the field (H-18).
- */
-export const CATEGORY_SEARCH: ListConfig<CategoryItem> = {
-  title: 'Übersicht',
-  itemId: 'account',
-  texts: {
-    singular: 'Kategorie',
-    plural: 'Kategorien',
-    searchPlaceholder: 'Kategorien durchsuchen',
-    firstUse: { title: 'Keine Buchungen in diesem Zeitraum', body: '' },
-    noResults: { title: 'Keine Kategorie gefunden', body: 'Die Suche und die Filter lassen keine Kategorie übrig.' },
-  },
+/** The menu "Gruppe". Its options have the order of the group rows, not the alphabetical order. */
+const GROUP_FILTER = { field: 'group', label: 'Gruppe', order: GROUP_ORDER } satisfies ListFilter<CategoryItem>;
+
+/** The toggles of the status (V16, V30), then the menu "Gruppe": the order of the filter group. */
+const BUDGET_FILTERS = [
+  { field: 'status', label: 'Status', toggle: 'over' satisfies BudgetStatus },
+  { field: 'status', label: 'Status', toggle: 'none' satisfies BudgetStatus },
+  GROUP_FILTER,
+] satisfies Array<ListFilter<CategoryItem>>;
+
+/** The texts of the toolbar: the accessible name of the field (H-18) and the count line. */
+const CATEGORY_TEXTS: SearchTexts = { singular: 'Kategorie', plural: 'Kategorien', searchPlaceholder: 'Kategorien durchsuchen' };
+
+/** The empty state of a search of both pages (ST-2). */
+export const NO_CATEGORY: ListTexts['noResults'] = {
+  title: 'Keine Kategorie gefunden',
+  body: 'Die Suche und die Filter lassen keine Kategorie übrig.',
+};
+
+/** The search configuration of the categories: the columns give the fields (`queryFields`). */
+export const CATEGORY_SEARCH: SearchSchema<CategoryItem> = {
+  texts: CATEGORY_TEXTS,
   columns: [
     { field: 'label', name: 'Kategorie', type: 'text' },
     // The group is the group row of the tables, not a column. It is a field of the search.
@@ -83,39 +89,26 @@ export const CATEGORY_SEARCH: ListConfig<CategoryItem> = {
     { field: 'status', name: 'Status', type: 'status' },
   ],
   searchFields: ['label', 'group'],
+  filters: BUDGET_FILTERS,
   status: { field: 'status', display: 'badge', values: BUDGET_STATUS },
 };
-
-export const CATEGORY_FIELDS: Array<QueryField<CategoryItem>> = queryFields(CATEGORY_SEARCH);
 
 /** The fields of the columns of a period without budget months (V5): no budget, no status. */
 const NO_BUDGET_COLUMNS = new Set<keyof CategoryItem>(['label', 'group', 'spent', 'received']);
 
 /** The search configuration of a period without budget months (V5): only the fields that show. */
-export const NO_BUDGET_SEARCH: ListConfig<CategoryItem> = {
+export const NO_BUDGET_SEARCH: SearchSchema<CategoryItem> = {
   ...CATEGORY_SEARCH,
   columns: CATEGORY_SEARCH.columns.filter((column) => NO_BUDGET_COLUMNS.has(column.field as keyof CategoryItem)),
+  filters: [GROUP_FILTER],
   status: undefined,
 };
 
-export const NO_BUDGET_FIELDS: Array<QueryField<CategoryItem>> = queryFields(NO_BUDGET_SEARCH);
-
-/**
- * The search configuration and its fields for a period with or without budget months.
- * `filterFields` are the fields of the filters: always with `status` and `gruppe`.
- */
-export function categorySearch(withBudget: boolean): BudgetSearch<CategoryItem> {
-  return withBudget
-    ? { config: CATEGORY_SEARCH, fields: CATEGORY_FIELDS, filterFields: CATEGORY_FIELDS }
-    : { config: NO_BUDGET_SEARCH, fields: NO_BUDGET_FIELDS, filterFields: CATEGORY_FIELDS };
+/** The search configuration of "Übersicht" for a period with or without budget months. */
+export function categorySearch(withBudget: boolean): SearchSchema<CategoryItem> {
+  return withBudget ? CATEGORY_SEARCH : NO_BUDGET_SEARCH;
 }
 
-/** The search of a budget page: its configuration, the fields of the text, the fields of the filters. */
-export interface BudgetSearch<T> {
-  config: ListConfig<T>;
-  fields: Array<QueryField<T>>;
-  filterFields: Array<QueryField<T>>;
-}
 // ---- The search of the page "Forecast" (ticket #207, V11, V32) ----
 // The fields `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status` (H-28).
 
@@ -146,9 +139,8 @@ export function forecastItems(rows: ForecastRow[]): ForecastItem[] {
 }
 
 /** The search configuration of the categories of "Forecast". See `CATEGORY_SEARCH`. */
-export const FORECAST_SEARCH: ListConfig<ForecastItem> = {
-  ...(CATEGORY_SEARCH as unknown as ListConfig<ForecastItem>),
-  title: 'Forecast',
+export const FORECAST_SEARCH: SearchSchema<ForecastItem> = {
+  texts: CATEGORY_TEXTS,
   columns: [
     { field: 'label', name: 'Kategorie', type: 'text' },
     { field: 'group', name: 'Gruppe', type: 'text' },
@@ -158,183 +150,131 @@ export const FORECAST_SEARCH: ListConfig<ForecastItem> = {
     { field: 'status', name: 'Status', type: 'status' },
   ],
   searchFields: ['label', 'group'],
+  filters: BUDGET_FILTERS,
   status: { field: 'status', display: 'badge', values: BUDGET_STATUS },
 };
 
-export const FORECAST_FIELDS: Array<QueryField<ForecastItem>> = queryFields(FORECAST_SEARCH);
-
 /** The search configuration of "Forecast" for a period without budget months (V5): no budget, no status. */
-export const NO_BUDGET_FORECAST_SEARCH: ListConfig<ForecastItem> = {
+export const NO_BUDGET_FORECAST_SEARCH: SearchSchema<ForecastItem> = {
   ...FORECAST_SEARCH,
   columns: FORECAST_SEARCH.columns.filter((column) => column.field !== 'budget' && column.field !== 'status'),
+  filters: [GROUP_FILTER],
   status: undefined,
 };
 
-export const NO_BUDGET_FORECAST_FIELDS: Array<QueryField<ForecastItem>> = queryFields(NO_BUDGET_FORECAST_SEARCH);
-
-/** The search configuration of "Forecast" and its fields for a period with or without budget months. */
-export function forecastSearch(withBudget: boolean): BudgetSearch<ForecastItem> {
-  return withBudget
-    ? { config: FORECAST_SEARCH, fields: FORECAST_FIELDS, filterFields: FORECAST_FIELDS }
-    : { config: NO_BUDGET_FORECAST_SEARCH, fields: NO_BUDGET_FORECAST_FIELDS, filterFields: FORECAST_FIELDS };
+/** The search configuration of "Forecast" for a period with or without budget months. */
+export function forecastSearch(withBudget: boolean): SearchSchema<ForecastItem> {
+  return withBudget ? FORECAST_SEARCH : NO_BUDGET_FORECAST_SEARCH;
 }
 
-// ---- The filters of both pages ----
-// Each function takes the fields of the search of the page: `CATEGORY_FIELDS` (default) or
-// `FORECAST_FIELDS`. Both have the fields `status` and `gruppe`.
-
-/** The parts of an item of the search that the filters read. */
-export interface FilterItem {
-  account: string;
-  label: string;
-  group: string;
-  status: BudgetStatus | null;
-}
-
-/** P-2: a word without a field searches the category and the group. */
-const SEARCH_FIELDS: Array<'label' | 'group'> = ['label', 'group'];
-
-function fieldOf<T>(fields: Array<QueryField<T>>, name: 'status' | 'group'): QueryField<T> {
-  const found = fields.find((field) => field.field === name);
-  if (!found) throw new Error(`The search has no field "${name}".`);
-  return found;
-}
-
-/** The texts of all status values, so that a filter clause finds only its value. */
-const STATUS_LABELS = Object.values(BUDGET_STATUS).map((value) => value.label);
-
-/** The statuses of the toggles, in their order in the filter group (V16, V30). */
-export const STATUS_TOGGLES: readonly BudgetStatus[] = ['over', 'none'];
-
-/** The label of a toggle: "Über Budget (5)", without "(0)" (V29). */
-export function toggleLabel(status: BudgetStatus, count: number): string {
-  const label = BUDGET_STATUS[status].label;
-  return count > 0 ? `${label} (${formatCount(count)})` : label;
-}
-
-/** The statuses of the toggles that the search text selects alone (review T6). */
-export function pressedStatuses<T = CategoryItem>(
-  text: string,
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): BudgetStatus[] {
-  const selected = selectedOptions(text, fields, fieldOf(fields, 'status'), STATUS_LABELS);
-  return STATUS_TOGGLES.filter((status) => selected.includes(BUDGET_STATUS[status].label));
-}
-
-/**
- * The search text after a click on a toggle: it adds the value of the toggle to the `status`
- * clause, or removes it. The two toggles combine: `status:("über budget" ODER "ohne budget")`.
- */
-export function toggleStatus<T = CategoryItem>(
-  text: string,
-  status: BudgetStatus,
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): string {
-  const pressed = pressedStatuses(text, fields);
-  const next = pressed.includes(status) ? pressed.filter((value) => value !== status) : [...pressed, status];
-  const labels = next.map((value) => BUDGET_STATUS[value].label);
-  return setFieldValues(text, fields, fieldOf(fields, 'status'), labels, STATUS_LABELS);
-}
-
-/** The search text without the `status` clause of the toggles. The other text stays. */
-export function withoutStatus<T = CategoryItem>(
-  text: string,
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): string {
-  return setFieldValues(text, fields, fieldOf(fields, 'status'), [], STATUS_LABELS);
-}
-
-/** The groups of the menu "Gruppe" that the search text selects alone: `gruppe:variabel` marks "Variabel". */
-export function selectedGroups<T = CategoryItem>(
-  text: string,
-  groups: string[],
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): string[] {
-  return selectedOptions(text, fields, fieldOf(fields, 'group'), groups);
-}
-
-/** The search text with the `gruppe` clause of the menu: `gruppe:(fixkosten ODER variabel)`. */
-export function setGroups<T = CategoryItem>(
-  text: string,
-  selected: string[],
-  groups: string[],
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): string {
-  return setFieldValues(text, fields, fieldOf(fields, 'group'), selected, groups);
-}
-
-/** The accounts of the items that the query finds. Without a query: each item. */
-export function matchingAccounts<T extends FilterItem = CategoryItem>(
-  query: ParsedQuery | null,
-  items: T[],
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): Set<string> {
-  const found = query ? executeQuery(query, items, fields, SEARCH_FIELDS) : items;
-  return new Set(found.map((item) => item.account));
-}
-
-/**
- * The count of each toggle: the rows of its status in the result of the search without the
- * `status` clause (review T3). So the count is the number of rows that the toggle would show.
- * `query` is the parsed text of `withoutStatus`.
- */
-export function toggleCounts<T extends FilterItem = CategoryItem>(
-  query: ParsedQuery | null,
-  items: T[],
-  fields: Array<QueryField<T>> = CATEGORY_FIELDS as unknown as Array<QueryField<T>>,
-): Record<BudgetStatus, number> {
-  const found = matchingAccounts(query, items, fields);
-  const counts: Record<BudgetStatus, number> = { in: 0, over: 0, none: 0 };
-  for (const item of items) {
-    if (item.status !== null && found.has(item.account)) counts[item.status] += 1;
-  }
-  return counts;
+/** The rows of a page that the search finds. The account is the key of a row and of its item. */
+export function matchingRows<R extends { account: string }>(rows: R[], matches: Array<{ account: string }>): R[] {
+  const found = new Set(matches.map((item) => item.account));
+  return rows.filter((row) => found.has(row.account));
 }
 
 // ---- The hash (PG-3) ----
 
-/** The parameter of the search text in the hash, as on a list page (spec #81). */
-export const SEARCH_PARAM = 'q';
 /** The parameter of the collapsed groups: "zu=Einnahmen,Variabel". */
 export const COLLAPSED_PARAM = 'zu';
+
+/** The parameter of the view of the month table: "werte=budget" (spec #454, D18). */
+export const MONTH_VIEW_PARAM = 'werte';
+
+/**
+ * The views of the month table, in their order (spec #454, D6, D17). The id is the value of the
+ * hash. "standard" is the first view of a page ("Gebucht" or "Forecast"): it has no parameter.
+ */
+export const MONTH_VIEWS = ['standard', 'budget', 'unterschied'] as const;
+
+export type MonthView = (typeof MONTH_VIEWS)[number];
 
 export interface ViewState {
   query: string;
   /** The names of the collapsed groups. */
   collapsed: ReadonlySet<string>;
+  /** The view of the month table. */
+  monthView: MonthView;
 }
 
 const paramsOf = (query: string | undefined) => new URLSearchParams((query ?? '').replace(/^\?/, ''));
 
-/** The search text and the collapsed groups of the query of a hash. A name that is no group is left out. */
+/** The view of the month table of the query of a hash. Each value that is not "budget" or "unterschied" gives the default view. */
+export function parseMonthView(query: string | undefined): MonthView {
+  const value = paramsOf(query).get(MONTH_VIEW_PARAM);
+  return value === 'budget' || value === 'unterschied' ? value : 'standard';
+}
+
+/**
+ * The search text, the collapsed groups and the view of the month table of the query of a hash.
+ * A name that is no group is left out.
+ */
 export function parseViewState(query: string | undefined): ViewState {
   const params = paramsOf(query);
   const names = (params.get(COLLAPSED_PARAM) ?? '').split(',');
   return {
-    query: params.get(SEARCH_PARAM) ?? '',
+    query: splitHashQuery(query ?? '').query,
     collapsed: new Set(GROUP_ORDER.filter((group) => names.includes(group))),
+    monthView: parseMonthView(query),
   };
 }
 
 /**
- * The query of a hash with the search text and the collapsed groups. Each other parameter of
- * `base` stays, for example the period "von" and "bis". An empty search and no collapsed group
- * leave out their parameter. The result is "" or starts with "?".
+ * The query of a hash with the search text, the collapsed groups and the view of the month table.
+ * Each other parameter of `base` stays, for example the period "von" and "bis" and the tab. An
+ * empty search, no collapsed group and the default view leave out their parameter. The result is
+ * "" or starts with "?".
  */
-export function viewQuery({ query, collapsed }: ViewState, base?: string): string {
+export function viewQuery({ query, collapsed, monthView }: ViewState, base?: string): string {
   const params = paramsOf(base);
   if (query.trim() === '') params.delete(SEARCH_PARAM);
   else params.set(SEARCH_PARAM, query);
   const groups = GROUP_ORDER.filter((group) => collapsed.has(group));
   if (groups.length === 0) params.delete(COLLAPSED_PARAM);
   else params.set(COLLAPSED_PARAM, groups.join(','));
-  const text = readable(params.toString());
-  return text === '' ? '' : `?${text}`;
+  if (monthView === 'standard') params.delete(MONTH_VIEW_PARAM);
+  else params.set(MONTH_VIEW_PARAM, monthView);
+  return queryOf(params);
 }
 
-/** The query of a hash with a new period, the search text and the collapsed groups (PG-3). */
+/** The query of a hash with a new period, the search text, the collapsed groups and the view (PG-3). */
 export function periodViewQuery(period: Period, view: ViewState, base?: string): string {
   return readable(periodQuery(period, viewQuery(view, base)));
+}
+
+// ---- The tab (spec #454, D18) ----
+
+/** The parameter of the tab: "tab=zeitraum". The first tab has no parameter. */
+export const TAB_PARAM = 'tab';
+
+/** The tabs below the chart, in their order (spec #454, D2). The id is the value of the hash. */
+export const BUDGET_TABS = [
+  { id: 'monate', label: 'Monate' },
+  { id: 'zeitraum', label: 'Zeitraum' },
+] as const;
+
+export type BudgetTab = (typeof BUDGET_TABS)[number]['id'];
+
+/** The tab of the query of a hash. Each value that is not "zeitraum" gives the first tab. */
+export function parseTab(query: string | undefined): BudgetTab {
+  return paramsOf(query).get(TAB_PARAM) === 'zeitraum' ? 'zeitraum' : 'monate';
+}
+
+/**
+ * The query of a hash with a tab. Each other parameter of `base` stays: the period, the search,
+ * the collapsed groups and the view of the month table. The result is "" or starts with "?".
+ */
+export function tabQuery(tab: BudgetTab, base?: string): string {
+  const params = paramsOf(base);
+  if (tab === 'monate') params.delete(TAB_PARAM);
+  else params.set(TAB_PARAM, tab);
+  return queryOf(params);
+}
+
+/** The query of a hash for its parameters: "" without a parameter, else it starts with "?". */
+function queryOf(params: URLSearchParams): string {
+  const text = readable(params.toString());
+  return text === '' ? '' : `?${text}`;
 }
 
 /** A comma is allowed in the query of a URL: "zu=Einnahmen,Variabel" stays readable. */

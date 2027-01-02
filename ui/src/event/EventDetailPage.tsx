@@ -95,6 +95,8 @@ export interface EventHistory {
   valueType?: EventHistoryValueType;
   /** The texts of the search field and of the count line: "2 von 5 Unterschieden" (TB-2). */
   texts: SearchTexts;
+  /** The last booked day of the book: the running day of the date button (FL-8). */
+  today: string;
   /** The items, the newest period first (PG-9). */
   items: EventHistoryItem[];
   /** The empty state when there are no earlier events (ST-1). */
@@ -252,6 +254,7 @@ function HistoryPanel({ history }: { history: EventHistory }) {
   const valueType = history.valueType ?? 'wholeAmount';
   // The caller gives new objects on each render; the schema changes only with its texts.
   const { period, event, value } = history.columns;
+  const { today } = history;
   const { singular, plural, pluralDative, searchPlaceholder } = history.texts;
   // Not sortable: the caller gives the newest period first (PG-9), and the table has no sort state.
   const columns: Array<ListColumn<EventHistoryItem>> = useMemo(
@@ -265,8 +268,13 @@ function HistoryPanel({ history }: { history: EventHistory }) {
   );
   const schema: SearchSchema<EventHistoryItem> = useMemo(
     // A word without a field searches the event (P-2).
-    () => ({ texts: { singular, plural, pluralDative, searchPlaceholder }, columns, searchFields: ['event'] }),
-    [singular, plural, pluralDative, searchPlaceholder, columns],
+    () => ({
+      texts: { singular, plural, pluralDative, searchPlaceholder },
+      columns,
+      searchFields: ['event'],
+      date: { field: 'period', direction: 'past', today },
+    }),
+    [singular, plural, pluralDative, searchPlaceholder, columns, today],
   );
   const search = useTableSearch({
     schema,

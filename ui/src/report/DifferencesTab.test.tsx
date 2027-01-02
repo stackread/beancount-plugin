@@ -9,6 +9,8 @@ import { stubChartSize } from '../test/chartSize';
 import { renderWithEui } from '../test/renderWithEui';
 import { REPORT_HASH, ReportView } from './ReportPage';
 import type { Book, ReportData } from './types';
+import { dateButton, openDateControl, selectRange } from '../test/dateControl';
+import { showSyntaxHelp } from '../test/syntaxHelp';
 
 stubChartSize();
 
@@ -220,7 +222,7 @@ describe('tab "Unterschiede"', () => {
   it('reads the amount and month columns as fields of the search syntax (spec #81)', async () => {
     await renderReport('#bericht/unterschiede');
     const all = rows().length;
-    const search = screen.getByRole('searchbox', { name: 'Unterschiede durchsuchen' });
+    const search = screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' });
     fireEvent.change(search, { target: { value: 'budget>=0 monat:2026' } });
     await waitFor(() => expect(rows()).toHaveLength(all));
     fireEvent.change(search, { target: { value: 'monat:10.2026' } });
@@ -230,10 +232,21 @@ describe('tab "Unterschiede"', () => {
     expect(hash()).toBe('#bericht/unterschiede');
   });
 
+  it('has month fields and writes months (spec #451)', async () => {
+    await renderReport('#bericht/unterschiede');
+    await selectRange('Letzter Monat');
+    expect(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' })).toHaveValue('monat>=11.2026 monat<=11.2026');
+    expect(dateButton()).toHaveTextContent('November 2026');
+    expect(rows().every((row) => cells(row)[0] === 'November 2026')).toBe(true);
+    const dialog = await openDateControl();
+    expect(dialog.getByRole('combobox', { name: 'Erster Monat' })).toHaveValue('2026-11');
+    expect(dialog.queryByLabelText('Erster Tag')).toBeNull();
+  });
+
   it('closes the details when the syntax reference opens: one flyout next to the list (H-11)', async () => {
     await renderReport(`#bericht/unterschiede/${CAR}`);
     expect(within(flyout()).getByRole('heading', { name: 'Auto im August 2026' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Suchsyntax anzeigen' }));
+    showSyntaxHelp(screen.getByRole('combobox', { name: 'Unterschiede durchsuchen' }));
     await waitFor(() => expect(document.querySelectorAll('.euiFlyout')).toHaveLength(1));
     expect(within(flyout()).getByRole('heading', { name: 'Suchsyntax der Unterschiede' })).toBeInTheDocument();
     expect(hash()).toBe('#bericht/unterschiede');
@@ -268,6 +281,39 @@ describe('tab "Unterschiede"', () => {
     expect(screen.getByRole('heading', { name: 'Keine Unterschiede zum Budget', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Bis November 2026 bleibt jede Kategorie im Budget.')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  // Ticket #704 of spec #453: a year without a budget has no difference to a budget.
+  describe('for a year without a budget', () => {
+    const withoutBudget = (book: Book): Book => ({
+      ...book,
+      categories: book.categories.map((item) => ({ ...item, budget: Array<number>(12).fill(0) })),
+    });
+
+    it('shows the empty state "Noch kein Budget" with the link "Plan erstellen" (ST-1, D13)', async () => {
+      await renderReport('#bericht/unterschiede', (book) => ({ ...withoutBudget(book), notes: [] }));
+      expect(screen.getByRole('tab', { name: 'Unterschiede (0)' })).toBeInTheDocument();
+      const title = screen.getByRole('heading', { name: 'Noch kein Budget', level: 2 });
+      const prompt = title.closest('.euiEmptyPrompt') as HTMLElement;
+      expect(within(prompt).getByText('Ein Budget entsteht, wenn du einen Plan freigibst.')).toBeInTheDocument();
+      const links = within(prompt).getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAccessibleName('Plan erstellen');
+      expect(links[0]).toHaveAttribute('href', '#plan/neu');
+      // No text says that a category stays in a budget that the book does not have.
+      expect(screen.queryByText(/bleibt jede Kategorie im Budget/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Keine Unterschiede zum Budget' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('still lists a month with a note', async () => {
+      await renderReport('#bericht/unterschiede', withoutBudget);
+      // The demo household has 6 notes on complete months.
+      expect(screen.getByRole('tab', { name: 'Unterschiede (6)' })).toBeInTheDocument();
+      expect(screen.getByText('1–6 von 6 Unterschieden')).toBeInTheDocument();
+      expect(rows().map((row) => cells(row)[5])).toContain('Familienfeier mit 20 Gästen');
+      expect(screen.queryByRole('heading', { name: 'Noch kein Budget', level: 2 })).not.toBeInTheDocument();
+    });
   });
 });
 

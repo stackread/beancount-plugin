@@ -18,8 +18,8 @@
 //   hidden column name and an icon button), components/display/tooltip/
 // Rules: CR-9, TB-1 to TB-10, TB-13, PG-4 to PG-10, BU-7, FL-1 to FL-3, FL-9, ST-1, ST-2, ST-4, ST-6,
 // BU-8, F-13. Search syntax (spec #81): CR-1, CR-5, E-12 to E-17, P-2, P-6, AP-8, AP-15,
-// H-28 to H-34. Syntax reference: H-16, H-20b, H-21, A-4 (the button under the field, with a
-// space of size `s`, spec #132 V31; SyntaxHelp.tsx).
+// H-28 to H-34. Suggestions and syntax reference: H-16, H-20b, H-21, H-36 (SuggestField.tsx,
+// SyntaxHelp.tsx).
 // Search in the URL: PG-3 (`query` and `onQueryChange`; ListPage keeps the text in the hash).
 //
 // EuiBasicTable, not EuiInMemoryTable: the selection of all rows of all pages (TB-5, TB-6) and the
@@ -51,10 +51,10 @@ import {
   type EuiBasicTableColumn,
   type EuiTableSortingType,
 } from '@elastic/eui';
-import { formatCount, formatCountRange } from '../format';
+import { formatCount } from '../format';
 import { toEuiColumn, type ItemLink } from './columns';
 import { PAGE_SIZE_OPTIONS, loadPageSize, savePageSize } from './pageSize';
-import { TableToolbar, countNoun, useTableSearch } from './TableToolbar';
+import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from './TableToolbar';
 import type { ActionResult, Confirmation, ListConfig } from './types';
 import { LAST_VALID_NOTE } from './useQuerySearch';
 import { useResultToast } from './useResultToast';
@@ -68,7 +68,7 @@ const ICON_COLLAPSE: EuiIconType = 'chevronSingleDown';
 export { QUERY_ERROR_DELAY_MS } from './useQuerySearch';
 export { SYNTAX_HELP_BUTTON } from './SyntaxHelp';
 // The items without the values that a filter hides at first (spec #133). useTableSearch applies it.
-export { listedItems } from './TableToolbar';
+export { listedItems } from './filters';
 
 export interface ListTableProps<T extends object> {
   config: ListConfig<T>;
@@ -104,6 +104,8 @@ export interface ListTableProps<T extends object> {
   query?: string;
   /** Called with the new search text after each change of the search field or of a filter. */
   onQueryChange?: (query: string) => void;
+  /** Filter buttons that the page owns: the first buttons of the filter row (`TableToolbar.pageFilters`). */
+  pageFilters?: ReactNode;
 }
 
 type SortState<T> = { field: keyof T & string; direction: 'asc' | 'desc' };
@@ -146,6 +148,7 @@ export function ListTable<T extends object>({
   onCloseItem,
   query,
   onQueryChange,
+  pageFilters,
 }: ListTableProps<T>) {
   const { euiTheme } = useEuiTheme();
   const { texts } = config;
@@ -369,101 +372,102 @@ export function ListTable<T extends object>({
         }
       : undefined;
 
-  // ---- Toolbar: search, filters, "Filter zurücksetzen", "Spalten auswählen" (FL-9, TB-2, TB-13) ----
+  // ---- Toolbar: "Spalten auswählen", search, filters (TB-13) ----
   const toolbar = (
     <TableToolbar
       search={tableSearch}
+      pageFilters={pageFilters}
       openItemId={openItemId}
       onCloseItem={onCloseItem}
-      columns={{
-        options: config.columns.map((column) => ({
-          key: column.field,
-          label: column.name,
-          visible: !hiddenColumns.has(column.field),
-        })),
-        // At least one column stays visible.
-        onChange: (hidden) => {
-          if (hidden.size < config.columns.length) setHiddenColumns(hidden);
-        },
-      }}
+      columns={
+        // At least one column stays visible, so the user can hide no column of a table with one.
+        config.columns.length > 1
+          ? {
+              options: config.columns.map((column) => ({
+                key: column.field,
+                label: column.name,
+                visible: !hiddenColumns.has(column.field),
+              })),
+              onChange: (hidden) => {
+                if (hidden.size < config.columns.length) setHiddenColumns(hidden);
+              },
+            }
+          : undefined
+      }
     />
   );
 
-  // ---- Count line: only the count, or the selection with the bulk actions (TB-2 to TB-6) ----
-  const noun = countNoun(texts, total);
-  const first = safePageIndex * pageSize + 1;
-  const last = first + pageItems.length - 1;
-  const countText =
-    first === last ? `${formatCount(first)} von ${formatCount(total)} ${noun}` : `${formatCountRange(first, last)} von ${formatCount(total)} ${noun}`;
-
-  const countLine =
-    selectedCount === 0 ? (
-      <EuiText size="s" color="subdued">
-        <p>{queryError ? `${countText}, ${LAST_VALID_NOTE}` : countText}</p>
-      </EuiText>
-    ) : (
-      <EuiFlexGroup gutterSize="m" alignItems="center" responsive={false} wrap>
-        <EuiFlexItem grow={false}>
-          <EuiPopover
-            isOpen={isBulkOpen}
-            closePopover={() => setIsBulkOpen(false)}
-            panelPaddingSize="none"
-            anchorPosition="downLeft"
-            button={
-              <EuiButton size="s" iconType={ICON_MENU} iconSide="right" onClick={() => setIsBulkOpen((open) => !open)}>
-                {`${formatCount(selectedCount)} ausgewählt`}
-              </EuiButton>
-            }
-          >
-            <EuiContextMenuPanel
-              items={bulkActions.map((action) => (
-                <EuiContextMenuItem
-                  key={action.label}
-                  onClick={() => {
-                    setIsBulkOpen(false);
-                    const chosen = selectedItems;
-                    runAction(action.confirm?.(chosen), () => {
-                      const result = action.onClick(chosen);
-                      clearSelection();
-                      return result;
-                    });
-                  }}
-                >
-                  {action.label}
-                </EuiContextMenuItem>
-              ))}
-            />
-          </EuiPopover>
-        </EuiFlexItem>
-        {selectedCount === total ? (
-          <>
-            <EuiFlexItem grow={false}>
-              <EuiText size="s">
-                <p>{`Alle ${formatCount(total)} ausgewählt`}</p>
-              </EuiText>
-            </EuiFlexItem>
-            <EuiFlexItem grow={false}>
-              <EuiLink onClick={clearSelection}>Auswahl aufheben</EuiLink>
-            </EuiFlexItem>
-          </>
-        ) : (
-          pageAllSelected && (
-            <EuiFlexItem grow={false}>
-              <EuiLink onClick={() => setSelectedIds(new Set(visibleItems.map(idOf)))}>
-                {`Alle ${formatCount(total)} auswählen`}
-              </EuiLink>
-            </EuiFlexItem>
-          )
-        )}
-        {queryError && (
+  // ---- Count line: the count, or the selection with the bulk actions (TB-2 to TB-6). "Filter
+  // zurücksetzen" is at its right end (FL-9) ----
+  const bulkLine = (
+    <EuiFlexGroup gutterSize="m" alignItems="center" responsive={false} wrap>
+      <EuiFlexItem grow={false}>
+        <EuiPopover
+          isOpen={isBulkOpen}
+          closePopover={() => setIsBulkOpen(false)}
+          panelPaddingSize="none"
+          anchorPosition="downLeft"
+          button={
+            <EuiButton size="s" iconType={ICON_MENU} iconSide="right" onClick={() => setIsBulkOpen((open) => !open)}>
+              {`${formatCount(selectedCount)} ausgewählt`}
+            </EuiButton>
+          }
+        >
+          <EuiContextMenuPanel
+            items={bulkActions.map((action) => (
+              <EuiContextMenuItem
+                key={action.label}
+                onClick={() => {
+                  setIsBulkOpen(false);
+                  const chosen = selectedItems;
+                  runAction(action.confirm?.(chosen), () => {
+                    const result = action.onClick(chosen);
+                    clearSelection();
+                    return result;
+                  });
+                }}
+              >
+                {action.label}
+              </EuiContextMenuItem>
+            ))}
+          />
+        </EuiPopover>
+      </EuiFlexItem>
+      {selectedCount === total ? (
+        <>
           <EuiFlexItem grow={false}>
-            <EuiText size="s" color="subdued">
-              <p>{LAST_VALID_NOTE}</p>
+            <EuiText size="s">
+              <p>{`Alle ${formatCount(total)} ausgewählt`}</p>
             </EuiText>
           </EuiFlexItem>
-        )}
-      </EuiFlexGroup>
-    );
+          <EuiFlexItem grow={false}>
+            <EuiLink onClick={clearSelection}>Auswahl aufheben</EuiLink>
+          </EuiFlexItem>
+        </>
+      ) : (
+        pageAllSelected && (
+          <EuiFlexItem grow={false}>
+            <EuiLink onClick={() => setSelectedIds(new Set(visibleItems.map(idOf)))}>
+              {`Alle ${formatCount(total)} auswählen`}
+            </EuiLink>
+          </EuiFlexItem>
+        )
+      )}
+      {queryError && (
+        <EuiFlexItem grow={false}>
+          <EuiText size="s" color="subdued">
+            <p>{LAST_VALID_NOTE}</p>
+          </EuiText>
+        </EuiFlexItem>
+      )}
+    </EuiFlexGroup>
+  );
+  const first = safePageIndex * pageSize + 1;
+  const countLine = (
+    <TableCount search={tableSearch} range={{ first, last: first + pageItems.length - 1 }}>
+      {selectedCount > 0 ? bulkLine : undefined}
+    </TableCount>
+  );
 
   // ---- Content: empty state (ST-1, ST-2) or table ----
   // ListPage shows a list without items itself (ST-3, spec #136 R9). The empty state of the first
@@ -495,7 +499,7 @@ export function ListTable<T extends object>({
           titleSize="xs"
           title={<h2>{texts.noResults.title}</h2>}
           body={<p>{texts.noResults.body}</p>}
-          actions={<EuiButton onClick={resetFilters}>Filter zurücksetzen</EuiButton>}
+          actions={<EuiButton onClick={resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
         />
       </>
     );

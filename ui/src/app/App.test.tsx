@@ -36,7 +36,7 @@ const currentLinks = () => [...nav().querySelectorAll('[aria-current="page"]')].
 // The sections and links of spec #131, Q7, with the hashes of the spec.
 const MENU: Array<[string, Array<[string, string]>]> = [
   ['Budget', [['Übersicht', '#budget/uebersicht'], ['Forecast', '#budget/forecast']]],
-  ['Konten', [['Kontenplan', '#konten/kontenplan'], ['Journal', '#konten/journal'], ['Ereignisse', '#konten/ereignisse']]],
+  ['Konten', [['Ist', '#konten/ist'], ['Kontenplan', '#konten/kontenplan'], ['Journal', '#konten/journal'], ['Ereignisse', '#konten/ereignisse']]],
   ['Plan', [['Neuer Plan', '#plan/neu'], ['Aktiver Plan', '#plan/aktiv']]],
   ['Berichte', [['Kennzahlen', '#berichte/kennzahlen'], ['Jahresbericht', '#bericht/ausgaben']]],
   [
@@ -52,7 +52,7 @@ describe('App "Haushaltsbuch": frame', () => {
   it('opens the page "Budget > Übersicht" in the frame with one header for an address without a hash (PT-11, Q19)', async () => {
     renderApp('');
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
     expect(document.querySelectorAll('[role="banner"]')).toHaveLength(1);
@@ -67,7 +67,7 @@ describe('App "Haushaltsbuch": frame', () => {
 
   it('has no breadcrumbs and no search field in the header (PG-2)', async () => {
     renderApp('');
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.queryByRole('navigation', { name: 'Seitenpfad' })).toBeNull();
     expect(document.querySelector('.euiBreadcrumbs')).toBeNull();
     expect(within(banner()).queryByRole('searchbox')).toBeNull();
@@ -75,11 +75,11 @@ describe('App "Haushaltsbuch": frame', () => {
     expect(within(banner()).queryByRole('textbox')).toBeNull();
   });
 
-  it('shows the 5 sections with an icon and the 12 links in the order of the spec', async () => {
+  it('shows the 5 sections with an icon and the 13 links in the order of the spec', async () => {
     // The menu of the spec, before the drafts of the book are in the menu.
     renderApp('#regeln');
     expect(appMenu.groups.map((group) => group.title)).toEqual(MENU.map(([title]) => title));
-    expect(LINKS).toHaveLength(12);
+    expect(LINKS).toHaveLength(13);
     expect(
       within(nav())
         .getAllByRole('link')
@@ -229,7 +229,7 @@ describe('App "Haushaltsbuch": pages', () => {
   it('shows the page "Übersicht" at #budget/uebersicht with the tables of the demo household (spec #132)', async () => {
     renderApp('#budget/uebersicht');
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Summe Ausgaben' })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
@@ -239,20 +239,35 @@ describe('App "Haushaltsbuch": pages', () => {
   it('keeps the page "Übersicht" when the hash has a query (PG-3)', async () => {
     renderApp('#budget/uebersicht?von=2026-01');
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
   });
 
   it('shows the period of the hash after a reload, and a new period after a selection (spec #132, ticket #203)', async () => {
-    renderApp('#budget/uebersicht?von=2026-11&bis=2026-11');
+    // The tab "Zeitraum" has the two tables of the period (spec #454).
+    renderApp('#budget/uebersicht?von=2026-11&bis=2026-11&tab=zeitraum');
     expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, November 2026' })).toBeInTheDocument();
     const periodButton = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
     expect(periodButton()).toHaveTextContent(/^November 2026$/);
-    await goTo('#budget/uebersicht?von=2026-01&bis=2026-03');
+    await goTo('#budget/uebersicht?von=2026-01&bis=2026-03&tab=zeitraum');
     expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026' })).toBeInTheDocument();
     expect(periodButton()).toHaveTextContent('Jänner–März 2026');
     expect(currentLinks()).toEqual(['Übersicht']);
+  });
+
+  it('shows the tab of the hash on "Übersicht", and the link of a tab opens the other tab (spec #454, D18)', async () => {
+    renderApp('#budget/uebersicht?von=2026-01&bis=2026-03');
+    expect(await screen.findByRole('table', { name: 'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Monate' })).toHaveAttribute('aria-selected', 'true');
+    // A click on a tab is a link: the hash changes, with an entry in the browser history.
+    await goTo(screen.getByRole('tab', { name: 'Zeitraum' }).getAttribute('href')!);
+    expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Zeitraum' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /^Zeitraum auswählen, / })).toHaveTextContent('Jänner–März 2026');
+    expect(currentLinks()).toEqual(['Übersicht']);
+    await goTo(screen.getByRole('tab', { name: 'Monate' }).getAttribute('href')!);
+    expect(await screen.findByRole('table', { name: 'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026' })).toBeInTheDocument();
   });
 
   it('opens the page "Jahresbericht" from its link of the side menu', async () => {
@@ -295,6 +310,18 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#konten/xyz')).toMatchObject({ link: undefined, hasPage: false });
   });
 
+  it('shows the page "Ist" at "#konten/ist", with the link "Ist" as the current page, also with a query (spec #459)', async () => {
+    const ist = { link: { label: 'Ist' }, page: '#konten/ist', hasPage: true };
+    expect(resolveHash('#konten/ist')).toMatchObject({ ...ist, subPath: undefined });
+    expect(resolveHash('#konten/ist?konto=Assets:Bank:Giro&q=miete')).toMatchObject({ ...ist, subPath: '?konto=Assets:Bank:Giro&q=miete' });
+    // The page has no page below it (PG-15).
+    expect(resolveHash('#konten/ist/Assets:Bank:Giro')).toMatchObject({ link: undefined, hasPage: false });
+    renderApp('#konten/ist?konto=Assets:Bank:Giro');
+    expect(screen.getByRole('heading', { name: 'Ist', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Ist']);
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+  });
+
   it('shows the chart of accounts at "#konten/kontenplan", with the link "Kontenplan" as the current page', async () => {
     renderApp('#konten/kontenplan');
     expect(screen.getByRole('heading', { name: 'Kontenplan', level: 1 })).toBeInTheDocument();
@@ -310,7 +337,10 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#konten/kontenplanx')).toMatchObject({ link: undefined, hasPage: false });
     renderApp('#konten/kontenplan/Assets:Bank:Giro');
     expect(currentLinks()).toEqual(['Kontenplan']);
-    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    // Spec #459, D15: the address opens the details of the account beside the tree.
+    const title = await screen.findByRole('heading', { name: 'Giro', level: 2 });
+    expect(title.closest('.euiFlyout')).toHaveAccessibleName('Giro');
+    expect(screen.getByRole('treegrid', { name: 'Kontenplan' })).toBeInTheDocument();
   });
 
   it('finds the link and the page of a hash', () => {
@@ -483,7 +513,7 @@ describe('App "Haushaltsbuch": page not found (PG-15)', () => {
     renderApp(UNKNOWN);
     await goTo(screen.getByRole('link', { name: 'Übersicht öffnen' }).getAttribute('href')!);
     // The page header mounts again after the load: wait for the table first.
-    await screen.findByText('18 Kategorien in 4 Gruppen');
+    await screen.findByText('18 Kategorien');
     expect(screen.getByRole('heading', { name: 'Übersicht', level: 1 })).toBeInTheDocument();
     expect(currentLinks()).toEqual(['Übersicht']);
   });

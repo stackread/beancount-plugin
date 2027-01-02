@@ -19,6 +19,7 @@ import {
   proposalFacts,
   savingAccounts,
 } from './proposal';
+import { categoryItems } from './search';
 
 const proposalOf = (id: string): PlanProposal => demoDrafts().find((draft) => draft.id === id)!.proposal!;
 const plan = proposalOf(DEMO_PROPOSAL_ID);
@@ -139,7 +140,7 @@ describe('tab "Übersicht"', () => {
     expect(data.income.rows.map((row) => row.account).every((account) => account.startsWith('Income:'))).toBe(true);
     const expenses = data.expenses.groups.flatMap((group) => group.rows);
     expect(expenses.some((row) => row.account.startsWith('Income:'))).toBe(false);
-    expect(data.expenses.count).toBe(expenses.length);
+    expect(categoryItems(data)).toHaveLength(data.income.rows.length + expenses.length);
     expect(data.income.rows.map((row) => row.label)).toEqual(['Gehalt Vollzeit', 'Gehalt Teilzeit', 'Familienbeihilfe']);
   });
 

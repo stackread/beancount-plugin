@@ -56,7 +56,7 @@ Paying a credit card (transfer between two of your accounts, no income/expense):
 - `*` = cleared/confirmed. Use for anything you're sure about.
 - `!` = pending/needs review. Use when a category is a guess or a match is uncertain.
   The page Haushaltsbuch shows it with the status "Offen" in "Journal" and in the entries of
-  "Kontenplan".
+  "Ist".
 
 ## Opening accounts
 

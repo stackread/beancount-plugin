@@ -177,7 +177,7 @@ export interface Overview {
   /** The period of each column, for the subtitle (F-11). */
   period: string;
   income: { rows: OverviewRow[]; sums: OverviewSums; notEachMonth: string | null };
-  expenses: { groups: OverviewGroup[]; count: number; sums: OverviewSums; notEachMonth: string | null };
+  expenses: { groups: OverviewGroup[]; sums: OverviewSums; notEachMonth: string | null };
   /** Income minus expenses, for the average and for the proposal. */
   balance: { average: number; proposal: number };
 }
@@ -264,7 +264,6 @@ export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book, 
     },
     expenses: {
       groups,
-      count: expenseRows.length,
       sums: expenseSums,
       notEachMonth: notEachMonthText(usual.not_each_month.filter((item) => item.kind !== 'income'), labelOf),
     },
@@ -272,6 +271,27 @@ export function overview(proposal: PlanProposal, usual: UsualMonth, book: Book, 
       average: cents(incomeSums.average - expenseSums.average),
       proposal: cents(incomeSums.proposal - expenseSums.proposal),
     },
+  };
+}
+
+/**
+ * The tables of the tab "Übersicht" with only the categories of `accounts`: the result of a search.
+ * The sums of a group and "Summe" are the sums of these rows (PT-13). The period, the notes and
+ * "Einnahmen minus Ausgaben" are facts of the plan and stay.
+ */
+export function matchingOverview(data: Overview, accounts: ReadonlySet<string>): Overview {
+  const found = (rows: OverviewRow[]) => rows.filter((row) => accounts.has(row.account));
+  const income = found(data.income.rows);
+  const groups = data.expenses.groups
+    .map((group): OverviewGroup => {
+      const rows = found(group.rows);
+      return { name: group.name, rows, ...sumsOf(rows) };
+    })
+    .filter((group) => group.rows.length > 0);
+  return {
+    ...data,
+    income: { ...data.income, rows: income, sums: sumsOf(income) },
+    expenses: { ...data.expenses, groups, sums: sumsOf(groups) },
   };
 }
 
@@ -315,7 +335,8 @@ export function planGrid(proposal: PlanProposal, book: Book, year: number, noun:
     year,
     runningMonth: null,
     monthFormat: 'amount',
-    yearColumns: [{ id: 'summe', name: `Summe ${year}`, format: 'amount' }],
+    // The field of the search has no year in its name: a search stays correct for a change of the year.
+    yearColumns: [{ id: 'summe', name: `Summe ${year}`, searchName: 'Summe', format: 'amount' }],
     groups: EXPENSE_GROUPS.map((group) => ({ id: group, name: group, rows: rowsOf(group) })).filter((group) => group.rows.length > 0),
     texts: {
       count: { one: 'Kategorie', other: 'Kategorien' },
@@ -339,8 +360,12 @@ export interface AccountRow {
   balance: number;
   /** The interest rate of a debt: "12,9 %". "Fehlt": the book does not have it. "": not a debt. */
   rate: string;
+  /** The interest rate as a number, for the search. `null`: the account has none. */
+  ratePercent: number | null;
   /** The minimum payment of a debt in whole euros, "Fehlt" or "". */
   minimum: string;
+  /** The minimum payment as a number, for the search. `null`: the account has none. */
+  minimumAmount: number | null;
 }
 
 const MISSING = 'Fehlt';
@@ -350,12 +375,15 @@ export function accountRows(balances: AccountBalances, debts: DebtList): Account
   const debtOf = new Map(debts.debts.map((debt) => [debt.account, debt]));
   return balances.accounts.map((item) => {
     const debt = debtOf.get(item.account);
+    const numberOf = (value: string | null | undefined) => (value === null || value === undefined ? null : amountOf(value));
     return {
       account: item.account,
       name: item.name,
       balance: amountOf(item.balance),
       rate: debt ? (debt.interest_rate === null ? MISSING : formatRate(amountOf(debt.interest_rate))) : '',
+      ratePercent: numberOf(debt?.interest_rate),
       minimum: debt ? (debt.minimum_payment === null ? MISSING : formatWholeAmount(amountOf(debt.minimum_payment))) : '',
+      minimumAmount: numberOf(debt?.minimum_payment),
     };
   });
 }
@@ -367,10 +395,14 @@ export interface DebtPlanRow {
   balance: number;
   /** "12,9 %" (F-15). */
   rate: string;
+  /** The interest rate as a number, for the search. */
+  ratePercent: number;
   /** The interest of the debt in the plan. */
   interest: number;
   /** The month of the last payment: "März 2028". */
   lastPayment: string;
+  /** The month of the last payment as an ISO month, for the search: "2028-03". */
+  lastMonth: string;
 }
 
 /** The debts of the proposal, in the order of their payments, with their balances of today. */
@@ -381,7 +413,9 @@ export function debtRows(proposal: PlanProposal, debts: DebtList): DebtPlanRow[]
     name: debt.name,
     balance: today.get(debt.account) ?? 0,
     rate: formatRate(amountOf(debt.interest_rate)),
+    ratePercent: amountOf(debt.interest_rate),
     interest: amountOf(debt.interest_total),
     lastPayment: formatMonth(debt.paid_off_month),
+    lastMonth: debt.paid_off_month,
   }));
 }

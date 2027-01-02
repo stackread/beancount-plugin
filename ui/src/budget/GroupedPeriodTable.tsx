@@ -2,6 +2,9 @@
 // (pattern PT-16). A group row collapses its rows and shows the count and the sums. One
 // configuration object sets the content. Two tables with the same number of amount columns and
 // the same `statusColumn` have aligned columns.
+// The month table of spec #454 (D19) uses it too: a value `null` is an empty cell (PG-23), a
+// column can have a narrow width (`PeriodTableColumn.width`, `rowColumnWidth`), and the table
+// can have the compressed rows of EUI (`compressed`, components/tables/custom/).
 // EUI pages (read December 2026, CR-15, IM-1):
 //   components/tables/custom/ (EuiTable from the low-level parts; `mobileOptions.header` on each
 //     EuiTableRowCell; `setScopeRow`; `sticky` only on the first or the last column; a custom
@@ -63,7 +66,16 @@ export interface PeriodTableColumn {
    * src/help/terms.ts (`tooltipText()`). The title gets a question-mark icon with this tooltip.
    */
   help?: string;
+  /**
+   * The width of the column in em (PG-6), for a narrow column of a table with many columns, for
+   * example "5.5em" for a month. It is a minimum: a longer amount is not cut (PG-5). Default:
+   * `AMOUNT_WIDTH`, the fixed width of a column with a long title and a help icon.
+   */
+  width?: string;
 }
+
+/** A value of a cell. `null`: the cell is empty, for example a month without an amount (PG-23). */
+export type PeriodTableValue = number | null;
 
 /** One row: a category. */
 export interface PeriodTableRow {
@@ -73,7 +85,7 @@ export interface PeriodTableRow {
   /** The tooltip of the name, for example the account of the category (F-12). */
   nameTooltip?: string;
   /** One value for each column, in the order of `columns`. */
-  values: number[];
+  values: PeriodTableValue[];
   /** The value of the status field of `config.status`. Not set: the row has no status. */
   status?: string;
 }
@@ -91,7 +103,7 @@ export interface PeriodTableGroup {
   name: string;
   rows: PeriodTableRow[];
   /** The sums of the group: one value for each column. The caller computes them (F-5). */
-  sums: number[];
+  sums: PeriodTableValue[];
   warning?: PeriodTableGroupWarning;
 }
 
@@ -101,6 +113,13 @@ export interface GroupedPeriodTableConfig {
   title: string;
   /** The title of the first column: "Kategorie". */
   rowColumnName: string;
+  /**
+   * The minimum width of the first column in em (PG-6), for a table with many columns: "14em".
+   * Default: "18em".
+   */
+  rowColumnWidth?: string;
+  /** True: rows with less padding and a smaller font, for a table with many columns. */
+  compressed?: boolean;
   columns: PeriodTableColumn[];
   groups: PeriodTableGroup[];
   /**
@@ -112,7 +131,7 @@ export interface GroupedPeriodTableConfig {
   /** The status of the rows (PG-11). Needed for `statusColumn: 'show'`. */
   status?: { columnName: string; values: StatusConfig<PeriodTableRow>['values'] };
   /** The footer row with the sums of all rows (PG-8). The caller computes the sums. */
-  footer?: { name: string; sums: number[] };
+  footer?: { name: string; sums: PeriodTableValue[] };
   texts: {
     /** The label of the button of an expanded group: "Gruppe Fixkosten einklappen" (A-12). */
     collapseGroup: (name: string) => string;
@@ -136,7 +155,9 @@ export const AMOUNT_WIDTH = '16em';
 /** The status column: the badge "12 über Budget" with its icon. */
 export const STATUS_WIDTH = '11em';
 
-function formatValue(value: number, format: PeriodValueFormat): string {
+/** The text of a cell. A cell without a value is empty: no dash, no dot and no "0 €" (PG-23). */
+function formatValue(value: PeriodTableValue, format: PeriodValueFormat): string {
+  if (value === null) return '';
   return format === 'signed' ? formatSignedAmount(value) : formatWholeAmount(value);
 }
 
@@ -157,7 +178,7 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
   };
   const sticky = { side: 'start' } as const;
 
-  const valueCells = (values: number[], Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell, bold: boolean) => {
+  const valueCells = (values: PeriodTableValue[], Cell: typeof EuiTableRowCell | typeof EuiTableFooterCell, bold: boolean) => {
     // PG-5 and PG-7: an amount stays on one line, with digits of equal width (EUI utility classes).
     // A sum is bold: <strong> has the bold weight of the EUI theme.
     const Amount = bold ? 'strong' : 'span';
@@ -168,7 +189,7 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
         // EuiTableFooterCell has no mobile header: the table never collapses to cards.
         {...(Cell === EuiTableRowCell ? { mobileOptions: { header: column.name } } : {})}
       >
-        <Amount className="eui-textNumber eui-textNoWrap">{formatValue(values[index] ?? 0, column.format)}</Amount>
+        <Amount className="eui-textNumber eui-textNoWrap">{formatValue(values[index] === undefined ? 0 : values[index], column.format)}</Amount>
       </Cell>
     ));
   };
@@ -181,14 +202,14 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
   };
 
   return (
-    <EuiTable tableLayout="auto" scrollableInline responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 pending: #247 the page has its own toolbar (OverviewPage.tsx, spec #132); a follow-up ticket of spec #247 moves it to TableToolbar */>
+    <EuiTable tableLayout="auto" scrollableInline compressed={config.compressed} responsiveBreakpoint={false} /* ui-standard-ignore: TB-13 toolbar in ui/src/budget/OverviewPage.tsx: one search for the chart and the tables of both tabs */>
       <EuiScreenReaderOnly>
         <caption>{config.title}</caption>
       </EuiScreenReaderOnly>
       <EuiTableHeader>
         <EuiTableHeaderCell
           scope="col"
-          minWidth={NAME_MIN_WIDTH}
+          minWidth={config.rowColumnWidth ?? NAME_MIN_WIDTH}
           sticky={sticky}
           style={stickyStyle} // ui-standard-ignore: IM-2 b: EUI 124 sticky cells have no z-index, so icons show above them, and no edge at their end, which PT-16 asks for
         >
@@ -199,9 +220,10 @@ export function GroupedPeriodTable({ config, collapsed, onToggleGroup }: Grouped
             key={column.id}
             scope="col"
             align="right"
-            width={AMOUNT_WIDTH}
-            minWidth={AMOUNT_WIDTH}
-            maxWidth={AMOUNT_WIDTH}
+            // PG-5, PG-6: a width in em. A narrow column has no maximum: a longer amount is not cut.
+            width={column.width ?? AMOUNT_WIDTH}
+            minWidth={column.width ?? AMOUNT_WIDTH}
+            maxWidth={column.width ? undefined : AMOUNT_WIDTH}
             // H-4, PG-5: a question-mark icon in the primary color directly after the title. No
             // column of this table sorts, so EUI renders EuiIconTip: the icon takes the keyboard
             // focus (PG-12) and has the name "Erklärung zu <Spaltentitel>" (A-2).

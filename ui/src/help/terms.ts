@@ -90,11 +90,15 @@ export const TERMS = {
     term: 'Unterschied zum Budget',
     definition: 'Erwartet bis Jahresende minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
   },
-  /** The tables of "Budget › Übersicht": the budget of a period (`periodRows()` of src/budget/model.ts). */
+  /**
+   * The tables of "Budget › Übersicht" and "Budget › Forecast": the budget of a period
+   * (`periodRows()` of src/budget/model.ts, `forecastRows()` of src/budget/forecast.ts). It tells
+   * the source of the budget, with and without an active plan (spec #453, D5).
+   */
   budgetOfPeriod: {
     term: 'Budget',
     definition:
-      'Der Betrag, den du für die Kategorie im Zeitraum geplant hast. Der laufende Monat zählt mit seinem ganzen Budget.',
+      'Der Betrag, den das Haushaltsbuch für die Kategorie im Zeitraum vorsieht. Ein freigegebener Plan schreibt ihn ins Haushaltsbuch. Der laufende Monat zählt mit seinem ganzen Budget.',
   },
   /** The table of the expenses of "Budget › Übersicht". */
   spentInPeriod: {
@@ -116,12 +120,6 @@ export const TERMS = {
   differenceToBudgetOfIncome: {
     term: 'Unterschied zum Budget',
     definition: 'Eingenommen minus Budget. Ein Betrag mit „+“ liegt über dem Budget.',
-  },
-  /** The tables of "Budget › Forecast": the budget of the plan (`forecastRows()` of src/budget/forecast.ts). */
-  budgetOfPlan: {
-    term: 'Budget',
-    definition:
-      'Der Betrag, den das Haushaltsbuch und dein aktiver Plan für die Kategorie im Zeitraum vorsehen. Der laufende Monat zählt mit seinem ganzen Budget.',
   },
   /** The tables of "Budget › Forecast". */
   bookedInPeriod: {
@@ -176,13 +174,23 @@ export const TERMS = {
   },
   /**
    * The amount column of the tree of the page "Kontenplan" (`accountTree()` of
-   * src/konten/accountTree.ts). An account has its balance on the last booked day. A category has
-   * the sum of its postings in the period of the page.
+   * src/konten/accountTree.ts). An account has its balance on the last booked day. A position
+   * that is not in euro counts at its last price (spec #456, D7). A category has the sum of its
+   * postings in the running year: the page has no period control (spec #459, D13).
    */
   balanceOfAccount: {
     term: 'Saldo',
     definition:
-      'Der Stand eines Kontos am letzten gebuchten Tag. Eine Kategorie zeigt die Summe ihrer Buchungen im Zeitraum der Seite.',
+      'Der Stand eines Kontos am letzten gebuchten Tag. Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs. Eine Kategorie zeigt die Summe ihrer Buchungen in diesem Jahr.',
+  },
+  /**
+   * The column "Buchungen" of the tree of the page "Kontenplan" (`statsOfNode()` of
+   * src/konten/accountStats.ts): the transactions of the row and of each row below it, in all
+   * years (spec #459, D13).
+   */
+  bookingsOfAccount: {
+    term: 'Buchungen',
+    definition: 'Die Anzahl der Buchungen des Kontos und seiner Unterkonten in allen Jahren.',
   },
   /**
    * The column "Reihenfolge" of the list "Regeln". It tells what `rules.py` does: the most
