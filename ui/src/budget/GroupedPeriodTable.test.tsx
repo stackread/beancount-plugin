@@ -184,6 +184,98 @@ describe('GroupedPeriodTable: content (PT-16)', () => {
   });
 });
 
+describe('GroupedPeriodTable: a table of months (spec #454, D19)', () => {
+  const MONTHS: GroupedPeriodTableConfig = {
+    title: 'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026',
+    rowColumnName: 'Kategorie',
+    rowColumnWidth: '14em',
+    columns: [
+      { id: '2026-01', name: 'Jän.', format: 'amount', width: '5.5em' },
+      { id: '2026-02', name: 'Feb.', format: 'amount', width: '5.5em' },
+      { id: '2026-03', name: 'März', format: 'amount', width: '5.5em' },
+      { id: 'sum', name: 'Summe', format: 'amount', width: '8em' },
+    ],
+    groups: [
+      {
+        id: 'Fixkosten',
+        name: 'Fixkosten',
+        sums: [1800, 0, null, 1800],
+        rows: [
+          { id: 'Expenses:Miete', name: 'Miete', values: [1800, null, null, 1800] },
+          { id: 'Expenses:Strom', name: 'Strom', values: [null, 0, null, 0] },
+        ],
+      },
+    ],
+    footer: { name: 'Summe Ausgaben', sums: [1800, 0, null, 1800] },
+    texts: CONFIG.texts,
+  };
+  const months = () => screen.getByRole('table', { name: MONTHS.title });
+  const cells = (name: string | RegExp) =>
+    within(within(months()).getByRole('rowheader', { name }).closest('tr')!)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+
+  it('shows an empty cell for a value that is `null`, and "0 €" for the value 0 (PG-23)', () => {
+    renderWithEui(<Harness config={MONTHS} />);
+    expect(cells('Miete')).toEqual([euro('1.800'), '', '', euro('1.800')]);
+    expect(cells('Strom')).toEqual(['', euro('0'), '', euro('0')]);
+  });
+
+  it('shows an empty cell also in a group row and in the footer', () => {
+    renderWithEui(<Harness config={MONTHS} />);
+    expect(cells(/^Fixkosten/)).toEqual([euro('1.800'), euro('0'), '', euro('1.800')]);
+    expect(cells('Summe Ausgaben')).toEqual([euro('1.800'), euro('0'), '', euro('1.800')]);
+  });
+
+  it('writes no sign, no dash and no dot into an empty cell of a signed column', () => {
+    const signed: GroupedPeriodTableConfig = {
+      ...MONTHS,
+      columns: MONTHS.columns.map((column) => ({ ...column, format: 'signed' })),
+    };
+    renderWithEui(<Harness config={signed} />);
+    expect(cells('Miete')).toEqual([euro('+1.800'), '', '', euro('+1.800')]);
+    expect(cells('Strom')).toEqual(['', euro('±0'), '', euro('±0')]);
+  });
+
+  it('has no status column, no badge and only the group button as a control', () => {
+    renderWithEui(<Harness config={MONTHS} />);
+    expect(within(months()).getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Kategorie',
+      'Jän.',
+      'Feb.',
+      'März',
+      'Summe',
+    ]);
+    expect(months().querySelector('.euiBadge')).toBeNull();
+    expect(within(months()).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Gruppe Fixkosten einklappen',
+    ]);
+  });
+
+  it('gives a column the width of its configuration, and the first column its narrow width (PG-6)', () => {
+    renderWithEui(<Harness config={MONTHS} />);
+    const headers = within(months()).getAllByRole('columnheader');
+    expect(headers[0].style.minWidth).toBe('14em');
+    expect(headers.slice(1).map((header) => header.style.minWidth)).toEqual(['5.5em', '5.5em', '5.5em', '8em']);
+    // A narrow column does not cut a longer amount: it has no maximum width.
+    expect(headers[1].style.maxWidth).toBe('');
+  });
+
+  it('keeps the widths of a table without these options', () => {
+    renderWithEui(<Harness />);
+    const headers = within(table()).getAllByRole('columnheader');
+    expect(headers[0].style.minWidth).toBe('18em');
+    expect(headers[1].style.minWidth).toBe('16em');
+    expect(headers[1].style.maxWidth).toBe('16em');
+  });
+
+  it('keeps the first column visible on horizontal scroll, also in the footer (PG-13)', () => {
+    renderWithEui(<Harness config={MONTHS} />);
+    // The column title, 1 group row, 2 rows and the footer.
+    expect(months().querySelectorAll('[data-sticky="start"]')).toHaveLength(5);
+  });
+});
+
 describe('GroupedPeriodTable: status (PG-11, CR-4, E-20, HS-3)', () => {
   it('shows "Über Budget" as a badge with a warning icon, a text and a tooltip, and gives it the focus', async () => {
     renderWithEui(<Harness />);

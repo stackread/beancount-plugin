@@ -1,5 +1,6 @@
-// The content of the page "Budget > Übersicht" (PT-16, spec #132): the UI texts and the two
-// `GroupedPeriodTable` configurations. No EUI component (IM-1): a typed configuration.
+// The content of the page "Budget > Übersicht" (PT-16, spec #132): the UI texts and the
+// `GroupedPeriodTable` configurations: the two tables of the tab "Zeitraum" and the month table of
+// the tab "Monate" (spec #454). No EUI component (IM-1): a typed configuration.
 // Rules: CR-1, L-3 and V-11 (German (Austria), sentence case, the terms of the glossary:
 // "Budget", "Ausgegeben", "Eingenommen", "Übrig", "Unterschied zum
 // Budget", "Ohne Budget"), F-3 (income and expenses have their own column titles; amounts are
@@ -17,12 +18,14 @@
 // ST-2 (the popover has no button: the import is in the chat), F-7 and F-13 (the count helper and
 // a no-break space between the count and "Tage").
 import type { ActivePlan } from '../data/DataSource';
-import { formatCount, formatDate, formatLongDate, formatMonth, formatMonthRange, NBSP } from '../format';
+import { formatCount, formatDate, formatLongDate, formatMonth, formatMonthRange, formatShortMonth, NBSP } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
 import type { StatusValue } from '../list/types';
-import type { GroupedPeriodTableConfig, PeriodTableGroup } from './GroupedPeriodTable';
+import type { GroupedPeriodTableConfig, PeriodTableGroup, PeriodValueFormat } from './GroupedPeriodTable';
 import { forecastSum, planEnd, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
 import {
+  euros,
+  GROUP_ORDER,
   monthRuns,
   monthsOf,
   periodGroups,
@@ -198,6 +201,125 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
             },
             texts: GROUP_TEXTS,
           },
+  };
+}
+
+// ---- The month table of the tab "Monate" (spec #454: D2, D4, D5, D14 to D17) ----
+// Rules: F-9 (the short month name), F-7 (a no-break space before the year), F-5 and PG-23 (whole
+// euros; a month without a value has an empty cell), PG-6 (widths in em), V-11 ("Summe" of a
+// category is the number of the tab "Zeitraum"), PG-13 (one table with one footer row; D4 is the
+// exception for the footer: it sums the expenses only).
+
+/** The accessible name of the tabs below the chart of "Übersicht" (D2). */
+export const OVERVIEW_TABS_LABEL = 'Tabellen der Übersicht';
+/** The accessible name of the tabs below the chart of "Forecast" (D2). */
+export const FORECAST_TABS_LABEL = 'Tabellen des Forecasts';
+
+/**
+ * The title of a month column (D16): "Jän." when the period is in one year, "Jän. 26" with a
+ * no-break space when the period is in more than one year.
+ */
+export function monthColumnTitle(month: IsoMonth, withYear: boolean): string {
+  return withYear ? `${formatShortMonth(month)}${NBSP}${month.slice(2, 4)}` : formatShortMonth(month);
+}
+
+/**
+ * The value of a month cell for an amount of the model with cents (D14): `null` (an empty cell)
+ * for the amount 0, else whole euros. An amount that is not 0 and rounds to 0 gives 0: "0 €".
+ */
+export function wholeEuros(amount: number): number | null {
+  return amount === 0 ? null : euros(amount);
+}
+
+/**
+ * One view of the month table: the value that the cells show (D6, D17). The table has one view
+ * at a time. Ticket #729 adds the views "Budget" and "Unterschied zum Budget".
+ */
+export interface MonthTableView<R extends PeriodRow = PeriodRow> {
+  /** The start of the caption of the table: "Gebuchte Beträge". */
+  caption: string;
+  format: PeriodValueFormat;
+  /** The value of a category in one month, in whole euros. `null`: the cell is empty (D14). */
+  cell: (month: R['months'][number], row: R) => number | null;
+  /** The value of the column "Summe" of a category, in whole euros. It is never empty (D15). */
+  sum: (row: R) => number;
+}
+
+/** The first view of "Übersicht": the booked amount of each month (D6). */
+export const BOOKED_VIEW: MonthTableView = {
+  caption: 'Gebuchte Beträge',
+  format: 'amount',
+  cell: (month) => wholeEuros(month.booked),
+  sum: (row) => row.booked,
+};
+
+/** The first view of "Forecast": the forecast of each month (D17). */
+export const FORECAST_VIEW: MonthTableView<ForecastRow> = {
+  caption: 'Forecast',
+  format: 'amount',
+  cell: (month) => wholeEuros(month.forecast),
+  sum: (row) => row.forecast,
+};
+
+/** The first column of the month table: narrower than on the tab "Zeitraum" (D16). */
+const MONTH_TABLE_NAME_WIDTH = '14em';
+/** A month column: "−12.345 €" (D16). */
+const MONTH_WIDTH = '5.5em';
+/** The column "Summe": "−1.234.567 €". */
+const MONTH_SUM_WIDTH = '8em';
+
+/**
+ * The values of a group row or of the footer (D14, D15): each month adds the rounded cells of
+ * its column, and is empty when each cell is empty. "Summe" adds the "Summe" of the rows.
+ */
+function monthSums(values: Array<Array<number | null>>, columns: number): Array<number | null> {
+  return Array.from({ length: columns }, (_, index) => {
+    const cells = values.map((row) => row[index]).filter((value) => value !== null);
+    return cells.length === 0 ? null : cells.reduce((total, value) => total + value, 0);
+  });
+}
+
+/**
+ * The month table of a page for the rows of a period (D4): the column "Kategorie", one column
+ * for each month and the column "Summe". One table for income and expenses: the groups in their
+ * fixed order, "Einnahmen" first. The footer "Summe Ausgaben" sums the expense categories only;
+ * without one, the table has no footer. No status column and no warning (D5). `null` without a row.
+ */
+export function monthTable<R extends PeriodRow>(rows: R[], period: Period, view: MonthTableView<R>): GroupedPeriodTableConfig | null {
+  if (rows.length === 0) return null;
+  const months = monthsOf(period);
+  const withYear = period.from.slice(0, 4) !== period.to.slice(0, 4);
+  const valuesOf = (row: R): Array<number | null> => [...row.months.map((month) => view.cell(month, row)), view.sum(row)];
+  const columns = months.length + 1;
+  const expenses = rows.filter((row) => row.kind === 'expense');
+  return {
+    title: `${view.caption} nach Kategorie und Monat, ${periodText(period)}`,
+    rowColumnName: 'Kategorie',
+    rowColumnWidth: MONTH_TABLE_NAME_WIDTH,
+    compressed: true,
+    columns: [
+      ...months.map((month) => ({ id: month, name: monthColumnTitle(month, withYear), format: view.format, width: MONTH_WIDTH })),
+      { id: 'sum', name: 'Summe', format: view.format, width: MONTH_SUM_WIDTH },
+    ],
+    groups: GROUP_ORDER.map((group) => rows.filter((row) => row.group === group))
+      .filter((groupRows) => groupRows.length > 0)
+      .map((groupRows) => {
+        const values = groupRows.map(valuesOf);
+        return {
+          id: groupRows[0].group,
+          name: groupRows[0].group,
+          sums: monthSums(values, columns),
+          rows: groupRows.map((row, index) => ({
+            id: row.account,
+            name: row.label,
+            nameTooltip: row.account, // ui-standard-ignore: H-4 the tooltip of a row name with the account, not the help of a column title
+            values: values[index],
+          })),
+        };
+      }),
+    statusColumn: 'none',
+    footer: expenses.length === 0 ? undefined : { name: 'Summe Ausgaben', sums: monthSums(expenses.map(valuesOf), columns) },
+    texts: GROUP_TEXTS,
   };
 }
 

@@ -10,6 +10,8 @@
 // hash: "…&q=gruppe%3Avariabel&zu=Einnahmen,Variabel"), V-11 (the status text of the badge is the
 // text of the toggle and of the search). Ticket #206, V5: a period without budget months has a
 // search with only the fields of the columns that show (`NO_BUDGET_SEARCH`) and no toggles.
+// Spec #454: D22 (both tabs of a page use the same configuration, also the fields of columns that
+// only the tab "Zeitraum" shows) and D18 (the tab is in the hash: `parseTab()`, `tabQuery()`).
 import { SEARCH_PARAM, splitHashQuery } from '../list/hashQuery';
 import type { ListFilter, ListTexts, SearchSchema, SearchTexts } from '../list/types';
 import type { ForecastRow } from './forecast';
@@ -212,6 +214,36 @@ export function viewQuery({ query, collapsed }: ViewState, base?: string): strin
 /** The query of a hash with a new period, the search text and the collapsed groups (PG-3). */
 export function periodViewQuery(period: Period, view: ViewState, base?: string): string {
   return readable(periodQuery(period, viewQuery(view, base)));
+}
+
+// ---- The tab (spec #454, D18) ----
+
+/** The parameter of the tab: "tab=zeitraum". The first tab has no parameter. */
+export const TAB_PARAM = 'tab';
+
+/** The tabs below the chart, in their order (spec #454, D2). The id is the value of the hash. */
+export const BUDGET_TABS = [
+  { id: 'monate', label: 'Monate' },
+  { id: 'zeitraum', label: 'Zeitraum' },
+] as const;
+
+export type BudgetTab = (typeof BUDGET_TABS)[number]['id'];
+
+/** The tab of the query of a hash. Each value that is not "zeitraum" gives the first tab. */
+export function parseTab(query: string | undefined): BudgetTab {
+  return paramsOf(query).get(TAB_PARAM) === 'zeitraum' ? 'zeitraum' : 'monate';
+}
+
+/**
+ * The query of a hash with a tab. Each other parameter of `base` stays: the period, the search
+ * and the collapsed groups. The result is "" or starts with "?".
+ */
+export function tabQuery(tab: BudgetTab, base?: string): string {
+  const params = paramsOf(base);
+  if (tab === 'monate') params.delete(TAB_PARAM);
+  else params.set(TAB_PARAM, tab);
+  const text = readable(params.toString());
+  return text === '' ? '' : `?${text}`;
 }
 
 /** A comma is allowed in the query of a URL: "zu=Einnahmen,Variabel" stays readable. */

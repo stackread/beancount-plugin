@@ -245,14 +245,29 @@ describe('App "Haushaltsbuch": pages', () => {
   });
 
   it('shows the period of the hash after a reload, and a new period after a selection (spec #132, ticket #203)', async () => {
-    renderApp('#budget/uebersicht?von=2026-11&bis=2026-11');
+    // The tab "Zeitraum" has the two tables of the period (spec #454).
+    renderApp('#budget/uebersicht?von=2026-11&bis=2026-11&tab=zeitraum');
     expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, November 2026' })).toBeInTheDocument();
     const periodButton = () => screen.getByRole('button', { name: /^Zeitraum auswählen, / });
     expect(periodButton()).toHaveTextContent(/^November 2026$/);
-    await goTo('#budget/uebersicht?von=2026-01&bis=2026-03');
+    await goTo('#budget/uebersicht?von=2026-01&bis=2026-03&tab=zeitraum');
     expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026' })).toBeInTheDocument();
     expect(periodButton()).toHaveTextContent('Jänner–März 2026');
     expect(currentLinks()).toEqual(['Übersicht']);
+  });
+
+  it('shows the tab of the hash on "Übersicht", and the link of a tab opens the other tab (spec #454, D18)', async () => {
+    renderApp('#budget/uebersicht?von=2026-01&bis=2026-03');
+    expect(await screen.findByRole('table', { name: 'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Monate' })).toHaveAttribute('aria-selected', 'true');
+    // A click on a tab is a link: the hash changes, with an entry in the browser history.
+    await goTo(screen.getByRole('tab', { name: 'Zeitraum' }).getAttribute('href')!);
+    expect(await screen.findByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, Jänner–März 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Zeitraum' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /^Zeitraum auswählen, / })).toHaveTextContent('Jänner–März 2026');
+    expect(currentLinks()).toEqual(['Übersicht']);
+    await goTo(screen.getByRole('tab', { name: 'Monate' }).getAttribute('href')!);
+    expect(await screen.findByRole('table', { name: 'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026' })).toBeInTheDocument();
   });
 
   it('opens the page "Jahresbericht" from its link of the side menu', async () => {

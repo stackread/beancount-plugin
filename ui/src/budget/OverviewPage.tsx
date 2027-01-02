@@ -29,18 +29,32 @@
 // empty state on the EUI page of the empty prompt).
 // The search and the filters (ticket #204, spec #451): TB-13 (the shared toolbar of src/list/
 // TableToolbar.tsx with the configuration of src/budget/search.ts), V19 (one search controls the
-// chart and both tables: the toolbar is directly below the page header, the chart is between the
-// toolbar and the tables), TB-2 and FL-9 (one count line with "Filter zurücksetzen", directly above
-// the first table; it counts the categories of both tables), ST-2 (the empty state "Keine Kategorie
+// chart and the tables; its place is D8 of spec #454, see below), TB-2 and FL-9 (one count line
+// with "Filter zurücksetzen", directly above the first table; it counts the categories of both
+// tables), ST-2 (the empty state "Keine Kategorie
 // gefunden" has the action), PG-3 (the search and the collapsed groups are in the hash; typing does
 // not add an entry to the browser history). EUI pages (read December 2026, CR-15): components/
 // navigation/buttons/button/ (EuiButton in the empty state), utilities/accessibility/
 // (EuiScreenReaderLive for the error), and the pages that TableToolbar names.
-// The line chart (ticket #205): V7 to V9 and PT-12 (a TimeChart in its own panel between the
-// search and the tables; src/budget/overviewChart.ts gives its configuration, src/chart/
+// The line chart (ticket #205): V7 to V9 and PT-12 (a TimeChart in its own panel above the panel
+// of the tabs; src/budget/overviewChart.ts gives its configuration, src/chart/
 // TimeChart.tsx draws it), V19 (the search controls the chart and the tables). EUI pages (read
 // December 2026, CR-15): dataviz/theming/, dataviz/accessibility-features/, and the pages that
 // TimeChart names.
+// The tabs (ticket #728 of spec #454): D2 and D3 (below the chart, one panel with the tabs
+// "Monate" and "Zeitraum", the toolbar, the count line and the table or the two tables), D4 (the
+// tab "Monate" shows one month table: `monthTable()` of src/budget/overview.ts), D8 (the toolbar
+// is inside the panel, below the tabs; one search still controls the chart and both tabs), D10
+// (the search text stays on a change of the tab: an exception to PG-3), D11 (a search without a
+// result: no chart; the tabs and the toolbar stay, and the empty state is in the panel), D12 and
+// TB-2 (one count line directly above the header of the table, on both tabs), D13 (the text line
+// of the budget months shows only on "Zeitraum"), D18 and PG-3 (the tab is in the hash:
+// "tab=zeitraum"; the first tab has no parameter; a tab is a link, so a click adds an entry to the
+// browser history, and its link has the current search and groups), PG-20 (a tab is a label, not
+// a heading). EUI page (CR-15, as src/report/ReportPage.tsx uses it; its rules are in "Further
+// Notes" of spec #454): components/containers/tabs/ (EuiTabs of size "m" with EuiTab children;
+// `href` for primary page content, on only one set of tabs of a page; the selected tab follows
+// the address; the arrow keys move between the tabs).
 // The states (ticket #206): V5 and V20 (a period without budget months shows only the booked
 // amounts: no status, no toggles and a search with only the fields that show), F-11 (the text line under the tables names the budget months when only some months have
 // budget entries). EUI pages (read December 2026, CR-15):
@@ -92,6 +106,8 @@ import {
   EuiScreenReaderLive,
   EuiSkeletonRectangle,
   EuiSpacer,
+  EuiTab,
+  EuiTabs,
   EuiText,
   EuiTitle,
 } from '@elastic/eui';
@@ -119,7 +135,7 @@ import {
   planOfBudget,
   planPeriod,
 } from './forecast';
-import { GroupedPeriodTable } from './GroupedPeriodTable';
+import { GroupedPeriodTable, type GroupedPeriodTableConfig } from './GroupedPeriodTable';
 import {
   budgetMonths,
   daysSinceLastBooking,
@@ -134,11 +150,16 @@ import { actualRanges, parsePeriod, samePeriod, type PeriodRange } from './perio
 import { PeriodControl } from './PeriodControl';
 import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
+  BOOKED_VIEW,
   budgetMonthsText,
   bookedUntilText,
   FORECAST_HASH,
+  FORECAST_TABS_LABEL,
   FORECAST_TITLE,
+  FORECAST_VIEW,
   forecastTables,
+  monthTable,
+  OVERVIEW_TABS_LABEL,
   LAST_BOOKING_IMPORT_TEXT,
   LAST_BOOKING_LABEL,
   LAST_BOOKING_TITLE,
@@ -159,21 +180,25 @@ import {
   type OverviewTables,
 } from './overview';
 import {
+  BUDGET_TABS,
   categoryItems,
   categorySearch,
   forecastItems,
   forecastSearch,
   matchingRows,
   NO_CATEGORY,
+  parseTab,
   parseViewState,
   periodViewQuery,
+  tabQuery,
   viewQuery,
+  type BudgetTab,
   type ViewState,
 } from './search';
 
 /** The props of both pages. Each page needs a `BookDataProvider`. */
 export interface BudgetPageProps {
-  /** The query of the hash: "?von=2026-01&bis=2026-12&q=…&zu=…" (PG-3). */
+  /** The query of the hash: "?von=2026-01&bis=2026-12&q=…&zu=…&tab=zeitraum" (PG-3). */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
@@ -293,7 +318,7 @@ export interface OverviewViewProps {
   plan?: ActivePlan | null;
   /**
    * The query of the hash: the period "?von=2026-01&bis=2026-12" (without it: the running year),
-   * the search "q" and the collapsed groups "zu".
+   * the search "q", the collapsed groups "zu" and the tab "tab=zeitraum" (without it: "Monate").
    */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
@@ -309,7 +334,7 @@ export interface ForecastViewProps extends Omit<OverviewViewProps, 'plan'> {
   plan: ActivePlan;
 }
 
-/** The search text and the collapsed groups of the hash, and the changes of them (PG-3). */
+/** The search text, the collapsed groups and the tab of the hash, and the changes of them (PG-3). */
 function useViewState(
   base: string,
   subPath: string | undefined,
@@ -329,6 +354,12 @@ function useViewState(
   return {
     query,
     collapsed,
+    // Spec #454, D18: the tab is only in the hash. A click on a tab is a link with an entry in the
+    // browser history, so the page gets the new `subPath` from the app.
+    tab: parseTab(subPath),
+    // The link of a tab has the current search text and groups, also after a change that only
+    // replaced the hash: the page has no new `subPath` then (D10, D18).
+    tabHref: (tab: BudgetTab) => `${base}${tabQuery(tab, viewQuery(view, subPath))}`,
     changeQuery: (next: string) => changeView({ query: next, collapsed }),
     // The two tables share the collapsed groups. A group is expanded at the start.
     toggleGroup: (id: string) => {
@@ -336,7 +367,7 @@ function useViewState(
       if (!next.delete(id)) next.add(id);
       changeView({ query, collapsed: next });
     },
-    // A new period keeps the search and the collapsed groups.
+    // A new period keeps the search, the collapsed groups and the tab.
     selectPeriod: (next: Period) => onNavigate(`${base}${periodViewQuery(next, view, subPath)}`),
   };
 }
@@ -361,7 +392,13 @@ interface BudgetLayoutProps<I> {
   view: ReturnType<typeof useViewState>;
   search: TableSearch<I>;
   chart: Omit<TimeChartProps, 'height'> | null;
+  /** The accessible name of the tabs: "Tabellen der Übersicht" (spec #454, D2). */
+  tabsLabel: string;
+  /** The table of the tab "Monate" (spec #454, D4). `null` without a row. */
+  monthTable: GroupedPeriodTableConfig | null;
+  /** The two tables of the tab "Zeitraum". */
   tables: OverviewTables | null;
+  /** The text line of the budget months. It shows only on the tab "Zeitraum" (spec #454, D13). */
   budgetNote: string | null;
 }
 
@@ -380,10 +417,13 @@ function BudgetLayout<I>({
   view,
   search,
   chart,
+  tabsLabel,
+  monthTable,
   tables,
   budgetNote,
 }: BudgetLayoutProps<I>) {
-  const { collapsed, toggleGroup, selectPeriod } = view;
+  const { collapsed, toggleGroup, selectPeriod, tab, tabHref } = view;
+  const hasResult = search.matches.length > 0;
   const titleRef = useRef<HTMLSpanElement>(null);
   const isHome = !period || !home || samePeriod(period, home);
 
@@ -473,45 +513,62 @@ function BudgetLayout<I>({
       ) : (
         <EuiPageTemplate.Section>
           {data.loadError && <LoadErrorBanner error={data.loadError} shownBy={`die Seite „${title}“`} />}
-          {/* V19: the search controls the chart and the tables, so it is above them. */}
-          <TableToolbar search={search} />
-          <EuiSpacer size="m" />
-          {search.matches.length === 0 ? (
-            // ST-2: the search and the filters remove each category. The action removes them.
-            // PG-17: an empty state in the content of the page is 16 px, h2 under the h1.
-            <EuiEmptyPrompt
-              titleSize="xs"
-              title={<h2>{NO_CATEGORY.title}</h2>}
-              body={<p>{NO_CATEGORY.body}</p>}
-              actions={<EuiButton onClick={search.resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
-            />
-          ) : (
+          {/* V7 to V9: the chart in its own panel, above the panel of the tabs. Spec #454, D11: no
+              chart when the search leaves no category. */}
+          {hasResult && chart && (
             <>
-              {/* V7 to V9: the chart in its own panel between the search and the tables. */}
-              {chart && (
-                <>
-                  <TimeChart {...chart} height={260} />
-                  <EuiSpacer size="m" />
-                </>
-              )}
-              <EuiPanel hasBorder>
-                {/* TB-2: one count line for both tables, directly above the first one. */}
-                <TableCount search={search} data-test-subj="overviewCount" />
-                <EuiSpacer size="s" />
-                {tables.income && (
-                  <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
-                )}
-                {tables.income && tables.expenses && <EuiSpacer size="l" />}
-                {tables.expenses && (
-                  <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
-                )}
-                {budgetNote && (
-                  // F-11, V20: the budget and the status use fewer months than the period (H-35).
-                  <DataNote data-test-subj="overviewBudgetMonths">{budgetNote}</DataNote>
-                )}
-              </EuiPanel>
+              <TimeChart {...chart} height={260} />
+              <EuiSpacer size="m" />
             </>
           )}
+          {/* Spec #454, D3: one panel with the tabs, the toolbar, the count line and the table. */}
+          <EuiPanel hasBorder>
+            {/* D2, D18: each tab is a link, so that a click adds an entry to the browser history. */}
+            <EuiTabs size="m" bottomBorder={false} aria-label={tabsLabel}>
+              {BUDGET_TABS.map((item) => (
+                <EuiTab key={item.id} href={tabHref(item.id)} isSelected={item.id === tab}>
+                  {item.label}
+                </EuiTab>
+              ))}
+            </EuiTabs>
+            <EuiSpacer size="m" />
+            {/* D8: one search controls the chart and both tabs. It is below the tabs. */}
+            <TableToolbar search={search} />
+            <EuiSpacer size="m" />
+            {!hasResult ? (
+              // ST-2: the search and the filters remove each category. The action removes them.
+              // PG-17: an empty state in the content of the page is 16 px, h2 under the h1.
+              <EuiEmptyPrompt
+                titleSize="xs"
+                title={<h2>{NO_CATEGORY.title}</h2>}
+                body={<p>{NO_CATEGORY.body}</p>}
+                actions={<EuiButton onClick={search.resetFilters}>{RESET_FILTERS_LABEL}</EuiButton>}
+              />
+            ) : (
+              <>
+                {/* TB-2, D12: one count line, directly above the header of the first table. */}
+                <TableCount search={search} data-test-subj="overviewCount" />
+                <EuiSpacer size="s" />
+                {tab === 'monate' ? (
+                  monthTable && <GroupedPeriodTable config={monthTable} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                ) : (
+                  <>
+                    {tables.income && (
+                      <GroupedPeriodTable config={tables.income} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                    )}
+                    {tables.income && tables.expenses && <EuiSpacer size="l" />}
+                    {tables.expenses && (
+                      <GroupedPeriodTable config={tables.expenses} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                    )}
+                    {budgetNote && (
+                      // F-11, V20: the budget and the status use fewer months than the period (H-35).
+                      <DataNote data-test-subj="overviewBudgetMonths">{budgetNote}</DataNote>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </EuiPanel>
         </EuiPageTemplate.Section>
       )}
       {/* Announces the error of the search, which shows after a pause. Present from the first
@@ -557,6 +614,8 @@ export function OverviewView({
   const search = useTableSearch({ schema, items, query: view.query, onQueryChange: view.changeQuery });
   const rows = useMemo(() => matchingRows(allRows, search.matches), [allRows, search.matches]);
   const tables = useMemo(() => (period ? overviewTables(rows, period, withBudget) : null), [rows, period, withBudget]);
+  // Spec #454, D4: the table of the tab "Monate" with the booked amount of each month.
+  const months = useMemo(() => (period ? monthTable(rows, period, BOOKED_VIEW) : null), [rows, period]);
   // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
   // last valid search, as the tables do (H-33).
   const hasClauses = (search.validQuery?.ast.clauses.length ?? 0) > 0;
@@ -602,6 +661,8 @@ export function OverviewView({
       view={view}
       search={search}
       chart={chart}
+      tabsLabel={OVERVIEW_TABS_LABEL}
+      monthTable={months}
       tables={tables}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
@@ -668,6 +729,8 @@ export function ForecastView({
   const search = useTableSearch({ schema, items, query: view.query, onQueryChange: view.changeQuery });
   const rows = useMemo(() => matchingRows(allRows, search.matches), [allRows, search.matches]);
   const tables = useMemo(() => (period ? forecastTables(rows, period, withBudget) : null), [rows, period, withBudget]);
+  // Spec #454, D17: the table of the tab "Monate" with the forecast of each month.
+  const months = useMemo(() => (period ? monthTable(rows, period, FORECAST_VIEW) : null), [rows, period]);
   const hasClauses = (search.validQuery?.ast.clauses.length ?? 0) > 0;
   const chart = useMemo(
     () => (period ? forecastChartConfig(rows, period, hasClauses, bookedUntil, start, planPeriod(plan)) : null),
@@ -689,6 +752,8 @@ export function ForecastView({
       view={view}
       search={search}
       chart={chart}
+      tabsLabel={FORECAST_TABS_LABEL}
+      monthTable={months}
       tables={tables}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
