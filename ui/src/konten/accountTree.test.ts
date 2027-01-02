@@ -11,6 +11,7 @@ import {
   findNode,
   hasClosed,
   lastDayOfMonth,
+  calendarYear,
   runningYear,
   shownTree,
   type AccountNode,
@@ -154,6 +155,7 @@ describe('entries of a row', () => {
 describe('period (ticket #173)', () => {
   it('gives "Dieses Jahr" and the last day of a month', () => {
     expect(runningYear('2026-12-07')).toEqual({ from: '2026-01', to: '2026-12' });
+    expect(calendarYear('2025')).toEqual({ from: '2025-01', to: '2025-12' });
     expect(lastDayOfMonth('2026-02')).toBe('2026-02-28');
     expect(lastDayOfMonth('2028-02')).toBe('2028-02-29');
     expect(lastDayOfMonth('2026-12')).toBe('2026-12-31');

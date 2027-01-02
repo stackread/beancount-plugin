@@ -36,7 +36,7 @@ const currentLinks = () => [...nav().querySelectorAll('[aria-current="page"]')].
 // The sections and links of spec #131, Q7, with the hashes of the spec.
 const MENU: Array<[string, Array<[string, string]>]> = [
   ['Budget', [['Übersicht', '#budget/uebersicht'], ['Forecast', '#budget/forecast']]],
-  ['Konten', [['Kontenplan', '#konten/kontenplan'], ['Journal', '#konten/journal'], ['Ereignisse', '#konten/ereignisse']]],
+  ['Konten', [['Ist', '#konten/ist'], ['Kontenplan', '#konten/kontenplan'], ['Journal', '#konten/journal'], ['Ereignisse', '#konten/ereignisse']]],
   ['Plan', [['Neuer Plan', '#plan/neu'], ['Aktiver Plan', '#plan/aktiv']]],
   ['Berichte', [['Kennzahlen', '#berichte/kennzahlen'], ['Jahresbericht', '#bericht/ausgaben']]],
   [
@@ -75,11 +75,11 @@ describe('App "Haushaltsbuch": frame', () => {
     expect(within(banner()).queryByRole('textbox')).toBeNull();
   });
 
-  it('shows the 5 sections with an icon and the 12 links in the order of the spec', async () => {
+  it('shows the 5 sections with an icon and the 13 links in the order of the spec', async () => {
     // The menu of the spec, before the drafts of the book are in the menu.
     renderApp('#regeln');
     expect(appMenu.groups.map((group) => group.title)).toEqual(MENU.map(([title]) => title));
-    expect(LINKS).toHaveLength(12);
+    expect(LINKS).toHaveLength(13);
     expect(
       within(nav())
         .getAllByRole('link')
@@ -295,6 +295,18 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#konten/xyz')).toMatchObject({ link: undefined, hasPage: false });
   });
 
+  it('shows the page "Ist" at "#konten/ist", with the link "Ist" as the current page, also with a query (spec #459)', async () => {
+    const ist = { link: { label: 'Ist' }, page: '#konten/ist', hasPage: true };
+    expect(resolveHash('#konten/ist')).toMatchObject({ ...ist, subPath: undefined });
+    expect(resolveHash('#konten/ist?konto=Assets:Bank:Giro&q=miete')).toMatchObject({ ...ist, subPath: '?konto=Assets:Bank:Giro&q=miete' });
+    // The page has no page below it (PG-15).
+    expect(resolveHash('#konten/ist/Assets:Bank:Giro')).toMatchObject({ link: undefined, hasPage: false });
+    renderApp('#konten/ist?konto=Assets:Bank:Giro');
+    expect(screen.getByRole('heading', { name: 'Ist', level: 1 })).toBeInTheDocument();
+    expect(currentLinks()).toEqual(['Ist']);
+    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+  });
+
   it('shows the chart of accounts at "#konten/kontenplan", with the link "Kontenplan" as the current page', async () => {
     renderApp('#konten/kontenplan');
     expect(screen.getByRole('heading', { name: 'Kontenplan', level: 1 })).toBeInTheDocument();
@@ -310,7 +322,10 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#konten/kontenplanx')).toMatchObject({ link: undefined, hasPage: false });
     renderApp('#konten/kontenplan/Assets:Bank:Giro');
     expect(currentLinks()).toEqual(['Kontenplan']);
-    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    // Spec #459, D15: the address opens the details of the account beside the tree.
+    const title = await screen.findByRole('heading', { name: 'Giro', level: 2 });
+    expect(title.closest('.euiFlyout')).toHaveAccessibleName('Giro');
+    expect(screen.getByRole('treegrid', { name: 'Kontenplan' })).toBeInTheDocument();
   });
 
   it('finds the link and the page of a hash', () => {

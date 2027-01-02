@@ -24,6 +24,8 @@ import type { AccountType } from '../tree/accountToken';
 export const ACCOUNTS_GROUP = 'Konten';
 /** The id of the group of the categories of income and expenses. It is also its name. */
 export const CATEGORIES_GROUP = 'Kategorien';
+/** The text for a closed account: a badge in the tree and in the filter, the status and a field of the details (PG-11, V-11). */
+export const CLOSED_LABEL = 'Geschlossen';
 
 /** The name of the first level of a category type (Q19): "Income" is "Einnahmen". */
 const CATEGORY_ROOT_NAME: Partial<Record<BookAccountType, string>> = { income: 'Einnahmen', expenses: 'Ausgaben' };
@@ -98,6 +100,11 @@ export function lastDayOfMonth(month: IsoMonth): string {
 /** The period "Dieses Jahr" of a book: Jänner up to the month of the last booked day (FL-8). */
 export function runningYear(today: string): Period {
   return { from: `${today.slice(0, 4)}-01`, to: today.slice(0, 7) };
+}
+
+/** The period of one calendar year: "2025" gives Jänner to Dezember 2025. */
+export function calendarYear(year: string): Period {
+  return { from: `${year}-01`, to: `${year}-12` };
 }
 
 /** True for a date in a month of the period, up to `today`. */

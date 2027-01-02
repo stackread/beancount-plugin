@@ -50,14 +50,18 @@ month and category, each account, each entry, and the payments that come back ev
    Your other expenses, for example groceries, aren't in it. So the real balance will be lower. The tab tells you this
    in one line above its list, „Kommende Zahlungen“ (upcoming payments).
 
-5. Find the entries behind a number. Select „Kontenplan“ (the list of your accounts and categories), then an account
-   or a category. In a long list, type a part of the name into the search field above the list. The
-   entries of the account are beside the list. If you scrolled down, scroll up again. In a narrow window, the
-   entries are below the list. An account shows its balance on the day of your last entry. A category shows the sum of
-   the period that you chose on this page. The chart above the list shows the balance of each account at the end of each
-   month, or what each category cost in each month.
+5. Find the entries behind a number. Select „Ist“ (what really happened: the entries of your accounts and categories).
+   The chart at the top shows the balance of your accounts at the end of each month. The entries are below it. The
+   button with the period at the top chooses the months for both. At first, it's „Dieses Jahr“ (this year).
 
-   [![The page „Kontenplan“ with the account „Giro“ selected: a chart of its balance at the top, the list of accounts on the left and the entries of „Giro“ on the right](../images/app-accounts.png)](../images/app-accounts.png)
+   To see one account or one category, select the button „Konto“ (account) above the entries, then a row of its list.
+   In a long list, type a part of the name into the search field of the list. You can select more than one row. The
+   chart and the entries now show only what you selected. For an account, the chart shows its balance at the end of
+   each month, and the line above the entries shows its balance on the day of your last entry. For a category, you see
+   what it cost in each month, and its sum for the period. „Alle Konten anzeigen“ (show all accounts) takes the filter
+   away.
+
+   [![The page „Ist“ with the account „Giro“ in the filter „Konto“: the button with the period, a chart of the balance of „Giro“ at the end of each month, and the entries of „Giro“ below the chart](../images/app-accounts.png)](../images/app-accounts.png)
 
 6. Look for one payment. Select „Journal“ (all entries, the newest first) and type a word into the search field, for
    example `bäckerei`. Select an entry to see its details: the date, the category and the accounts.
@@ -118,6 +122,7 @@ entry from that year. Until then, „Übersicht“ says „Dein Plan gilt ab …
 
 | Page | What it shows | More about it |
 | --- | --- | --- |
+| „Kontenplan“ (the list of your accounts and categories) | Each account with its balance, the number of its „Buchungen“ (payments and income), and the dates of the first and the last one. Select an account to see its facts and its last 10 entries. From there, „Alle Einträge anzeigen“ (show all entries) opens „Ist“ for this account. | — |
 | „Kennzahlen“ (key figures) | If you spend less than you earn | [See your key figures](see-the-key-figures-of-your-book.md) |
 | „Forecast“, under „Budget“ | The next months of your plan. It needs an active plan, and it isn't the tab with the same name in „Jahresbericht“. | [Plan to pay off debts](create-a-plan-to-pay-off-debts.md#after-the-approval) |
 | „Neuer Plan“ (new plan), „Aktiver Plan“ (active plan) | How you make a plan, and the plan that is your budget now | [Plan to pay off debts](create-a-plan-to-pay-off-debts.md) |
@@ -136,7 +141,8 @@ change in the chat, the app shows the new numbers within a few seconds. Only you
 You make a Testbuch in December 2026. Its last entry is from 30 November, so „Letzter Monat“ on „Übersicht“ is October.
 The page has the note „Kein Plan aktiv“, because a Testbuch has no plan. In the table of the expenses, the category
 „Lebensmittel-Drogerie“ (groceries) has 892 € in the column „Ausgegeben“. You want to know where they went. On
-„Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17 entries behind the 892 €:
+„Ist“, you choose the same month and select „Lebensmittel-Drogerie“ in the filter „Konto“. Now you see the 17 entries
+behind the 892 €:
 the supermarket, the farmers' market, the bakery.
 
 ## If something goes wrong
@@ -154,14 +160,14 @@ Claude desktop app and type `/beancount:report`.
 **Last year is empty**
 
 „Übersicht“, „Jahresbericht“ and „Kennzahlen“ show only the year of your last entry. „Letztes Jahr“ (last year) says
-that there are no entries, even when your book has some. For earlier years, choose the period on „Kontenplan“, search
+that there are no entries, even when your book has some. For earlier years, choose the period on „Ist“, search
 in „Journal“, or ask Claude in the chat.
 
 **A purchase with my credit card is missing**
 
 „Übersicht“ and „Jahresbericht“ count the money that moves in and out of one account: the bank account with the most
 entries. A card purchase isn't there. You see the payment of the card bill, in the group „Sparen und Kredit“ (savings
-and credit). „Kontenplan“ and „Journal“ show the purchases of all accounts.
+and credit). „Ist“ and „Journal“ show the purchases of all accounts.
 
 **There's no budget**
 

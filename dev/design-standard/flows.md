@@ -124,6 +124,9 @@ and Actual Budget import (see [`dev/design/references.md`](../design/references.
     `xs` at the right end of the count line. It shows only when the search text is not empty, and it
     empties the search text.
   - The empty state after a search or a filter keeps its own action "Filter zurücksetzen" (ST-2).
+  - Exception (spec #459): a filter that a page owns also changes a part outside the table, for
+    example a chart. "Filter zurücksetzen" does not change it. The page shows it near the content
+    with its own action ([PT-10](../design/patterns.md#pt-10-list-page)).
   - Each table names its filters. Do not add a filter from the data.
   - A filter button opens a menu of values. It shows only with 2 to 12 options. The field of a column
     with more values stays in the search syntax. The options are in alphabetical order. If the rows

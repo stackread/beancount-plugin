@@ -46,7 +46,7 @@ import {
   EuiToolTip,
   useEuiTheme,
 } from '@elastic/eui';
-import { formatAmount } from '../format';
+import { formatAmount, formatCount, formatDate } from '../format';
 import { DataNote } from '../help/DataNote';
 import { helpTooltip } from '../list/columns';
 import { useClosedRows } from './treeSearch';
@@ -71,6 +71,34 @@ export interface TreeTableRow {
   token?: ReactNode;
   /** The text of a badge after the name, for example "Geschlossen" (PG-11). */
   badge?: string;
+  /**
+   * The raw value of each optional column, by the key of the column (`TreeTableProps.columns`): a
+   * number for a `number` column, an ISO date for a `date` column. Not set or `null`: an empty cell.
+   */
+  values?: Record<string, number | string | null>;
+}
+
+/**
+ * The keys of the fixed fields of a row. An optional column cannot have one of them: the search of
+ * `SearchTree` reads the fixed fields and the values of the optional columns from one item.
+ */
+export const RESERVED_COLUMN_KEYS: readonly string[] = ['id', 'name', 'amount'];
+
+/**
+ * One optional column after the amount column (spec #459, D19). The tree formats the raw value of
+ * each row, and the search of `SearchTree` reads it.
+ */
+export interface TreeTableColumn {
+  /** The key of the column in `TreeTableRow.values`. Not a key of `RESERVED_COLUMN_KEYS`: the tree throws an error for it. */
+  key: string;
+  /** The title of the column: "Buchungen" (PG-5). */
+  title: string;
+  /** `number`: a whole number (`formatCount`). `date`: an ISO date, shown as "07.12.2026" (F-8). */
+  type: 'number' | 'date';
+  /** The name of the field in the search syntax for a long title: `letzte` for "Letzte Buchung" (H-28). */
+  searchName?: string;
+  /** The explanation of the title: a question-mark icon with this tooltip (H-4, PG-5). */
+  help?: string;
 }
 
 export interface TreeTableTexts {
@@ -110,6 +138,24 @@ export interface TreeTableProps {
   onSelect?: (row: TreeTableRow) => void;
   /** The text of the search that `rows` follows. A search has its own closed rows (`useClosedRows`). */
   searchText?: string;
+  /** Optional columns after the amount column, right-aligned (PG-4). Without them, the tree has 2 columns. */
+  columns?: TreeTableColumn[];
+}
+
+/** Throws an error for an optional column with a key of `RESERVED_COLUMN_KEYS`. */
+export function checkColumnKeys(columns: readonly TreeTableColumn[]): void {
+  const column = columns.find((item) => RESERVED_COLUMN_KEYS.includes(item.key));
+  if (column) {
+    throw new Error(
+      `The column "${column.title}" of TreeTable has the key "${column.key}". The keys ${RESERVED_COLUMN_KEYS.join(', ')} are the fixed fields of a row: give the column a different key.`,
+    );
+  }
+}
+
+/** The text of a cell of an optional column (F-8, F-13). An empty cell for no value (PG-23). */
+export function columnText(column: TreeTableColumn, value: number | string | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  return column.type === 'date' ? formatDate(String(value)) : formatCount(Number(value));
 }
 
 /** One row with its place in the tree. */
@@ -143,7 +189,10 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 
 // PG-5 and PG-7: an amount stays on one line, with digits of equal width.
 
-export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchText = '' }: TreeTableProps) {
+const NO_COLUMNS: TreeTableColumn[] = [];
+
+export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchText = '', columns = NO_COLUMNS }: TreeTableProps) {
+  checkColumnKeys(columns);
   const { euiTheme } = useEuiTheme();
   const [collapsed, setCollapsed] = useClosedRows(searchText);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);
@@ -276,6 +325,16 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchTe
           >
             <span className="eui-textNoWrap">{texts.amountColumn}</span>
           </EuiTableHeaderCell>
+          {columns.map((column) => (
+            <EuiTableHeaderCell
+              key={column.key}
+              scope="col"
+              align="right"
+              tooltipProps={column.help ? helpTooltip(column.title, column.help, false) : undefined}
+            >
+              <span className="eui-textNoWrap">{column.title}</span>
+            </EuiTableHeaderCell>
+          ))}
         </EuiTableHeader>
         <EuiTableBody>
           {visible.map(({ row, level, isParent }, index) => {
@@ -426,6 +485,11 @@ export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchTe
                     )}
                   </span>
                 </EuiTableRowCell>
+                {columns.map((column) => (
+                  <EuiTableRowCell key={column.key} align="right" mobileOptions={{ header: column.title }}>
+                    <span className="eui-textNumber eui-textNoWrap">{columnText(column, row.values?.[column.key])}</span>
+                  </EuiTableRowCell>
+                ))}
               </EuiTableRow>
             );
           })}

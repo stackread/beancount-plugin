@@ -1382,8 +1382,8 @@ Feature: [See where your money goes](../guides/see-where-your-money-goes.md)
 Gives the data of the report "Jahresbericht" for one bank account and one year: the transactions of the
 bank account with their categories, the budget, the payments that come back and the notes. It
 also gives the entries, the events and the accounts of the whole book. The app "Haushaltsbuch"
-calls this tool for its pages "Übersicht", "Kennzahlen", "Jahresbericht", "Kontenplan", "Journal"
-and "Ereignisse". For a sum or a balance,
+calls this tool for its pages "Übersicht", "Kennzahlen", "Jahresbericht", "Ist", "Kontenplan",
+"Journal" and "Ereignisse". For a sum or a balance,
 [`run_query`](#run_query) and [`balances`](#balances) give a shorter answer.
 
 | Parameter | Meaning | Default |

@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { NBSP } from '../format';
 import { renderWithEui } from '../test/renderWithEui';
 import { SearchTree, type SearchTreeProps } from './SearchTree';
-import type { TreeTableRow } from './TreeTable';
+import type { TreeTableColumn, TreeTableRow } from './TreeTable';
 
 const rows: TreeTableRow[] = [
   {
@@ -127,6 +127,82 @@ describe('SearchTree (PT-17, TB-13)', () => {
     renderTree({ rows: [] });
     expect(screen.getByRole('heading', { name: 'Noch keine Konten' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  describe('optional columns (spec #459, D19, H-28)', () => {
+    const columns: TreeTableColumn[] = [
+      { key: 'count', title: 'Buchungen', type: 'number' },
+      { key: 'last', title: 'Letzte Buchung', type: 'date', searchName: 'letzte' },
+    ];
+    const withValues: TreeTableRow[] = [
+      {
+        id: 'konten',
+        name: 'Konten',
+        amount: 16600,
+        values: { count: 370, last: '2026-12-07' },
+        children: [
+          { id: 'giro', name: 'Girokonto', amount: 4100, values: { count: 358, last: '2026-12-07' } },
+          { id: 'spar', name: 'Sparkonto', amount: 8400, values: { count: 10, last: '2026-01-02' } },
+          { id: 'depot', name: 'Depot', amount: 4100, values: { count: 2, last: '2025-12-31' } },
+          { id: 'neu', name: 'Neues Konto', amount: 0, values: { count: 0, last: null } },
+        ],
+      },
+    ];
+    const renderColumns = () => renderTree({ rows: withValues, columns });
+
+    it('shows the columns and finds each row without a search', () => {
+      renderColumns();
+      expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['Konto', 'Saldo', 'Buchungen', 'Letzte Buchung']);
+      expect(names()).toEqual(['Konten', 'Girokonto', 'Sparkonto', 'Depot', 'Neues Konto']);
+      expect(count()).toBe('4 Konten und Kategorien');
+    });
+
+    it('compares a number column as a number, with the title as the name of the field', async () => {
+      renderColumns();
+      // As texts, "10" and "358" are not after "9", and "2" is after "10".
+      await search('buchungen>9');
+      expect(names()).toEqual(['Konten', 'Girokonto', 'Sparkonto']);
+      expect(count()).toContain('2 von 4 Konten und Kategorien');
+      await userEvent.click(reset());
+      await search('buchungen<10');
+      expect(names()).toEqual(['Konten', 'Depot', 'Neues Konto']);
+      await userEvent.click(reset());
+      await search('buchungen:0');
+      expect(names()).toEqual(['Konten', 'Neues Konto']);
+    });
+
+    it('compares a date column as a date, with its `searchName` as the name of the field', async () => {
+      renderColumns();
+      await search('letzte<2026');
+      // A row without a date is not before 2026.
+      expect(names()).toEqual(['Konten', 'Depot']);
+      expect(count()).toContain('1 von 4 Konten und Kategorien');
+      await userEvent.click(reset());
+      await search('letzte>=2026');
+      expect(names()).toEqual(['Konten', 'Girokonto', 'Sparkonto']);
+      await userEvent.click(reset());
+      await search('letzte>2026-06');
+      expect(names()).toEqual(['Konten', 'Girokonto']);
+    });
+
+    it('combines a column with the name and the amount', async () => {
+      renderColumns();
+      await search('konto buchungen>5 saldo>5000');
+      expect(names()).toEqual(['Konten', 'Sparkonto']);
+    });
+
+    it('does not know the field of a column without the columns', async () => {
+      renderTree({ rows: withValues });
+      expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+      await search('buchungen>9');
+      expect(names()).not.toEqual(['Konten', 'Girokonto', 'Sparkonto']);
+    });
+
+    it('throws an error for a column with the key of a fixed field: the search reads "name" only from the row', () => {
+      const clash: TreeTableColumn[] = [...columns, { key: 'name', title: 'Kurzname', type: 'number' }];
+      const values = withValues.map((group) => ({ ...group, children: group.children?.map((child) => ({ ...child, values: { ...child.values, name: 1 } })) }));
+      expect(() => renderTree({ rows: values, columns: clash })).toThrow('The column "Kurzname" of TreeTable has the key "name".');
+    });
   });
 
   it('reaches a row with the keys after the search (N-5)', async () => {

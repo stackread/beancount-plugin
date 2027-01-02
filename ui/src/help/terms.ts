@@ -176,12 +176,21 @@ export const TERMS = {
    * The amount column of the tree of the page "Kontenplan" (`accountTree()` of
    * src/konten/accountTree.ts). An account has its balance on the last booked day. A position
    * that is not in euro counts at its last price (spec #456, D7). A category has the sum of its
-   * postings in the period of the page.
+   * postings in the running year: the page has no period control (spec #459, D13).
    */
   balanceOfAccount: {
     term: 'Saldo',
     definition:
-      'Der Stand eines Kontos am letzten gebuchten Tag. Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs. Eine Kategorie zeigt die Summe ihrer Buchungen im Zeitraum der Seite.',
+      'Der Stand eines Kontos am letzten gebuchten Tag. Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs. Eine Kategorie zeigt die Summe ihrer Buchungen in diesem Jahr.',
+  },
+  /**
+   * The column "Buchungen" of the tree of the page "Kontenplan" (`statsOfNode()` of
+   * src/konten/accountStats.ts): the transactions of the row and of each row below it, in all
+   * years (spec #459, D13).
+   */
+  bookingsOfAccount: {
+    term: 'Buchungen',
+    definition: 'Die Anzahl der Buchungen des Kontos und seiner Unterkonten in allen Jahren.',
   },
   /**
    * The column "Reihenfolge" of the list "Regeln". It tells what `rules.py` does: the most

@@ -7,7 +7,17 @@ import { TERMS, tooltipText } from '../help/terms';
 import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
-import { TreeTable, ancestorIds, visibleRows, type TreeTableProps, type TreeTableRow } from './TreeTable';
+import {
+  RESERVED_COLUMN_KEYS,
+  TreeTable,
+  ancestorIds,
+  checkColumnKeys,
+  columnText,
+  visibleRows,
+  type TreeTableColumn,
+  type TreeTableProps,
+  type TreeTableRow,
+} from './TreeTable';
 
 const rows: TreeTableRow[] = [
   {
@@ -417,5 +427,94 @@ describe('TreeTable (PT-17)', () => {
     expect(screen.getByRole('heading', { name: 'Noch keine Konten' })).toBeInTheDocument();
     expect(screen.getByText('Lege im Chat ein Konto an.')).toBeInTheDocument();
     expect(screen.queryByRole('treegrid')).toBeNull();
+  });
+});
+
+describe('TreeTable: optional columns (PT-17, spec #459 D19)', () => {
+  const columns: TreeTableColumn[] = [
+    { key: 'count', title: 'Buchungen', type: 'number', help: 'Buchungen: die Anzahl der Buchungen in allen Jahren.' },
+    { key: 'first', title: 'Erste Buchung', type: 'date', searchName: 'erste' },
+  ];
+  const withValues: TreeTableRow[] = [
+    {
+      id: 'konten',
+      name: 'Konten',
+      amount: 5000,
+      values: { count: 1234, first: '2025-12-31' },
+      children: [
+        { id: 'giro', name: 'Girokonto', amount: 4100, values: { count: 12, first: '2026-03-05' } },
+        { id: 'neu', name: 'Neues Konto', amount: 0, values: { count: 0, first: null } },
+        { id: 'ohne', name: 'Ohne Werte', amount: 900 },
+      ],
+    },
+  ];
+  const headers = () => screen.getAllByRole('columnheader');
+  const cells = (name: string) => [...row(name).querySelectorAll('td')];
+  const cellTexts = (name: string) => cells(name).map((cell) => cell.textContent);
+
+  it('has exactly 2 header cells and one cell after the name without `columns`', () => {
+    renderTree();
+    expect(headers().map((cell) => cell.textContent)).toEqual(['Konto', 'Saldo']);
+    expect(cells('Girokonto')).toHaveLength(1);
+    // Values without a column do not show.
+    renderWithEui(<TreeTable rows={withValues} texts={{ ...texts, label: 'Ohne Spalten' }} />);
+    expect(within(screen.getByRole('treegrid', { name: 'Ohne Spalten' })).getAllByRole('columnheader')).toHaveLength(2);
+    expect(screen.getByRole('treegrid', { name: 'Ohne Spalten' }).querySelectorAll('tbody tr:first-child td')).toHaveLength(1);
+  });
+
+  it('renders the title of each column after the amount column, right-aligned and on one line (PG-4, PG-5)', () => {
+    renderTree({ rows: withValues, columns });
+    expect(headers().map((cell) => cell.textContent)).toEqual(['Konto', 'Saldo', 'Buchungen', 'Erste Buchung']);
+    for (const header of headers().slice(2)) {
+      expect(header).toHaveAttribute('scope', 'col');
+      expect(header.querySelector('.euiTableCellContent')!.className).toMatch(/right/);
+      expect(header.querySelector('.eui-textNoWrap')).not.toBeNull();
+    }
+  });
+
+  it('formats a number with `formatCount` and a date as "05.03.2026", right-aligned with tabular numerals (F-8, F-13, PG-4, PG-7)', () => {
+    renderTree({ rows: withValues, columns });
+    expect(cellTexts('Konten')).toEqual([`5.000,00${NBSP}€`, '1.234', '31.12.2025']);
+    expect(cellTexts('Girokonto')).toEqual([`4.100,00${NBSP}€`, '12', '05.03.2026']);
+    for (const cell of cells('Girokonto').slice(1)) {
+      expect(cell.querySelector('.euiTableCellContent')!.className).toMatch(/right/);
+      expect(cell.querySelector('.eui-textNumber.eui-textNoWrap')).not.toBeNull();
+    }
+  });
+
+  it('shows 0 as a number, and an empty cell for `null` and for a row without values (PG-23)', () => {
+    renderTree({ rows: withValues, columns });
+    expect(cellTexts('Neues Konto')).toEqual([`0,00${NBSP}€`, '0', '']);
+    expect(cellTexts('Ohne Werte')).toEqual([`900,00${NBSP}€`, '', '']);
+    // Each row has a cell for each column, so the columns align.
+    expect(cells('Ohne Werte')).toHaveLength(3);
+  });
+
+  it('shows a help icon after the title of a column with `help`, and none without it (H-4)', async () => {
+    const user = userEvent.setup();
+    renderTree({ rows: withValues, columns });
+    const icon = screen.getByRole('button', { name: 'Erklärung zu Buchungen' });
+    expect(icon.closest('th')).toHaveTextContent('Buchungen');
+    expect(icon).toHaveAttribute('tabindex', '0');
+    expect(screen.queryByRole('button', { name: 'Erklärung zu Erste Buchung' })).toBeNull();
+    await user.hover(icon);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Buchungen: die Anzahl der Buchungen in allen Jahren.');
+  });
+
+  it('writes the text of a cell with `columnText`', () => {
+    const [number, date] = columns;
+    expect(columnText(number, 1234)).toBe('1.234');
+    expect(columnText(number, 0)).toBe('0');
+    expect(columnText(date, '2026-12-07')).toBe('07.12.2026');
+    expect(columnText(number, null)).toBe('');
+    expect(columnText(date, undefined)).toBe('');
+  });
+
+  it.each(RESERVED_COLUMN_KEYS)('throws an error for a column with the key "%s" of a fixed field of a row', (key) => {
+    expect(RESERVED_COLUMN_KEYS).toEqual(['id', 'name', 'amount']);
+    const clash: TreeTableColumn[] = [columns[0], { key, title: 'Wert', type: 'number' }];
+    expect(() => checkColumnKeys(clash)).toThrow(`The column "Wert" of TreeTable has the key "${key}".`);
+    expect(() => renderTree({ rows: withValues, columns: clash })).toThrow(/give the column a different key/);
+    expect(() => checkColumnKeys(columns)).not.toThrow();
   });
 });
