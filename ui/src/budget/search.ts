@@ -10,6 +10,9 @@
 // hash: "…&q=gruppe%3Avariabel&zu=Einnahmen,Variabel"), V-11 (the status text of the badge is the
 // text of the toggle and of the search). Ticket #206, V5: a period without budget months has a
 // search with only the fields of the columns that show (`NO_BUDGET_SEARCH`) and no toggles.
+// Spec #454: D22 (both tabs of a page use the same configuration, also the fields of columns that
+// only the tab "Zeitraum" shows) and D18 (the tab is in the hash: `parseTab()`, `tabQuery()`; the
+// view of the month table is a part of the view state: `parseMonthView()`, `viewQuery()`).
 import { SEARCH_PARAM, splitHashQuery } from '../list/hashQuery';
 import type { ListFilter, ListTexts, SearchSchema, SearchTexts } from '../list/types';
 import type { ForecastRow } from './forecast';
@@ -175,43 +178,103 @@ export function matchingRows<R extends { account: string }>(rows: R[], matches: 
 /** The parameter of the collapsed groups: "zu=Einnahmen,Variabel". */
 export const COLLAPSED_PARAM = 'zu';
 
+/** The parameter of the view of the month table: "werte=budget" (spec #454, D18). */
+export const MONTH_VIEW_PARAM = 'werte';
+
+/**
+ * The views of the month table, in their order (spec #454, D6, D17). The id is the value of the
+ * hash. "standard" is the first view of a page ("Gebucht" or "Forecast"): it has no parameter.
+ */
+export const MONTH_VIEWS = ['standard', 'budget', 'unterschied'] as const;
+
+export type MonthView = (typeof MONTH_VIEWS)[number];
+
 export interface ViewState {
   query: string;
   /** The names of the collapsed groups. */
   collapsed: ReadonlySet<string>;
+  /** The view of the month table. */
+  monthView: MonthView;
 }
 
 const paramsOf = (query: string | undefined) => new URLSearchParams((query ?? '').replace(/^\?/, ''));
 
-/** The search text and the collapsed groups of the query of a hash. A name that is no group is left out. */
+/** The view of the month table of the query of a hash. Each value that is not "budget" or "unterschied" gives the default view. */
+export function parseMonthView(query: string | undefined): MonthView {
+  const value = paramsOf(query).get(MONTH_VIEW_PARAM);
+  return value === 'budget' || value === 'unterschied' ? value : 'standard';
+}
+
+/**
+ * The search text, the collapsed groups and the view of the month table of the query of a hash.
+ * A name that is no group is left out.
+ */
 export function parseViewState(query: string | undefined): ViewState {
   const params = paramsOf(query);
   const names = (params.get(COLLAPSED_PARAM) ?? '').split(',');
   return {
     query: splitHashQuery(query ?? '').query,
     collapsed: new Set(GROUP_ORDER.filter((group) => names.includes(group))),
+    monthView: parseMonthView(query),
   };
 }
 
 /**
- * The query of a hash with the search text and the collapsed groups. Each other parameter of
- * `base` stays, for example the period "von" and "bis". An empty search and no collapsed group
- * leave out their parameter. The result is "" or starts with "?".
+ * The query of a hash with the search text, the collapsed groups and the view of the month table.
+ * Each other parameter of `base` stays, for example the period "von" and "bis" and the tab. An
+ * empty search, no collapsed group and the default view leave out their parameter. The result is
+ * "" or starts with "?".
  */
-export function viewQuery({ query, collapsed }: ViewState, base?: string): string {
+export function viewQuery({ query, collapsed, monthView }: ViewState, base?: string): string {
   const params = paramsOf(base);
   if (query.trim() === '') params.delete(SEARCH_PARAM);
   else params.set(SEARCH_PARAM, query);
   const groups = GROUP_ORDER.filter((group) => collapsed.has(group));
   if (groups.length === 0) params.delete(COLLAPSED_PARAM);
   else params.set(COLLAPSED_PARAM, groups.join(','));
-  const text = readable(params.toString());
-  return text === '' ? '' : `?${text}`;
+  if (monthView === 'standard') params.delete(MONTH_VIEW_PARAM);
+  else params.set(MONTH_VIEW_PARAM, monthView);
+  return queryOf(params);
 }
 
-/** The query of a hash with a new period, the search text and the collapsed groups (PG-3). */
+/** The query of a hash with a new period, the search text, the collapsed groups and the view (PG-3). */
 export function periodViewQuery(period: Period, view: ViewState, base?: string): string {
   return readable(periodQuery(period, viewQuery(view, base)));
+}
+
+// ---- The tab (spec #454, D18) ----
+
+/** The parameter of the tab: "tab=zeitraum". The first tab has no parameter. */
+export const TAB_PARAM = 'tab';
+
+/** The tabs below the chart, in their order (spec #454, D2). The id is the value of the hash. */
+export const BUDGET_TABS = [
+  { id: 'monate', label: 'Monate' },
+  { id: 'zeitraum', label: 'Zeitraum' },
+] as const;
+
+export type BudgetTab = (typeof BUDGET_TABS)[number]['id'];
+
+/** The tab of the query of a hash. Each value that is not "zeitraum" gives the first tab. */
+export function parseTab(query: string | undefined): BudgetTab {
+  return paramsOf(query).get(TAB_PARAM) === 'zeitraum' ? 'zeitraum' : 'monate';
+}
+
+/**
+ * The query of a hash with a tab. Each other parameter of `base` stays: the period, the search,
+ * the collapsed groups and the view of the month table. The result is "" or starts with "?".
+ */
+export function tabQuery(tab: BudgetTab, base?: string): string {
+  const params = paramsOf(base);
+  if (tab === 'monate') params.delete(TAB_PARAM);
+  else params.set(TAB_PARAM, tab);
+  return queryOf(params);
+}
+
+/** The query of a hash for its parameters: "" without a parameter, else it starts with "?". */
+function queryOf(params: URLSearchParams): string {
+  const text = readable(params.toString());
+  return text === '' ? '' : `?${text}`;
 }
 
 /** A comma is allowed in the query of a URL: "zu=Einnahmen,Variabel" stays readable. */

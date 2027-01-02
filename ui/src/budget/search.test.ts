@@ -8,8 +8,11 @@ import {
   categoryItems,
   NO_BUDGET_FORECAST_SEARCH,
   NO_BUDGET_SEARCH,
+  parseTab,
+  parseMonthView,
   parseViewState,
   periodViewQuery,
+  tabQuery,
   viewQuery,
   type CategoryItem,
 } from './search';
@@ -138,21 +141,105 @@ describe('the hash (PG-3)', () => {
     expect([...state.collapsed]).toEqual(['Einnahmen', 'Variabel']);
     // A name that is no group is left out.
     expect([...parseViewState('?zu=Variabel,Andere').collapsed]).toEqual(['Variabel']);
-    expect(parseViewState(undefined)).toEqual({ query: '', collapsed: new Set() });
+    expect(parseViewState(undefined)).toEqual({ query: '', collapsed: new Set(), monthView: 'standard' });
   });
 
   it('writes the search and the collapsed groups, and keeps the period', () => {
     const collapsed = new Set(['Variabel', 'Einnahmen']);
-    expect(viewQuery({ query: 'miete', collapsed }, '?von=2026-01&bis=2026-06')).toBe(
+    expect(viewQuery({ query: 'miete', collapsed, monthView: 'standard' }, '?von=2026-01&bis=2026-06')).toBe(
       '?von=2026-01&bis=2026-06&q=miete&zu=Einnahmen,Variabel',
     );
-    expect(viewQuery({ query: ' ', collapsed: new Set() }, '?q=alt&zu=Fixkosten')).toBe('');
-    expect(viewQuery({ query: '', collapsed: new Set(['Sparen und Kredit']) })).toBe('?zu=Sparen+und+Kredit');
+    expect(viewQuery({ query: ' ', collapsed: new Set(), monthView: 'standard' }, '?q=alt&zu=Fixkosten')).toBe('');
+    expect(viewQuery({ query: '', collapsed: new Set(['Sparen und Kredit']), monthView: 'standard' })).toBe('?zu=Sparen+und+Kredit');
   });
 
   it('writes a new period with the search and the collapsed groups', () => {
-    expect(periodViewQuery({ from: '2026-03', to: '2026-03' }, { query: 'miete', collapsed: new Set(['Fixkosten', 'Einnahmen']) })).toBe(
+    expect(periodViewQuery({ from: '2026-03', to: '2026-03' }, { query: 'miete', collapsed: new Set(['Fixkosten', 'Einnahmen']), monthView: 'standard' })).toBe(
       '?q=miete&zu=Einnahmen,Fixkosten&von=2026-03&bis=2026-03',
     );
+  });
+});
+
+describe('the tab in the hash (spec #454, D18)', () => {
+  it('reads "tab=zeitraum" as the second tab, and each other value as the first tab', () => {
+    expect(parseTab('?von=2026-01&bis=2026-12&tab=zeitraum')).toBe('zeitraum');
+    expect(parseTab('?tab=zeitraum')).toBe('zeitraum');
+    expect(parseTab(undefined)).toBe('monate');
+    expect(parseTab('')).toBe('monate');
+    expect(parseTab('?q=miete')).toBe('monate');
+    expect(parseTab('?tab=monate')).toBe('monate');
+    expect(parseTab('?tab=details')).toBe('monate');
+    expect(parseTab('?tab=Zeitraum')).toBe('monate');
+  });
+
+  it('writes the second tab, and no parameter for the first tab', () => {
+    expect(tabQuery('zeitraum')).toBe('?tab=zeitraum');
+    expect(tabQuery('monate')).toBe('');
+    expect(tabQuery('monate', '?tab=zeitraum')).toBe('');
+    expect(tabQuery('monate', '?tab=details')).toBe('');
+  });
+
+  it('keeps each other parameter: the period, the search and the collapsed groups', () => {
+    const base = '?von=2026-01&bis=2026-06&q=gruppe%3Avariabel&zu=Einnahmen,Variabel';
+    expect(tabQuery('zeitraum', base)).toBe(`${base}&tab=zeitraum`);
+    expect(tabQuery('monate', `${base}&tab=zeitraum`)).toBe(base);
+    expect(tabQuery('zeitraum', '?tab=zeitraum&q=miete')).toBe('?tab=zeitraum&q=miete');
+  });
+
+  it('stays in the hash when the search, a group or the period changes', () => {
+    const base = '?von=2026-01&bis=2026-06&tab=zeitraum';
+    expect(viewQuery({ query: 'miete', collapsed: new Set(['Variabel']), monthView: 'standard' }, base)).toBe(
+      '?von=2026-01&bis=2026-06&tab=zeitraum&q=miete&zu=Variabel',
+    );
+    expect(periodViewQuery({ from: '2026-03', to: '2026-03' }, { query: '', collapsed: new Set(), monthView: 'standard' }, base)).toBe(
+      '?von=2026-03&bis=2026-03&tab=zeitraum',
+    );
+  });
+});
+
+describe('the view of the month table in the hash (spec #454, D18)', () => {
+  it('reads "werte=budget" and "werte=unterschied", and each other value as the default view', () => {
+    expect(parseMonthView('?von=2026-01&bis=2026-12&werte=budget')).toBe('budget');
+    expect(parseMonthView('?werte=unterschied&tab=zeitraum')).toBe('unterschied');
+    expect(parseMonthView(undefined)).toBe('standard');
+    expect(parseMonthView('')).toBe('standard');
+    expect(parseMonthView('?q=budget')).toBe('standard');
+    expect(parseMonthView('?werte=gebucht')).toBe('standard');
+    expect(parseMonthView('?werte=standard')).toBe('standard');
+    expect(parseMonthView('?werte=Budget')).toBe('standard');
+    expect(parseMonthView('?werte=')).toBe('standard');
+  });
+
+  it('is a part of the view state of the hash', () => {
+    expect(parseViewState('?q=miete&werte=unterschied').monthView).toBe('unterschied');
+    expect(parseViewState('?q=miete').monthView).toBe('standard');
+  });
+
+  it('writes the second and the third view, and no parameter for the default view', () => {
+    const state = { query: '', collapsed: new Set<string>() };
+    expect(viewQuery({ ...state, monthView: 'budget' })).toBe('?werte=budget');
+    expect(viewQuery({ ...state, monthView: 'unterschied' })).toBe('?werte=unterschied');
+    expect(viewQuery({ ...state, monthView: 'standard' })).toBe('');
+    expect(viewQuery({ ...state, monthView: 'standard' }, '?werte=budget')).toBe('');
+    expect(viewQuery({ ...state, monthView: 'standard' }, '?werte=details')).toBe('');
+  });
+
+  it('keeps each other parameter: the period, the search, the collapsed groups and the tab', () => {
+    const base = '?von=2026-01&bis=2026-06&q=miete&zu=Variabel&tab=zeitraum';
+    const state = { query: 'miete', collapsed: new Set(['Variabel']) };
+    expect(viewQuery({ ...state, monthView: 'budget' }, base)).toBe(`${base}&werte=budget`);
+    expect(viewQuery({ ...state, monthView: 'unterschied' }, `${base}&werte=budget`)).toBe(`${base}&werte=unterschied`);
+    expect(viewQuery({ ...state, monthView: 'standard' }, `${base}&werte=budget`)).toBe(base);
+  });
+
+  it('stays in the hash when the search, a group, the period or the tab changes', () => {
+    const base = '?von=2026-01&bis=2026-06&werte=unterschied';
+    const state = { query: 'miete', collapsed: new Set(['Variabel']), monthView: 'unterschied' as const };
+    expect(viewQuery(state, base)).toBe('?von=2026-01&bis=2026-06&werte=unterschied&q=miete&zu=Variabel');
+    expect(periodViewQuery({ from: '2026-03', to: '2026-03' }, { ...state, query: '', collapsed: new Set() }, base)).toBe(
+      '?von=2026-03&bis=2026-03&werte=unterschied',
+    );
+    expect(tabQuery('zeitraum', base)).toBe(`${base}&tab=zeitraum`);
+    expect(tabQuery('monate', `${base}&tab=zeitraum`)).toBe(base);
   });
 });
