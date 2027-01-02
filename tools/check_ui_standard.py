@@ -76,9 +76,10 @@ them). New or changed files must have no findings. To accept one finding in plac
 line of the JSX element counts. For the help rules, each line from the prop or the key to the
 end of its value counts, and each line of the `EuiIconTip` tag. For IM-2, the reason starts with
 the kind of the exception: "ui-standard-ignore: IM-2 c: the chart title wraps at 16em".
-For TB-13, the reason starts with "sub-table" or "pending": "ui-standard-ignore: TB-13
-sub-table: the postings of one transaction in a flyout", "ui-standard-ignore: TB-13 pending:
-#250 adds the toolbar".
+For TB-13, the reason starts with "sub-table", "toolbar in <file>" or "pending":
+"ui-standard-ignore: TB-13 sub-table: the postings of one transaction in a flyout",
+"ui-standard-ignore: TB-13 toolbar in ui/src/budget/OverviewPage.tsx: one search for two tables",
+"ui-standard-ignore: TB-13 pending: #250 adds the toolbar".
 
 Exit code: 0 without findings, 1 with findings, 2 for a usage error.
 """
@@ -224,10 +225,13 @@ TB13_TABLE = re.compile(r"<(?:EuiTable|EuiBasicTable)(?=[\s>/<]|$)")
 TB13_IMPORT = re.compile(r"\bimport\b[^;]*?\b(?:ListTable|TableToolbar)\b[^;]*?\bfrom\b")
 TB13_MESSAGE = "Table without the search toolbar."
 TB13_REPAIR = ("Use ListTable, or TableToolbar with useTableSearch (TB-13, PT-10). For a sub-table in a flyout "
-               "or an expanded row, add `ui-standard-ignore: TB-13 sub-table: <reason>`.")
-# The marker of TB-13 names the kind and the reason: "sub-table" (the exception of TB-13) or
-# "pending" (an open issue adds the toolbar; the reason starts with its number "#250").
-TB13_MARKER = re.compile(r"ui-standard-ignore:\s*TB-13\s+(?:sub-table:\s*\S|pending:\s*#\d+)")
+               "or an expanded row, add `ui-standard-ignore: TB-13 sub-table: <reason>`. For a table whose toolbar is "
+               "in a different file, add `ui-standard-ignore: TB-13 toolbar in <file>: <reason>`.")
+# The marker of TB-13 names the kind and the reason: "sub-table" (the exception of TB-13),
+# "toolbar in <file>" (the .tsx or .jsx file that renders the toolbar of this table) or "pending"
+# (an open issue adds the toolbar; the reason starts with its number "#250").
+TB13_MARKER = re.compile(
+    r"ui-standard-ignore:\s*TB-13\s+(?:sub-table:\s*\S|toolbar in \S+\.[jt]sx:\s*[^\s*]|pending:\s*#\d+)")
 
 
 def _mask_strings(text: str) -> str:

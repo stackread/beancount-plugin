@@ -30,7 +30,7 @@ Run these commands in `ui/`:
 | Command | Result |
 | --- | --- |
 | `npm ci` | Installs the dependencies from `package-lock.json`. |
-| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, a period of it on `#budget/uebersicht?von=2026-11&bis=2026-11`, the page "Forecast" on `#budget/forecast` (approve the demo draft "Schuldenfrei in 24 Monaten" first: the demo starts without an active plan), the page "Kennzahlen" on `#berichte/kennzahlen` and a period of it on `#berichte/kennzahlen?von=2026-01&bis=2026-03`, the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Kontenplan" on `#konten/kontenplan`, a period with the selected row "Ausgaben" on `#konten/kontenplan/Expenses?von=2026-07&bis=2026-12`, the page "Journal" on `#konten/journal`, the page "Ereignisse" on `#konten/ereignisse`, the page "Regeln" on `#regeln`, the page "Allgemein" on `#einstellungen/allgemein`, the page "Daueraufträge" on `#einstellungen/dauerauftraege`. `src/app/menu.ts` has the hash of each link of the side menu. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the tree table on `#baumtabelle`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
+| `npm run dev` | Starts both pages. The app is on <http://localhost:5173/>: the page "Übersicht" on `#budget/uebersicht` and without a hash, a period of it on `#budget/uebersicht?von=2026-11&bis=2026-11`, its tab "Zeitraum" on `#budget/uebersicht?tab=zeitraum`, the page "Forecast" on `#budget/forecast` (approve the demo draft "Schuldenfrei in 24 Monaten" first: the demo starts without an active plan), the page "Kennzahlen" on `#berichte/kennzahlen` and a period of it on `#berichte/kennzahlen?von=2026-01&bis=2026-03`, the page "Jahresbericht" on `#bericht/ausgaben`, `#bericht/einnahmen` and `#bericht/unterschiede`, a view of its year grid on `#bericht/ausgaben/unterschied`, the page "Kontenplan" on `#konten/kontenplan`, a period with the selected row "Ausgaben" on `#konten/kontenplan/Expenses?von=2026-07&bis=2026-12`, the page "Journal" on `#konten/journal`, the page "Ereignisse" on `#konten/ereignisse`, the page "Regeln" on `#regeln`, the page "Allgemein" on `#einstellungen/allgemein`, the page "Daueraufträge" on `#einstellungen/dauerauftraege`. `src/app/menu.ts` has the hash of each link of the side menu. A hash without a page shows "Seite nicht gefunden", for example `#budget/xyz`. The catalog page is on <http://localhost:5173/katalog.html#rahmen>: the lists on `#buchungen` and `#regeln`, the grouped table with trend on `#trend`, the four time charts on `#zeitverlauf`, the two year grids on `#monatsraster`, the tree table on `#baumtabelle`, the two tables of a period on `#zeitraumtabelle`. `#details` opens the details of the newest transaction. |
 | `npm test` | Runs the unit tests (Vitest, Testing Library). The tests run on Node 22.12 or later 22, 24 and 26 without `NODE_OPTIONS` (the Node versions of Vitest 5). A `*.test.ts` file runs without a DOM. Add a `*.test.ts` file that needs `window` or `document` to `DOM_LOGIC_TESTS` in [`vite.config.ts`](vite.config.ts). |
 | `npm run build` | Runs the type check, then builds `index.html` and `katalog.html` into `dist/`. |
 | `npm run build:page` | Runs the type check, then builds the shipped page into `plugin/mcp/beancount_mcp/webui/` ([The shipped page](#the-shipped-page)). |
@@ -51,11 +51,20 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/list/ListPage.tsx` | `ListPage` (PT-10): page header with the buttons in the order of S-9, optional callout, optional metric row, `ListTable`. A list without items shows only the empty state, without the page header (ST-3). It keeps the search text in the URL hash ([Search text in the URL](#search-text-in-the-url)). Optional: `headerBadge` shows a badge in the page header, for example "Testbuch", and `banner` shows content above the list or above the empty state, for example `LoadErrorBanner`. |
 | `src/list/types.ts` | Types of the list configuration (`ListConfig`, `ListColumn`, `ListFilter`, `ItemAction`, `BulkAction`, `HeaderActions`, `ActionResult`, `Confirmation`). |
 | `src/list/columns.tsx` | The EUI column for each column type: alignment, width in `em` with a maximum width for text (PG-6), the sparkline in px, tabular numerals, format function, status (one mapping of the status colors: `SEVERITY_TOKEN` for the dot, `SEVERITY_BADGE_COLOR` for the badge; `StatusCell` shows the optional `icon` of a `StatusValue` in a badge, and a badge with a tooltip gets the keyboard focus), sparkline, change, the link of a row that opens its details, the question-mark icon of a column with `help` ([The help folder](#the-help-folder)). |
-| `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, and the clause of a filter button. |
-| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. `SyntaxHelpButton`: the button "Suchsyntax anzeigen" under a search field that opens it. |
-| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (search field, "Suchsyntax anzeigen", filters, "Filter zurücksetzen", optional "Spalten auswählen") and `TableCount` ("5 von 14 Kategorien"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
-| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` and `OverviewView` use it. |
-| `src/list/hashQuery.ts` | The search text in the URL hash: `splitHashQuery()`, `withHashQuery()`, `joinHashQuery()`, `readHashQuery()`, `replaceHash()`, `writeHashQuery()`, `keepHashQuery()`. |
+| `src/list/querySyntax.ts` | The search syntax `feld:wert` of `ListTable` (H-28 to H-34): the fields from the columns, the parse with `EuiSearchBar.Query`, the German error messages, the evaluation, the clause of a filter button, and `VALUE_EXAMPLES`, one example of each value format. |
+| `src/list/SyntaxHelp.tsx` | `SyntaxHelp`: the reference of the search syntax of one list in a push flyout that the user can resize (H-21, H-22, V31 of spec #132), and `syntaxExamples()`. |
+| `src/list/SuggestField.tsx` | `SuggestField`: the search field of `TableToolbar` with its list of suggestions (H-36): the keys and roles of a combobox, and the last entry "Suchsyntax anzeigen". |
+| `src/list/suggestions.ts` | The suggestions without EUI: `suggest()` (the fields, operators, values or formats for the word at the cursor) and `applySuggestion()` (the text and the cursor after a selection). |
+| `src/list/TableToolbar.tsx` | The search toolbar of each table (TB-13): `useTableSearch()` (the search text, the query, the error, the matching rows), `TableToolbar` (optional "Spalten auswählen", then the control of the view, the search field with its suggestions, the date button and the filters) and `TableCount` (the count line with "Filter zurücksetzen"). `ListTable` uses them. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `src/list/DateControl.tsx` | `DateControl`: the date button of `TableToolbar` with its popover (FL-8): the ranges, two fields for days or months, and "Zeitraum zurücksetzen". |
+| `src/list/RangeParts.tsx` | The common parts of `DateControl` and `PeriodControl` (FL-8): `RangeList` with one mark (`useMarkedRange()`), `MonthFields` (more than 12 options: a field for the month and a field for the year) and `useRangePopover()` (the focus after a selection). |
+| `src/list/dateRange.ts` | The rules of the date button without EUI: `readDateCondition()` and `writeDateRange()` (the range in the search text), `clearDateConditions()`, `namedRanges()` and `rangesWithRows()` (the ranges), `dateRangeText()`. |
+| `src/list/calendarLocale.ts` | `CALENDAR_LOCALE`: the Austrian locale of moment for the calendar of `EuiDatePicker`. The global locale of moment stays English, because the charts use moment too. |
+| `src/list/ToolbarFilters.tsx` | `ToolbarFilters`: the filter buttons of `TableToolbar`, a menu of values or a toggle for one value (FL-9). |
+| `src/list/filters.ts` | The rules of the filters without EUI: `shownFilters()` (the toggles, and the menus with 2 to 12 options), `listedItems()` (the rows without the hidden values) and the rules of the toggles: `pressedToggles()`, `switchToggle()`, `withoutToggles()`, `toggleCount()`, `toggleLabel()`. |
+| `src/list/useQuerySearch.ts` | `useQuerySearch()`: the parsed search text, the query of the last text without an error, and the error after a pause of 700 ms. `useTableSearch()` uses it. The toggles in `ToolbarFilters.tsx` use only `useLastValidQuery()`, the query without the error. |
+| `src/list/hashQuery.ts` | The search text in the URL hash. `readHashParam()`, `withHashParam()` and `writeHashParam()` read and write a named parameter. For the parameter `q` (`SEARCH_PARAM`): `splitHashQuery()` and `withHashQuery()`. `replaceHash()`, `keepHashQuery()`. |
+| `src/list/useHashParam.ts` | `useHashParam(name)`: a named parameter of the hash as the state of a page. See [Search text in the URL](#search-text-in-the-url). |
 | `src/list/pageSize.ts` | 25 rows, the options 10, 25, 50, 100 and the number of rows in `localStorage` (TB-7 to TB-10). |
 | `src/list/useResultToast.tsx` | The toast after an action, with "Rückgängig machen" (ST-6, FL-1). |
 | `src/trend/GroupedTrendTable.tsx` | `GroupedTrendTable` (PT-7): a configuration of `ListTable` with one row for each group, a sparkline, the change and an expanded row with the newest 5 entries. |
@@ -67,10 +76,12 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/chart/TimeChart.tsx` | `TimeChart` (PT-12): a panel with a header, one chart over time, a legend from 2 entries and a text line (`DataNote`, [The help folder](#the-help-folder)). One configuration object sets the series, the bands, the reference lines and the markers. Each series has its own hue with a contrast of 3:1 on the panel (`seriesColor()`), and a time axis of more than one calendar year shows the years (`yearMarks()`). |
 | `src/chart/ChartStyles.tsx` | `ChartStyles`: loads the CSS file of `@elastic/charts` for the active color mode. `DisplayProvider` renders it. |
 | `src/grid/MonthGrid.tsx` | `MonthGrid` (PT-13): a grid of rows × the 12 months of one year on a custom `EuiTable`, with year columns, group rows with sums, a footer row, a count line, an optional help icon with a tooltip at the title of a year column (`help`) and, with the prop `search`, the search toolbar (TB-13). `monthGridSearch()` gives the `SearchSchema` and the items of the search. `sumRows()` gives the sums of some rows. |
-| `src/help/` | The help of the special terms (spec #450). See [The help folder](#the-help-folder). |
-| `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a count line and an empty state. See [Use TreeTable](#use-treetable). |
+| `src/help/` | The help of the special terms (spec #450) and the help for a fact of the data (spec #457). See [The help folder](#the-help-folder). |
+| `src/tree/TreeTable.tsx` | `TreeTable` (PT-17): a tree of rows with one amount for each row on a custom `EuiTable`, with the roles and the keys of a tree grid (N-5), an arrow button on each parent, a slot for the count line and an empty state. See [Use TreeTable](#use-treetable). |
+| `src/tree/SearchTree.tsx` | `SearchTree` (PT-17): `TreeTable` with the search toolbar (TB-13), the count line and the empty state of a search. Use it for each tree of a page or a tab. |
+| `src/tree/treeSearch.ts` | The rules of the search of a tree without EUI: `treeSearchItems()` (the rows that count), `matchingTree()` (the matches with the rows above and below them) and `useClosedRows()` (a search has its own closed rows). |
 | `src/tree/accountToken.tsx` | `AccountToken`: the `EuiToken` of an account type. `ACCOUNT_TOKEN` is the one mapping of a type to its icon, shape, color and name. `accountToken.test.tsx` computes the contrast of each token in the four display modes. |
-| `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
+| `src/budget/GroupedPeriodTable.tsx` | `GroupedPeriodTable` (PT-16): a table of rows by group with one set of amount columns for a period, on a custom `EuiTable`. A group row collapses its rows and shows the count, the sums and an optional warning badge. A row can have a status badge. An optional footer row has the sums. A cell can be empty. A table with many columns can have narrow columns and compressed rows: the month table of spec #454. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `src/budget/` | The pages "Budget > Übersicht" and "Budget > Forecast" and their models (PT-0). See [The budget folder](#the-budget-folder). |
 | `src/kennzahlen/` | The page "Berichte > Kennzahlen" (spec #135). `KennzahlenPage.tsx` has the states of the data and `KennzahlenView`: the page header with `PeriodControl` (the period in the hash `#berichte/kennzahlen?von=…&bis=…`; the running year has no query), then the line chart of the income and the expenses of the complete months, or an empty state, then the row of the period, the row of the running month (V8; it reads the active plan and the balances of the accounts) and the row "Ausblick" (it reads the active plan, the debts and the usual month). `keyFigures.ts` has the model without an EUI component: `monthFigures()` (the income, the expenses and the group "Fixkosten" of each month of a period, from `periodRows()` of `src/budget/model.ts`), `incomeExpensesChart()` (the `TimeChart` configuration; `null` below 2 complete months, V5), `periodKeyFigures()` and `periodCards()` (the key figures and the cards of the row of the period), `showsMonthRow()` and `monthCards()` (the cards of the running month: `monthToDate()`, `budgetDifference()` with `forecastRows()` of `src/budget/forecast.ts`, `lastCompleteMonths()`, `netWorth()`), `outlookCards()` (the cards of the row "Ausblick": `debtFree()` with `monthsToDebtFree()`, the simulation of [`dev/debt-plan.md`](../dev/debt-plan.md#simulation-of-the-debts); `planProgress()`; `yearSurplus()` with `forecastRows()`; `lowestBalance()` with `dailyBalance()` of `src/report/forecast.ts`), `rowTerms()` (the terms of a row of cards for its link "Begriffe anzeigen", H-25), the UI texts, `KENNZAHLEN_TITLE` and `KENNZAHLEN_HASH`. `MetricGrid.tsx` is the row of metric cards ([Use MetricGrid](#use-metricgrid)). |
 | `src/format.ts` | Shared format functions for amounts, units with a currency code (`formatUnits()`, F-6), amounts in a different currency (`formatCurrencyAmount()`, F-6), whole amounts, signed differences (`formatSignedAmount()`), amounts on an axis (`formatAxisAmount()`), counts, count ranges, changes, changes or "Neu", the values of a metric card (`formatMetricAmount()`, `formatSignedMetricAmount()`, `formatShare()`, `formatChangeWithArrow()` with `changeArrow()`, and `NOT_AVAILABLE` "k. A.", C-30), dates, long dates, months, month names without the year (`formatMonthName()`), short months (`formatShortMonth()`), days without the year on a time axis (`formatShortDate()`) and ranges of months (F-13), and `dayTimestamp()` for the x values of a time chart. |
@@ -82,7 +93,7 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/chat/claudeLink.ts` | `claudeChatLink(prompt)`: the link `claude://claude.ai/new?q=<prompt>` that opens the Claude desktop app with a prepared message. `openClaudeChat(prompt)` opens it. |
 | `src/plan/PlanPages.tsx` | The pages "Neuer Plan" and the page of each draft of a plan, and `menuWithDrafts()`. See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/plan/PlanChat.tsx` | `NewPlanChat` and `DraftChat`: the chat of the pages of "Plan" with the input of each state. See [The pages of "Plan"](#the-pages-of-plan). |
-| `src/plan/ProposalView.tsx`, `src/plan/proposal.ts` | The results below the chat of a draft with a proposal: the facts, the chart of the debts and 3 tabs. `proposal.ts` has the model without an EUI component. See [The pages of "Plan"](#the-pages-of-plan). |
+| `src/plan/ProposalView.tsx`, `src/plan/proposal.ts`, `src/plan/search.ts` | The results below the chat of a draft with a proposal: the facts, the chart of the debts and 3 tabs. `proposal.ts` has the model without an EUI component. `search.ts` has the configurations of the search toolbars (TB-13). See [The pages of "Plan"](#the-pages-of-plan). |
 | `src/api/` | The client of the MCP tools: `callTool()` in `client.ts` and the generated types in `types.gen.ts`. See [Data of the book](#data-of-the-book). |
 | `src/data/` | The data layer: the interface `DataSource`, `httpSource`, `demoSource`, `BookDataProvider` and the hooks `useBookData()`, `useWorkingData()` and `useBookWrite()`. See [Data of the book](#data-of-the-book). |
 | `src/page/` | Modules only for the shipped page. `momentTimezoneUtc.ts` is `moment-timezone` with the zone UTC only. `pageCuts.test.ts` tests the plugin `scripts/pageCuts.mjs`. See [Parts that the page build leaves out](#parts-that-the-page-build-leaves-out). |
@@ -90,21 +101,24 @@ of `src/**/*.ts` and `src/**/*.tsx`.
 | `src/layers.test.ts` | The check of the layers: `fetch(` only in `src/api/`, `callTool(` only in `src/api/` and `src/data/`. It also checks that no module of the page build imports the demo data ([The shipped page](#the-shipped-page)). |
 | `src/report/` | The page "Jahresbericht" (PT-1) and its model (PT-0). See [The report folder](#the-report-folder). |
 | `src/catalog/` | The catalog page. It follows `location.hash`. `catalogPages` in `Catalog.tsx` maps each hash to its page. The part of the hash after `/` goes to the page as `subPath`, for example the tab in `#ereignis/plan`. The router ignores the part after `?`. |
-| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household: `demoEntries()` makes one entry for each transaction of the report, and adds the opened accounts, the entries of the opening balances (the current account, a depot in units, a credit card, a loan), the balance checks, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `demoAccounts()` gives the accounts with their balances: the sum of the postings up to `today`, the units at a fixed price. `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". `plan.ts` has the 2 demo drafts of a plan: `demoDrafts()`. |
+| `src/demo/` | Demo data, the demo menu, the list configurations "Buchungen" and "Regeln" and the grouped table "Ausgaben nach Empfänger" of the catalog page. `haushalt.ts` has the demo household of the page "Jahresbericht": `demoHousehold()` gives the same book on each load. `journal.ts` has the entries and the events of the demo household. `demoEntries()` makes one entry for each transaction of the report. It adds the opened accounts and the entries of the opening balances: the current account, a depot with 4 positions in units, a credit card, a loan, the 2 accounts of a broker. It also adds the balance checks, the purchases of the broker, a closed account, a document and a note. `demoEvents()` gives 5 events of 3 types. `demoAccounts()` gives the accounts with their balances and their month ends (`monthEnds`). A balance is the sum of the postings up to a day. Units count at the last price of `DEMO_PRICE_HISTORY` on or before that day. The server calculates the month ends of a real book. The demo household is the one second calculation (spec #456, D10). The broker has a cash account and a securities account and buys units in each month. `DEMO_PRICE_HISTORY` has a price for each month end. The positions of the depot have no price in Dezember 2025. So that month end of the depot is `null`, and a period with that month shows no line for "Depot". `kontenbaum.tsx` has the demo accounts of the catalog page "Baumtabelle". `plan.ts` has the 2 demo drafts of a plan: `demoDrafts()`. |
 | `src/catalog/BuchungDetails.tsx` | The demo details of one transaction in `DetailFlyout`. The hash keeps the open row and its tab: `#buchungen/b-60/verlauf`. |
 | `src/test/setup.ts` | Setup of the tests in jsdom (Vitest project `dom`): DOM matchers, cleanup, `matchMedia` and `ResizeObserver` for jsdom. |
-| `src/test/renderWithEui.tsx` | Renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. |
+| `src/test/renderWithEui.tsx` | `renderWithEui(ui)` renders a component with `EuiProvider` and the German texts of `src/i18n.ts`. `withEui(ui)` gives the component inside the two providers: give it to `rerender` in a test that must keep the elements of the page. |
 | `src/test/iconTypes.ts` | The names of the EUI icons, for a test of a configuration that names an icon. |
 | `src/test/chartSize.ts` | `stubChartSize()`: gives a chart a size in jsdom, so that it renders its accessible elements. |
 | `src/test/systemSettings.ts` | `stubSystem()`: sets the system settings of a test, for example a system in the dark mode. |
 | `src/test/fakeSource.ts` | `FakeSource`: a `DataSource` for the unit tests. A test sets each answer or its kind of error. `setTabVisible()` makes the tab visible or hidden. `planDraft()` gives one draft of a plan. `sendMessage()` stores the message in the fake drafts and records the call in `sent`. `sendError` makes it fail. `activeAnswer` sets the active plan. `approvePlan()`, `revert()` and `deleteDraft()` record each call in `writes`; `writeError` makes them fail. |
 | `src/test/dataNote.ts` | `expectDataNote(subject)`: checks that the element with this `data-test-subj` is a text line of `DataNote` (H-35). |
 | `src/test/textMeasure.ts` | `stubTextMeasure()`: lets `EuiComboBox` measure its text in jsdom. A test file with a combo box calls it, after `stubChartSize()`. |
+| `src/test/domOrder.ts` | `follows(first, second)`: tells if the element `second` comes after the element `first` in the document. |
+| `src/test/nestingErrors.ts` | `watchNestingErrors()`: replaces `console.error` for one test. `errors()` gives the messages of React about invalid HTML nesting, and `restore()` gives `console.error` back. |
 
 ## The help folder
 
 `src/help/` holds the definitions of the special terms of the app, the legend component and the
-text line under an element (spec #450). The rules are H-4 to H-6, H-25 to H-27 and H-35 of
+text line under an element (spec #450). It also holds the help for a fact of the data: the
+information icon with a popover (spec #457). The rules are H-4 to H-10, H-25 to H-27 and H-35 of
 [`help.md`](../dev/language-standard/help.md).
 
 | Path | Content |
@@ -112,6 +126,7 @@ text line under an element (spec #450). The rules are H-4 to H-6, H-25 to H-27 a
 | `terms.ts` | `TERMS`: one entry (`Term`) for each term and each meaning, with the term and its German definition in the legend form. A term with two meanings has two entries, for example `budgetOfCategory` and `budgetOfVariableExpenses`. `tooltipText(entry)` gives the tooltip form: "Budget: der Betrag, …", with an article in lowercase after the colon. |
 | `TermsLegend.tsx` | `TermsLegend`: the link `TERMS_LINK_TEXT` ("Begriffe anzeigen") with a popover that has the title `TERMS_TITLE` ("Begriffe") and one definition for each item. `MetricGrid` (`terms`, [Use MetricGrid](#use-metricgrid)) uses it. The list of definitions has a width of 28em, or the width of a narrow window. |
 | `DataNote.tsx` | `DataNote`: the text line directly below a chart, a table, a grid or a tree (H-35). It renders the small spacer and the text in the one form of the line. A text becomes one paragraph. `TimeChart`, `MonthGrid`, `TreeTable`, `OverviewPage` and `ProposalView` use it. |
+| `InfoPopover.tsx` | `InfoPopover`: an icon button with the icon `info` in the primary color that opens a popover with a title and the content of the caller (H-7 to H-10). A click on the button opens and closes the popover. The Escape key and a click outside close it. The button has no tooltip (A-11). The popover has no footer and the default width of EUI. The component knows nothing about the page that uses it. `BudgetLayout` of `src/budget/OverviewPage.tsx` uses it. |
 | `noteText.ts` | `NOTE_MAX_SENTENCES` (2) and `sentenceCount(text)`: the limit of a text line and the count of the sentences of a text. The file has no EUI import, so a test without a DOM can read it. |
 
 Rules:
@@ -134,6 +149,19 @@ Rules:
 - A text of a text line has 2 sentences at maximum. In the test of the model that writes the
   text, add `expect(sentenceCount(text)).toBeLessThanOrEqual(NOTE_MAX_SENTENCES)`. In the test
   of the component, `expectDataNote(subject)` of `src/test/dataNote.ts` checks the form.
+- To explain a fact or a concept of one setting or group, render `InfoPopover` directly after the
+  text that it explains (H-7):
+  - `label` is the accessible name of the button, a verb and a noun: "Letzte Buchung anzeigen".
+  - `title` is the title of the popover, in sentence case without a period (H-8).
+  - The children are 2 or 3 short paragraphs, each in a `<p>` (H-9).
+  - `data-test-subj` is the test id of the button.
+  - `focusOnRemove` is a function that gives an element. The element gets the focus when the
+    component goes away while the focus is on its button or in its popover (PG-12). Give it when
+    new data can remove the component. An element that is no control needs `tabIndex={-1}`.
+  - Do not put the component into a `<p>`: the popover is a `<div>`. The prop `description` of
+    `EuiPageTemplate.Header` is one `<p>`. Put a sentence with the component into the children of
+    the header.
+  - A definition of a term is not a case for this component: use a tooltip or `TermsLegend`.
 - The tooltip of a status is not a definition, and its text is not in `terms.ts`. It starts with
   the status, then a period (HS-3).
 - A column of `GroupedPeriodTable` has the same option `help`
@@ -166,14 +194,15 @@ page "Jahresbericht": `loadReportData()` with the key `REPORT_KEY`
 | Path | Content |
 | --- | --- |
 | `model.ts` | `bookRows()` gives the budget entries and the booked amounts of each category and month, not rounded; `periodRows()` and the forecast use it. `periodRows(books, period)` gives one row for each category with a budget or a booked amount in a period of whole months: the label, the account, the group, the kind, the budget, the booked amount, the remaining amount, the status and the amounts of each month. The period can span the books of more than one year. `periodGroups()` gives the groups of one kind with their sums, `sumRows()` the sums of some rows. `runningYearPeriod()` gives the running year up to the running month, `lastBookedDay()` the last booked day. `hasBudgetEntries()` tells if the books have budget entries for a month, and `budgetMonths()` gives these months of a period (V5, V20). `monthRuns()` joins months that follow each other into periods. `daysSinceLastBooking()` gives the days from the last booked day to today (Q16), and `isoDay()` the date of today in the browser. The comment at the top of the file defines each value and the rounding. |
-| `overview.ts` | The UI texts of the page and `overviewTables()`: the two `GroupedPeriodTable` configurations. `BUDGET_STATUS` has the statuses "Im Budget", "Über Budget" and "Ohne Budget". Each amount column has `help`: the tooltip text of its term from `src/help/terms.ts`. The file holds no definition text. `budgetMonthsText()` gives the text line about the months with a budget. `staleDataTitle()` and `STALE_DATA_TEXT` give the callout of old data. `OVERVIEW_TITLE` is the title of the page and the label of its link in the side menu. For "Forecast": `forecastTables()`, `planBasisFacts()` (the block "Grundlage: dein aktiver Plan"), the empty state without a plan, the callouts "Kein Plan aktiv" and "Dein Plan gilt ab (Monat)" of "Übersicht" (`planLaterTitle()`, `planLaterText()`), `FORECAST_TITLE` and `FORECAST_HASH`. |
-| `forecast.ts` | The model of "Forecast" (V21, V22). `ForecastPlan` is the part of `ActivePlan` (the result of the tool `active_plan`) that it reads. `forecastRows(books, plan, period, running)` gives each category with its budget, its booked amount ("Gebucht"), its forecast ("Forecast") and its status, and the amounts of each month. A month before the running month has the booked amount; the running month has its budget or the higher booked amount when the plan covers it, else the booked amount; a later month has the amount of the plan. The status compares the forecast of the budget months with their budget. `planEnd()`, `planPeriod()` and `forecastStart()` give the last month of the plan, its months and the first month of the expected part. `forecastRanges()` gives the ranges "Bis Jahresende", "Nächste 12 Monate" and "Bis Planende (Monat)"; `forecastLast()` the last month of the fields. `forecastBudgetMonths()` gives the budget months: the months of the plan and the months with budget entries in the book. |
+| `overview.ts` | The UI texts of the page and `overviewTables()`: the two `GroupedPeriodTable` configurations of the tab "Zeitraum". `monthTable(rows, period, view)` gives the configuration of the month table of the tab "Monate" for one view (spec #454). `overviewMonthViews()` and `forecastMonthViews()` give the 3 views of a page for its budget months, by their value of the hash: `standard` ("Gebucht" or "Forecast"), `budget` and `unterschied`. A view (`MonthTableView`) has the label of its button, the start of the caption, the value of a month cell, the value of the column "Summe" and an optional text line. `monthColumnTitle()` gives the title of a month column, `wholeEuros()` the value of a cell: `null` for the amount 0. `OVERVIEW_TABS_LABEL` and `FORECAST_TABS_LABEL` are the accessible names of the tabs, `MONTH_VIEW_LEGEND` is the legend of the button group. `BUDGET_STATUS` has the statuses "Im Budget", "Über Budget" and "Ohne Budget". Each amount column has `help`: the tooltip text of its term from `src/help/terms.ts`. The file holds no definition text. `budgetMonthsText()` gives the text line about the months with a budget. `bookedUntilText()` gives the sentence of the page header: "Gebucht bis 7. Dezember 2026." `LAST_BOOKING_LABEL`, `LAST_BOOKING_TITLE`, `lastBookingAgeText()` and `LAST_BOOKING_IMPORT_TEXT` give the texts of the information icon after this sentence and of its popover. `OVERVIEW_TITLE` is the title of the page and the label of its link in the side menu. For "Forecast": `forecastTables()`, `planBasisFacts()` (the block "Grundlage: dein aktiver Plan"), the empty state without a plan, the callouts "Kein Plan aktiv", "Dein Plan gilt ab (Monat)" and "Dein Plan galt bis (Monat)" of "Übersicht" (`planLaterTitle()`, `planEndedTitle()`, and `periodWithoutBudgetText()` for the text of the last two), the texts of the block of the source of the budget of "Übersicht" (`budgetSourceFacts()`), `FORECAST_TITLE` and `FORECAST_HASH`. |
+| `forecast.ts` | The model of "Forecast" (V21, V22). `ForecastPlan` is the part of `ActivePlan` (the result of the tool `active_plan`) that it reads. `forecastRows(books, plan, period, running)` gives each category with its budget, its booked amount ("Gebucht"), its forecast ("Forecast") and its status, and the amounts of each month. A month before the running month has the booked amount; the running month has its budget or the higher booked amount when the plan covers it, else the booked amount; a later month has the amount of the plan. The status compares the forecast of the budget months with their budget. `planEnd()`, `planPeriod()` and `forecastStart()` give the last month of the plan, its months and the first month of the expected part. `forecastRanges()` gives the ranges "Bis Jahresende", "Nächste 12 Monate" and "Bis Planende (Monat)"; `forecastLast()` the last month of the fields. `forecastBudgetMonths()` gives the budget months: the months of the plan and the months with budget entries in the book. `planOfBudget()` gives the plan that the block of the source of the budget of "Übersicht" names: the active plan when a budget month of the period is at or after its first month, else `null`. |
+| `BudgetSource.tsx` | `BudgetSource`: the block of the source of the budget of "Übersicht", directly below the page header. With a plan it shows the title "Dein Budget kommt aus deinem aktiven Plan", a description list and the link "Aktiven Plan ansehen". With `null` it shows the title "Dein Budget kommt aus dem Haushaltsbuch", one sentence and the link "Plan erstellen". |
 | `GroupedPeriodTable.tsx` | The table component. See [Use GroupedPeriodTable](#use-groupedperiodtable). |
 | `period.ts` | The period of a page without EUI: `actualRanges()` gives the 5 ranges of FL-8 up to the running month, `parsePeriod()` reads `von` and `bis` of the hash (a wrong value gives the default period), `periodQuery()` writes them and keeps each other parameter, `withFirstMonth()` and `withLastMonth()` give the period after a change of a month field, `fieldMonths()` the months of the fields. |
-| `search.ts` | The search of the page without EUI: `CATEGORY_SEARCH` (a `ListConfig` only for the fields of the search and for `SyntaxHelp`), `NO_BUDGET_SEARCH` (the same without the fields of the budget, for a period without budget months), `categorySearch()` (the configuration and the fields for a period with or without budget months), `categoryItems()`, for "Forecast" `FORECAST_SEARCH`, `forecastItems()` and `forecastSearch()` with the fields `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status`, the toggles (`toggleStatus()`, `pressedStatuses()`, `toggleCounts()`), the menu "Gruppe" (`selectedGroups()`, `setGroups()`) and the hash (`parseViewState()`, `viewQuery()`, `periodViewQuery()`). See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
+| `search.ts` | The search of both pages without EUI: `categorySearch()` and `forecastSearch()` give the configuration of the shared toolbar (TB-13) for a period with or without budget months: the fields, the toggles "Über Budget" and "Ohne Budget" and the menu "Gruppe". Without budget months, the configuration has no fields of the budget and no toggles. The fields of "Forecast" are `kategorie`, `gruppe`, `budget`, `gebucht`, `forecast` and `status`. `categoryItems()` and `forecastItems()` give the items of the search, `matchingRows()` the rows that the search finds, and `parseViewState()`, `viewQuery()` and `periodViewQuery()` read and write the hash: the search text, the collapsed groups and the view of the month table (`MONTH_VIEWS`, `parseMonthView()`, the parameter `werte`). `BUDGET_TABS` has the two tabs; `parseTab()` and `tabQuery()` read and write the parameter `tab`. Both tabs use one configuration of the toolbar. See [Search on a page without ListTable](#search-on-a-page-without-listtable). |
 | `PeriodControl.tsx` | `PeriodControl` (FL-8): the button with the period as text and the popover with the ranges and the fields "Erster Monat" and "Letzter Monat". See [Use PeriodControl](#use-periodcontrol). |
 | `overviewChart.ts` | `overviewChartConfig(rows, period, bySearch, bookedUntil)`: the `TimeChart` configuration of the line chart (V7 to V9). Without a search, one line for each group. With a search or a filter, one line for each category of the result, the 5 with the largest booked amounts (`MAX_LINES`, BU-1). It gives the title (D-7), the description with the sums (D-33) and the text line about the running month (V4). It gives `null` for a period of 1 month. `forecastChartConfig()`: the chart of "Forecast": the booked amount up to the start of the expected part, then the forecast as a dashed part with its own name in the legend ("Einnahmen, Forecast", D-37), the vertical line "Gebucht bis (date)" and the text line with the months of the plan. |
-| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and the active plan with `useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan)` (the load of the page "Aktiver Plan"), and shows the skeleton, `PageState` or `OverviewView`. `ForecastPage`: the same for "Forecast"; without an active plan it shows only the empty state "Kein Plan aktiv" with the action "Plan erstellen" (Q1a). `ForecastView`: the page "Forecast" for loaded data and a plan, with the block of the plan below the page header (V26). Both views show `BudgetLayout`, the parts of both pages (V10, V11). `OverviewView`: the page header with "Gebucht bis (date)" and `PeriodControl`, then the search with its filters, then the line chart in its own panel, then one panel with the count line and the two tables. Each column title with a term has a question-mark icon with its definition in a tooltip. Its prop `today` sets the date of today for the callout of old data (default: the date of the browser). It reads the period, the search and the collapsed groups from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search and the collapsed groups with `onReplace` (default: `history.replaceState`). |
+| `OverviewPage.tsx` | `OverviewPage`: reads the book with `useBookData()` and the active plan with `useWorkingData(ACTIVE_PLAN_KEY, loadActivePlan)` (the load of the page "Aktiver Plan"), and shows the skeleton, `PageState` or `OverviewView`. `ForecastPage`: the same for "Forecast"; without an active plan it shows only the empty state "Kein Plan aktiv" with the action "Plan erstellen" (Q1a). `ForecastView`: the page "Forecast" for loaded data and a plan, with the block of the plan below the page header (V26). Both views show `BudgetLayout`, the parts of both pages (V10, V11). `OverviewView`: the page header with `PeriodControl`. Below the title, the page header has one row with the sentence "Gebucht bis (date)." and the information icon `InfoPopover` ([The help folder](#the-help-folder)). Below the page header: `BudgetSource` when the period has a budget month and the active plan is known, then the line chart in its own panel, then one panel. The panel starts with the tabs "Monate" and "Zeitraum" (`EuiTabs`, each tab is a link) and the search toolbar (`TableToolbar`). On the tab "Monate", the button group "Werte der Tabelle" follows (`EuiButtonGroup`, only for a period with a budget month). Then the panel has the count line (`TableCount`), and the month table or the two tables of the period. Each column title with a term has a question-mark icon with its definition in a tooltip. Its prop `today` sets the date of today (default: the date of the browser). The information icon shows only when this date is later than the last booked day. The title of the page has an element with `tabIndex={-1}`. This element gets the focus when new data remove the information icon while the icon or its popover has the focus. It reads the period, the search, the collapsed groups, the tab and the view of the month table from its `subPath`. It writes a new period with `onNavigate` (default: `location.hash`), and the search, the collapsed groups and the view with `onReplace` (default: `history.replaceState`). A click on a tab follows its link. |
 
 The model rounds in this way (F-5): a row rounds its budget and its booked amount to whole euros.
 The remaining amount and the status use the rounded values. A group sum and the footer add the
@@ -185,6 +214,13 @@ booked day (Q11). No period ends after that month. The running month counts with
 The search and the collapsed groups are also in the hash:
 `#budget/uebersicht?von=2026-01&bis=2026-12&q=gruppe%3Avariabel&zu=Einnahmen,Variabel`. A new
 period keeps them.
+
+The tab (`tab`) and the view of the month table (`werte`) are in the hash too (spec #454). Their
+rules are in [PT-16](../dev/design/patterns.md#pt-16-grouped-table-for-a-period), "More rules of
+this pattern".
+
+The rules of the cells and of the sums of the month table are also in
+[PT-16](../dev/design/patterns.md#pt-16-grouped-table-for-a-period), "More rules of this pattern".
 
 "Forecast" has the same parameters on `#budget/forecast`. Without `von` and `bis`, or with a wrong
 value, its period is "Nächste 12 Monate": from Jänner of the running year to 12 months after the
@@ -198,19 +234,27 @@ The page has these states:
 | The data loads | The page header and a skeleton with the label "Übersicht wird geladen" (ST-4). |
 | The book directory has no book, or the load fails | The page header and `PageState` (E-15). |
 | No category has a budget or a booked amount in the period | The page header and the empty state "Keine Buchungen in diesem Zeitraum". For a period other than the running year, it has the action "Dieses Jahr anzeigen". For the running year, it has no button: the body tells what to do in the chat (ST-2). |
-| The book has no income category, or no expense category | The page shows only the other table. |
-| An expense category has a booked amount above its budget | The status badge "Über Budget" with a warning icon and a tooltip. Its group row shows the count, for example "2 über Budget" (E-20). |
-| An expense category has no budget in the period | The status badge "Ohne Budget". |
-| No month of the period has budget entries | The tables show only "Eingenommen" and "Ausgegeben": no columns "Budget", "Übrig" and "Status", no toggles. The search has only the fields of these columns (V5). |
-| Only some months of the period have budget entries | A text line under the tables: "Budget und Status zählen nur die Monate mit Budget: (months)." The status compares only these months (V20, F-11). |
-| Today is later than the last booked day | An information callout below the page header: "Letzte Buchung vor 6 Tagen", "Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell." No button (Q16, ST-2). |
-| The search and the filters find no category | The search with its filters and the empty state "Keine Kategorie gefunden" with the action "Filter zurücksetzen" (ST-2). |
+| The book has no income category, or no expense category | The tab "Zeitraum" shows only the other table. The month table shows only the other groups. Without an expense category, it has no footer. |
+| An expense category has a booked amount above its budget | On the tab "Zeitraum": the status badge "Über Budget" with a warning icon and a tooltip. Its group row shows the count, for example "2 über Budget" (E-20). The month table has no status. |
+| An expense category has no budget in the period | On the tab "Zeitraum": the status badge "Ohne Budget". |
+| No month of the period has budget entries | The tables of the tab "Zeitraum" show only "Eingenommen" and "Ausgegeben": no columns "Budget", "Übrig" and "Status", no toggles. The search has only the fields of these columns (V5). The tab "Monate" has no button group, and the month table shows its first view. |
+| Only some months of the period have budget entries | On the tab "Zeitraum", a text line under the tables: "Budget und Status zählen nur die Monate mit Budget: (months)." The status compares only these months (V20, F-11). In the views "Budget" and "Unterschied zum Budget" of the month table, a month without a budget has empty cells. |
+| The month table shows the view "Unterschied zum Budget" | A text line under the table: "Unterschied zum Budget: gebucht minus Budget. Ein Wert mit „+“ liegt über dem Budget." On "Forecast": "Forecast minus Budget" (H-35). |
+| Today is later than the last booked day | An information icon directly after the sentence of the page header. Its accessible name is "Letzte Buchung anzeigen". A click opens a popover with the title "Letzte Buchung" and 2 paragraphs: "Die letzte Buchung ist 6 Tage her." and "Importiere im Chat einen Kontoauszug, dann sind die Werte aktuell." No button (Q16, ST-2, H-7 to H-10). The icon also shows above the empty state of a period without data. |
+| Today is the last booked day | The sentence of the page header without the information icon. |
+| The data have no book | No sentence and no information icon in the page header. |
+| The search and the filters find no category | No chart. The panel keeps the tabs and the search with its filters. It shows the empty state "Keine Kategorie gefunden" with the action "Filter zurücksetzen" in place of the button group, the count line and the tables (ST-2). |
 | The search has an error | After 700 ms the error under the field. The tables keep the last valid result; the count line adds "Ergebnis der letzten gültigen Suche". |
+| "Übersicht": a month of the period has budget entries, and it is at or after the first month of the active plan | Directly below the page header the block "Dein Budget kommt aus deinem aktiven Plan" with "Plan", "Freigegeben am", "Gilt" and the link "Aktiven Plan ansehen" (`#plan/aktiv`) (spec #453). |
+| "Übersicht": a month of the period has budget entries, and no plan is active or each of these months is before the first month of the active plan | Directly below the page header the block "Dein Budget kommt aus dem Haushaltsbuch" with one sentence and the link "Plan erstellen" (`#plan/neu`) (spec #453). |
+| "Übersicht": the active plan loads or cannot load | No block and no callout of the plan. The tables show. |
 | "Übersicht": no month of the period has budget entries, and no plan is active | An information callout "Kein Plan aktiv" with the link "Plan erstellen" (`#plan/neu`) (V20, V23). |
 | "Übersicht": no month of the period has budget entries, and the active plan starts after the period | An information callout "Dein Plan gilt ab (Monat)" (V20). |
+| "Übersicht": no month of the period has budget entries, and the period starts after the last month of the active plan | An information callout "Dein Plan galt bis (Monat)" with the text of the callout "Dein Plan gilt ab (Monat)" (spec #453). |
+| "Übersicht": no month of the period has budget entries, and the period and the months of the active plan overlap | No block and no callout of the plan. |
 | "Forecast": no plan is active | Only the empty state "Kein Plan aktiv" with the filled action "Plan erstellen"; no page header (Q1a, ST-3). |
 | "Forecast": the active plan cannot load | The page header and `PageState` (E-15). |
-| "Forecast" with an active plan | Below the page header the block "Grundlage: dein aktiver Plan" with "Ziel", "Freigegeben am", "Gilt", "Forecast ab" and the link "Aktiven Plan ansehen" (V26). The columns are "Budget", "Gebucht", "Forecast" and "Status" (V32). The chart shows the expected part of each line dashed, with the vertical line "Gebucht bis (date)". |
+| "Forecast" with an active plan | Below the page header the block "Grundlage: dein aktiver Plan" with "Ziel", "Freigegeben am", "Gilt", "Forecast ab" and the link "Aktiven Plan ansehen" (V26). The columns of the tab "Zeitraum" are "Budget", "Gebucht", "Forecast" and "Status" (V32). The views of the month table are "Forecast", "Budget" and "Unterschied zum Budget". The chart shows the expected part of each line dashed, with the vertical line "Gebucht bis (date)". |
 | `npm run dev`: `local.json` exists and cannot be read | The error banner of the page "Jahresbericht" above the panel. The page shows the demo household (E-16). |
 
 ## The report folder
@@ -221,24 +265,24 @@ year. It reads the book through the data layer ([Data of the book](#data-of-the-
 
 | Path | Content |
 | --- | --- |
-| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `entries` (the type `Entry`) has each transaction, balance check, note, document, opened and closed account of the book, of all years, with its postings (the type `Posting`: the full account, the amount, the currency). `events` (the type `BookEvent`) has each event of the book. `accounts` (the type `BookAccount`) has each opened account of the book except Equity, with its type, the dates of `open` and `close`, the balance in euro at the end of `today` and the units in other currencies. The three lists hold data of the book, not the form of a page. The types come from the generated type `ReportBook` of the tool `report_book` (`src/api/types.gen.ts`). The file keeps the types that the tool does not give: `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
+| `types.ts` | The type `Book`: the year, `today` (the last booked day), the categories with a group and 12 budget values, the transactions, the schedules, the notes, the opening balance and the overdraft limit. `entries` (the type `Entry`) has each transaction, balance check, note, document, opened and closed account of the book, of all years, with its postings (the type `Posting`: the full account, the amount, the currency). `events` (the type `BookEvent`) has each event of the book. `accounts` (the type `BookAccount`) has each opened account of the book except Equity, with its type, the dates of `open` and `close`, the balance in euro at the end of `today` and the units in other currencies. `monthEnds` (the type `MonthEnd`) has the balance of the account at the end of each month. The list starts at the month of the first posting and ends at the month of `today`. A category has an empty list. The chart of the page "Kontenplan" reads it ([The konten folder](#the-konten-folder), spec #456). The three lists hold data of the book, not the form of a page. The types come from the generated type `ReportBook` of the tool `report_book` (`src/api/types.gen.ts`). The file keeps the types that the tool does not give: `ReportData` holds one book for each year, `isDemo` and `loadError` (the type `LoadError`) for a `local.json` that cannot be read. |
 | `model.ts` | `categoryRows()` gives one row for each category with 12 month cells: budget, spent, expected by the end of the month (running month only) and difference. The row has the budget, the spent amount, the amount expected by the end of the year and the difference of the year. `monthTotals()` adds the rows of each month. `monthState()` and `runningMonth()` give the state of each month and the running month: a month is complete when `today` is after it or on its last day, and the running month is the first month that is not complete (Q5 of spec #119). The other pages keep the month of the last booked day as the running month (Q11 of spec #132), and `forecast.ts` starts the forecast on the day after `today`. The comment at the top of the file defines each value. |
 | `loadBook.ts` | `loadReportData(source)`: the data loader. It reads the book with `source.reportBook()` and gives `ReportData`. `ReportPage`, `OverviewPage`, `KennzahlenPage`, `KontenplanPage`, `JournalPage` and `EreignissePage` call it with `useBookData()`. |
 | `localBook.ts` | `parseLocalBook()`: reads the text of `local.json` and checks it against the type `Book`. It gives the book, or the line of a syntax error, or the first entry with a different form. `bookOfResult()` makes the book of the page from the result of the tool: the tool gives null for a value that is not set (the year of a schedule of each year, the flag of an entry that is not a transaction, the amount and the currency of a posting without an amount); the book has no key for it. A file without `entries`, `events` or `accounts` loads: the book has the list empty. The result of the tool passes `parseLocalBook()`: `localBook.test.ts` checks it with `src/test/report_book.json`. After a change of the models of `plugin/mcp/beancount_mcp/reportbook.py`, write this file again: `uv run --project plugin python tests/report_books.py` in the root directory of the repository. |
 | `entries.ts` | Pure functions on the entries of a book, for the pages of the section "Konten". `entriesOfAccount()` gives the entries of an account and of the accounts below it. `entriesOfPeriod()` gives the entries of a period of whole months. `shortName()` gives the short name of an account (F-12). |
 | `LoadErrorBanner.tsx` | `LoadErrorBanner`: the error banner "Das Buch kann nicht gelesen werden" (E-16). `shownBy` is the subject of the last sentence: "der Bericht" (default), "das Journal", "die Seite". Only the demo source gives this error. |
 | `monthChart.ts` | `monthChartConfig()`: the `TimeChart` configuration of the tabs "Ausgaben" and "Einnahmen", with the title (D-7) and the description (D-33). |
-| `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note. |
-| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid` with the search toolbar. It is the content of the tabs "Ausgaben" and "Einnahmen". `query` and `onQueryChange` keep the search text in the hash. |
+| `monthGrid.ts` | `monthGridConfig()`: the `MonthGrid` configuration of the tabs "Ausgaben" and "Einnahmen" for one view. `gridViews()`, `parseGridView()` and `gridViewPath()` give the views and their part of the hash. The comment of `monthGridConfig()` tells when a month has no value, an arrow or a note, and what a year without a budget shows. `NO_BUDGET_TITLE` and `BUDGET_FROM_PLAN_TEXT` are the texts of the two states of a year without a budget. |
+| `YearGridTab.tsx` | `YearGridTab`: the button group "Werte der Tabelle" and `MonthGrid` with the search toolbar. A year without a budget has no button group. It is the content of the tabs "Ausgaben" and "Einnahmen". `query` and `onQueryChange` keep the search text in the hash. |
 | `differences.ts` | `differences()`: the differences to the budget of the complete months, the largest first. The comment at the top of the file defines which month is in the list. `monthTransactions()` gives the transactions of one category in one month. |
 | `differenceText.ts` | The UI texts of one difference: the titles, the sentence about the difference and the note, the statuses "Notiz fehlt" and "Mit Notiz". |
 | `differenceChart.ts` | `differenceChartConfig()`: the `TimeChart` configuration of the event page of one difference, with the sum of the expenses up to each day, the budget, the band and the marker. |
-| `DifferencesTab.tsx` | `DifferencesTab`: the list "Unterschiede zum Budget" in `ListTable` and the details of one difference in `DetailFlyout` (PT-8). |
+| `DifferencesTab.tsx` | `DifferencesTab`: the list "Unterschiede zum Budget" in `ListTable` and the details of one difference in `DetailFlyout` (PT-8). For a year without a budget and without a difference, it shows the empty state "Noch kein Budget". |
 | `DifferenceEventPage.tsx` | `DifferenceEventPage`: the event page of one difference in `EventDetailPage` (PT-9). |
 | `forecast.ts` | The model of the balance forecast. `upcomingPayments()` gives the payments of the schedules with a status and the balance after each payment. `variableBudget()` gives the budget of the expense categories without a schedule for each month. `dailyBalance()` gives the balance of each day: booked up to `today`, expected after it. `plannedOutflowsUntil()` and `variableExpensesUntil()` give the two sums for the cause of the warning. The comment at the top of the file defines each value. |
 | `paymentStatus.ts` | `PAYMENT_STATUS_VALUES`: the text, the severity and the tooltip of each status of a payment. The list "Kommende Zahlungen" and the page "Daueraufträge" use the same objects (V-11). |
-| `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Forecast". `balanceWarning()`: the text of the warning badge (E-20a). The cause compares two sums up to the lowest day: the upcoming payments that are not paid, and the variable expenses by budget after `today`. If the payments are larger, the cause names the largest payment. If not, it names the variable expenses (spec #119, Q2). |
-| `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `HorizonControl`: the button group "Zeitraum des Forecasts". |
+| `balanceChart.ts` | `balanceChartConfig()`: the `TimeChart` configuration of the tab "Forecast". `balanceWarning()`: the text of the warning badge (E-20a). The cause compares two sums up to the lowest day: the upcoming payments that are not paid, and the variable expenses by budget after `today`. If the payments are larger, the cause names the largest payment. If not, it names the variable expenses (spec #119, Q2). Without variable expenses up to that day, it does not name them. |
+| `ForecastTab.tsx` | `ForecastTab`: the lists "Kommende Zahlungen" and "Variable Ausgaben laut Budget" as configurations of `ListTable`. `shownForecastView()` gives the view that shows: a year without a budget has only "Kommende Zahlungen". `HorizonControl`: the button group "Zeitraum des Forecasts". |
 | `ReportPage.tsx` | `ReportPage`: reads the book with `useBookData()` and shows the skeleton, `PageState` or `ReportView`. `ReportView`: page header, warning badge, chart panel, tab panel and the states of loaded data. `REPORT_TITLE` is the title of the page and the label of its link in the side menu. |
 
 The page keeps its state in the hash (PG-3): `#bericht/<tab>` with the tabs `ausgaben`,
@@ -274,22 +318,20 @@ The page has these states:
 | --- | --- |
 | The data loads | A skeleton with the label "Jahresbericht wird geladen" (ST-4). |
 | No book has a transaction | The empty state "Noch keine Buchungen" fills the page (ST-3). |
-| No category of the book has a budget | The info callout "Noch kein Budget". |
+| No category of the book has a budget: a year without a budget | The info callout "Noch kein Budget" with the link "Plan erstellen" to the page "Neuer Plan". Only the budget entries of the book are a budget: an approved plan writes them. The year grid shows only the booked amounts: no button group "Werte der Tabelle" and only the year column "Ausgegeben" or "Eingenommen". The tab "Forecast" shows only the list "Kommende Zahlungen", without the button group "Ansicht des Forecasts". In its place is the sentence "Ohne Budget rechnet der Forecast nur mit den Daueraufträgen. Deine variablen Ausgaben fehlen.": the expected balance subtracts only the payments that come back. A view of the hash that does not show gives the view that shows. |
 | No category of the tab has a budget | The chart shows only the booked amounts, and its title has no "Budget". |
 | The year has no running month: `today` is after the year, on 31. Dezember of the year, or before 31. Dezember of the year before | The chart and its title have no expected amount. The year grid has no gray column. On 31. Dezember, the tab "Forecast" starts the forecast on 1. Jänner of the next year. |
 | The tab has no booked amount | The empty state "Noch keine Ausgaben" or "Noch keine Einnahmen" replaces the chart. |
 | The tab has no category with a budget or a booked amount | The empty state "Noch keine Kategorien" replaces the year grid. |
-| The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). |
+| The book has no difference to the budget | The tab label is "Unterschiede (0)". The empty state "Keine Unterschiede zum Budget" replaces the list (ST-1). In a year without a budget, the empty state is "Noch kein Budget" with the sentence of the callout and the action "Plan erstellen" (`#plan/neu`). A month with a note is in the list, also in a year without a budget. |
 | The data is the demo household | The badge "Testbuch" in the page header. |
 | The book changes | The page shows the new data without a skeleton and without a toast. It keeps its tab, its view and its open row (HS-10). |
-| "Übersicht": no month of the period has budget entries, and no plan is active | An information callout "Kein Plan aktiv" with the link "Plan erstellen" (`#plan/neu`) (V20, V23). |
-| "Übersicht": no month of the period has budget entries, and the active plan starts after the period | An information callout "Dein Plan gilt ab (Monat)" (V20). |
-| "Forecast": no plan is active | Only the empty state "Kein Plan aktiv" with the filled action "Plan erstellen"; no page header (Q1a, ST-3). |
-| "Forecast": the active plan cannot load | The page header and `PageState` (E-15). |
-| "Forecast" with an active plan | Below the page header the block "Grundlage: dein aktiver Plan" with "Ziel", "Freigegeben am", "Gilt", "Forecast ab" and the link "Aktiven Plan ansehen" (V26). The columns are "Budget", "Gebucht", "Forecast" and "Status" (V32). The chart shows the expected part of each line dashed, with the vertical line "Gebucht bis (date)". |
-| The expected balance goes below zero within the horizon | The warning badge "Kontostand sinkt im … auf …" under the page header, on each tab (E-20a). The text next to it names the cause: the largest payment, or the variable expenses by budget when they are the larger sum. The link "Kommende Zahlungen ansehen" opens the list of payments. |
+| The expected balance goes below zero within the horizon | The warning badge "Kontostand sinkt im … auf …" under the page header, on each tab (E-20a). The text next to it names the cause: the largest payment, or the variable expenses by budget when they are the larger sum. Without variable expenses by budget, the text does not name them: it names the largest payment, or only the recommendation "Bring Geld auf das Girokonto." when no payment is before the low balance. The link "Kommende Zahlungen ansehen" opens the list of payments. |
 | `today` is not in the year of the book | The tab "Forecast" shows only the booked balance of the year and the empty state "Kein Forecast für …". The page shows no warning badge. |
 | No schedule has a payment within the horizon | The empty state "Keine kommenden Zahlungen" replaces the list. The control of the horizon stays. |
+
+The states of the pages "Übersicht" and "Forecast" of the menu section "Budget" are in the table of
+[The budget folder](#the-budget-folder).
 
 To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content in
 `ReportContent`. Do not show a tab without content.
@@ -303,12 +345,12 @@ To add a tab, add an entry to `TABS` in `ReportPage.tsx` and render its content 
 
 | File | Content |
 | --- | --- |
-| `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the filters "Art" and "Status". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-23). |
+| `entryList.ts` | The list of entries (PT-10). `entryRows()` makes one row (`EntryRow`) for each entry of a book, the newest first. `entryListConfig()` gives the `ListConfig`: the columns "Datum", "Art", "Beschreibung", "Konto", "Status" and "Betrag", the date button for "Datum" (with `today`), and the filters "Art", "Status" and "Konto". The filter "Art" hides the types "Konto eröffnet" and "Konto geschlossen" at first (`hiddenValues`). The comments of `transactionAmount()`, `rowAccount()` and `rowDescription()` tell the value of each cell. Only a transaction has a status and an amount (PG-23). |
 | `EntryDetails.tsx` | `EntryDetails`: the details of one entry in `DetailFlyout` (PT-8): the fields of the entry and, for a transaction, the table of its postings. No action: the UI only reads. |
 | `JournalPage.tsx` | The page "Journal" on `#konten/journal`: `ListPage` with each entry of the book. It reads the book with `useBookData()` and `loadReportData()` ([Data of the book](#data-of-the-book)). The hash keeps the open row and the search text: `#konten/journal/<id>?q=…`. A demo household shows the badge "Testbuch"; a local book that cannot be read shows `LoadErrorBanner`. |
-| `accountTree.ts` | Pure functions for the page "Kontenplan". `accountTree()` makes the 2 groups from the list `accounts`: "Konten" (the accounts of assets and liabilities, below their first level) with the sum of the balances, and "Kategorien" ("Einnahmen" and "Ausgaben") without a sum (spec #133, Q2, Q19). A part of an account name without an account is a parent row. A category has the sum of `period` up to `today`, positive (F-3); the default period is `runningYear(today)`, "Dieses Jahr" (ticket #173). An account has the balance of `today` in each period (F-11). `balanceAtMonthEnd()` gives the balance of an account at the end of a month: the balance of `today` minus the later postings in euro. `categoryMonthAmount()` gives the amount of a category in a month. `shownTree()` hides a closed account without a balance (Q10). `entriesOfNode()` and `amountInNode()` give the entries of a row and their amounts: an account has the sign of the money that moves, a category is positive, a group keeps the amount of the journal. |
-| `KontenplanPage.tsx` | The page "Kontenplan" on `#konten/kontenplan`: `TreeTable` in a panel, then `ListTable` with the entries of the selected row (`entryListConfig()`), the link "Alle Konten anzeigen" and "Saldo: …" or "Summe: …". From the breakpoint `l` the tree is a column on the left; below it, the tree is above the entries. The hash keeps the selected row and the search text: `#konten/kontenplan/Assets:Bank:Giro?q=…`, and `#konten/kontenplan/Konten` for a group. An unknown account shows "Seite nicht gefunden". The switch "Geschlossene Konten anzeigen" shows only when the book has a closed account. The open entry is not in the hash. Ticket #173: `PeriodControl` of [the budget folder](#the-budget-folder) is in the page header, "Dieses Jahr" at first. The hash keeps the period next to the selection: `#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12`. The links of the tree keep a period of the hash. The period applies to the entries, to the sums of the categories and to the chart, not to the balances of the accounts. The chart (`TimeChart`, `kontenplanChart.ts`) is above the tree and the entries. A period without an entry of the selected row shows "Keine Einträge in diesem Zeitraum" with the action "Dieses Jahr anzeigen" (FL-8: one period control on the page). |
-| `kontenplanChart.ts` | `kontenplanChartConfig()`: the `TimeChart` configuration of the page "Kontenplan" (ticket #173). One line for each row directly below the selected row, or one line for a row without rows below it. Without a selection, the rows of "Konten". An account shows its balance at the end of each month, a category its amount of each month. An account with units, or with a later posting in another currency, has no line: the price of an earlier month is not in the data. At most 5 lines, the largest; the title then ends with "die 5 größten Konten" or "die 5 größten Kategorien" (D-7). A period of 1 month, or a period without data, gives `null`: no chart. |
+| `accountTree.ts` | Pure functions for the page "Kontenplan". `accountTree()` makes the 2 groups from the list `accounts`: "Konten" (the accounts of assets and liabilities, below their first level) with the sum of the balances, and "Kategorien" ("Einnahmen" and "Ausgaben") without a sum (spec #133, Q2, Q19). A part of an account name without an account is a parent row. A category has the sum of `period` up to `today`, positive (F-3); the default period is `runningYear(today)`, "Dieses Jahr" (ticket #173). An account has the balance of `today` in each period (F-11). Each row of an account has `monthEnds`: the sum of the month ends of the account and of each row below it. One unknown balance (`null`) makes the sum of that month unknown. `balanceAtMonthEnd()` reads the balance of a row at the end of a month from this list. A month before the first item counts 0. The order of the list does not count. The file calculates no balance from the entries. The export of the book gives the month ends (spec #456, D2 and D4). `categoryMonthAmount()` gives the amount of a category in a month. `shownTree()` hides a closed account without a balance (Q10). `entriesOfNode()` and `amountInNode()` give the entries of a row and their amounts: an account has the sign of the money that moves, a category is positive, a group keeps the amount of the journal. |
+| `KontenplanPage.tsx` | The page "Kontenplan" on `#konten/kontenplan`: `SearchTree` in a panel, then `ListTable` with the entries of the selected row (`entryListConfig()`), the link "Alle Konten anzeigen" and "Saldo: …" or "Summe: …". From the breakpoint `l` the tree is a column on the left; below it, the tree is above the entries. The hash keeps the selected row and the search text: `#konten/kontenplan/Assets:Bank:Giro?q=…`, and `#konten/kontenplan/Konten` for a group. The tree has its own search text in `baum`. A click on a row and "Alle Konten anzeigen" keep `baum` and the period, and remove `q`. A selected closed account shows without the switch, but the search finds it only with the switch. An unknown account shows "Seite nicht gefunden". The switch "Geschlossene Konten anzeigen" shows only when the book has a closed account. The open entry is not in the hash. Ticket #173: `PeriodControl` of [the budget folder](#the-budget-folder) is in the page header, "Dieses Jahr" at first. The hash keeps the period next to the selection: `#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12`. The links of the tree keep a period of the hash. The period applies to the entries, to the sums of the categories and to the chart, not to the balances of the accounts. The chart (`TimeChart`, `kontenplanChart.ts`) is above the tree and the entries. When no row has a line because a price is missing, an empty state is at the place of the chart (spec #456, D5). It has the action "Dieses Jahr anzeigen" when the hash has a period. A period without an entry of the selected row shows "Keine Einträge in diesem Zeitraum" with the action "Dieses Jahr anzeigen" (FL-8: one period control on the page). |
+| `kontenplanChart.ts` | `kontenplanChart()`: the chart of the page "Kontenplan" (ticket #173). One result has the `TimeChart` configuration (`chart`) or the empty state (`empty`). One line for each row directly below the selected row, or one line for a row without rows below it. Without a selection, the rows of "Konten". An account shows its balance at the end of each month. The values are the month ends of the row (`AccountNode.monthEnds`). The export of the book calculates them with Beancount (the field `monthEnds` of the tool `report_book`, spec #456). So a row with securities has a line. The last point of a line is the value of the column "Saldo". A category shows its amount of each month, from the entries. A row with an unknown balance in a month of the period has no line: the book has no price for a position at that month end. `withoutLineText()` gives the sentence for such rows in the text line below the chart and in the accessible description (spec #456, D6). The sentence of the running month follows it: 2 sentences at maximum (H-35). `empty` has the title and the description of the empty state. It is not `null` when no row has a line and one row or more has an unknown month (D5). At most 5 lines, the largest; the title then ends with "die 5 größten Konten" or "die 5 größten Kategorien" (D-7). A period of 1 month, or a period without data, gives no chart: `chart` is `null`. |
 | `EreignissePage.tsx` | The page "Ereignisse" ([PT-18](../dev/design/patterns.md#pt-18-timeline-of-events), spec #133): the events of the newest book in an `EuiTimeline`, the newest first. It has a count line, the filter "Art" and two empty states. The hash keeps the filter: `#konten/ereignisse?art=Wohnort`. It reads the book with `useBookData()` and `loadReportData()`. The data are `Book.events` (`src/report/types.ts`); the demo events are in `src/demo/journal.ts`. |
 
 A page that shows the entries of one account uses `entriesOfAccount()` of `src/report/entries.ts`,
@@ -584,8 +626,8 @@ tool does not change the book. It calls the same function as the tool `report_bo
    uv run --project plugin python tools/export_report_ui.py ~/path/to/main.beancount --account Assets:Bank:Giro
    ```
 
-2. Read the notes that the tool prints. They tell each default that the tool used, for example a
-   budget from the average of the year before.
+2. Read the notes that the tool prints. They tell each default that the tool used, for example the
+   monthly payments that it found. A note also tells when the year has no budget entry.
 3. Use `npm run dev` in `ui/` and open <http://localhost:5173/#bericht/ausgaben>. The page
    header shows the year of the book and no badge "Testbuch". The page "Übersicht" shows the same
    book.
@@ -685,20 +727,26 @@ component. Examples: `src/demo/buchungen.ts` and `src/demo/regeln.ts`.
       A value of the status field without a status value shows as plain text. A word without a
       field searches the `searchFields`. A filter button writes the clause of its field into the
       search text. A filter without a column is a field with the name of its `label`. The search
-      reads the text of a status, not its value.
+      reads the text of a status, not its value. A filter is a menu that shows only with 2 to 12
+      options. With `toggle`, it is a button for one value with a count of rows, for example
+      "Über Budget (5)" (FL-9). Give the filters in the order of the buttons. Give `order` to a
+      menu whose options have a different order than the alphabet.
       Give a filter `hiddenValues` for the values that the list does not show at first, for
       example the type "Konto eröffnet" in a list of entries (spec #133, Q5). An item with such a
       value shows when the search text has a clause of the field of the filter. Until then, the
       count line and the search do not have these items. If each item has such a value, the list
       shows all items.
-   5. `defaultSort`: transactions by date, the newest first (PG-9). The comment of `defaultSort`
+   5. `date`, for a list with a date column: the button that limits the dates (FL-8). Give `field` (a
+      `date` or `month` column: the type sets days or months), `direction` (`past` or `coming`) and
+      `today`, the running day of the book. Do not take `today` from the rows or from the clock.
+   6. `defaultSort`: transactions by date, the newest first (PG-9). The comment of `defaultSort`
       in `src/list/types.ts` tells where an item without a value stands.
-   6. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
+   7. `rowActions`: verb and noun for each label (CR-2). The first 2 actions show in the row; more
       go into "…" (PG-10).
-   7. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
+   8. `bulkActions` for the selected rows (TB-4). Without bulk actions, the table has no check
       boxes.
-   8. `headerActions`: `empty`, `secondary` and one `primary` (CR-8, S-9, BU-4).
-   9. `expandedRow`: optional. It gives each row the button "Zeile aufklappen" and returns the
+   9. `headerActions`: `empty`, `secondary` and one `primary` (CR-8, S-9, BU-4).
+   10. `expandedRow`: optional. It gives each row the button "Zeile aufklappen" and returns the
       content of the expanded row.
 3. For a change that the book can undo, return `{ message, undo }` from the action: the toast shows
    "Rückgängig machen" (FL-1, ST-6). For an action that cannot be undone, add `confirm` with a
@@ -727,14 +775,19 @@ example `jahr=`:
 | `#konten/journal` | The page without a search. |
 | `#bericht/unterschiede?jahr=2025&q=kategorie%3Aauto` | The tab "Unterschiede" of the year 2025 with the search text `kategorie:auto`. |
 | `#bericht/prognose/zahlungen/6?q=miete` | The view "Kommende Zahlungen" of the tab "Forecast" with the search text `miete`. |
+| `#plan/aktiv?ansicht=konten&q=saldo%3C0&schulden=zinssatz%3E4` | The tab "Konten und Schulden" of the active plan: the table "Konten" with the search text `saldo<0` and the table "Schulden im Plan" with `zinssatz>4`. |
+| `#konten/kontenplan/Assets:Bank:Giro?q=miete&baum=bank` | The page "Kontenplan" with the account `Assets:Bank:Giro`: its entries with the search text `miete`, and the tree with the search text `bank`. |
 | `#bericht/unterschiede/Expenses:Auto-04/verlauf?q=notiz%3Afehlt` | The event page of the difference `Expenses:Auto-04` with the search text `notiz:fehlt` in its history table. |
 
 - When the page opens, the search field shows the text of `?q=` and the table shows its result.
 - Each change of the search text writes `q` with `history.replaceState` (`replaceHash()`). The
   browser history gets no entry for each key. An empty search text removes `q`.
   `withHashQuery(hash, text)` sets or removes `q` and keeps each other parameter.
-- `ListPage` follows the `hashchange` event: a link or the "back" button of the browser sets the
-  search text.
+- A second table with its own search on the same page or tab has its own parameter.
+  `withHashParam(hash, name, text)` sets or removes it and keeps each other parameter.
+- `useHashParam(name)` keeps a parameter as a state: `[text, change]`. It follows the `hashchange`
+  event: a link or the "back" button of the browser sets the text. `ListPage`,
+  `ProposalView` and `KontenplanPage` use it.
 - A page that writes its own path into the hash uses `keepHashQuery(path)`, so that `q` and the
   other parameters stay. Example: `BuchungenPage` in `src/catalog/ListDemoPage.tsx`.
 - The router of the catalog reads the page from `splitHashQuery(hash).path`: `splitHash()` in
@@ -765,44 +818,38 @@ Each table of a page or a tab has the search toolbar (TB-13). A table that canno
 for example a grid with group rows, uses the toolbar of `ListTable` (`src/list/TableToolbar.tsx`):
 
 1. Write a `SearchSchema<T>`: `texts` (`singular`, `plural`, `pluralDative`,
-   `searchPlaceholder`), `columns`, `searchFields`, and the optional `filters` and `status`. A `ListConfig<T>` is a
+   `searchPlaceholder`), `columns`, `searchFields`, and the optional `filters`, `date` and `status`. A `ListConfig<T>` is a
    `SearchSchema<T>`. Give a column with a long title a short field name in `searchName`, for
    example `erwartet` for "Erwartet bis Jahresende" (H-28).
 2. Call `useTableSearch({ schema, items, query, onQueryChange, onChange })`. Give `query` and
    `onQueryChange` to keep the search text in the URL hash (PG-3). `onChange` runs after each
    change of the text by the user, for example to go to page 1.
-3. Render `<TableToolbar search={…} />` above the table. Give `columns` for "Spalten auswählen",
-   `controls` for a control at the left of the field, `extra` for an element at the right end,
-   and `openItemId` with `onCloseItem` when a row opens its details in a flyout (PT-8).
+3. Render `<TableToolbar search={…} />` above the table. Give `columns` for "Spalten auswählen" when
+   the user can hide a column, `controls` for a control at the left of the field, and `openItemId` with `onCloseItem` when a row opens its details in a flyout (PT-8).
 4. Show the rows of `search.matches`: the result of the last valid search (FL-9).
-5. Render `<TableCount search={…} />` above a table without pages: "5 von 14 Kategorien", with
-   "Ergebnis der letzten gültigen Suche" during an error.
+5. Render `<TableCount search={…} />` directly above the table: "14 Kategorien", and during a search
+   "5 von 14 Kategorien" with "Filter zurücksetzen" at the right end (TB-2). During an error, it adds
+   "Ergebnis der letzten gültigen Suche". Give `range` for a table with pages, and `children` for
+   the bulk actions in place of the count. A chart can be between the toolbar and the count line.
+   Render no count line when no row matches: the empty state has its own button with
+   `search.resetFilters` (ST-2).
 6. Render `<EuiScreenReaderLive>{search.queryError ?? ''}</EuiScreenReaderLive>` once, outside
    of each conditional wrapper, so that a screen reader reads the error.
 
-`tools/check_ui_standard.py` checks TB-13. The markers for a sub-table and for a table that an
-open issue changes are in [TB-13](../dev/design-standard/pages.md#toolbar-of-each-table).
+`tools/check_ui_standard.py` checks TB-13. The markers for a sub-table, for a table whose toolbar is
+in a different file and for a table that an open issue changes are in [TB-13](../dev/design-standard/pages.md#toolbar-of-each-table).
 
-The page "Budget > Übersicht" has its own toolbar from before TB-13. It uses the parts of
-`ListTable` one by one (`src/budget/search.ts` and `src/budget/OverviewPage.tsx`):
-
-- A `ListConfig`, used as a `SearchSchema`: only the columns, `searchFields`, `status` and
-  `texts`. `queryFields()` gives the fields of the search from it, and `SyntaxHelp` reads it. Give a field the name of its
-  column (H-28), also for a value that is a group row and not a column, for example `gruppe`.
-- `useQuerySearch(text, fields)` gives `validQuery` and `queryError`. Filter the rows with
-  `executeQuery(validQuery, …)`, so that the table keeps the last valid result.
-- `EuiFieldSearch` in an `EuiFormRow` with `error`, then `SyntaxHelpButton`, then `SyntaxHelp`
-  with the same `ListConfig`, and `EuiScreenReaderLive` with the error.
-- Each filter writes one clause with `setFieldValues()`. A toggle is pressed for the options of
-  `selectedOptions()`: a clause value that finds this option alone. A count of a toggle counts on
-  the search without the clause of its field. Do not give `numFilters` a count of rows.
-- No button "Filter zurücksetzen" in the toolbar: the clear button of the field removes each
-  filter (V28). The empty state of no result has the action.
+One toolbar can control a chart and more than one table. Example: `src/budget/OverviewPage.tsx` with
+the configurations of `src/budget/search.ts`. The toolbar is below the chart, in the panel of the
+two tabs, and one `TableCount` is above the first table of each tab. The file of the table component has the marker for a toolbar in a different
+file. `OverviewTab` in `src/plan/ProposalView.tsx` has one toolbar for the tables "Einnahmen" and
+"Ausgaben". A group that is a group row and not a column is a field too: give it an entry in `columns`.
 
 ## Syntax reference of a list
 
-The button "Suchsyntax anzeigen" (`SyntaxHelpButton`) under the search field opens `SyntaxHelp`, a
-push flyout with the title "Suchsyntax der Buchungen". A list needs no configuration for it:
+The last entry "Suchsyntax anzeigen" of the suggestions (`SuggestField`) opens `SyntaxHelp`, a
+push flyout with the title "Suchsyntax der Buchungen". The error line of the field has the same
+action. A list needs no configuration for it:
 
 - The fields come from `queryFields()`, each with its type and the formats of its values.
 - The examples come from `syntaxExamples()`: 3 at maximum, built from the fields and the first
@@ -811,11 +858,14 @@ push flyout with the title "Suchsyntax der Buchungen". A list needs no configura
 - The user can resize the flyout from 320 px to `SYNTAX_HELP_MAX_WIDTH` (640 px) with the mouse or
   the arrow keys. The handle has a German name (`src/i18n.ts`).
 - The focus goes to the title when the flyout opens. Escape closes the flyout when the focus is in
-  the flyout, on the button or on no element. The close button "Suchsyntax schließen" at the upper
-  right also closes it. The flyout has no footer (V31). The focus goes back to the button.
+  the flyout, in the search field with its error line, or on no element. Escape in the open
+  suggestions closes only the suggestions. The close button "Suchsyntax schließen" at the upper
+  right also closes the flyout. The flyout has no footer (V31). The focus goes back to the search field, and
+  the suggestions stay closed (`returnFocus`).
+- A page with two toolbars shows one reference: the second one closes the first one.
 - One flyout shows next to the list. The flyout closes when the details of a row open
-  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: the button closes the details
-  before it opens the flyout.
+  (`openItemId`). Give `onCloseItem` together with `onOpenItem`: "Suchsyntax anzeigen" closes the
+  details before it opens the flyout.
 
 ## Use DetailFlyout
 
@@ -882,7 +932,7 @@ error without `ariaLabel` or `ariaDescription`.
    (PG-3).
 5. Give the history typed values: `period` as an ISO month ("2026-07"), `event` as text, `value`
    as a number. The table formats each value with `format.ts` (F-13). Set `valueType` to
-   `signedAmount` for a difference; the default is `wholeAmount`. Give `texts` for the search
+   `signedAmount` for a difference; the default is `wholeAmount`. Give `today`, the last booked day, for the date button (FL-8), `texts` for the search
    field and the count line, and `noResults` for a search without a result (ST-2). The history
    has the search toolbar of `TableToolbar` (TB-13): the column titles are the field names (H-28),
    and a word without a field searches the event. Give `query` and `onQueryChange` to keep the
@@ -978,6 +1028,8 @@ writes the configuration of the page "Jahresbericht", and `src/report/YearGridTa
    a difference with its sign (F-4, F-5).
 5. Optional: set `overBudget` or `note` on a month cell. The grid shows an icon with the text of
    `texts.overBudget` or `texts.withNote`. The note is the tooltip of its icon (A-2, CR-4).
+   Set `overBudgetToggle` when the cells can have `overBudget` and a budget exists: the search gets
+   the field `status` and the toggle "Über Budget (5)", the number of rows with an arrow (FL-9).
 6. Set `runningMonth` to mark the column of the running month. Give `texts.runningMonth` for a
    screen reader and `texts.explanation` for the text line under the grid (CR-4, H-35). The text line has 2
    sentences at maximum.
@@ -1008,21 +1060,23 @@ rows of these rows and their sums ([PT-13](../dev/design/patterns.md#pt-13-year-
 
 `TreeTable` (PT-17) shows a tree of rows with one amount for each row. Use it for a hierarchy
 with amounts, for example the chart of accounts. Use `MonthGrid` for categories × months and
-`ListTable` for each other list. Example: `src/catalog/TreeTablePage.tsx` renders the demo
-accounts of `src/demo/kontenbaum.tsx`.
+`ListTable` for each other list. On a page or a tab, render it through `SearchTree`, which adds the
+search toolbar (TB-13). Example: `src/catalog/TreeTablePage.tsx` renders the demo accounts of
+`src/demo/kontenbaum.tsx`.
 
 1. Give the `rows` of the first level in their order. A row has an `id` that is unique in the
    tree, a `name` (F-12) and optional `children`. A row with children gets an arrow button.
 2. Give each row its `amount` in euro. The tree formats it with `formatAmount()` (F-13). Omit the
    amount for an empty cell, for example a group without a sum (PG-23). The tree computes no sum:
    give a parent the sum of the rows below it.
-3. Optional: give `amountNote` for a second line under the amount, for example
-   `formatUnits(12, 'FONDS')` (F-6). Give `badge` for a status text after the name (PG-11).
+3. Optional: give `amountNotes` for the positions under the amount: a list with one formatted
+   text for each position, for example `[formatUnits(12, 'FONDS')]` (F-6). The note wraps between
+   positions, and a position stays whole (PG-5). A parent row with an amount shows no positions; a
+   parent row without an amount shows them. Give `badge` for a status text after the name (PG-11).
 4. Optional: give `token`, for example `<AccountToken type="asset" />`. `AccountToken` has the
    props `inUnits` and `closed`. Do not write a second mapping of the account types.
-5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the count
-   line (TB-2), the names of the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the
-   empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11, H-35), in 2
+5. Give all `texts`: the accessible name of the tree, the titles of the two columns, the names of
+   the arrow button ("Bank zuklappen", "Bank aufklappen", A-11) and the empty state. Optional: `explanation` tells under the tree which amount a row shows (F-11, H-35), in 2
    sentences at maximum.
    Optional: `amountColumnHelp` is the definition of the title of the amount column, when the
    title is a special term (H-4, H-4b). The title gets a question-mark icon in the primary color
@@ -1031,12 +1085,19 @@ accounts of `src/demo/kontenbaum.tsx`.
 6. Give `selectedId` and `rowHref`. The name of a row is a link to its address, and a click on
    the row or the Enter key opens that address. Keep the selected row in the hash (PG-3).
    Optional: `onSelect` runs for each selection.
+7. Give `SearchTree` the prop `search`: the nouns of the count line, the accessible name of the
+   field and the empty state of a search. Write the object outside of the component. Give `query`
+   and `onQueryChange` to keep the search text in the hash ([Search text in the URL](#search-text-in-the-url)).
+   Add the search text to `rowHref`, so that a click on a row keeps it. Give `openItemId` and
+   `onCloseItem` when a flyout can be open next to the tree (PT-8).
 
 The rows of the tree have one tab stop. The arrow keys, Home and End move the focus between the
 rows, and the right and the left arrow open and close a parent (N-5). The help icon of
 `amountColumnHelp` is a second tab stop, in the header, before the rows. The tree shows all rows
-on one page (PG-13). All parents are open at first, and the tree opens the rows above the
-selected row.
+on one page (PG-13). All parents are open at first, and the tree opens the rows above a
+new selected row. The behaviour during a search is in [PT-17](../dev/design/patterns.md#pt-17-tree-table).
+A row that the user selects during a search can be below a closed row after it: the closed row then
+gets the line of the selection.
 
 The accessible name of a row header is its token, its name and its badge: "Vermögen Altes
 Sparbuch Geschlossen". `AccountToken` gives its type only as the accessible name. It has no
@@ -1049,10 +1110,12 @@ the `dark` fill of `EuiToken`: the `light` fill gives the icon less than 3:1 aga
 
 ## Use GroupedPeriodTable
 
-`GroupedPeriodTable` (PT-16) shows rows by group with one set of amount columns for a period. Use
-it for the categories of a period by category group. Use `MonthGrid` for a grid with one column
-for each month. Example: `src/budget/overview.ts` writes the two configurations of the page
-"Übersicht", and `src/budget/OverviewPage.tsx` renders them.
+`GroupedPeriodTable` (PT-16) shows rows by group with amount columns for a period. Use
+it for the categories of a period by category group: with one set of amount columns for the
+period, or with one column for each month of a period of any length. Use `MonthGrid` for the grid
+of one calendar year with its views and its details. Example: `src/budget/overview.ts` writes the
+configurations of the page "Übersicht" (`overviewTables()` and `monthTable()`), and
+`src/budget/OverviewPage.tsx` renders them.
 
 1. Write a `GroupedPeriodTableConfig` object. Give a `title` with the content and the period. It
    is the caption of the table for a screen reader.
@@ -1062,7 +1125,8 @@ for each month. Example: `src/budget/overview.ts` writes the two configurations 
    `help: tooltipText(TERMS.budgetOfPeriod)` ([The help folder](#the-help-folder)).
 3. Give the `groups` in their order. A group has its `rows` and its `sums`, one value for each
    column. Compute the sums yourself from the rounded rows (F-5): the table does not add them.
-   Sort the rows yourself (PG-9).
+   Sort the rows yourself (PG-9). A value `null` gives an empty cell, in a row, in the `sums` of
+   a group and in the footer (PG-23). Use it for a cell without a value, not the value 0.
 4. Give each row a `name` and its `values`. Optional: `nameTooltip` shows the account of a
    category as a tooltip of the name (F-12). The UI checker reads each `nameTooltip` as the help
    of a column title (H-4). Put the marker `ui-standard-ignore: H-4 <reason>` in a comment on the
@@ -1077,6 +1141,10 @@ for each month. Example: `src/budget/overview.ts` writes the two configurations 
 8. Give `texts.collapseGroup` and `texts.expandGroup`: the labels of the button of a group row
    (A-12).
 9. Keep the collapsed groups in the page: give `collapsed` and `onToggleGroup`.
+10. Optional, for a table with many columns: give a column a `width` in em, for example
+    `'5.5em'` for a month. It is a minimum width: a longer amount is not cut (PG-5, PG-6). Give
+    `rowColumnWidth` for a narrower first column (default: `'18em'`), and set `compressed` for rows
+    with less padding and a smaller font.
 
 To align the columns of two tables, give both tables the same number of columns. Set
 `statusColumn` to `space` in the table that has no status: it keeps an empty column of the same
@@ -1192,7 +1260,7 @@ The chat shows a whole message. It does not stream text (D-3).
 | --- | --- |
 | `#plan/neu` | "Neuer Plan": the page header and `NewPlanChat`: one sentence, the combo box "Beispiel (optional)", the text area "Ziel" with the limit of the plan, and "Plan erstellen". |
 | `#plan/entwurf/<id>` | The page of one draft: its name and `ChatStateBadge` in the page header, `DraftChat` with the messages of the draft and the input of its state, and below the chat `ProposalView` for a draft with a proposal, or the empty state "Noch kein Vorschlag". A hash without a draft shows "Entwurf nicht gefunden" with the action "Plan erstellen" (PG-15). |
-| `#plan/entwurf/<id>?ansicht=<tab>&jahr=<year>` | The same page with a tab of the results (`monate`, `konten`) and a year of the tab "Kategorien und Monate" (PG-3). The first tab and the first year of the plan have no part in the hash. `draftViewHash()` writes the hash, `parseDraftView()` reads it. |
+| `#plan/entwurf/<id>?ansicht=<tab>&jahr=<year>` | The same page with a tab of the results (`monate`, `konten`) and a year of the tab "Kategorien und Monate" (PG-3). The first tab and the first year of the plan have no part in the hash. `draftViewHash()` writes the hash, `parseDraftView()` reads it. The search texts are in `q` and, for "Schulden im Plan", in `schulden` (see [Search text in the URL](#search-text-in-the-url)). A change of the year keeps `q`. A change of the tab removes both. |
 | `#plan/aktiv` | "Aktiver Plan": the page header with the period of the plan and "Freigabe rückgängig machen", and `ProposalView` of the approved plan with the noun "Plan". Without an active plan: only the empty state "Kein Plan aktiv" with "Plan erstellen" (ST-1 to ST-3). |
 | `#plan/aktiv?ansicht=<tab>&jahr=<year>` | The same page with a tab and a year, as for a draft. `viewHash()` writes the hash. |
 
@@ -1211,7 +1279,11 @@ The chat shows a whole message. It does not stream text (D-3).
   4. 3 tabs. "Übersicht": `overview()` gives 2 tables, "Einnahmen" and "Ausgaben", with the usual
      month, the budget and the first month of the plan. "Kategorien und Monate": `planGrid()`
      gives the `MonthGrid` configuration of one year. "Konten und Schulden": `accountRows()` and
-     `debtRows()`.
+     `debtRows()`. Each tab has the search toolbar (TB-13) with the configurations of `search.ts`.
+     `matchingOverview()` gives the rows and the sums of a search in "Übersicht". A row has the raw
+     number or month beside a formatted text, for example `ratePercent` beside `rate`. "Schulden im
+     Plan" has the date button for "Letzte Zahlung" (FL-8): `debtSearchOf(today)` gets the last
+     booked day of the book, and the coming ranges start in its month.
 - The chart and the facts come from the proposal of the draft. The tabs also need the numbers
   of today: `usualMonth()`, `debts()`, `accountBalances()` and `reportBook()` of the data layer,
   each with `useBookData()`. The report gives the label, the group and the budget of a category.

@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { EuiProvider, useEuiTheme, type EuiThemeComputed } from '@elastic/eui';
 import userEvent from '@testing-library/user-event';
 import { demoHousehold } from '../demo/haushalt';
-import { NBSP } from '../format';
+import { formatDate, NBSP } from '../format';
 import { stubChartSize } from '../test/chartSize';
 import { contrastRatio, toRgb } from '../test/contrast';
 import { expectNoSkippedLevel, titleSize } from '../test/headings';
+import { dateButton, openDateControl, selectRange } from '../test/dateControl';
 import { renderWithEui } from '../test/renderWithEui';
 import { ReportView } from './ReportPage';
+import { horizonEnd } from './forecast';
 import type { Book, ReportData } from './types';
 
 stubChartSize();
@@ -128,6 +130,75 @@ describe('tab "Forecast": hash, horizon and chart', () => {
   });
 });
 
+describe('tab "Forecast": a year without a budget (spec #453, D14)', () => {
+  const NO_BUDGET_SENTENCE =
+    'Ohne Budget rechnet der Forecast nur mit den Daueraufträgen. Deine variablen Ausgaben fehlen.';
+
+  function bookWithoutBudget(): Book {
+    const book = demoHousehold();
+    return {
+      ...book,
+      categories: book.categories.map((category) => ({ ...category, budget: Array<number>(12).fill(0) })),
+    };
+  }
+
+  it('tells that the forecast counts only the payments that come back', async () => {
+    await renderReport('prognose/zahlungen/6', bookWithoutBudget());
+    expect(screen.getByText(NO_BUDGET_SENTENCE)).toBeVisible();
+    // The sentence is on each view of the tab.
+    cleanup();
+    await renderReport('prognose/variabel/6', bookWithoutBudget());
+    expect(screen.getByText(NO_BUDGET_SENTENCE)).toBeVisible();
+  });
+
+  // Ticket #704 of spec #453: the list "Variable Ausgaben laut Budget" has no content without a budget.
+  it.each(['prognose/zahlungen/6', 'prognose/variabel/6'])(
+    'does not offer the view "Variable Ausgaben laut Budget" and shows the payments: %s',
+    async (subPath) => {
+      await renderReport(subPath, bookWithoutBudget());
+      expect(screen.queryByRole('group', { name: 'Ansicht des Forecasts' })).not.toBeInTheDocument();
+      expect(screen.queryByText('Variable Ausgaben laut Budget')).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toBeInTheDocument();
+      expect(screen.getByRole('columnheader', { name: /Kontostand danach/ })).toBeInTheDocument();
+      expect(screen.getByText('1–25 von 66 Zahlungen')).toBeInTheDocument();
+      // The control of the horizon stays, and the tab links to the view that shows.
+      expect(group('Zeitraum des Forecasts')).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'Forecast' })).toHaveAttribute('href', '#bericht/prognose/zahlungen/6');
+    },
+  );
+
+  it('keeps the view that shows in the hash when the user selects a horizon', async () => {
+    const onNavigate = vi.fn();
+    await renderReport('prognose/variabel/6', bookWithoutBudget(), onNavigate);
+    await userEvent.click(within(group('Zeitraum des Forecasts')).getByRole('button', { name: `Nächste 3${NBSP}Monate` }));
+    expect(onNavigate).toHaveBeenLastCalledWith('#bericht/prognose/zahlungen/3');
+  });
+
+  it.each(['ausgaben', 'prognose/zahlungen/3'])(
+    'does not name the variable expenses by budget as the cause of a low balance: %s',
+    async (subPath) => {
+      const book = bookWithoutBudget();
+      // No payment comes back and the account is below zero: no payment and no budget is the cause.
+      await renderReport(subPath, { ...book, openingBalance: book.openingBalance - 20000, schedules: [] });
+      const badge = screen.getByText(/^Kontostand sinkt im Dezember 2026 auf −/).closest('.euiBadge') as HTMLElement;
+      const row = badge.closest('.euiFlexGroup') as HTMLElement;
+      expect(within(row).getByText('Bring Geld auf das Girokonto.')).toBeInTheDocument();
+      expect(within(row).queryByText(/variablen Ausgaben/)).not.toBeInTheDocument();
+      expect(within(row).queryByText(/Budget/)).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows the sentence only on the tab "Forecast"', async () => {
+    await renderReport('ausgaben', bookWithoutBudget());
+    expect(screen.queryByText(NO_BUDGET_SENTENCE)).not.toBeInTheDocument();
+  });
+
+  it('does not show the sentence for a year with a budget', async () => {
+    await renderReport('prognose/zahlungen/6');
+    expect(screen.queryByText(NO_BUDGET_SENTENCE)).not.toBeInTheDocument();
+  });
+});
+
 describe('tab "Forecast": lists', () => {
   it('shows the upcoming payments by date, the soonest first, with the count (PG-9, TB-2)', async () => {
     await renderReport('prognose/zahlungen/6');
@@ -217,6 +288,35 @@ describe('tab "Forecast": lists', () => {
     ]);
   });
 
+  it('ends "Nächste 6 Monate" on the last day of the forecast horizon (FL-8)', async () => {
+    await renderReport('prognose/zahlungen/12');
+    await selectRange('Nächste 6 Monate');
+    expect(dateButton()).toHaveTextContent(`01.12.2026–${formatDate(horizonEnd(demoHousehold(), 6))}`);
+    expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toHaveValue('datum>=01.12.2026 datum<=30.06.2027');
+  });
+
+  it('writes months for the variable expenses, and a word still finds its month (spec #451)', async () => {
+    await renderReport('prognose/variabel/6');
+    const field = () => screen.getByRole('combobox', { name: 'Monate durchsuchen' });
+    await selectRange('Nächste 3 Monate');
+    expect(field()).toHaveValue('monat>=12.2026 monat<=03.2027');
+    expect(dateButton()).toHaveTextContent('Dezember 2026–März 2027');
+    expect(screen.getByText('1–4 von 4 Monaten')).toBeInTheDocument();
+    expect((await openDateControl()).getByRole('combobox', { name: 'Letzter Monat' })).toHaveValue('2027-03');
+    fireEvent.change(field(), { target: { value: 'dezember' } });
+    expect(rows().map((row) => cellsOf(row)[0])).toEqual(['Dezember 2026']);
+  });
+
+  it('has the filter "Kategorie" for the upcoming payments and no filter for the variable expenses (spec #451)', async () => {
+    const names = () => [...document.querySelectorAll('.euiFilterButton')].map((button) => button.textContent?.replace(/\d+$/, ''));
+    await renderReport('prognose/zahlungen/3');
+    expect(names()).toEqual(['Datum', 'Status', 'Kategorie']);
+    await userEvent.click([...document.querySelectorAll('.euiFilterButton')][2]);
+    await userEvent.click(await screen.findByRole('option', { name: /Miete/ }));
+    expect(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' })).toHaveValue('kategorie:miete');
+    for (const row of rows()) expect(cellsOf(row)[2]).toBe('Miete');
+  });
+
   it('shows the empty state for a book without a schedule; the control of the horizon stays (ST-1, ST-2)', async () => {
     await renderReport('prognose/zahlungen/3', { ...demoHousehold(), schedules: [] });
     expect(screen.getByRole('heading', { name: 'Keine kommenden Zahlungen' })).toBeInTheDocument();
@@ -229,7 +329,7 @@ describe('tab "Forecast": lists', () => {
 
   it('shows the empty state "Keine Zahlungen gefunden" with "Filter zurücksetzen" (ST-2, FL-9)', async () => {
     await renderReport('prognose/zahlungen/3');
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Zahlungen durchsuchen' }), 'xyz');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Zahlungen durchsuchen' }), 'xyz');
     expect(screen.getByRole('heading', { name: 'Keine Zahlungen gefunden' })).toBeInTheDocument();
     expect(screen.getByText('Keine Zahlung passt zum Filter.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Filter zurücksetzen' }).length).toBeGreaterThan(0);

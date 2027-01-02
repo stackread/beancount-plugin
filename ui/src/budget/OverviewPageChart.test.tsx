@@ -18,7 +18,7 @@ const legendLabels = () =>
   within(screen.getByRole('list', { name: 'Legende' }))
     .getAllByRole('listitem')
     .map((item) => item.textContent);
-const searchBox = () => screen.getByRole('searchbox', { name: 'Kategorien durchsuchen' });
+const searchBox = () => screen.getByRole('combobox', { name: 'Kategorien durchsuchen' });
 
 describe('OverviewView: the line chart (V7 to V9)', () => {
   it('shows one line for each group without a search, and the legend names them', () => {
@@ -27,10 +27,11 @@ describe('OverviewView: the line chart (V7 to V9)', () => {
     expect(legendLabels()).toEqual(['Einnahmen', 'Fixkosten', 'Variabel', 'Sparen und Kredit']);
   });
 
-  it('is between the search and the tables (V19)', () => {
-    renderWithEui(<OverviewView data={demo()} />);
+  it('is above the panel of the tabs: above the tabs, the search and the tables (spec #454, D3)', () => {
+    renderWithEui(<OverviewView data={demo()} subPath="?tab=zeitraum" />);
     const title = screen.getByRole('heading', { name: BY_GROUP });
-    expect(searchBox().compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(screen.getByRole('tablist')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.compareDocumentPosition(searchBox()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
       title.compareDocumentPosition(screen.getByRole('table', { name: EXPENSES })) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -38,7 +39,7 @@ describe('OverviewView: the line chart (V7 to V9)', () => {
 
   it('shows the 5 largest of the 7 categories of a search and tells it in the title', () => {
     renderWithEui(<OverviewView data={demo()} subPath="?q=gruppe%3Avariabel" />);
-    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent('7 Kategorien in 1 Gruppe');
+    expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent('7 von 18 Kategorien');
     expect(
       screen.getByRole('heading', {
         name: 'Ausgegeben in € je Monat nach Kategorie, Jänner–Dezember 2026: die 5 größten Kategorien',
@@ -77,7 +78,7 @@ describe('OverviewView: the line chart (V7 to V9)', () => {
   });
 
   it('shows no chart for a period of 1 month', () => {
-    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-11&bis=2026-11" />);
+    renderWithEui(<OverviewView data={demo()} subPath="?von=2026-11&bis=2026-11&tab=zeitraum" />);
     expect(screen.queryByRole('heading', { name: /je Monat/ })).toBeNull();
     expect(screen.getByRole('table', { name: 'Ausgaben nach Gruppe und Kategorie, November 2026' })).toBeInTheDocument();
   });

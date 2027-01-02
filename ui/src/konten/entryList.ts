@@ -153,7 +153,16 @@ export const ENTRY_STATUS = {
  * book. No metric answers it, so the list has no metric row (B-1). The UI only reads: the list
  * has no row action, no bulk action and no header action (spec #133, F4).
  */
-export function entryListConfig({ title, description }: { title: string; description?: string }): ListConfig<EntryRow> {
+export function entryListConfig({
+  title,
+  description,
+  today,
+}: {
+  title: string;
+  description?: string;
+  /** The last booked day of the book. Without it, for example while the book loads, the list has no date button. */
+  today?: string;
+}): ListConfig<EntryRow> {
   return {
     title,
     description,
@@ -184,7 +193,9 @@ export function entryListConfig({ title, description }: { title: string; descrip
     filters: [
       { field: 'type', label: 'Art', hiddenValues: HIDDEN_ENTRY_TYPES.map((type) => ENTRY_TYPE_LABEL[type]) },
       { field: 'status', label: 'Status' },
+      { field: 'account', label: 'Konto' },
     ],
+    date: today === undefined ? undefined : { field: 'date', direction: 'past', today },
     status: { field: 'status', display: 'health', values: ENTRY_STATUS },
     defaultSort: { field: 'date', direction: 'desc' },
   };

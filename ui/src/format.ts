@@ -283,6 +283,16 @@ export function formatMonthRange(from: string | Date, to: string | Date): string
   return `${formatMonth(from)}–${formatMonth(to)}`;
 }
 
+/**
+ * Range of days with an en dash without spaces (F-10): "01.11.–30.11.2026" in one year,
+ * "15.12.2025–14.01.2026" across two years, "01.11.2026" for one day.
+ */
+export function formatDayRange(from: string, to: string): string {
+  if (from === to) return formatDate(from);
+  const isOneYear = dateParts(from).year === dateParts(to).year;
+  return `${isOneYear ? formatShortDate(from) : formatDate(from)}–${formatDate(to)}`;
+}
+
 /** Midnight UTC of an ISO date "2026-11-18", in milliseconds: the x value of a time chart. */
 export function dayTimestamp(value: string): number {
   const { year, month, day } = dateParts(value);

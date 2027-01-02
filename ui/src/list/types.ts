@@ -153,13 +153,28 @@ export interface StatusConfig<T> {
 }
 
 /**
- * One filter button of the toolbar. The options come from the values of the field. The button
- * writes the clause of its field into the search text. Without a column for the field, the label
- * in lowercase is the name of the field in the search syntax.
+ * One filter button of the toolbar. It writes the clause of its field into the search text. It is
+ * a menu of the values of the field, or with `toggle` a button for one value. The options of a menu
+ * are the configured values of the status, or the distinct values of all rows. A menu with fewer
+ * than 2 or more than 12 options does not show (FL-9). Without a column for the field, the label in
+ * lowercase is the name of the field in the search syntax.
  */
 export interface ListFilter<T> {
   field: keyof T & string;
+  /** The name of the field: "Status". It is the text of the button of a menu. */
   label: string;
+  /**
+   * The value of the field that a toggle selects, for example "over". The toggle shows the text of
+   * the value and the number of rows that it would show: "Über Budget (5)". Give one filter for
+   * each toggle; the toggles of one field combine. Give a toggle only when a row can have its
+   * value, for example a toggle about the budget only when a budget exists.
+   */
+  toggle?: string;
+  /**
+   * The values of the field in the order of the menu, when it is not the alphabetical order, for
+   * example the groups in the order of their rows. A value that is not in it stands at the end.
+   */
+  order?: readonly string[];
   /**
    * Values of the field that the list does not show at first, for example the type "Konto
    * eröffnet" in a list of entries. The filter button has them as options. An item with one of
@@ -168,6 +183,29 @@ export interface ListFilter<T> {
    * do not have these items. A list in which each item has such a value shows all items.
    */
   hiddenValues?: string[];
+}
+
+/**
+ * The date button of the toolbar (TB-13, FL-8): the date column that it limits. It writes the range
+ * as conditions of the field of the column into the search text.
+ */
+export interface DateSetting<T> {
+  /**
+   * A column of the type `date` or `month`. The type sets the unit: a `date` column has the fields
+   * "Erster Tag" and "Letzter Tag", a `month` column "Erster Monat" and "Letzter Monat".
+   */
+  field: keyof T & string;
+  /**
+   * `past`: rows of the past, with the ranges "Dieser Monat" to "Letzte 12 Monate". `coming`: planned
+   * rows, with the ranges "Nächste 3 Monate" to "Nächste 12 Monate".
+   */
+  direction: 'past' | 'coming';
+  /**
+   * The running day as an ISO date: the last booked day of the book, or for coming rows the day
+   * that the page uses for its payments. Its month is the running month of the ranges. Do not
+   * take it from the rows.
+   */
+  today: string;
 }
 
 /** The result of an action that changed the items. ListTable shows it in a toast (ST-6). */
@@ -272,7 +310,7 @@ export interface ListTexts extends SearchTexts {
 
 /**
  * What the search toolbar of a table reads (PT-10, TB-13): the texts, the columns, the search
- * fields, the filters and the status. `queryFields`, `SyntaxHelp`, `useTableSearch` and
+ * fields, the filters, the date button and the status. `queryFields`, `SyntaxHelp`, `useTableSearch` and
  * `TableToolbar` read it. A `ListConfig` is a `SearchSchema`; a table without `ListTable` builds
  * its own.
  */
@@ -282,6 +320,8 @@ export interface SearchSchema<T> {
   /** The text fields that a word without a field searches (P-2). */
   searchFields: Array<keyof T & string>;
   filters?: Array<ListFilter<T>>;
+  /** The date button. A table with a date column names it; a table without one leaves it out. */
+  date?: DateSetting<T>;
   status?: StatusConfig<T>;
 }
 
@@ -298,6 +338,8 @@ export interface ListConfig<T> {
   /** The text fields that the search field reads. */
   searchFields: Array<keyof T & string>;
   filters?: Array<ListFilter<T>>;
+  /** The date button of the toolbar (`SearchSchema.date`). */
+  date?: DateSetting<T>;
   status?: StatusConfig<T>;
   /**
    * The text column whose value is the link that opens the details of a row (PT-8). ListTable

@@ -5,6 +5,7 @@ import { demoSchedules } from '../data/demoSource';
 import { TERMS, tooltipText } from '../help/terms';
 import { dauerauftraegeConfig } from './dauerauftraege';
 import { FakeSource, householdSchedules, setTabVisible } from '../test/fakeSource';
+import { dateButton, openDateControl } from '../test/dateControl';
 import { renderWithEui } from '../test/renderWithEui';
 import { stubChartSize } from '../test/chartSize';
 import { App } from './App';
@@ -85,7 +86,7 @@ describe('page "Daueraufträge" (spec #136 R6 to R10)', () => {
     expect(payees().at(-1)).toBe('Elektrohandel');
     expect(within(screen.getAllByRole('row').at(-1)!).getByText('Beendet')).toBeInTheDocument();
 
-    fireEvent.click(main().getByRole('button', { name: /Nächster Termin/ }));
+    fireEvent.click(within(screen.getByRole('table')).getByRole('button', { name: /Nächster Termin/ }));
     const descending = dates();
     expect(descending.slice(0, -1)).toEqual([...ascending.slice(0, -1)].reverse());
     expect(payees().at(-1)).toBe('Elektrohandel');
@@ -96,6 +97,23 @@ describe('page "Daueraufträge" (spec #136 R6 to R10)', () => {
     await screen.findByText('1–12 von 12 Daueraufträgen');
     fireEvent.mouseOver(main().getAllByText('Miete')[0]);
     expect(await screen.findByText('Expenses:Wohnen:Miete')).toBeInTheDocument();
+  });
+
+  it('has the coming ranges from the running month to the end of the forecast (FL-8)', async () => {
+    renderApp(new FakeSource());
+    await screen.findByText('1–12 von 12 Daueraufträgen');
+    expect(dateButton()).toHaveTextContent('Nächster Termin');
+    const dialog = await openDateControl();
+    expect(within(dialog.getByRole('list')).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Nächste 3\u00a0Monate',
+      'Nächste 6\u00a0Monate',
+      'Nächste 12\u00a0Monate',
+    ]);
+    await userEvent.click(dialog.getByRole('button', { name: 'Nächste 6\u00a0Monate' }));
+    expect(screen.getByRole('combobox', { name: 'Daueraufträge durchsuchen' })).toHaveValue(
+      'nächstertermin>=01.12.2026 nächstertermin<=30.06.2027',
+    );
+    expect(dateButton()).toHaveTextContent('01.12.2026–30.06.2027');
   });
 
   it('filters by "Status"', async () => {

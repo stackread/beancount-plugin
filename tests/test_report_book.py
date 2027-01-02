@@ -53,33 +53,37 @@ def test_budget_from_custom_plan(write_book):
     # The account is cut to 3 levels.
     assert category(book, "Expenses:Wohnen:Energie")["budget"] == [85.0] + [0] * 11
     assert category(book, "Expenses:Freizeit")["budget"] == [0] * 12
-    # With a plan, a category without an entry has no average of the last year.
+    # With a plan, a category without an entry has the budget 0.
     assert category(book, "Expenses:Wohnen:Miete")["budget"] == [0] * 12
     # A month that is not a month is left out with a note.
     assert any('custom "plan"' in note and "2026-13" in note for note in result.notes)
-    assert not any("monthly average" in note for note in result.notes)
+    assert not any("no budget" in note or "average" in note for note in result.notes)
 
 
-def test_budget_falls_back_to_the_monthly_average_of_the_last_year(write_book):
-    extra = txn("2025-06-10", "Modehaus", "Expenses:Freizeit", "50.00") + txn(
-        "2025-07-10", "Modehaus", "Expenses:Freizeit", "-50.00"
-    )
-    result = run(write_book(household(extra)))
+def test_a_year_without_a_budget_entry_has_no_budget(write_book):
+    # The book has transactions of each category in 2025 and no custom "plan" entry for 2026.
+    result = run(write_book(household()))
     book = result.book
-    assert category(book, "Expenses:Wohnen:Miete")["budget"] == [900.0] * 12
-    assert category(book, "Expenses:Lebensmittel")["budget"] == [300.0] * 12
-    assert category(book, "Income:Gehalt")["budget"] == [2000.0] * 12
-    # No transaction in the last year, or a sum of 0: no budget.
-    assert category(book, "Assets:Sparkonto")["budget"] == [0] * 12
-    assert category(book, "Expenses:Freizeit")["budget"] == [0] * 12
-    assert any("monthly average of 2025" in note for note in result.notes)
+    assert book["categories"], "the book has categories"
+    assert [item["budget"] for item in book["categories"]] == [[0] * 12] * len(book["categories"])
+    assert category(book, "Expenses:Wohnen:Miete")["budget"] == [0] * 12
+    assert category(book, "Income:Gehalt")["budget"] == [0] * 12
+    assert 'The book has no custom "plan" entry for 2026, so the report has no budget.' in result.notes
+    assert not any("average" in note for note in result.notes)
+
+
+def test_a_budget_entry_of_another_year_gives_no_budget(write_book):
+    other_year = '2025-01-01 custom "plan" Expenses:Lebensmittel "2025-03" 400.00 EUR\n'
+    result = run(write_book(household(other_year)))
+    assert category(result.book, "Expenses:Lebensmittel")["budget"] == [0] * 12
+    assert 'The book has no custom "plan" entry for 2026, so the report has no budget.' in result.notes
 
 
 def test_no_budget_without_a_plan_and_without_a_last_year(write_book):
     text = ACCOUNTS + txn("2026-02-03", "Hausverwaltung", "Expenses:Wohnen:Miete", "950.00")
     result = run(write_book(text))
     assert category(result.book, "Expenses:Wohnen:Miete")["budget"] == [0] * 12
-    assert any("no budget" in note for note in result.notes)
+    assert 'The book has no custom "plan" entry for 2026, so the report has no budget.' in result.notes
 
 
 # ---- schedules --------------------------------------------------------------
@@ -496,6 +500,136 @@ def test_price_after_today_does_not_count(write_book):
     assert depot["balance"] == 220.0
 
 
+# ---- the month ends of the accounts ---------------------------------------------
+
+
+def month_ends(book: dict, name: str) -> list[tuple[str, float | None]]:
+    return [(item["month"], item["balance"]) for item in account_of(book, name)["monthEnds"]]
+
+
+def test_month_ends_of_a_euro_account_are_the_running_sum_of_its_postings(write_book):
+    extra = "2024-01-01 open Assets:Bank:Leer EUR\n"
+    book = run(write_book(household(extra))).book
+    # 200.00 EUR on the 2nd of each month, from January to November 2026. Today is 18 November.
+    assert month_ends(book, "Assets:Sparkonto") == [
+        ("2026-01", 200.0), ("2026-02", 400.0), ("2026-03", 600.0), ("2026-04", 800.0),
+        ("2026-05", 1000.0), ("2026-06", 1200.0), ("2026-07", 1400.0), ("2026-08", 1600.0),
+        ("2026-09", 1800.0), ("2026-10", 2000.0), ("2026-11", 2200.0),
+    ]
+    # The bank account: the first posting is on 1 January 2025. The account is open from 2024.
+    giro = month_ends(book, BANK)
+    assert [month for month, _balance in giro] == (
+        [f"2025-{month:02d}" for month in range(1, 13)] + [f"2026-{month:02d}" for month in range(1, 12)])
+    # January 2025: 1000.00 opening, 2000.00 salary, 900.00 rent and 300.00 food.
+    assert giro[0] == ("2025-01", 1800.0)
+    assert giro[1] == ("2025-02", 2600.0)
+    # A category and an account without a posting have no month end.
+    assert month_ends(book, "Income:Gehalt") == []
+    assert month_ends(book, "Expenses:Lebensmittel") == []
+    assert month_ends(book, "Assets:Bank:Leer") == []
+
+
+def test_a_month_without_a_posting_keeps_the_balance_of_the_month_before(write_book):
+    text = (ACCOUNTS + "2024-01-01 open Liabilities:Kredit EUR\n"
+            + txn("2026-03-10", "Bank", "Liabilities:Kredit", "-5000.00")
+            + txn("2026-06-05", "Bank", "Liabilities:Kredit", "1200.00")
+            + txn("2026-07-20", "Bank", "Liabilities:Kredit", "300.00"))
+    book = run(write_book(text), today=dt.date(2026, 7, 10)).book
+    # The payment of 20 July is after today (10 July): the month of today ends at today.
+    assert month_ends(book, "Liabilities:Kredit") == [
+        ("2026-03", -5000.0), ("2026-04", -5000.0), ("2026-05", -5000.0), ("2026-06", -3800.0),
+        ("2026-07", -3800.0),
+    ]
+
+
+def test_month_ends_of_a_position_use_the_last_price_on_or_before_the_month_end(write_book):
+    extra = """\
+2024-01-01 open Assets:Depot
+2026-02-01 * "Kauf" ""
+  Assets:Depot  4 AKTIE {50.00 EUR}
+  Assets:Bank:Giro
+2026-03-15 price AKTIE 55.00 EUR
+2026-05-10 * "Kauf" ""
+  Assets:Depot  2 AKTIE {58.00 EUR}
+  Assets:Bank:Giro
+2026-05-31 price AKTIE 60.00 EUR
+2026-06-01 price AKTIE 70.00 EUR
+2026-12-01 price AKTIE 90.00 EUR
+"""
+    book = run(write_book(household(extra))).book
+    # February has no price: the cost of the purchase (50.00 EUR) does not count.
+    # May: 6 units at the price of 31 May. The price of 1 June counts from June on.
+    assert month_ends(book, "Assets:Depot") == [
+        ("2026-02", None), ("2026-03", 220.0), ("2026-04", 220.0), ("2026-05", 360.0), ("2026-06", 420.0),
+        ("2026-07", 420.0), ("2026-08", 420.0), ("2026-09", 420.0), ("2026-10", 420.0), ("2026-11", 420.0),
+    ]
+
+
+def test_month_ends_count_a_pad_from_its_date_on(write_book):
+    text = ACCOUNTS + """\
+2026-02-10 * "Supermarkt Nord" ""
+  Expenses:Lebensmittel  100.00 EUR
+  Assets:Bank:Giro
+2026-03-15 pad Assets:Bank:Giro Equity:Opening-Balances
+2026-04-05 * "Supermarkt Nord" ""
+  Expenses:Lebensmittel  50.00 EUR
+  Assets:Bank:Giro
+2026-05-01 balance Assets:Bank:Giro 1000.00 EUR
+2026-05-20 * "Supermarkt Nord" ""
+  Expenses:Lebensmittel  30.00 EUR
+  Assets:Bank:Giro
+"""
+    result = run(write_book(text), today=dt.date(2026, 5, 20))
+    assert not any("error" in note for note in result.notes)
+    # The balance check of 1 May is the balance at the end of April. The pad of 15 March makes it
+    # right: February is before the pad, March has the 50.00 EUR of April still in it.
+    assert month_ends(result.book, BANK) == [
+        ("2026-02", -100.0), ("2026-03", 1050.0), ("2026-04", 1000.0), ("2026-05", 970.0),
+    ]
+
+
+TESTBUCH = Path(__file__).resolve().parents[1] / "plugin" / "mcp" / "beancount_mcp" / "demo" / "main.beancount"
+
+
+@pytest.mark.parametrize("path, bank", [(FIXTURE_BOOK, FIXTURE_BANK), (TESTBUCH, "Assets:Bank:Giro")])
+def test_the_last_month_end_is_the_balance_of_the_account(path, bank):
+    book = run(path, bank, today=None).book
+    with_list = [item for item in book["accounts"] if item["monthEnds"]]
+    assert {item["type"] for item in with_list} == {"assets", "liabilities"}
+    for item in with_list:
+        assert item["monthEnds"][-1] == {"month": book["today"][:7], "balance": item["balance"]}, item["account"]
+        months = [month_end["month"] for month_end in item["monthEnds"]]
+        assert months == sorted(set(months)), item["account"]
+
+
+def test_testbuch_month_ends_agree_with_its_balance_checks():
+    book = run(TESTBUCH, "Assets:Bank:Giro", today=None).book
+    checks = [
+        (item["date"], posting)
+        for item in entries_of(book, "balance") for posting in item["postings"]
+        if item["date"].endswith("-01") and posting["currency"] == "EUR"
+    ]
+    assert checks, "The Testbuch has no balance check in EUR on the first day of a month."
+    for date, posting in checks:
+        day = dt.date.fromisoformat(date) - dt.timedelta(days=1)
+        ends = dict(month_ends(book, posting["account"]))
+        assert ends[day.isoformat()[:7]] == posting["amount"], (date, posting["account"])
+
+
+def test_testbuch_month_ends_start_at_the_first_posting_of_the_account():
+    book = run(TESTBUCH, "Assets:Bank:Giro", today=None).book
+    first: dict[str, str] = {}
+    for item in entries_of(book, "transaction"):
+        for posting in item["postings"]:
+            first.setdefault(posting["account"], item["date"][:7])
+    with_list = [item for item in book["accounts"] if item["monthEnds"]]
+    assert with_list
+    for item in with_list:
+        # Each account of the Testbuch is open from 1970.
+        assert item["open"] < "1971"
+        assert item["monthEnds"][0]["month"] == first[item["account"]], item["account"]
+
+
 # ---- the default bank account -------------------------------------------------
 
 
@@ -596,7 +730,8 @@ def test_report_book_on_the_testbuch_names_the_account_and_a_year_with_transacti
     assert book.transactions
     assert {item.date[:4] for item in book.transactions} == {str(book.year)}
     assert dt.date.fromisoformat(book.today).year == book.year
-    assert any(sum(category.budget) > 0 for category in book.categories)
+    # The Testbuch has no budget entry: no category has a budget.
+    assert [category.budget for category in book.categories] == [[0.0] * 12] * len(book.categories)
 
 
 def test_report_book_takes_a_year_and_an_account(server, current_book):

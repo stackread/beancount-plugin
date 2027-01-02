@@ -26,7 +26,7 @@
 // (dateValue). The date values of EuiSearchBar have a granularity: ":" finds each day of the
 // month or the year, "<" and ">=" compare with its first day, ">" and "<=" with its last day.
 import { EuiSearchBar } from '@elastic/eui';
-import type { SearchSchema } from './types';
+import type { ColumnType, SearchSchema } from './types';
 
 const { Query } = EuiSearchBar;
 
@@ -50,6 +50,16 @@ export interface QueryField<T> {
 }
 
 export type QueryOperator = ':' | '=' | '>' | '>=' | '<' | '<=';
+
+/** The meaning of each operator, for the syntax reference and for the suggestions (H-29). */
+export const OPERATOR_MEANINGS: Record<QueryOperator, string> = {
+  ':': 'enthält',
+  '=': 'ist genau',
+  '>': 'größer als',
+  '>=': 'größer oder gleich',
+  '<': 'kleiner als',
+  '<=': 'kleiner oder gleich',
+};
 
 /** One part of the text of the end user. `start` and `end` are positions in the text. */
 export type QueryToken<T> =
@@ -76,8 +86,25 @@ export type QueryResult<T> =
   | { ok: true; query: ParsedQuery; tokens: Array<QueryToken<T>> }
   | { ok: false; message: string; tokens: Array<QueryToken<T>> };
 
-const OR_KEYWORDS = ['ODER', 'OR'];
-const CLAUSE = /^([\p{L}_][\p{L}\p{N}_]*)(>=|<=|:|=|>|<)(.*)$/su;
+export const OR_KEYWORDS = ['ODER', 'OR'];
+
+/**
+ * One value of each format, as the end user types it (H-30): for the syntax reference, the
+ * suggestions, the error messages and the placeholder of a day (H-20b).
+ */
+export const VALUE_EXAMPLES = {
+  amount: '12,50',
+  wholeAmount: '120',
+  groupedAmount: '1.234,56',
+  number: '12',
+  decimalNumber: '12,5',
+  day: '07.12.2026',
+  month: '11.2026',
+  year: '2026',
+} as const;
+
+/** A condition: the field name, the operator and the text after it. */
+export const CLAUSE = /^([\p{L}_][\p{L}\p{N}_]*)(>=|<=|:|=|>|<)(.*)$/su;
 
 // A no-break space and a narrow no-break space: "1.234,56 €" has one before the "€" (F-1, F-7).
 const NO_BREAK_SPACES = /[\u00a0\u202f]/g;
@@ -104,7 +131,7 @@ const YEAR = /^\d{4}$/;
 const lower = (text: string) => text.toLocaleLowerCase('de');
 
 /** "Empfänger" and "empfaenger" give "empfaenger": the form without umlauts of a field name (Q3). */
-function asciiName(name: string): string {
+export function asciiName(name: string): string {
   return lower(name).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
 }
 
@@ -164,6 +191,11 @@ export function queryFields<T>(config: SearchSchema<T>): Array<QueryField<T>> {
   return fields;
 }
 
+/** The type of the column of a field. `undefined` for a field of a filter without a column. */
+export function columnType<T>(schema: SearchSchema<T>, field: QueryField<T>): ColumnType | undefined {
+  return schema.columns.find((column) => column.field === field.field)?.type;
+}
+
 /** The field with this name. Any case, with or without umlauts (Q3, P-6). */
 export function findField<T>(fields: Array<QueryField<T>>, name: string): QueryField<T> | undefined {
   const wanted = asciiName(name);
@@ -178,9 +210,9 @@ const messages = {
   unknownField: <T>(name: string, fields: Array<QueryField<T>>) =>
     `${quote(name)} ist kein Feld dieser Liste. Verwende eines dieser Felder: ${fields.map((field) => field.name).join(', ')}.`,
   // The examples show the German format of an amount and a date (P-8, F-1, F-8).
-  notANumber: (value: string, field: string) => `${quote(value)} ist keine Zahl. Gib eine Zahl ein, zum Beispiel ${field}>12,50.`,
+  notANumber: (value: string, field: string) => `${quote(value)} ist keine Zahl. Gib eine Zahl ein, zum Beispiel ${field}>${VALUE_EXAMPLES.amount}.`,
   notADate: (value: string, field: string) =>
-    `${quote(value)} ist kein Datum. Gib ein Datum ein, zum Beispiel ${field}>=01.01.2026.`,
+    `${quote(value)} ist kein Datum. Gib ein Datum ein, zum Beispiel ${field}>=${VALUE_EXAMPLES.day}.`,
   openQuote: () => 'Ein Anführungszeichen ist nicht geschlossen. Setz am Ende des Textes ein zweites Anführungszeichen.',
   openParenthesis: () => 'Eine Klammer ist nicht geschlossen. Ergänze die fehlende Klammer.',
   // The example always shows the German keyword (H-29).
@@ -249,11 +281,16 @@ function clauseError<T>(clause: Extract<QueryToken<T>, { type: 'clause' }>, fiel
 
 /**
  * Reads the text of the end user into tokens. It does not stop at an error: the tokens before and
- * after it stay, so that a filter button finds its clause also in a text with an error.
+ * after it stay, so that a filter button finds its clause also in a text with an error. `isOpen`:
+ * the text ends inside a parenthesis or a phrase, so text after it is a part of them.
  */
-export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { tokens: Array<QueryToken<T>>; error: string | null } {
+export function scanQuery<T>(
+  text: string,
+  fields: Array<QueryField<T>>,
+): { tokens: Array<QueryToken<T>>; error: string | null; isOpen: boolean } {
   const tokens: Array<QueryToken<T>> = [];
   let error: string | null = null;
+  let isOpen = false;
   const fail = (message: string) => {
     error ??= message;
   };
@@ -270,8 +307,10 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
       value += text[i];
       i += 1;
     }
-    if (i >= text.length) fail(messages.openQuote());
-    else i += 1;
+    if (i >= text.length) {
+      isOpen = true;
+      fail(messages.openQuote());
+    } else i += 1;
     return value;
   };
   /** Reads a word from `i` to the next space, parenthesis or quote. */
@@ -303,6 +342,7 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
     for (;;) {
       while (isSpace(i)) i += 1;
       if (i >= text.length) {
+        isOpen = true;
         fail(messages.openParenthesis());
         return values;
       }
@@ -395,7 +435,10 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
       }
     }
   }
-  if (depth > 0) fail(messages.openParenthesis());
+  if (depth > 0) {
+    isOpen = true;
+    fail(messages.openParenthesis());
+  }
   // The grammar reads only "ODER" between the conditions of a group.
   let inGroup = false;
   tokens.forEach((token, index) => {
@@ -403,7 +446,7 @@ export function scanQuery<T>(text: string, fields: Array<QueryField<T>>): { toke
     else if (token.type === 'close') inGroup = false;
     else if (inGroup && token.type !== 'or' && ['term', 'clause'].includes(tokens[index - 1].type)) fail(messages.orMissing());
   });
-  return { tokens, error };
+  return { tokens, error, isOpen };
 }
 
 const phrase = (value: string) => `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
@@ -564,7 +607,7 @@ export function selectedOptions<T>(text: string, fields: Array<QueryField<T>>, f
 }
 
 /** A value as the filter button writes it: lowercase, in quotes if it has a space or a sign of the syntax. */
-function writeValue(value: string): string {
+export function writeValue(value: string): string {
   const text = lower(value);
   return /[\s()"\\]/.test(text) || text === '' || OR_KEYWORDS.includes(value) ? phrase(text) : text;
 }
@@ -590,15 +633,26 @@ export function setFieldValues<T>(
   const operator = isPartOfOther ? '=' : ':';
   const clause =
     written.length === 0 ? '' : written.length === 1 ? `${name}${operator}${written[0]}` : `${name}${operator}(${written.join(' ODER ')})`;
+  return replaceClauses(text, clauses, clause);
+}
+
+/**
+ * The text with `written` in place of `clauses`, which are in the order of the text. The first
+ * clause becomes `written`, and each other clause goes away with the spaces at one side. Without a
+ * clause, `written` goes to the end. In a text with an open parenthesis or an open phrase it goes
+ * to the start: at the end it would be a part of them. The other text stays as the end user typed
+ * it (H-34).
+ */
+export function replaceClauses(text: string, clauses: Array<{ start: number; end: number }>, written: string): string {
   if (clauses.length === 0) {
-    const before = text.trimEnd();
-    return clause === '' ? text : before === '' ? clause : `${before} ${clause}`;
+    if (written === '' || text.trim() === '') return written || text;
+    return scanQuery(text, []).isOpen ? `${written} ${text.trimStart()}` : `${text.trimEnd()} ${written}`;
   }
   // From the last clause to the first, so that the positions stay correct.
   let result = text;
   [...clauses].reverse().forEach((token, index) => {
     const isFirst = index === clauses.length - 1;
-    const replacement = isFirst ? clause : '';
+    const replacement = isFirst ? written : '';
     let { start, end } = token;
     if (replacement === '') {
       // Remove the clause with one side of its spaces.
