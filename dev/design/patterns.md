@@ -618,13 +618,21 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     title also has a no-break space and the year with 2 digits: "Jän. 26". A month column has a
     width for "−12.345 €". The column "Kategorie" is narrower than on the tab "Zeitraum": 12
     months and "Summe" fit into the panel at a window width of 1440 px.
-  - A month cell without a value is empty: no dot, no dash and no "0 €" (PG-23). "No value"
-    means: the amount of the model, with its cents, is 0. In the view "Unterschied zum Budget",
-    a cell is also empty when its month is no budget month. A budget month with one amount that
-    is not 0 shows its difference, also "±0 €". An amount that is not 0 and rounds to 0 shows
-    "0 €". A cell of a group row or of the footer is empty when each cell of its column is empty.
+  - A month cell without a value is empty: no dot, no dash and no "0 €". "No value" means: the
+    amount of the model, with its cents, is 0. This is an exception to PG-23, which says that
+    an amount of zero is a value. The reason: a category has a cell for each month of the
+    period, and a month without a booking or without a budget entry has the amount 0 in the
+    model. A table of mostly "0 €" hides the months with an amount. The year grid (PT-13) does
+    the same.
+  - An amount that is not 0 and rounds to 0 shows "0 €". A cell of a group row or of the footer
+    is empty when each cell of its column is empty.
   - "Unterschied zum Budget" is the first value minus the budget, for income and for expenses,
     always with its sign: "+120 €", "−80 €", "±0 €" (F-4). It is not "Übrig".
+  - A difference cell of a category is the rounded first value of the month minus the rounded
+    budget of the month. So the 3 views of one month agree: "101 €" booked and "50 €" budget
+    give "+51 €", also when the amounts are 100,50 € and 50,40 €. The cell is empty when its
+    month is no budget month, or when both amounts of the model are 0. A budget month with one
+    amount that is not 0 shows its difference, also "±0 €".
   - The column "Summe" of a category is the value of the period from the model: the same number
     as on the tab "Zeitraum" (V-11). In the view "Unterschied zum Budget", it is the first value
     of the budget months, rounded, minus the budget of the period. So the rounded months of one

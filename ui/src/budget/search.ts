@@ -12,7 +12,7 @@
 // search with only the fields of the columns that show (`NO_BUDGET_SEARCH`) and no toggles.
 // Spec #454: D22 (both tabs of a page use the same configuration, also the fields of columns that
 // only the tab "Zeitraum" shows) and D18 (the tab is in the hash: `parseTab()`, `tabQuery()`; the
-// values of the month table are a part of the view state: `parseValues()`, `viewQuery()`).
+// view of the month table is a part of the view state: `parseMonthView()`, `viewQuery()`).
 import { SEARCH_PARAM, splitHashQuery } from '../list/hashQuery';
 import type { ListFilter, ListTexts, SearchSchema, SearchTexts } from '../list/types';
 import type { ForecastRow } from './forecast';
@@ -178,30 +178,30 @@ export function matchingRows<R extends { account: string }>(rows: R[], matches: 
 /** The parameter of the collapsed groups: "zu=Einnahmen,Variabel". */
 export const COLLAPSED_PARAM = 'zu';
 
-/** The parameter of the values of the month table: "werte=budget" (spec #454, D18). */
-export const VALUES_PARAM = 'werte';
+/** The parameter of the view of the month table: "werte=budget" (spec #454, D18). */
+export const MONTH_VIEW_PARAM = 'werte';
 
 /**
  * The views of the month table, in their order (spec #454, D6, D17). The id is the value of the
  * hash. "standard" is the first view of a page ("Gebucht" or "Forecast"): it has no parameter.
  */
-export const TABLE_VALUES = ['standard', 'budget', 'unterschied'] as const;
+export const MONTH_VIEWS = ['standard', 'budget', 'unterschied'] as const;
 
-export type TableValues = (typeof TABLE_VALUES)[number];
+export type MonthView = (typeof MONTH_VIEWS)[number];
 
 export interface ViewState {
   query: string;
   /** The names of the collapsed groups. */
   collapsed: ReadonlySet<string>;
   /** The view of the month table. */
-  values: TableValues;
+  monthView: MonthView;
 }
 
 const paramsOf = (query: string | undefined) => new URLSearchParams((query ?? '').replace(/^\?/, ''));
 
 /** The view of the month table of the query of a hash. Each value that is not "budget" or "unterschied" gives the default view. */
-export function parseValues(query: string | undefined): TableValues {
-  const value = paramsOf(query).get(VALUES_PARAM);
+export function parseMonthView(query: string | undefined): MonthView {
+  const value = paramsOf(query).get(MONTH_VIEW_PARAM);
   return value === 'budget' || value === 'unterschied' ? value : 'standard';
 }
 
@@ -215,7 +215,7 @@ export function parseViewState(query: string | undefined): ViewState {
   return {
     query: splitHashQuery(query ?? '').query,
     collapsed: new Set(GROUP_ORDER.filter((group) => names.includes(group))),
-    values: parseValues(query),
+    monthView: parseMonthView(query),
   };
 }
 
@@ -225,17 +225,16 @@ export function parseViewState(query: string | undefined): ViewState {
  * empty search, no collapsed group and the default view leave out their parameter. The result is
  * "" or starts with "?".
  */
-export function viewQuery({ query, collapsed, values }: ViewState, base?: string): string {
+export function viewQuery({ query, collapsed, monthView }: ViewState, base?: string): string {
   const params = paramsOf(base);
   if (query.trim() === '') params.delete(SEARCH_PARAM);
   else params.set(SEARCH_PARAM, query);
   const groups = GROUP_ORDER.filter((group) => collapsed.has(group));
   if (groups.length === 0) params.delete(COLLAPSED_PARAM);
   else params.set(COLLAPSED_PARAM, groups.join(','));
-  if (values === 'standard') params.delete(VALUES_PARAM);
-  else params.set(VALUES_PARAM, values);
-  const text = readable(params.toString());
-  return text === '' ? '' : `?${text}`;
+  if (monthView === 'standard') params.delete(MONTH_VIEW_PARAM);
+  else params.set(MONTH_VIEW_PARAM, monthView);
+  return queryOf(params);
 }
 
 /** The query of a hash with a new period, the search text, the collapsed groups and the view (PG-3). */
@@ -269,6 +268,11 @@ export function tabQuery(tab: BudgetTab, base?: string): string {
   const params = paramsOf(base);
   if (tab === 'monate') params.delete(TAB_PARAM);
   else params.set(TAB_PARAM, tab);
+  return queryOf(params);
+}
+
+/** The query of a hash for its parameters: "" without a parameter, else it starts with "?". */
+function queryOf(params: URLSearchParams): string {
   const text = readable(params.toString());
   return text === '' ? '' : `?${text}`;
 }

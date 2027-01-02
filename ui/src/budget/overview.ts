@@ -22,7 +22,7 @@ import { formatCount, formatDate, formatLongDate, formatMonth, formatMonthRange,
 import { TERMS, tooltipText } from '../help/terms';
 import type { StatusValue } from '../list/types';
 import type { GroupedPeriodTableConfig, PeriodTableGroup, PeriodValueFormat } from './GroupedPeriodTable';
-import type { TableValues } from './search';
+import type { MonthView } from './search';
 import { forecastSum, planEnd, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
 import {
   euros,
@@ -206,12 +206,12 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
 }
 
 // ---- The month table of the tab "Monate" (spec #454: D2, D4 to D7, D14 to D17, D21) ----
-// Rules: F-9 (the short month name), F-7 (a no-break space before the year), F-5 and PG-23 (whole
-// euros; a month without a value has an empty cell), PG-6 (widths in em), V-11 ("Summe" of a
-// category is the number of the tab "Zeitraum"), PG-13 (one table with one footer row; D4 is the
-// exception for the footer: it sums the expenses only), F-4 and the glossary ("Unterschied zum
-// Budget" is the first value minus the budget, always with its sign; it is not "Übrig"), H-35 (the
-// text line of D21 has 2 sentences and only facts of the data).
+// Rules: F-9 (the short month name), F-7 (a no-break space before the year), F-5 (whole euros),
+// PT-16 with its exception to PG-23 (a month with the amount 0 has an empty cell), PG-6 (widths
+// in em), V-11 ("Summe" of a category is the number of the tab "Zeitraum"), PG-13 (one table
+// with one footer row; D4 is the exception for the footer: it sums the expenses only), F-4 and
+// the glossary ("Unterschied zum Budget" is the first value minus the budget, always with its
+// sign; it is not "Übrig"), H-35 (the text line of D21 has 2 sentences and only facts of the data).
 
 /** The accessible name of the tabs below the chart of "Übersicht" (D2). */
 export const OVERVIEW_TABS_LABEL = 'Tabellen der Übersicht';
@@ -235,7 +235,7 @@ export function wholeEuros(amount: number): number | null {
 }
 
 /** The legend of the button group that selects the view of the month table (D6). */
-export const VALUES_LEGEND = 'Werte der Tabelle';
+export const MONTH_VIEW_LEGEND = 'Werte der Tabelle';
 
 /** One view of the month table: the value that the cells show (D6, D17). The table has one view at a time. */
 export interface MonthTableView<R extends PeriodRow = PeriodRow> {
@@ -253,7 +253,7 @@ export interface MonthTableView<R extends PeriodRow = PeriodRow> {
 }
 
 /** The 3 views of the month table of a page, by their value of the hash (D6, D17, D18). */
-export type MonthTableViews<R extends PeriodRow = PeriodRow> = Record<TableValues, MonthTableView<R>>;
+export type MonthTableViews<R extends PeriodRow = PeriodRow> = Record<MonthView, MonthTableView<R>>;
 
 /** The first view of "Übersicht": the booked amount of each month (D6). */
 export const BOOKED_VIEW: MonthTableView = {
@@ -300,11 +300,17 @@ function monthViews<R extends PeriodRow>(
       label: DIFFERENCE,
       caption: DIFFERENCE,
       format: 'signed',
-      // D14: no difference in a month that is no budget month, or when both amounts are 0.
+      // D14: no difference in a month that is no budget month, or when both amounts are 0. Else
+      // the rounded first value minus the rounded budget: the cell agrees with the cells of the
+      // two other views of the month. `+ 0` removes "−0", as in `sum`.
       cell: (month) =>
-        !withBudget.has(month.month) || (firstOf(month) === 0 && month.budget === 0) ? null : euros(firstOf(month) - month.budget),
+        !withBudget.has(month.month) || (firstOf(month) === 0 && month.budget === 0)
+          ? null
+          : euros(firstOf(month)) - euros(month.budget) + 0,
       // D15: the first value of the budget months, rounded, minus the budget of the period. It
       // counts the same months as the cells and as the status. It is not "Übrig".
+      // `+ 0` removes "−0": a subtraction can give the number −0, and −0 + 0 is 0. A group row
+      // and the footer add these values, and no cell shows "−0 €".
       sum: (row) =>
         euros(row.months.filter((month) => withBudget.has(month.month)).reduce((total, month) => total + firstOf(month), 0)) - row.budget + 0,
       note: `${DIFFERENCE}: ${term} minus Budget. Ein Wert mit „+“ liegt über dem Budget.`,

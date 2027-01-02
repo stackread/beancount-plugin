@@ -13,10 +13,10 @@ import {
   monthColumnTitle,
   monthTable,
   overviewMonthViews,
-  VALUES_LEGEND,
+  MONTH_VIEW_LEGEND,
   wholeEuros,
 } from './overview';
-import { TABLE_VALUES } from './search';
+import { MONTH_VIEWS } from './search';
 
 const zero = (): number[] => Array<number>(12).fill(0);
 const category = (label: string, group: Category['group'], kind: Category['kind'] = 'expense', budget = zero()): Category => ({
@@ -237,21 +237,21 @@ describe('the views of the month table of "Übersicht" (D6, D14, D15, D21)', () 
   ];
   const books = [book(categories, transactions)];
   const views = overviewMonthViews(budgetMonths(books, Q1));
-  const config = (values: (typeof TABLE_VALUES)[number]) => monthTable(periodRows(books, Q1), Q1, views[values])!;
-  const row = (values: (typeof TABLE_VALUES)[number], name: string) =>
+  const config = (values: (typeof MONTH_VIEWS)[number]) => monthTable(periodRows(books, Q1), Q1, views[values])!;
+  const row = (values: (typeof MONTH_VIEWS)[number], name: string) =>
     config(values)
       .groups.flatMap((group) => group.rows)
       .find((item) => item.name === name)!;
-  const group = (values: (typeof TABLE_VALUES)[number], name: string) => config(values).groups.find((item) => item.name === name)!;
+  const group = (values: (typeof MONTH_VIEWS)[number], name: string) => config(values).groups.find((item) => item.name === name)!;
 
   it('has the legend "Werte der Tabelle" and 3 views in the order "Gebucht", "Budget", "Unterschied zum Budget"', () => {
-    expect(VALUES_LEGEND).toBe('Werte der Tabelle');
-    expect(TABLE_VALUES.map((id) => views[id].label)).toEqual(['Gebucht', 'Budget', 'Unterschied zum Budget']);
+    expect(MONTH_VIEW_LEGEND).toBe('Werte der Tabelle');
+    expect(MONTH_VIEWS.map((id) => views[id].label)).toEqual(['Gebucht', 'Budget', 'Unterschied zum Budget']);
     expect(views.standard).toBe(BOOKED_VIEW);
   });
 
   it('names the view and the period in the caption', () => {
-    expect(TABLE_VALUES.map((id) => config(id).title)).toEqual([
+    expect(MONTH_VIEWS.map((id) => config(id).title)).toEqual([
       'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026',
       'Budget nach Kategorie und Monat, Jänner–März 2026',
       'Unterschied zum Budget nach Kategorie und Monat, Jänner–März 2026',
@@ -298,7 +298,7 @@ describe('the views of the month table of "Übersicht" (D6, D14, D15, D21)', () 
   it('is "Summe" of the first view minus "Summe" of "Budget" when each month is a budget month', () => {
     const period = { from: '2026-01', to: '2026-02' };
     const all = overviewMonthViews(budgetMonths(books, period));
-    const sums = (values: (typeof TABLE_VALUES)[number]) =>
+    const sums = (values: (typeof MONTH_VIEWS)[number]) =>
       monthTable(periodRows(books, period), period, all[values])!.groups.flatMap((item) => item.rows.map((category) => category.values[2]!));
     expect(sums('unterschied')).toEqual(sums('standard').map((booked, index) => booked - sums('budget')[index]));
     expect(sums('unterschied')).toEqual([-100, 40, -80, 50]);
@@ -315,6 +315,14 @@ describe('the views of the month table of "Übersicht" (D6, D14, D15, D21)', () 
     const table = monthTable(periodRows(data, Q1), Q1, overviewMonthViews(budgetMonths(data, Q1)).unterschied)!;
     expect(table.groups[0].rows[0].values).toEqual([0, 0, null, 0]);
     expect(table.groups[0].rows[0].values.some((value) => Object.is(value, -0))).toBe(false);
+  });
+
+  it('shows the rounded first value minus the rounded budget, so that the 3 views of a month agree', () => {
+    // 100,50 € booked and 50,40 € budget: "101 €", "50 €" and "+51 €". The raw difference 50,10 rounds to 50.
+    const data = [book([category('Miete', 'Fixkosten', 'expense', budget(50.4))], [booking('2026-01-03', 'Miete', 100.5)])];
+    const all = overviewMonthViews(budgetMonths(data, Q1));
+    const cell = (id: (typeof MONTH_VIEWS)[number]) => monthTable(periodRows(data, Q1), Q1, all[id])!.groups[0].rows[0].values[0];
+    expect([cell('standard'), cell('budget'), cell('unterschied')]).toEqual([101, 50, 51]);
   });
 
   it('has the text line of the direction only in the view "Unterschied zum Budget" (D21)', () => {
@@ -342,12 +350,12 @@ describe('the views of the month table of "Forecast" (D17, D21)', () => {
   const period = { from: '2026-01', to: '2026-04' };
   const rows = forecastRows(data, plan, period, '2026-03');
   const views = forecastMonthViews(forecastBudgetMonths(data, plan, period));
-  const values = (id: (typeof TABLE_VALUES)[number]) => monthTable(rows, period, views[id])!.groups[0].rows[0].values;
+  const values = (id: (typeof MONTH_VIEWS)[number]) => monthTable(rows, period, views[id])!.groups[0].rows[0].values;
 
   it('has 3 views in the order "Forecast", "Budget", "Unterschied zum Budget"', () => {
-    expect(TABLE_VALUES.map((id) => views[id].label)).toEqual(['Forecast', 'Budget', 'Unterschied zum Budget']);
+    expect(MONTH_VIEWS.map((id) => views[id].label)).toEqual(['Forecast', 'Budget', 'Unterschied zum Budget']);
     expect(views.standard).toBe(FORECAST_VIEW);
-    expect(TABLE_VALUES.map((id) => monthTable(rows, period, views[id])!.title)).toEqual([
+    expect(MONTH_VIEWS.map((id) => monthTable(rows, period, views[id])!.title)).toEqual([
       'Forecast nach Kategorie und Monat, Jänner–April 2026',
       'Budget nach Kategorie und Monat, Jänner–April 2026',
       'Unterschied zum Budget nach Kategorie und Monat, Jänner–April 2026',

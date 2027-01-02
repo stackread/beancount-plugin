@@ -31,7 +31,7 @@ month and category, each account, each entry, and the payments that come back ev
    The app opens with „Monate“. The search field is above the table, below the two tabs. It works for both tabs and
    for the chart.
 
-   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, a chart with one line for each group of categories, and below it the two tabs „Monate“ and „Zeitraum“](../images/app-overview.png)](../images/app-overview.png)
+   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, a chart with one line for each group of categories, and below it the two tabs „Monate“ and „Zeitraum“, the search field and the first rows of the table of the months](../images/app-overview.png)](../images/app-overview.png)
 
    The note „Kein Plan aktiv“ (no active plan) says that you have no budget yet. That's normal for a new book and for a
    Testbuch. [What a plan adds](#what-a-plan-adds) shows what changes with a budget.
@@ -144,9 +144,9 @@ change in the chat, the app shows the new numbers within a few seconds. Only you
 
 You make a Testbuch in December 2026. Its last entry is from 30 November, so „Letzter Monat“ on „Übersicht“ is October.
 The page has the note „Kein Plan aktiv“, because a Testbuch has no plan. You select „Letzter Monat“. On the tab
-„Monate“, the category „Lebensmittel-Drogerie“ (groceries) has 892 € in the column „Okt.“. You want to know where they
-went. On „Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17 entries behind
-the 892 €: the supermarket, the farmers' market, the bakery.
+„Monate“, the category „Lebensmittel-Drogerie“ (groceries) has 892 € in the column „Okt.“ (October). You want to know
+where they went. On „Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17
+entries behind the 892 €: the supermarket, the farmers' market, the bakery.
 
 ## If something goes wrong
 
