@@ -8,7 +8,7 @@
 //   components/containers/popover/ (EuiPopover with panelPaddingSize="none")
 // Rules: FL-9 (2 to 12 options, the count of a toggle), H-34 (a button changes only the clause of
 // its field), CR-4 (a check icon marks a pressed toggle), IM-2 (custom CSS only with a marker).
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { EuiFilterButton, EuiFilterGroup, EuiPopover, EuiSelectable, type EuiSelectableOption } from '@elastic/eui';
 import type { EuiIconType } from '@elastic/eui/src/components/icon/icon';
 import {
@@ -34,14 +34,20 @@ const ICON_PRESSED: EuiIconType = 'check';
 export interface ToolbarFiltersProps<T> {
   /** The state of `useTableSearch`. */
   search: TableSearch<T>;
-  /** The filters that show (`shownFilters()`), 1 at minimum. */
+  /** The filters that show (`shownFilters()`). */
   filters: Array<ShownFilter<T>>;
+  /**
+   * The filter buttons that the page owns (spec #459, D18): the first buttons of the group. Such a
+   * filter is not a clause of the search text, for example the accounts of the page "Ist".
+   */
+  pageFilters?: ReactNode;
 }
 
-/** The group of the filter buttons, in the order of the configuration. */
-export function ToolbarFilters<T>({ search, filters }: ToolbarFiltersProps<T>) {
+/** The group of the filter buttons: the filters of the page, then the filters in the order of the configuration. */
+export function ToolbarFilters<T>({ search, filters, pageFilters }: ToolbarFiltersProps<T>) {
   return (
     <EuiFilterGroup>
+      {pageFilters}
       {filters.map((shown, index) =>
         shown.toggle === undefined ? (
           <FilterMenu key={shown.filter.field} search={search} {...shown} />

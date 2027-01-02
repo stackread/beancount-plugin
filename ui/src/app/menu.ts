@@ -4,6 +4,7 @@
 import type { MenuConfig } from '../frame/menu';
 import { FORECAST_HASH, FORECAST_TITLE, OVERVIEW_HASH, OVERVIEW_TITLE } from '../budget/overview';
 import { KENNZAHLEN_HASH, KENNZAHLEN_TITLE } from '../kennzahlen/keyFigures';
+import { IST_HASH, IST_TITLE } from '../konten/IstPage';
 import { JOURNAL_HASH, JOURNAL_TITLE } from '../konten/JournalPage';
 import { REPORT_HOME, REPORT_TITLE } from '../report/ReportPage';
 
@@ -26,7 +27,9 @@ export const appMenu: MenuConfig = {
     {
       title: 'Konten',
       icon: 'tableOfContents',
+      // Spec #459, D2: "Ist" first.
       links: [
+        { label: IST_TITLE, hash: IST_HASH },
         { label: 'Kontenplan', hash: '#konten/kontenplan' },
         { label: JOURNAL_TITLE, hash: JOURNAL_HASH },
         { label: 'Ereignisse', hash: '#konten/ereignisse' },

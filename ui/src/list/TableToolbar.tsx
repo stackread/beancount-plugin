@@ -150,6 +150,12 @@ export interface TableToolbarProps<T> {
   /** One control at the left of the search field, for example the button group of a grid. */
   controls?: ReactElement;
   /**
+   * Filter buttons that the page owns, as `EuiFilterButton` elements (spec #459, D18). They are the
+   * first buttons of the filter row. Such a filter is not a clause of the search text (the
+   * exception to FL-9 and H-34): "Filter zurücksetzen" does not change it.
+   */
+  pageFilters?: ReactNode;
+  /**
    * The columns that the user can hide. Without it, the toolbar has no row with "Spalten
    * auswählen". Leave it out when the user can hide no column.
    * `onChange` gets the keys of the hidden columns; keep at least one column visible.
@@ -166,7 +172,7 @@ export interface TableToolbarProps<T> {
  * the right end when `columns` is given, then one row with the control of the view, the search
  * field with the search syntax, the date button when the schema has `date`, and the filters. "Filter zurücksetzen" is in `TableCount`.
  */
-export function TableToolbar<T>({ search: state, controls, columns, openItemId, onCloseItem }: TableToolbarProps<T>) {
+export function TableToolbar<T>({ search: state, controls, pageFilters, columns, openItemId, onCloseItem }: TableToolbarProps<T>) {
   const { schema, items, fields, search, queryError, changeSearch } = state;
   // The syntax reference of the table (H-21). Its first example is the placeholder (H-20b).
   const [isHelpOpen, setIsHelpOpen] = useState(false);
@@ -264,9 +270,9 @@ export function TableToolbar<T>({ search: state, controls, columns, openItemId, 
             />
           </EuiFlexItem>
         )}
-        {filters.length > 0 && (
+        {(filters.length > 0 || pageFilters) && (
           <EuiFlexItem grow={false}>
-            <ToolbarFilters search={state} filters={filters} />
+            <ToolbarFilters search={state} filters={filters} pageFilters={pageFilters} />
           </EuiFlexItem>
         )}
       </EuiFlexGroup>

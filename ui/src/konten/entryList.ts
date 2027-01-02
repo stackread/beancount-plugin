@@ -157,9 +157,15 @@ export function entryListConfig({
   title,
   description,
   today,
+  accountFilter = true,
 }: {
   title: string;
   description?: string;
+  /**
+   * `false`: the list has no menu filter "Konto". The page "Ist" has its own filter "Konto" for
+   * the accounts of the page (spec #459, D7). The field `konto` stays in the search syntax.
+   */
+  accountFilter?: boolean;
   /** The last booked day of the book. Without it, for example while the book loads, the list has no date button. */
   today?: string;
 }): ListConfig<EntryRow> {
@@ -193,7 +199,7 @@ export function entryListConfig({
     filters: [
       { field: 'type', label: 'Art', hiddenValues: HIDDEN_ENTRY_TYPES.map((type) => ENTRY_TYPE_LABEL[type]) },
       { field: 'status', label: 'Status' },
-      { field: 'account', label: 'Konto' },
+      ...(accountFilter ? [{ field: 'account' as const, label: 'Konto' }] : []),
     ],
     date: today === undefined ? undefined : { field: 'date', direction: 'past', today },
     status: { field: 'status', display: 'health', values: ENTRY_STATUS },

@@ -25,6 +25,7 @@ import { menuLinks, type MenuConfig, type MenuLink } from '../frame/menu';
 import { KENNZAHLEN_HASH } from '../kennzahlen/keyFigures';
 import { KennzahlenPage } from '../kennzahlen/KennzahlenPage';
 import { EREIGNISSE_HASH, EreignissePage } from '../konten/EreignissePage';
+import { IST_HASH, IstPage } from '../konten/IstPage';
 import { JOURNAL_HASH, JournalPage } from '../konten/JournalPage';
 import { KONTENPLAN_HASH, KontenplanPage } from '../konten/KontenplanPage';
 import { DRAFTS_KEY, isPlanPath, loadDrafts, menuWithDrafts, PLAN_HASH, PlanPages } from '../plan/PlanPages';
@@ -75,6 +76,8 @@ const sectionPages: Record<string, ComponentType<{ subPath?: string }>> = {
   [DAUERAUFTRAEGE_HASH]: DauerauftraegePage,
   // "Berichte > Kennzahlen" (spec #135).
   [KENNZAHLEN_HASH]: KennzahlenPage,
+  // "Konten > Ist" (spec #459): the accounts, the period and the search are in its query.
+  [IST_HASH]: IstPage,
 };
 
 /**
