@@ -322,7 +322,10 @@ describe('App "Haushaltsbuch": pages', () => {
     expect(resolveHash('#konten/kontenplanx')).toMatchObject({ link: undefined, hasPage: false });
     renderApp('#konten/kontenplan/Assets:Bank:Giro');
     expect(currentLinks()).toEqual(['Kontenplan']);
-    expect(await screen.findByRole('heading', { name: 'Giro', level: 2 })).toBeInTheDocument();
+    // Spec #459, D15: the address opens the details of the account beside the tree.
+    const title = await screen.findByRole('heading', { name: 'Giro', level: 2 });
+    expect(title.closest('.euiFlyout')).toHaveAccessibleName('Giro');
+    expect(screen.getByRole('treegrid', { name: 'Kontenplan' })).toBeInTheDocument();
   });
 
   it('finds the link and the page of a hash', () => {

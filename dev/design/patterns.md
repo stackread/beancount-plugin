@@ -19,7 +19,7 @@ The design of each new view and each new element uses this catalog.
 | PT-5 | Rule editor with matches | Categorisation rules | `plugin/mcp/beancount_mcp/rules.py` | REF-A6 |
 | PT-6 | Check result and reconciliation | Data checks, balance against the bank | `assess_book`, `bean-check`, `balance` entries | REF-A5, REF-Y4 |
 | PT-7 | Grouped table with trend | Spending by payee or category, with a trend and examples | `ui/src/trend/GroupedTrendTable.tsx` | REF-E3 |
-| PT-8 | Detail flyout from a list | Details of one transaction, rule or finding | `ui/src/detail/DetailFlyout.tsx` | REF-E4 |
+| PT-8 | Detail flyout from a list | Details of one transaction, rule, finding or account | `ui/src/detail/DetailFlyout.tsx` | REF-E4 |
 | PT-9 | Event detail page with a threshold chart | A budget overrun, a balance under a limit | `ui/src/event/EventDetailPage.tsx`, `ui/src/event/ThresholdChart.tsx` | REF-E5 |
 | PT-10 | List page | Each list: transactions, rules, proposals, findings | `ui/src/list/ListTable.tsx`, `ui/src/list/ListPage.tsx` | REF-E6, REF-E7 |
 | PT-11 | App frame | The frame of each page: one header, side menu with sections | `ui/src/frame/AppFrame.tsx` | REF-E8, REF-E9 |
@@ -28,7 +28,7 @@ The design of each new view and each new element uses this catalog.
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `ui/src/chat/Chat.tsx`, `ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
 | PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y15, REF-E12 |
-| PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
+| PT-17 | Tree table | A hierarchy of rows with an amount for each row, and optional columns with a number or a date: the chart of accounts with balances | `ui/src/tree/TreeTable.tsx`, `ui/src/tree/SearchTree.tsx` | REF-B5, REF-A11, REF-Y13 |
 | PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
 | PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
 
@@ -45,6 +45,8 @@ PT-17 and PT-18 come from spec #133. Both are built.
 PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen". The component,
 the row of the period, the row of the running month and the row "Ausblick" are built.
 Spec #450 changes the help of PT-13, PT-16, PT-17 and PT-19. The change is built.
+Spec #459 adds the sub-table to PT-8, the filter of a page to PT-10, and the optional columns and
+the detail flyout to PT-17. The change is built.
 The reference IDs are in [`references.md`](references.md). They show where an earlier run saw the
 pattern. They are examples, not a model to copy.
 
@@ -157,11 +159,18 @@ pattern. They are examples, not a model to copy.
   A reason sentence with value tokens. A field table. Collapsible related sections. One primary
   action in the footer (S-9).
 - **Base:** `DetailFlyout` in `ui/src/detail/`. A list opens it with `linkField` and
-  `onOpenItem` of `ListTable` or `ListPage`. Use it as
+  `onOpenItem` of `ListTable` or `ListPage`. A tree opens it with the link of a row (PT-17). Use it as
   [`ui/README.md`](../../ui/README.md#use-detailflyout) tells. Model: REF-E4. Demo:
   `#buchungen` and `#details` on the catalog page.
 - **Related sections:** each section is collapsible. The first section is open at first when it
   has entries. Each other section is closed at first.
+- **Sub-table:** a related section can hold a sub-table of rows, for example the last 10 bookings
+  of an account. The sub-table has no toolbar (the exception of TB-13). The title of the section
+  tells the numbers: "Die letzten 10 von 358 Buchungen". A section without a row shows a sentence
+  in place of the table. One header action opens the page with all rows. The first use is
+  `AccountDetails` in `ui/src/konten/AccountDetails.tsx` (spec #459).
+- **No second flyout:** a flyout opens no second flyout. The child flyouts of EUI are beta. So a
+  row of a sub-table is text, not a link.
 - **Reason sentence:** plain text with value tokens. A value token is a hollow badge; a screen
   reader reads it as plain text. The sentence has no rule yet (spec #41, Q10).
 - **Keyboard and focus:** a link in the row, Escape and the close button "Details schließen". The
@@ -235,6 +244,22 @@ filters, statuses and actions.
   `ListTable`, for example a grid with group rows, uses them with its own `SearchSchema`. Each
   table of a page or a tab has this toolbar (TB-13). The steps are in
   [`ui/README.md`](../../ui/README.md#search-on-a-page-without-listtable).
+- **Filter that a page owns:** a filter that also changes a part outside the table, for example
+  the chart of the page, is a filter of the page (spec #459). It is a recorded exception to FL-9
+  and H-34.
+  - The page gives its filter buttons to the prop `pageFilters` of `ListTable` or `TableToolbar`.
+    They are the first buttons of the filter row. A page filter looks as the other filter
+    buttons: the count of its options, and the count of the selected options when it is active.
+  - The filter is not a clause of the search text. The page keeps it in its own parameter of the
+    address (PG-3). "Filter zurücksetzen" does not change it.
+  - The page shows the active filter near the content, with its own action that removes it, for
+    example "Alle Konten anzeigen" beside the heading of the list.
+  - `ListTable` shows no toolbar for a list without a row. So the page shows the filter button
+    itself above an empty state of the filter.
+  - A column of the list with the same label has no menu filter on this page. Its field stays in
+    the search syntax.
+  - The first use is the filter "Konto" of the page "Ist": `AccountFilter` in
+    `ui/src/konten/AccountFilter.tsx`, with the parameter `konto`.
 - **Optional parts:** each list can add a trend column (the column type `sparkline`), a change
   column (the column type `change`) and an expanded row (`expandedRow`) in its `ListConfig`. A
   list does not need a second table component for a trend. PT-7 is a list with these three parts.
@@ -598,7 +623,7 @@ A table that shows a hierarchy of rows with an amount for each row. The tree sho
 one page: pagination cuts the groups apart (PG-13).
 
 - **Structure:** from top to bottom:
-  1. The search toolbar of PT-10 (TB-13). Its fields are the two columns. A switch that shows hidden
+  1. The search toolbar of PT-10 (TB-13). Its fields are the columns of the tree. A switch that shows hidden
      rows, for example "Geschlossene Konten anzeigen", stays above the toolbar.
   2. Count line: "15 Konten und Kategorien" (TB-2). It counts the rows below the first level.
   3. Table: a compressed custom `EuiTable`. The first column has the name of the row. It is the
@@ -614,6 +639,12 @@ one page: pagination cuts the groups apart (PG-13).
        "12 FONDS" (F-6). Each position stays whole, and the note wraps between positions.
      - A parent row with an amount shows no positions: its value in euro is enough. A parent row
        without an amount shows them, so that the empty amount has a reason.
+     - Optional columns stand after the amount column, right-aligned with tabular numerals (PG-4).
+       Each column has a title, a type (a whole number or a date), an optional short field name
+       for the search (H-28) and an optional help text for its title (H-4). Each row gives the raw
+       value of each column. The tree formats the value, and the search reads it: `buchungen>10`
+       compares numbers, `letzte<2026` compares dates. A row without a value has an empty cell.
+       A tree without optional columns has the two columns.
   4. An optional text line that tells which amount a row shows (F-11, H-35).
   5. Empty state in place of the count line and the table (ST-1, ST-2).
 - **Search:**
@@ -632,6 +663,11 @@ one page: pagination cuts the groups apart (PG-13).
 - **Selected row:** a click on a row or the Enter key selects it. The selected row has
   `aria-current="true"` and a second signal that is not a color and not bold text, for example a
   thick line at the start of the row (CR-4, A-10). The address keeps the selection.
+- **Row that opens a detail flyout:** the name of a row is a link to the address of the row. The
+  page can show the details of the selected row in a detail flyout beside the tree (PT-8). The tree
+  stays visible and usable. The selected row is the open row. A row without an address, for example
+  a group row, has no link and opens no flyout. When the flyout closes, the focus goes back to the
+  link of the row (PG-12), and the search text of the tree stays.
 - **Token for the type:** an `EuiToken` of size `s`. The icon and the shape tell the type, not
   only the color (CR-4, A-10). A screen reader gets the type of the token (A-2). The token
   does not use the HTML `title` attribute as a tooltip (H-4a). The colors of the tokens of
@@ -641,7 +677,9 @@ one page: pagination cuts the groups apart (PG-13).
   (`ui/src/tree/TreeTable.tsx`), on a custom `EuiTable` as `MonthGrid` (PT-13). `AccountToken` in `ui/src/tree/accountToken.tsx` has the one
   mapping of the account types to their tokens. The steps are in
   [Use TreeTable](../../ui/README.md#use-treetable). The catalog page "Baumtabelle" shows
-  it. The first use in the app is the chart of accounts in `ui/src/konten/` (spec #133).
+  it. The first use in the app is the chart of accounts in `ui/src/konten/` (spec #133). The
+  first use with optional columns and a detail flyout is the page "Kontenplan": the columns
+  "Buchungen", "Erste Buchung" and "Letzte Buchung", and `AccountDetails` (spec #459).
   Not `EuiTreeView`: a node has one label, so the amounts do not align, and a click always toggles the node (REF-E13). Model:
   REF-B5.
 - **Rules:** `status` (N-5, HS-7), `pages` (PG-3 to PG-8, PG-12 to PG-14, TB-2, TB-13), `numbers` (F-1 to
@@ -650,7 +688,8 @@ one page: pagination cuts the groups apart (PG-13).
   spacing from `euiTheme.size`).
 - **Typical decisions:** Which rows are open at first? Which groups have a sum? Does a parent
   row show its own amount or the sum with the rows below it? Which rows are hidden at first, and
-  which filter shows them? What does the selection show next to the tree?
+  which filter shows them? What does the selection show next to the tree? Which optional columns
+  does the tree have? Does a row open a detail flyout?
 
 ## PT-18: Timeline of events
 

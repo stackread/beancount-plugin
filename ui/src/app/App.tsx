@@ -52,7 +52,7 @@ export const USER_NAME = 'Benutzer';
 // has no page. A key of 2 parts wins against a key of 1 part.
 // The page "Regeln" shows the rules of the book (spec #71). The page "Journal" shows the entries
 // of the book (spec #133); it replaces the list of transactions at "#buchungen". The page
-// "Kontenplan" shows the tree of the accounts with the entries of the selected account.
+// "Kontenplan" shows the tree of the accounts, with the details of the open account (spec #459).
 // A link of the menu without a page here or in sectionPages has an entry in plannedPages
 // (planned.ts) until its page exists.
 const appPages: Record<string, ComponentType<{ subPath?: string }>> = {

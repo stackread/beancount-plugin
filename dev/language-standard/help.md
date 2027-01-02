@@ -193,7 +193,9 @@ These rules apply to a search field that reads conditions in the form `feld:wert
 - **H-34** Keep the text as the user typed it. A control that changes the search, for example a
   filter button, changes only the condition of its field: `status:offen`,
   `status:(offen ODER neu)`. The date button writes a range as two conditions:
-  `datum>=01.11.2026 datum<=30.11.2026` (FL-8). A typed condition marks the control (FL-9). Give the action
+  `datum>=01.11.2026 datum<=30.11.2026` (FL-8). A typed condition marks the control (FL-9).
+  Exception (spec #459): a filter that a page owns writes no condition into the text. The address of
+  the page keeps it ([PT-10](../design/patterns.md#pt-10-list-page)). Give the action
   "Suchsyntax anzeigen" (H-21). Its reference lists the fields of this list with
   type and format, the operators and examples from the data of the list (H-22).
 - **H-36** Show suggestions in a flat list below the field while the field has the focus. The word

@@ -1,84 +1,49 @@
-// Page "Konten › Kontenplan" (#konten/kontenplan): the tree of the accounts with their balances
-// (PT-17), and next to it the entries of the selected account (PT-10), not in a flyout: a list of
-// entries does not fit into the flyout of PT-8. A row of the entries opens
-// the details of its entry in DetailFlyout (PT-8). The hash keeps the selected row and the search
-// text: "#konten/kontenplan/Assets:Bank:Giro?q=art%3Abuchung" (PG-3).
-// Ticket #173: the period control of spec #132 (PeriodControl.tsx, period.ts) in the page header,
-// "Dieses Jahr" at first; the period is in the hash next to the selection:
-// "#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12" (PG-3). Spec #451: the tree has its
-// own search in the parameter "baum", independent of the search of the entries. The period applies to the
-// chart, to the entries and to the sums of the categories; the balance of an account stays the
-// balance of the last booked day (F-11). The line chart (TimeChart, PT-12) is above the tree and
-// the entries (kontenplanChart.ts). A period without entries of the selection shows the empty state
-// with the period control as its action (ST-2).
-// Spec #456, D5 and D6 (ticket #696): the text line below the chart names each row without a line.
-// When no row has a line because a price is missing, an empty state is at the place of the chart
-// (components/display/empty-prompt/, read January 2027: `hasBorder`, `titleSize`, an `h2` title, transparent inside a panel).
-// EUI pages (read December 2026, CR-15, IM-1): the pages of TreeTable.tsx, ListTable.tsx and
-// DetailFlyout.tsx, PeriodControl.tsx and TimeChart.tsx; components/layout/flex/ (EuiFlexGroup `direction`, `responsive={false}`;
-// EuiFlexItem `grow={false}`), components/containers/panel/ (flat: a border, no shadow,
-// `paddingSize="s"`), components/display/skeleton/ (EuiSkeletonText with
-// `isLoading` and `contentAriaLabel`), components/display/empty-prompt/ (a title and 1 or 2 sentences; one
-// action), components/navigation/link/, components/forms/selection/switch/ (a static label;
-// `compressed`), components/display/title/, components/templates/page-template/.
-// Rules: PG-1 (title and a description of one sentence), V-11 (the title is the menu label),
-// spec #133 Q2, Q3a, Q10, Q12, Q14, Q15 and Q19, PG-6 (below the breakpoint `l` the tree shows
-// above the entries), TB-2 (count line), F-11 (the text under the tree tells the date of the
-// balances and the period of the sums), F-3 (the amounts of a category are positive), F-6 and F-7
-// (units with their code), F-12 (short names), FL-9 (the link "Alle Konten anzeigen"), PG-15 (an
-// unknown account shows "Seite nicht gefunden" with one action), ST-1, ST-2 and L-22 (empty
-// states: the action only in the chat, a slash command in code format), ST-4 (skeletons while the
-// book loads), E-15 and E-16 (states without data, error banner), spec #133 F4 (the UI only reads).
-// The page reads the book only through the data layer (src/data/): `useBookData` with the
-// loader of the report.
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  EuiBadge,
-  EuiButton,
-  EuiCode,
-  EuiEmptyPrompt,
-  EuiFlexGroup,
-  EuiFlexItem,
-  EuiLink,
-  EuiPageTemplate,
-  EuiPanel,
-  EuiSkeletonText,
-  EuiSpacer,
-  EuiSwitch,
-  EuiText,
-  EuiTitle,
-  useIsWithinBreakpoints,
-} from '@elastic/eui';
+// Page "Konten › Kontenplan" (#konten/kontenplan, spec #459): the plan of the accounts. The tree
+// of the accounts and categories (PT-17) has the full width, its search toolbar (TB-13, spec #451)
+// and the columns "Saldo", "Buchungen", "Erste Buchung" and "Letzte Buchung" (D13). A row opens the
+// details of its account in DetailFlyout beside the tree (PT-8, D14, AccountDetails.tsx). The hash
+// keeps the open row and the search text of the tree:
+// "#konten/kontenplan/Assets:Bank:Giro?baum=giro" (PG-3, D15). It is the address of a selected
+// account before spec #459, so an old link still works. The page ignores the parameters "von",
+// "bis" and "q" of such a link. The chart, the period control and the entries are on the page "Ist"
+// (IstPage.tsx).
+// EUI pages (read December 2026 and January 2027, CR-15, IM-1): the pages of TreeTable.tsx,
+// SearchTree.tsx and DetailFlyout.tsx; components/display/skeleton/ (EuiSkeletonText with
+// `isLoading` and `contentAriaLabel`), components/display/empty-prompt/ (a title and 1 or 2
+// sentences; one action), components/forms/selection/switch/ (a static label; `compressed`),
+// components/templates/page-template/.
+// Rules: PG-1 (title and a description of one sentence), V-11 (the title is the menu label), spec
+// #133 Q2, Q10 and Q19 (the two groups, closed accounts), TB-2 (count line), F-11 and H-35 (the
+// text under the tree tells the date of the balances and the period of the sums, in 2 sentences),
+// F-6 and F-7 (units with their code), F-8 (dates), F-12 (short names), H-4 (the help of a column
+// title), H-28 (the new columns are fields of the search), PG-15 (an unknown account shows "Seite
+// nicht gefunden" with one action), ST-1, ST-2 and L-22 (empty states: the action only in the
+// chat, a slash command in code format), ST-4 (skeleton while the book loads), E-15 and E-16
+// (states without data, error banner), spec #133 F4 (the UI only reads).
+// The page reads the book only through the data layer (src/data/): `useBookData` with the loader
+// of the report.
+import { useCallback, useMemo, useState } from 'react';
+import { EuiBadge, EuiButton, EuiCode, EuiPageTemplate, EuiSkeletonText, EuiSpacer, EuiSwitch } from '@elastic/eui';
 import { hasNoData, PageState } from '../app/PageState';
 import type { Period } from '../budget/model';
 import { periodText } from '../budget/overview';
-import { actualRanges, parsePeriod, periodQuery } from '../budget/period';
-import { PeriodControl } from '../budget/PeriodControl';
-import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
-import { formatAmount, formatDate, formatUnits } from '../format';
+import { formatDate, formatUnits } from '../format';
 import { TERMS, tooltipText } from '../help/terms';
-import { findItemLink } from '../list/columns';
-import { SEARCH_PARAM, withHashParam } from '../list/hashQuery';
-import { ListTable } from '../list/ListTable';
+import { withHashParam } from '../list/hashQuery';
 import { useHashParam } from '../list/useHashParam';
-import { entriesOfPeriod } from '../report/entries';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { AccountToken } from '../tree/accountToken';
 import { SearchTree, type SearchTreeProps } from '../tree/SearchTree';
-import type { TreeTableRow } from '../tree/TreeTable';
-import { EntryDetails } from './EntryDetails';
-import { accountTree, amountInNode, entriesOfNode, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
-import { kontenplanChart, type KontenplanChart } from './kontenplanChart';
-import { entryListConfig, entryRows, type EntryRow } from './entryList';
+import type { TreeTableColumn, TreeTableRow } from '../tree/TreeTable';
+import { AccountDetails } from './AccountDetails';
+import { accountStats, type AccountStats } from './accountStats';
+import { accountTree, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
 
 export const KONTENPLAN_HASH = '#konten/kontenplan';
 export const KONTENPLAN_TITLE = 'Kontenplan';
-export const KONTENPLAN_DESCRIPTION = 'Alle Konten und Kategorien des Haushaltsbuchs mit ihrem Saldo.';
-/** The title of the entries without a selected row. */
-export const ALL_ACCOUNTS = 'Alle Konten';
-export const SHOW_ALL_LINK = 'Alle Konten anzeigen';
+export const KONTENPLAN_DESCRIPTION = 'Alle Konten und Kategorien des Haushaltsbuchs mit ihrem Saldo und ihren Buchungen.';
 export const SHOW_CLOSED = 'Geschlossene Konten anzeigen';
 export const CLOSED_BADGE = 'Geschlossen';
 
@@ -88,15 +53,20 @@ const TREE_SEARCH_PARAM = 'baum';
 /** The empty state of a book without accounts (ST-2, "Action only in the chat"; L-22). */
 export const NO_ACCOUNTS = { title: 'Noch keine Konten', before: 'Ein Konto legst du im Chat mit ', command: '/beancount:onboarding', after: ' an.' };
 
+/** The help of the column "Buchungen" (H-4, H-6): one sentence that starts with the term. */
+export const BOOKINGS_HELP = 'Buchungen: die Anzahl der Buchungen des Kontos und seiner Unterkonten in allen Jahren.';
+
+/** The optional columns of the tree (D13). Each one is a field of the search (H-28). */
+export const KONTENPLAN_COLUMNS: TreeTableColumn[] = [
+  { key: 'count', title: 'Buchungen', type: 'number', help: BOOKINGS_HELP },
+  { key: 'first', title: 'Erste Buchung', type: 'date', searchName: 'erste' },
+  { key: 'last', title: 'Letzte Buchung', type: 'date', searchName: 'letzte' },
+];
+
 /** The hash of a row: the account stays readable, "#konten/kontenplan/Assets:Bank:Giro". */
 export function kontenplanHash(id?: string): string {
   return id === undefined ? KONTENPLAN_HASH : `${KONTENPLAN_HASH}/${encodeURIComponent(id).replace(/%3A/gi, ':')}`;
 }
-
-/** The empty state of the entries of a period without an entry of the selection (ST-2). */
-export const NO_ENTRIES_IN_PERIOD = 'Keine Einträge in diesem Zeitraum';
-/** The action of the empty state of a period: the period "Dieses Jahr" (ST-2, FL-8). */
-export const SHOW_THIS_YEAR = 'Dieses Jahr anzeigen';
 
 /** "Assets:Bank:Giro?q=miete" → "Assets:Bank:Giro". Without a row: `undefined`. */
 export function selectedIdOf(subPath?: string): string | undefined {
@@ -110,64 +80,42 @@ export function selectedIdOf(subPath?: string): string | undefined {
   }
 }
 
-/** "Assets:Bank:Giro?von=2026-07&bis=2026-12" → "?von=2026-07&bis=2026-12". Without "?": "". */
-export function queryOf(subPath?: string): string {
-  const index = (subPath ?? '').indexOf('?');
-  return index < 0 ? '' : (subPath ?? '').slice(index);
-}
-
 /**
- * The period of the hash, or `undefined` when the hash has no correct period. A link of the tree
- * keeps only a period that the hash has: without one, the page shows "Dieses Jahr".
+ * The hash of a row with the search text of the tree (PG-3, D15):
+ * "#konten/kontenplan/Assets:Bank:Giro?baum=giro". Without a row: the hash of the page.
  */
-export function periodOfHash(subPath: string | undefined, last: string): Period | undefined {
-  const none = { from: '', to: '' };
-  const period = parsePeriod(queryOf(subPath), none, last);
-  return period === none ? undefined : period;
-}
-
-/**
- * The hash of a row with the period of the hash (PG-3): "#konten/kontenplan/Assets:Bank:Giro" and
- * Juli to Dezember 2026 give "#konten/kontenplan/Assets:Bank:Giro?von=2026-07&bis=2026-12".
- * `treeQuery`, the search text of the tree, stays too.
- */
-export function rowHash(id: string | undefined, period: Period | undefined, treeQuery = ''): string {
-  return withHashParam(period ? `${kontenplanHash(id)}${periodQuery(period)}` : kontenplanHash(id), TREE_SEARCH_PARAM, treeQuery);
+export function rowHash(id: string | undefined, treeQuery = ''): string {
+  return withHashParam(kontenplanHash(id), TREE_SEARCH_PARAM, treeQuery);
 }
 
 /**
  * The text under the tree (F-10, F-11): the date of the balances and the period of the sums.
  * "Konten: Saldo am 07.12.2026, eine Zeile mit Unterkonten zeigt nur den Wert in Euro.
  * Kategorien: Summe für Jänner–Dezember 2026." A parent row shows no positions (spec #452).
- * 2 sentences (H-35).
+ * 2 sentences (H-35). The period is the running year: the page has no period control (D12).
  */
 export function explanationText(today: string, period: Period = runningYear(today)): string {
   return `Konten: Saldo am ${formatDate(today)}, eine Zeile mit Unterkonten zeigt nur den Wert in Euro. Kategorien: Summe für ${periodText(period)}.`;
 }
 
-/** The first month of the month fields: Jänner of the year of the oldest entry or account. */
-function firstMonthOf(entries: readonly { date: string }[], accounts: readonly { open: string }[], today: string): string {
-  const years = [...entries.map((entry) => entry.date), ...accounts.map((account) => account.open), today].map((date) => date.slice(0, 4));
-  return `${years.reduce((min, year) => (year < min ? year : min))}-01`;
-}
-
-/** The rows of TreeTable: the token of the type, the badge of a closed account and the units (F-6). */
-export function treeRows(nodes: readonly AccountNode[]): TreeTableRow[] {
-  return nodes.map((node) => ({
-    id: node.id,
-    name: node.name,
-    amount: node.amount,
-    amountNotes: node.units.map((unit) => formatUnits(unit.amount, unit.currency)),
-    token: node.tokenType ? <AccountToken type={node.tokenType} inUnits={node.units.length > 0} closed={node.closed} /> : undefined,
-    badge: node.closed ? CLOSED_BADGE : undefined,
-    children: node.children.length > 0 ? treeRows(node.children) : undefined,
-  }));
-}
-
-/** "Saldo: 1.234,56 €" for an account, "Summe: …" for a category, nothing without an amount. */
-export function amountText(node: AccountNode): string | undefined {
-  if (node.amount === null) return undefined;
-  return `${node.isCategory ? 'Summe' : 'Saldo'}: ${formatAmount(node.amount)}`;
+/**
+ * The rows of TreeTable: the token of the type, the badge of a closed account, the units (F-6)
+ * and the numbers of the bookings (D13).
+ */
+export function treeRows(nodes: readonly AccountNode[], stats: ReadonlyMap<string, AccountStats> = new Map()): TreeTableRow[] {
+  return nodes.map((node) => {
+    const stat = stats.get(node.id);
+    return {
+      id: node.id,
+      name: node.name,
+      amount: node.amount,
+      amountNotes: node.units.map((unit) => formatUnits(unit.amount, unit.currency)),
+      token: node.tokenType ? <AccountToken type={node.tokenType} inUnits={node.units.length > 0} closed={node.closed} /> : undefined,
+      badge: node.closed ? CLOSED_BADGE : undefined,
+      values: stat ? { count: stat.count, first: stat.first, last: stat.last } : undefined,
+      children: node.children.length > 0 ? treeRows(node.children, stats) : undefined,
+    };
+  });
 }
 
 const TREE_TEXTS: SearchTreeProps['texts'] = {
@@ -187,11 +135,11 @@ const TREE_SEARCH: SearchTreeProps['search'] = {
 };
 
 export interface KontenplanPageProps {
-  /** The rest of the hash after "#konten/kontenplan/": the selected account, "?von=&bis=", "?q=" and "?baum=" (PG-3). */
+  /** The rest of the hash after "#konten/kontenplan/": the open account and "?baum=" (PG-3). */
   subPath?: string;
 }
 
-/** An account that the book does not have (PG-15): one action opens the page without a selection. */
+/** An account that the book does not have (PG-15): one action opens the page without an open row. */
 function UnknownAccount() {
   return (
     <EuiPageTemplate.EmptyPrompt
@@ -206,81 +154,45 @@ function UnknownAccount() {
   );
 }
 
+/** The link of a row of the tree: the element that gets the focus after the details close (PG-12). */
+function findRowLink(id: string): HTMLElement | null {
+  const href = kontenplanHash(id);
+  return [...document.querySelectorAll<HTMLElement>('[role="treegrid"] a[href]')].find((link) => (link.getAttribute('href') ?? '').split('?')[0] === href) ?? null;
+}
+
 export function KontenplanPage({ subPath }: KontenplanPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
   const data = report.status === 'ready' ? report.data : null;
-  const isWide = useIsWithinBreakpoints(['l', 'xl']);
   const [showClosed, setShowClosed] = useState(false);
-  const [openId, setOpenId] = useState<string | undefined>(undefined);
-  // Two searches: the entries have "q", the tree has "baum" (PG-3, spec #451).
-  const [query, changeQuery] = useHashParam(SEARCH_PARAM);
   const [treeQuery, changeTreeQuery] = useHashParam(TREE_SEARCH_PARAM);
 
   // The export writes one book with each entry of all years. The newest book is the book.
   const book = useMemo(() => [...(data?.books ?? [])].sort((a, b) => b.year - a.year)[0], [data]);
-  // FL-8: "Dieses Jahr" at first; each range ends in the month of the last booked day.
-  const today = book?.today;
-  const running = today?.slice(0, 7);
-  const hashPeriod = running ? periodOfHash(subPath, running) : undefined;
-  const period = useMemo<Period | undefined>(
-    () => (today ? (hashPeriod ?? runningYear(today)) : undefined),
-    // The period changes only with its two months.
-    [today, hashPeriod?.from, hashPeriod?.to],
-  );
-  const ranges = useMemo(() => (running ? actualRanges(running) : []), [running]);
-  const first = useMemo(() => (book ? firstMonthOf(book.entries, book.accounts, book.today) : undefined), [book]);
+  // D13: the sums of the categories are the sums of the running year.
   const tree = useMemo(
-    () =>
-      book && period
-        ? accountTree({ accounts: book.accounts, entries: book.entries, categories: book.categories, today: book.today, period })
-        : [],
-    [book, period],
+    () => (book ? accountTree({ accounts: book.accounts, entries: book.entries, categories: book.categories, today: book.today }) : []),
+    [book],
   );
-  const selectedId = selectedIdOf(subPath);
-  const selected = selectedId === undefined ? undefined : findNode(tree, selectedId);
-  // A selected closed account shows without the switch. The search finds it only with the switch.
-  const keptId = treeQuery.trim() === '' ? selected?.id : undefined;
+  const stats = useMemo(() => (book ? accountStats(tree, book.entries) : new Map<string, AccountStats>()), [book, tree]);
+  const openId = selectedIdOf(subPath);
+  const found = openId === undefined ? undefined : findNode(tree, openId);
+  // D14, D15: the address of a group shows the page without details.
+  const open = found && !found.isGroup ? found : undefined;
+  // An open closed account shows without the switch. The search finds it only with the switch.
+  const keptId = treeQuery.trim() === '' ? open?.id : undefined;
   const shown = useMemo(() => shownTree(tree, showClosed, keptId), [tree, showClosed, keptId]);
-  const rows = useMemo(() => treeRows(shown), [shown]);
+  const rows = useMemo(() => treeRows(shown, stats), [shown, stats]);
 
-  const own = useMemo(() => (book ? (selected ? entriesOfNode(book.entries, selected) : book.entries) : []), [book, selected]);
-  const entries = useMemo<EntryRow[]>(() => {
-    if (!book || !period) return [];
-    return entryRows(entriesOfPeriod(own, period.from, period.to), book.categories).map((row) => {
-      const amount = selected ? amountInNode(row.entry, selected) : undefined;
-      return amount === undefined ? row : { ...row, amount };
-    });
-  }, [book, own, period, selected]);
-  const { chart, empty: chartEmpty } = useMemo<KontenplanChart>(
-    () => (book && period ? kontenplanChart({ tree, selected, entries: book.entries, period, today: book.today }) : { chart: null, empty: null }),
-    [book, tree, selected, period],
-  );
-
-  // A new period keeps the selection and the search text (PG-3).
-  const selectPeriod = useCallback(
-    (next: Period) => {
-      window.location.hash = `${kontenplanHash(selected?.id)}${periodQuery(next, queryOf(window.location.hash))}`;
-    },
-    [selected?.id],
-  );
-  const periodControl =
-    period && first && running ? (
-      <PeriodControl key="period" period={period} ranges={ranges} first={first} last={running} onChange={selectPeriod} />
-    ) : null;
-  const title = selected?.name ?? ALL_ACCOUNTS;
-  const listConfig = useMemo(() => entryListConfig({ title, today }), [title, today]);
-
-  // A new selection closes the details of an entry.
-  useEffect(() => setOpenId(undefined), [selected?.id]);
-  const openItem = useCallback((row: EntryRow) => setOpenId(row.id), []);
-  const close = useCallback(() => setOpenId(undefined), []);
-  const open = openId === undefined ? undefined : entries.find((row) => row.id === openId);
+  // Closing the details keeps the search text of the tree (D15).
+  const close = useCallback(() => {
+    window.location.hash = rowHash(undefined, treeQuery);
+  }, [treeQuery]);
 
   const header = (
     <EuiPageTemplate.Header
       pageTitle={KONTENPLAN_TITLE}
       description={KONTENPLAN_DESCRIPTION}
-      rightSideItems={[...(periodControl ? [periodControl] : []), ...(data?.isDemo ? [<EuiBadge key="badge">Testbuch</EuiBadge>] : [])]}
+      rightSideItems={data?.isDemo ? [<EuiBadge key="badge">Testbuch</EuiBadge>] : []}
     />
   );
 
@@ -292,7 +204,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
       </>
     );
   }
-  if (book && selectedId !== undefined && !selected) return <UnknownAccount />;
+  if (book && openId !== undefined && !found) return <UnknownAccount />;
   if (book && tree.length === 0) {
     return (
       <>
@@ -311,132 +223,36 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
     );
   }
 
-  const isLoading = data === null;
-  const selectedAmount = selected && !(selected.isGroup && selected.isCategory) ? amountText(selected) : undefined;
   return (
     <>
       {header}
       <EuiPageTemplate.Section>
         {data?.loadError && <LoadErrorBanner error={data.loadError} shownBy="der Kontenplan" />}
-        {/* PT-12: the chart above the tree and the entries, for a period of 2 months or more. */}
-        {chart && (
+        <EuiSkeletonText lines={8} isLoading={data === null} contentAriaLabel="Konten">
           <>
-            <TimeChart {...chart} height={260} />
-            <EuiSpacer size="l" />
-          </>
-        )}
-        {/* Spec #456, D5 (ST-1, ST-2): no row has a line, because a price is missing. The empty
-            state is at the place of the chart, in a panel as the panel of the chart: the panel has
-            the full width, the prompt inside it has no border. Only the chat can add a price, so
-            the description tells what to do there. A different period can have each price: the
-            action selects the running year, as the empty state of the entries (FL-8). When the
-            entries show their empty state with the same action, this one has no button (S-9). */}
-        {chartEmpty && (
-          <>
-            <EuiPanel hasBorder>
-              <EuiEmptyPrompt
-                hasBorder={false}
-                titleSize="xs"
-                title={<h2>{chartEmpty.title}</h2>}
-                body={<p>{chartEmpty.body}</p>}
-                actions={
-                  hashPeriod && today && !(entries.length === 0 && own.length > 0) ? (
-                    <EuiButton fill onClick={() => selectPeriod(runningYear(today))}>
-                      {SHOW_THIS_YEAR}
-                    </EuiButton>
-                  ) : undefined
-                }
-              />
-            </EuiPanel>
-            <EuiSpacer size="l" />
-          </>
-        )}
-        {/* Q15, PG-6: from the breakpoint `l` a column with the tree, then the entries. Below it,
-            the tree shows above the entries with the full width. */}
-        <EuiFlexGroup direction={isWide ? 'row' : 'column'} responsive={false} gutterSize="l" alignItems={isWide ? 'flexStart' : 'stretch'}>
-          <EuiFlexItem grow={false} style={isWide ? { inlineSize: '26em' } : undefined} /* ui-standard-ignore: IM-2 c: the tree has a width of 26em next to the entries on a wide screen (PG-6) */>
-            <EuiPanel hasBorder paddingSize="s">
-              <EuiSkeletonText lines={8} isLoading={isLoading} contentAriaLabel="Konten">
-                <>
-                  {hasClosed(tree) && (
-                    <>
-                      <EuiSwitch compressed label={SHOW_CLOSED} checked={showClosed} onChange={(event) => setShowClosed(event.target.checked)} />
-                      <EuiSpacer size="m" />
-                    </>
-                  )}
-                  <SearchTree
-                    rows={rows}
-                    search={TREE_SEARCH}
-                    query={treeQuery}
-                    onQueryChange={changeTreeQuery}
-                    openItemId={open?.id}
-                    onCloseItem={close}
-                    texts={{ ...TREE_TEXTS, explanation: book && period ? explanationText(book.today, period) : undefined }}
-                    selectedId={selected?.id}
-                    rowHref={(row) => rowHash(row.id, hashPeriod, treeQuery)}
-                  />
-                </>
-              </EuiSkeletonText>
-            </EuiPanel>
-          </EuiFlexItem>
-          <EuiFlexItem style={{ minInlineSize: 0 }} /* ui-standard-ignore: IM-2 c: a minimum width of 0 lets the table of the entries scroll inside its area, not the page */>
-            <EuiFlexGroup gutterSize="m" responsive={false} wrap alignItems="baseline">
-              <EuiFlexItem grow={false}>
-                <EuiTitle size="m">
-                  <h2>{title}</h2>
-                </EuiTitle>
-              </EuiFlexItem>
-              {selected && (
-                <EuiFlexItem grow={false}>
-                  <EuiLink href={rowHash(undefined, hashPeriod, treeQuery)}>{SHOW_ALL_LINK}</EuiLink>
-                </EuiFlexItem>
-              )}
-              {selectedAmount && (
-                <EuiFlexItem grow={false}>
-                  <EuiText size="s" className="eui-textNumber eui-textNoWrap" data-test-subj="kontenplanAmount">
-                    {selectedAmount}
-                  </EuiText>
-                </EuiFlexItem>
-              )}
-            </EuiFlexGroup>
-            <EuiSpacer size="m" />
-            {period && today && entries.length === 0 && own.length > 0 ? (
-              // ST-2: a different period can have entries. FL-8: one period control on the page,
-              // so the action selects the running year, as on the page "Übersicht".
-              <EuiEmptyPrompt
-                hasBorder={false}
-                titleSize="xs"
-                title={<h3>{NO_ENTRIES_IN_PERIOD}</h3>}
-                body={<p>{`${title} hat für ${periodText(period)} keinen Eintrag.`}</p>}
-                actions={
-                  hashPeriod ? (
-                    <EuiButton fill onClick={() => selectPeriod(runningYear(today))}>
-                      {SHOW_THIS_YEAR}
-                    </EuiButton>
-                  ) : undefined
-                }
-              />
-            ) : (
-            <ListTable
-              // A new selection starts a new list: the sort and the page of the old list do not fit.
-              key={selected?.id ?? ALL_ACCOUNTS}
-              config={listConfig}
-              items={entries}
-              isLoading={isLoading}
-              onOpenItem={openItem}
+            {hasClosed(tree) && (
+              <>
+                <EuiSwitch compressed label={SHOW_CLOSED} checked={showClosed} onChange={(event) => setShowClosed(event.target.checked)} />
+                <EuiSpacer size="m" />
+              </>
+            )}
+            <SearchTree
+              rows={rows}
+              columns={KONTENPLAN_COLUMNS}
+              search={TREE_SEARCH}
+              query={treeQuery}
+              onQueryChange={changeTreeQuery}
               openItemId={open?.id}
               onCloseItem={close}
-              query={query}
-              onQueryChange={changeQuery}
+              texts={{ ...TREE_TEXTS, explanation: book ? explanationText(book.today) : undefined }}
+              selectedId={open?.id}
+              // D14: a group row opens no details.
+              rowHref={(row) => (findNode(tree, row.id)?.isGroup ? undefined : rowHash(row.id, treeQuery))}
             />
-            )}
-          </EuiFlexItem>
-        </EuiFlexGroup>
+          </>
+        </EuiSkeletonText>
       </EuiPageTemplate.Section>
-      {open && (
-        <EntryDetails row={open} categories={book?.categories} onClose={close} returnFocusTo={() => findItemLink(open.id)} />
-      )}
+      {open && book && <AccountDetails node={open} book={book} onClose={close} returnFocusTo={() => findRowLink(open.id)} />}
     </>
   );
 }
-

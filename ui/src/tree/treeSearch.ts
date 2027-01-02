@@ -11,6 +11,8 @@ export interface TreeSearchItem {
   id: string;
   name: string;
   amount: number | null;
+  /** The raw value of each optional column of the tree, by its key (`TreeTableRow.values`). */
+  [column: string]: number | string | null;
 }
 
 /** One item for each row below the first level. A row of the first level is a group: it does not count (TB-2). */
@@ -20,7 +22,7 @@ export function treeSearchItems(rows: readonly TreeTableRow[]): TreeSearchItem[]
 
 function itemsBelow(row: TreeTableRow): TreeSearchItem[] {
   return (row.children ?? []).flatMap((child) => [
-    { id: child.id, name: child.name, amount: child.amount ?? null },
+    { ...child.values, id: child.id, name: child.name, amount: child.amount ?? null },
     ...itemsBelow(child),
   ]);
 }

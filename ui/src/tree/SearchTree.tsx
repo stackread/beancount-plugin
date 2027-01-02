@@ -29,18 +29,21 @@ export interface SearchTreeProps extends Omit<TreeTableProps, 'texts' | 'searchT
   onCloseItem?: () => void;
 }
 
-export function SearchTree({ rows, texts, search, query, onQueryChange, openItemId, onCloseItem, ...treeProps }: SearchTreeProps) {
+export function SearchTree({ rows, texts, search, query, onQueryChange, openItemId, onCloseItem, columns, ...treeProps }: SearchTreeProps) {
   const { nameColumn, amountColumn } = texts;
+  // Write `columns` outside of the component, so that the schema stays the same.
   const schema = useMemo<SearchSchema<TreeSearchItem>>(
     () => ({
       texts: search.texts,
       columns: [
         { field: 'name', name: nameColumn, type: 'text' },
         { field: 'amount', name: amountColumn, type: 'amount' },
+        // Spec #459, D19: each optional column is a field of the search, with its type (H-28).
+        ...(columns ?? []).map((column) => ({ field: column.key, name: column.title, type: column.type, searchName: column.searchName })),
       ],
       searchFields: ['name'],
     }),
-    [search.texts, nameColumn, amountColumn],
+    [search.texts, nameColumn, amountColumn, columns],
   );
   const items = useMemo(() => treeSearchItems(rows), [rows]);
   const state = useTableSearch({ schema, items, query, onQueryChange });
@@ -62,6 +65,7 @@ export function SearchTree({ rows, texts, search, query, onQueryChange, openItem
       {/* The tree stays also without a match: it keeps the rows that the user closed. */}
       <TreeTable
         {...treeProps}
+        columns={columns}
         rows={shown}
         texts={{
           ...texts,

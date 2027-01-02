@@ -1,7 +1,9 @@
-// The TimeChart configuration (PT-12) of the page "Kontenplan" (ticket #173): one line for each
-// row directly below the selection, the 5 with the largest values. A selected row without rows
-// below it has one line. Without a selection, the lines are the rows of the group "Konten". An
-// account shows its balance at the end of each month, a category its amount of each month.
+// The TimeChart configuration (PT-12) of the page "Ist" (ticket #173; spec #459 moved the chart
+// from "Kontenplan" to "Ist"): one line for each row directly below the selection, the 5 with the
+// largest values. A selected row without rows below it has one line. A selection of more rows is
+// a group with these rows below it (accountSelection.ts). Without a selection, the lines are the
+// rows of the group "Konten". An account shows its balance at the end of each month, a category
+// its amount of each month.
 // Spec #456 (D2, D4, D5): the balances are the month ends of the export of the book
 // (`AccountNode.monthEnds`), so a row with securities has a line. A row with an unknown month in
 // the period has no line. The entries give only the amounts of a category.
