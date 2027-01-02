@@ -23,11 +23,9 @@ import {
   NO_ENTRIES,
   NO_ENTRIES_IN_PERIOD,
   SHOW_THIS_YEAR,
-  accountsOfHash,
-  istHash,
+  noEntryText,
   periodOfHash,
   showYearLabel,
-  withAccounts,
 } from './IstPage';
 
 stubChartSize();
@@ -109,22 +107,31 @@ afterEach(() => {
   removeListener = () => {};
 });
 
+// accountSelection.test.ts checks the functions that read and write the parameter `konto`.
 describe('IstPage helpers (spec #459, D7)', () => {
-  it('reads the accounts of the hash', () => {
-    expect(accountsOfHash('?konto=Assets:Bank:Giro,Expenses:Wohnen&q=miete')).toEqual(['Assets:Bank:Giro', 'Expenses:Wohnen']);
-    expect(accountsOfHash('?konto=Assets%3ABank%3AGiro')).toEqual(['Assets:Bank:Giro']);
-    expect(accountsOfHash('?q=miete')).toEqual([]);
-    expect(accountsOfHash(undefined)).toEqual([]);
-  });
+  describe('noEntryText: the description of the two empty states of the entries (ST-2, D11, V-5)', () => {
+    const node = (id: string) => findNode(demoTree, id)!;
+    const period = { from: '2020-01', to: '2020-12' };
 
-  it('writes the accounts as the last parameter, readable, and keeps each other parameter', () => {
-    expect(withAccounts('#konten/ist', ['Assets:Bank:Giro'])).toBe('#konten/ist?konto=Assets:Bank:Giro');
-    expect(withAccounts('#konten/ist?von=2026-07&bis=2026-12&q=miete', ['Assets:Bank:Giro', 'Expenses:Wohnen'])).toBe(
-      '#konten/ist?von=2026-07&bis=2026-12&q=miete&konto=Assets:Bank:Giro,Expenses:Wohnen',
-    );
-    expect(withAccounts('#konten/ist?konto=Assets:Depot&q=miete', [])).toBe('#konten/ist?q=miete');
-    expect(istHash('Assets:Depot')).toBe('#konten/ist?konto=Assets:Depot');
-    expect(istHash()).toBe('#konten/ist');
+    it('names the book without a selected row', () => {
+      expect(noEntryText([], period)).toBe('Das Haushaltsbuch hat für Jänner–Dezember 2020 keinen Eintrag.');
+      expect(noEntryText([])).toBe('Das Haushaltsbuch hat keinen Eintrag.');
+    });
+
+    it('names one selected row with its short name', () => {
+      expect(noEntryText([node('Assets:Bank:Giro')], period)).toBe('Giro hat für Jänner–Dezember 2020 keinen Eintrag.');
+      expect(noEntryText([node('Expenses:Wohnen')])).toBe('Wohnen hat keinen Eintrag.');
+    });
+
+    it('names more selected rows with their number and a verb in the plural', () => {
+      const accounts = [node('Assets:Bank:Giro'), node('Assets:Sparkonto'), node('Assets:Depot')];
+      const categories = [node('Expenses:Wohnen'), node('Expenses:Auto')];
+      expect(noEntryText(accounts, period)).toBe('Die 3 ausgewählten Konten haben für Jänner–Dezember 2020 keinen Eintrag.');
+      expect(noEntryText(categories)).toBe('Die 2 ausgewählten Kategorien haben keinen Eintrag.');
+      expect(noEntryText([accounts[0], categories[0]], { from: '2026-07', to: '2026-07' })).toBe(
+        'Die 2 ausgewählten Konten und Kategorien haben für Juli 2026 keinen Eintrag.',
+      );
+    });
   });
 
   it('reads the period of the hash', () => {
@@ -167,7 +174,7 @@ describe('Page "Ist" (#konten/ist, spec #459)', { timeout: 30000 }, () => {
     expect(option('Bank › Giro')).toBeInTheDocument();
     const closed = demo.accounts.find((account) => account.close !== null)!;
     const closedLabel = findNode(demoTree, closed.account)!.name;
-    const closedPath = accountOptions(demoTree).find((row) => row.id === closed.account)!.label;
+    const closedPath = accountOptions(demoTree).find((row) => row.node?.id === closed.account)!.label;
     expect(closedPath.endsWith(closedLabel)).toBe(true);
     expect(within(option(closedPath)).getByText('Geschlossen')).toBeInTheDocument();
     expect(within(option('Bank › Giro')).queryByText('Geschlossen')).not.toBeInTheDocument();
@@ -180,9 +187,8 @@ describe('Page "Ist" (#konten/ist, spec #459)', { timeout: 30000 }, () => {
   });
 
   /**
-   * Clicks an option of the filter. In a test run, the data of the book can load again after a
-   * change of the address, which shows the list again with a closed popover. So the helper opens
-   * the popover when it is closed. AccountFilter.test.tsx checks that the popover stays open.
+   * Clicks an option of the filter. The helper opens the popover when it is closed. After a click
+   * on an option, the popover stays open (D5): the next call clicks the option directly.
    */
   const select = async (name: string) => {
     if (screen.queryByRole('listbox', { name: 'Konto' }) === null) await userEvent.click(filterButton());
@@ -205,6 +211,40 @@ describe('Page "Ist" (#konten/ist, spec #459)', { timeout: 30000 }, () => {
     // D6: the parent replaces the row below it.
     await select('Bank');
     await waitFor(() => expect(window.location.hash).toBe('#konten/ist?konto=Assets:Sparkonto,Assets:Bank'));
+  });
+
+  it('keeps the popover open when a click moves the filter between the list and an empty state (D5)', async () => {
+    await renderPage();
+    await userEvent.click(filterButton());
+    await screen.findByRole('listbox', { name: 'Konto' });
+    // "Kreditkarte" has its newest entry in 2025: the list goes away, and the empty state of the period shows.
+    fireEvent.click(option('Kreditkarte'));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/ist?konto=Liabilities:Kreditkarte'));
+    expect(await screen.findByRole('heading', { name: NO_ENTRIES_IN_PERIOD })).toBeInTheDocument();
+    expect(screen.getByRole('listbox', { name: 'Konto' })).toBeInTheDocument();
+    expect(filterButton()).toHaveAttribute('aria-expanded', 'true');
+    expect(option('Kreditkarte')).toHaveAttribute('aria-checked', 'true');
+    // A second row, without a click on the button: the list shows again, and the popover is still open.
+    fireEvent.click(option('Sparkonto'));
+    await waitFor(() => expect(window.location.hash).toBe('#konten/ist?konto=Liabilities:Kreditkarte,Assets:Sparkonto'));
+    await waitFor(() => expect(entryRows().length).toBeGreaterThan(0));
+    expect(screen.queryByRole('heading', { name: NO_ENTRIES_IN_PERIOD })).not.toBeInTheDocument();
+    expect(screen.getByRole('listbox', { name: 'Konto' })).toBeInTheDocument();
+    expect(filterButton()).toHaveAttribute('aria-expanded', 'true');
+    // Escape closes the popover at its new place.
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: 'Konto' })).not.toBeInTheDocument());
+  });
+
+  it('shows a selected parent alone when the address also has a row below it (D6)', async () => {
+    await renderPage('#konten/ist?konto=Assets:Bank,Assets:Bank:Giro');
+    expect(heading()).toHaveTextContent('Bank');
+    expect(document.querySelector('[data-test-subj="istSelectionNames"]')).toBeNull();
+    await userEvent.click(filterButton());
+    const list = await screen.findByRole('listbox', { name: 'Konto' });
+    const checked = within(list).getAllByRole('option').filter((row) => row.getAttribute('aria-checked') === 'true');
+    expect(checked).toHaveLength(1);
+    expect(checked[0]).toBe(option('Bank'));
   });
 
   it('reads the selection, the period and the search from the address, and ignores an unknown name and a group (D7)', async () => {

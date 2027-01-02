@@ -15,10 +15,9 @@ import { renderWithEui, withEui } from '../test/renderWithEui';
 import { matchingTree, treeSearchItems } from '../tree/treeSearch';
 import type { TreeTableRow } from '../tree/TreeTable';
 import { LAST_BOOKINGS, NO_BOOKINGS, NO_BOOKINGS_CATEGORY,SHOW_ALL_ENTRIES, bookingsTitle, entriesHash } from './AccountDetails';
-import { accountStats } from './accountStats';
+import { statsOfTree } from './accountStats';
 import { accountTree, findNode, shownTree } from './accountTree';
 import {
-  BOOKINGS_HELP,
   KONTENPLAN_COLUMNS,
   KONTENPLAN_HASH,
   KontenplanPage,
@@ -195,7 +194,7 @@ describe('Page "Kontenplan": search in the tree (spec #451, ticket #687)', { tim
 
 describe('Page "Kontenplan": the columns of the bookings as fields of the search (spec #459, D13, H-28)', { timeout: 30000 }, () => {
   // The rows of the tree with the numbers of the bookings, as the page gives them to the tree.
-  const rows = treeRows(shownTree(demoTree, false), accountStats(demoTree, demo.entries));
+  const rows = treeRows(shownTree(demoTree, false), statsOfTree(demoTree, demo.entries));
   const items = treeSearchItems(rows);
   const flatNames = (list: readonly TreeTableRow[]): string[] => list.flatMap((row) => [row.name, ...flatNames(row.children ?? [])]);
   /** The ids of the rows that the test finds with its own computation from the entries of the demo book. */
@@ -258,11 +257,13 @@ describe('Help of the page "Kontenplan" (spec #450)', { timeout: 30000 }, () => 
     expect(icon.closest('th')).toHaveTextContent('Buchungen');
     expect(icon).toHaveAttribute('tabindex', '0');
     await user.hover(icon);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(BOOKINGS_HELP);
+    // H-4b: the definition is an entry of src/help/terms.ts.
+    const help = tooltipText(TERMS.bookingsOfAccount);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(help);
     // H-6: the sentence starts with the term. One sentence, and it names all years.
-    expect(BOOKINGS_HELP.startsWith('Buchungen: ')).toBe(true);
-    expect(BOOKINGS_HELP).toContain('in allen Jahren');
-    expect(sentenceCount(BOOKINGS_HELP)).toBe(1);
+    expect(help.startsWith('Buchungen: ')).toBe(true);
+    expect(help).toContain('in allen Jahren');
+    expect(sentenceCount(help)).toBe(1);
     // The two date columns have no help.
     expect(within(tree()).queryByRole('button', { name: /^Erklärung zu (Erste|Letzte) Buchung$/ })).toBeNull();
   });
@@ -354,8 +355,8 @@ describe('Page "Kontenplan" (#konten/kontenplan)', { timeout: 30000 }, () => {
     // "Depot" has bookings only in 2025: the numbers count all years, not the running year.
     expect(cellsOf('Depot').slice(1)).toEqual(expected('Assets:Depot'));
     expect(cellsOf('Depot')[3]).toBe('31.12.2025');
-    // The numbers are the numbers of accountStats.
-    const stat = accountStats(demoTree, demo.entries).get('Assets:Bank:Giro')!;
+    // The numbers are the numbers of statsOfTree().
+    const stat = statsOfTree(demoTree, demo.entries).get('Assets:Bank:Giro')!;
     expect(cellsOf('Giro').slice(1)).toEqual([formatCount(stat.count), formatDate(stat.first!), formatDate(stat.last!)]);
     // A group counts each booking below it.
     const konten = demo.entries.filter((entry) => entry.type === 'transaction' && entry.postings.some((posting) => /^(Assets|Liabilities)(:|$)/.test(posting.account)));

@@ -197,6 +197,12 @@ describe('SearchTree (PT-17, TB-13)', () => {
       await search('buchungen>9');
       expect(names()).not.toEqual(['Konten', 'Girokonto', 'Sparkonto']);
     });
+
+    it('throws an error for a column with the key of a fixed field: the search reads "name" only from the row', () => {
+      const clash: TreeTableColumn[] = [...columns, { key: 'name', title: 'Kurzname', type: 'number' }];
+      const values = withValues.map((group) => ({ ...group, children: group.children?.map((child) => ({ ...child, values: { ...child.values, name: 1 } })) }));
+      expect(() => renderTree({ rows: values, columns: clash })).toThrow('The column "Kurzname" of TreeTable has the key "name".');
+    });
   });
 
   it('reaches a row with the keys after the search (N-5)', async () => {

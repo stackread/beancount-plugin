@@ -184,6 +184,15 @@ export const TERMS = {
       'Der Stand eines Kontos am letzten gebuchten Tag. Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs. Eine Kategorie zeigt die Summe ihrer Buchungen in diesem Jahr.',
   },
   /**
+   * The column "Buchungen" of the tree of the page "Kontenplan" (`statsOfNode()` of
+   * src/konten/accountStats.ts): the transactions of the row and of each row below it, in all
+   * years (spec #459, D13).
+   */
+  bookingsOfAccount: {
+    term: 'Buchungen',
+    definition: 'Die Anzahl der Buchungen des Kontos und seiner Unterkonten in allen Jahren.',
+  },
+  /**
    * The column "Reihenfolge" of the list "Regeln". It tells what `rules.py` does: the most
    * specific kind wins (text before iban before payee), and in one kind the newer rule wins.
    */

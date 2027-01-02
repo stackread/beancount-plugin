@@ -79,11 +79,17 @@ export interface TreeTableRow {
 }
 
 /**
+ * The keys of the fixed fields of a row. An optional column cannot have one of them: the search of
+ * `SearchTree` reads the fixed fields and the values of the optional columns from one item.
+ */
+export const RESERVED_COLUMN_KEYS: readonly string[] = ['id', 'name', 'amount'];
+
+/**
  * One optional column after the amount column (spec #459, D19). The tree formats the raw value of
- * each row, and the search of `SearchTree` reads it. Do not use the keys "id", "name" and "amount".
+ * each row, and the search of `SearchTree` reads it.
  */
 export interface TreeTableColumn {
-  /** The key of the column in `TreeTableRow.values`. */
+  /** The key of the column in `TreeTableRow.values`. Not a key of `RESERVED_COLUMN_KEYS`: the tree throws an error for it. */
   key: string;
   /** The title of the column: "Buchungen" (PG-5). */
   title: string;
@@ -136,6 +142,16 @@ export interface TreeTableProps {
   columns?: TreeTableColumn[];
 }
 
+/** Throws an error for an optional column with a key of `RESERVED_COLUMN_KEYS`. */
+export function checkColumnKeys(columns: readonly TreeTableColumn[]): void {
+  const column = columns.find((item) => RESERVED_COLUMN_KEYS.includes(item.key));
+  if (column) {
+    throw new Error(
+      `The column "${column.title}" of TreeTable has the key "${column.key}". The keys ${RESERVED_COLUMN_KEYS.join(', ')} are the fixed fields of a row: give the column a different key.`,
+    );
+  }
+}
+
 /** The text of a cell of an optional column (F-8, F-13). An empty cell for no value (PG-23). */
 export function columnText(column: TreeTableColumn, value: number | string | null | undefined): string {
   if (value === null || value === undefined) return '';
@@ -176,6 +192,7 @@ export function ancestorIds(rows: TreeTableRow[], id: string, path: string[] = [
 const NO_COLUMNS: TreeTableColumn[] = [];
 
 export function TreeTable({ rows, texts, selectedId, rowHref, onSelect, searchText = '', columns = NO_COLUMNS }: TreeTableProps) {
+  checkColumnKeys(columns);
   const { euiTheme } = useEuiTheme();
   const [collapsed, setCollapsed] = useClosedRows(searchText);
   const [focusedId, setFocusedId] = useState<string | undefined>(undefined);

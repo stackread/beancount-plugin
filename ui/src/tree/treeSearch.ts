@@ -11,7 +11,10 @@ export interface TreeSearchItem {
   id: string;
   name: string;
   amount: number | null;
-  /** The raw value of each optional column of the tree, by its key (`TreeTableRow.values`). */
+  /**
+   * The raw value of each optional column of the tree, by its key (`TreeTableRow.values`). A key
+   * is never "id", "name" or "amount": `checkColumnKeys()` of TreeTable.tsx throws an error for it.
+   */
   [column: string]: number | string | null;
 }
 
@@ -22,6 +25,7 @@ export function treeSearchItems(rows: readonly TreeTableRow[]): TreeSearchItem[]
 
 function itemsBelow(row: TreeTableRow): TreeSearchItem[] {
   return (row.children ?? []).flatMap((child) => [
+    // The fixed fields come last: a value of `values` never replaces one of them.
     { ...child.values, id: child.id, name: child.name, amount: child.amount ?? null },
     ...itemsBelow(child),
   ]);

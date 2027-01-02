@@ -33,6 +33,10 @@ describe('TERMS: the definitions of the special terms (spec #450)', () => {
     );
   });
 
+  it('tells in the definition of "Buchungen" that the number counts all years (spec #459, D13)', () => {
+    expect(tooltipText(TERMS.bookingsOfAccount)).toBe('Buchungen: die Anzahl der Buchungen des Kontos und seiner Unterkonten in allen Jahren.');
+  });
+
   it('keeps the text of each definition only in src/help/ (Q5)', () => {
     const files = Object.entries(OTHER_SOURCES);
     expect(files.length).toBeGreaterThan(50);

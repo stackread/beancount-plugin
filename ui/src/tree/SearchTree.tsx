@@ -10,7 +10,7 @@ import { useMemo } from 'react';
 import { EuiButton, EuiScreenReaderLive, EuiSpacer } from '@elastic/eui';
 import { RESET_FILTERS_LABEL, TableCount, TableToolbar, useTableSearch } from '../list/TableToolbar';
 import type { ListTexts, SearchSchema, SearchTexts } from '../list/types';
-import { TreeTable, type TreeTableProps, type TreeTableTexts } from './TreeTable';
+import { checkColumnKeys, TreeTable, type TreeTableProps, type TreeTableTexts } from './TreeTable';
 import { matchingTree, treeSearchItems, type TreeSearchItem } from './treeSearch';
 
 export interface SearchTreeProps extends Omit<TreeTableProps, 'texts' | 'searchText'> {
@@ -30,6 +30,8 @@ export interface SearchTreeProps extends Omit<TreeTableProps, 'texts' | 'searchT
 }
 
 export function SearchTree({ rows, texts, search, query, onQueryChange, openItemId, onCloseItem, columns, ...treeProps }: SearchTreeProps) {
+  // A column with the key of a fixed field would replace that field in the search: an error tells it.
+  checkColumnKeys(columns ?? []);
   const { nameColumn, amountColumn } = texts;
   // Write `columns` outside of the component, so that the schema stays the same.
   const schema = useMemo<SearchSchema<TreeSearchItem>>(

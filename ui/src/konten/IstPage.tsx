@@ -23,7 +23,7 @@
 // Jahr anzeigen"), spec #133 F4 (the UI only reads).
 // The page reads the book only through the data layer (src/data/): `useBookData` with the loader
 // of the report.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   EuiBadge,
   EuiButton,
@@ -45,22 +45,34 @@ import { actualRanges, parsePeriod, periodQuery } from '../budget/period';
 import { PeriodControl } from '../budget/PeriodControl';
 import { TimeChart } from '../chart/TimeChart';
 import { useBookData } from '../data/BookData';
-import { formatAmount } from '../format';
+import { formatAmount, formatCount } from '../format';
 import { findItemLink } from '../list/columns';
-import { SEARCH_PARAM, withHashParam } from '../list/hashQuery';
+import { SEARCH_PARAM } from '../list/hashQuery';
 import { ListTable } from '../list/ListTable';
 import { useHashParam } from '../list/useHashParam';
 import { entriesOfPeriod } from '../report/entries';
 import { LoadErrorBanner } from '../report/LoadErrorBanner';
 import { loadReportData, REPORT_KEY } from '../report/loadBook';
 import { AccountFilter, SHOW_ALL_ACCOUNTS } from './AccountFilter';
-import { ACCOUNT_PARAM, accountsOfParam, selectedNodes, selectionKind, selectionNode } from './accountSelection';
-import { accountTree, amountInNode, entriesOfNode, runningYear, type AccountNode } from './accountTree';
+import {
+  IST_HASH,
+  accountsOfHash,
+  accountsOfParam,
+  queryOf,
+  selectedNodes,
+  selectionKind,
+  selectionNode,
+  selectionNoun,
+  withAccounts,
+} from './accountSelection';
+import { newestEntryYear } from './accountStats';
+import { accountTree, amountInNode, calendarYear, entriesOfNode, runningYear, type AccountNode } from './accountTree';
 import { EntryDetails } from './EntryDetails';
 import { entryListConfig, entryRows, type EntryRow } from './entryList';
 import { kontenplanChart, type KontenplanChart } from './kontenplanChart';
 
-export const IST_HASH = '#konten/ist';
+// The address of the page is in accountSelection.ts, beside the functions that write a selection into it.
+export { IST_HASH };
 export const IST_TITLE = 'Ist';
 export const IST_DESCRIPTION = 'Die Bewegungen deiner Konten und Kategorien im Zeitraum, mit allen Einträgen.';
 /** The heading of the entries without a selected row. */
@@ -76,13 +88,22 @@ export const NO_ENTRIES = 'Keine Einträge';
 /** The text at the place of the chart for a selection of accounts and categories together (D10). */
 export const MIXED_SELECTION = {
   title: 'Kein Diagramm für diese Auswahl',
-  body: 'Ein Diagramm zeigt Konten oder Kategorien. Wähl im Filter „Konto“ nur Konten oder nur Kategorien aus.',
+  body: 'Ein Diagramm zeigt Konten oder Kategorien. Wähle im Filter „Konto“ nur Konten oder nur Kategorien aus.',
 };
 
-/** "?von=2026-07&bis=2026-12" stays, "Assets:Bank:Giro?q=miete" → "?q=miete". Without "?": "". */
-export function queryOf(subPath?: string): string {
-  const index = (subPath ?? '').indexOf('?');
-  return index < 0 ? '' : (subPath ?? '').slice(index);
+/**
+ * The description of the two empty states of the entries (ST-2, D11, V-5): one sentence that names
+ * the selection and, with `period`, the period. Without a selected row, the sentence names the
+ * book. One row has its short name and a verb in the singular. More rows have a verb in the plural.
+ */
+export function noEntryText(nodes: readonly AccountNode[], period?: Period): string {
+  const subject =
+    nodes.length === 0
+      ? 'Das Haushaltsbuch hat'
+      : nodes.length === 1
+        ? `${nodes[0].name} hat`
+        : `Die ${formatCount(nodes.length)} ausgewählten ${selectionNoun(nodes)} haben`;
+  return `${subject}${period ? ` für ${periodText(period)}` : ''} keinen Eintrag.`;
 }
 
 /** The period of the hash, or `undefined` when the hash has no correct period: the page shows "Dieses Jahr". */
@@ -90,28 +111,6 @@ export function periodOfHash(subPath: string | undefined, last: string): Period 
   const none = { from: '', to: '' };
   const period = parsePeriod(queryOf(subPath), none, last);
   return period === none ? undefined : period;
-}
-
-/** The names of the parameter `konto` of the hash (D7). */
-export function accountsOfHash(subPath?: string): string[] {
-  return accountsOfParam(new URLSearchParams(queryOf(subPath).replace(/^\?/, '')).get(ACCOUNT_PARAM) ?? '');
-}
-
-/**
- * The hash with the accounts in `konto` as the last parameter. Each other parameter stays. The
- * names stay readable: "#konten/ist?q=miete&konto=Assets:Bank:Giro,Expenses:Wohnen". An empty
- * selection removes the parameter.
- */
-export function withAccounts(hash: string, ids: readonly string[]): string {
-  const without = withHashParam(hash, ACCOUNT_PARAM, '');
-  if (ids.length === 0) return without;
-  const names = ids.map((id) => encodeURIComponent(id).replace(/%3A/gi, ':')).join(',');
-  return `${without}${without.includes('?') ? '&' : '?'}${ACCOUNT_PARAM}=${names}`;
-}
-
-/** The address of the page with one account as its filter and the default period (D14). */
-export function istHash(account?: string): string {
-  return withAccounts(IST_HASH, account === undefined ? [] : [account]);
 }
 
 /** "Saldo: 1.234,56 €" for an account, "Summe: …" for a category, nothing without an amount. */
@@ -129,6 +128,24 @@ function firstMonthOf(entries: readonly { date: string }[], accounts: readonly {
 /** The current hash of the page: the address without a hash is the page without a parameter. */
 const currentHash = () => (window.location.hash.startsWith(IST_HASH) ? window.location.hash : IST_HASH);
 
+/**
+ * An empty state of the entries with the filter "Konto" above it (ST-2, D11). `ListTable` shows no
+ * toolbar for a list without a row, so the page shows the filter itself: the user can change the
+ * selection.
+ */
+function EntriesEmptyState({ filter, heading, body, action }: { filter: ReactNode; heading: string; body: string; action?: ReactNode }) {
+  return (
+    <>
+      <EuiFlexGroup responsive={false}>
+        <EuiFlexItem grow={false}>
+          <EuiFilterGroup>{filter}</EuiFilterGroup>
+        </EuiFlexItem>
+      </EuiFlexGroup>
+      <EuiEmptyPrompt hasBorder={false} titleSize="xs" title={<h3>{heading}</h3>} body={<p>{body}</p>} actions={action} />
+    </>
+  );
+}
+
 export interface IstPageProps {
   /** The rest of the hash after "#konten/ist": "?von=&bis=", "?q=" and "?konto=" (PG-3). */
   subPath?: string;
@@ -138,6 +155,9 @@ export function IstPage({ subPath }: IstPageProps) {
   const report = useBookData(REPORT_KEY, loadReportData);
   const data = report.status === 'ready' ? report.data : null;
   const [openId, setOpenId] = useState<string | undefined>(undefined);
+  // D5: the page shows the filter "Konto" at 3 places (the list and 2 empty states). The page keeps
+  // the open state of its popover, so that the popover stays open when a click changes the place.
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [query, changeQuery] = useHashParam(SEARCH_PARAM);
 
   // The export writes one book with each entry of all years. The newest book is the book.
@@ -168,15 +188,16 @@ export function IstPage({ subPath }: IstPageProps) {
   const selected = useMemo(() => selectionNode(nodes), [nodes]);
   const isMixed = selectionKind(nodes) === 'mixed';
 
-  const own = useMemo(() => (book ? (selected ? entriesOfNode(book.entries, selected) : book.entries) : []), [book, selected]);
+  // The entries of the selection in all years. Without a selection: each entry of the book.
+  const selectionEntries = useMemo(() => (book ? (selected ? entriesOfNode(book.entries, selected) : book.entries) : []), [book, selected]);
   const entries = useMemo<EntryRow[]>(() => {
     if (!book || !period) return [];
-    return entryRows(entriesOfPeriod(own, period.from, period.to), book.categories).map((row) => {
+    return entryRows(entriesOfPeriod(selectionEntries, period.from, period.to), book.categories).map((row) => {
       // D9: one selected row shows the amount in that row. A group shows the amount of the journal.
       const amount = selected ? amountInNode(row.entry, selected) : undefined;
       return amount === undefined ? row : { ...row, amount };
     });
-  }, [book, own, period, selected]);
+  }, [book, selectionEntries, period, selected]);
   const { chart, empty: chartEmpty } = useMemo<KontenplanChart>(
     () =>
       book && period && !isMixed
@@ -227,24 +248,24 @@ export function IstPage({ subPath }: IstPageProps) {
   }
 
   const isLoading = data === null;
-  const hasNoEntryInPeriod = period !== undefined && today !== undefined && entries.length === 0 && own.length > 0;
+  const hasNoEntryInPeriod = period !== undefined && today !== undefined && entries.length === 0 && selectionEntries.length > 0;
   // D11: a selection without an entry in any year. Without a selection, the list shows its own
   // empty state of the first use.
-  const hasNoEntry = selected !== undefined && book !== undefined && own.length === 0;
+  const hasNoEntry = selected !== undefined && book !== undefined && selectionEntries.length === 0;
   // D11: the action of a period without an entry shows the year of the newest entry of the
-  // selection. The entries of a book are in the order of their dates.
-  const newestYear = own.length > 0 ? own[own.length - 1].date.slice(0, 4) : undefined;
+  // selection.
+  const newestYear = newestEntryYear(selectionEntries);
+  const isNewestInRunningYear = newestYear === today?.slice(0, 4);
   const newestYearButton =
     today && newestYear ? (
-      <EuiButton
-        fill
-        onClick={() => selectPeriod(newestYear === today.slice(0, 4) ? runningYear(today) : { from: `${newestYear}-01`, to: `${newestYear}-12` })}
-      >
-        {newestYear === today.slice(0, 4) ? SHOW_THIS_YEAR : showYearLabel(newestYear)}
+      <EuiButton fill onClick={() => selectPeriod(isNewestInRunningYear ? runningYear(today) : calendarYear(newestYear))}>
+        {isNewestInRunningYear ? SHOW_THIS_YEAR : showYearLabel(newestYear)}
       </EuiButton>
     ) : undefined;
   const selectedAmount = selected && !selected.isGroup ? amountText(selected) : undefined;
-  const accountFilter = <AccountFilter tree={tree} selected={selectedIds} onChange={selectAccounts} />;
+  const accountFilter = (
+    <AccountFilter tree={tree} selected={selectedIds} onChange={selectAccounts} isOpen={isFilterOpen} onOpenChange={setIsFilterOpen} />
+  );
   // S-9: one button "Dieses Jahr anzeigen" on the page.
   const thisYearButton =
     hashPeriod && today ? (
@@ -311,41 +332,19 @@ export function IstPage({ subPath }: IstPageProps) {
         </EuiFlexGroup>
         <EuiSpacer size="m" />
         {hasNoEntryInPeriod ? (
-          // ST-2: a different period can have entries. D11: the filter "Konto" stays, so that the
-          // user can change the selection.
-          <>
-            <EuiFlexGroup responsive={false}>
-              <EuiFlexItem grow={false}>
-                <EuiFilterGroup>{accountFilter}</EuiFilterGroup>
-              </EuiFlexItem>
-            </EuiFlexGroup>
-            <EuiEmptyPrompt
-              hasBorder={false}
-              titleSize="xs"
-              title={<h3>{NO_ENTRIES_IN_PERIOD}</h3>}
-              body={<p>{`${title} hat für ${periodText(period)} keinen Eintrag.`}</p>}
-              actions={newestYearButton}
-            />
-          </>
+          // ST-2: a different period can have entries.
+          <EntriesEmptyState filter={accountFilter} heading={NO_ENTRIES_IN_PERIOD} body={noEntryText(nodes, period)} action={newestYearButton} />
         ) : hasNoEntry ? (
-          <>
-            <EuiFlexGroup responsive={false}>
-              <EuiFlexItem grow={false}>
-                <EuiFilterGroup>{accountFilter}</EuiFilterGroup>
-              </EuiFlexItem>
-            </EuiFlexGroup>
-            <EuiEmptyPrompt
-              hasBorder={false}
-              titleSize="xs"
-              title={<h3>{NO_ENTRIES}</h3>}
-              body={<p>{`${title} hat keinen Eintrag.`}</p>}
-              actions={
-                <EuiButton fill href={withAccounts(currentHash(), [])}>
-                  {SHOW_ALL_ACCOUNTS}
-                </EuiButton>
-              }
-            />
-          </>
+          <EntriesEmptyState
+            filter={accountFilter}
+            heading={NO_ENTRIES}
+            body={noEntryText(nodes)}
+            action={
+              <EuiButton fill href={withAccounts(currentHash(), [])}>
+                {SHOW_ALL_ACCOUNTS}
+              </EuiButton>
+            }
+          />
         ) : (
           <ListTable
             config={listConfig}

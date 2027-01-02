@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EuiFilterGroup } from '@elastic/eui';
 import { demoHousehold } from '../demo/haushalt';
@@ -54,6 +54,31 @@ describe('AccountFilter (spec #459, D5 and D6)', { timeout: 30000 }, () => {
     fireEvent.click(option('Sparkonto'));
     expect(selection()).toBe('Assets:Bank');
     expect(list()).toBeInTheDocument();
+  });
+
+  it('stays open at a new place when the page keeps the open state (`isOpen`, `onOpenChange`)', async () => {
+    /** A page that shows the filter at one of two places: a selection moves it. */
+    function Moving() {
+      const [selected, setSelected] = useState<string[]>([]);
+      const [isOpen, setIsOpen] = useState(false);
+      const filter = <AccountFilter tree={tree} selected={selected} onChange={setSelected} isOpen={isOpen} onOpenChange={setIsOpen} />;
+      return selected.length === 0 ? (
+        <EuiFilterGroup>{filter}</EuiFilterGroup>
+      ) : (
+        <section data-test-subj="second">
+          <EuiFilterGroup>{filter}</EuiFilterGroup>
+        </section>
+      );
+    }
+    renderWithEui(<Moving />);
+    await userEvent.click(button());
+    fireEvent.click(option('Sparkonto'));
+    expect(button().closest('[data-test-subj="second"]')).not.toBeNull();
+    expect(button()).toHaveAttribute('aria-expanded', 'true');
+    expect(option('Sparkonto')).toHaveAttribute('aria-checked', 'true');
+    // The button closes the popover through the state of the page.
+    await userEvent.click(button());
+    await waitFor(() => expect(screen.queryByRole('listbox', { name: 'Konto' })).not.toBeInTheDocument());
   });
 
   it('removes the selection with "Alle Konten anzeigen", which is not active without a selection', async () => {

@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import { accountTree, entriesOfNode, findNode } from './accountTree';
 import {
+  IST_HASH,
   SELECTION_ID,
+  accountInHash,
   accountOptions,
+  accountsOfHash,
   accountsOfParam,
-  accountsParam,
+  queryOf,
   selectedNodes,
   selectionKind,
   selectionName,
   selectionNode,
+  selectionNoun,
   toggleAccount,
+  withAccounts,
 } from './accountSelection';
 
 const demo = demoHousehold();
@@ -24,13 +29,45 @@ describe('the parameter `konto` (spec #459, D7)', () => {
     expect(accountsOfParam('')).toEqual([]);
   });
 
-  it('writes the names with a comma, and nothing for an empty selection', () => {
-    expect(accountsParam(['Assets:Bank:Giro', 'Expenses:Wohnen'])).toBe('Assets:Bank:Giro,Expenses:Wohnen');
-    expect(accountsParam([])).toBe('');
+  it('reads the accounts of the hash', () => {
+    expect(accountsOfHash('?konto=Assets:Bank:Giro,Expenses:Wohnen&q=miete')).toEqual(['Assets:Bank:Giro', 'Expenses:Wohnen']);
+    expect(accountsOfHash('?konto=Assets%3ABank%3AGiro')).toEqual(['Assets:Bank:Giro']);
+    expect(accountsOfHash('?q=miete')).toEqual([]);
+    expect(accountsOfHash(undefined)).toEqual([]);
+  });
+
+  it('reads the query of the rest of a hash', () => {
+    expect(queryOf('?von=2026-07&bis=2026-12')).toBe('?von=2026-07&bis=2026-12');
+    expect(queryOf('Assets:Bank:Giro?q=miete')).toBe('?q=miete');
+    expect(queryOf('Assets:Bank:Giro')).toBe('');
+    expect(queryOf(undefined)).toBe('');
+  });
+
+  it('writes the accounts as the last parameter, readable, and keeps each other parameter', () => {
+    expect(IST_HASH).toBe('#konten/ist');
+    expect(withAccounts(IST_HASH, ['Assets:Bank:Giro'])).toBe('#konten/ist?konto=Assets:Bank:Giro');
+    expect(withAccounts('#konten/ist?von=2026-07&bis=2026-12&q=miete', ['Assets:Bank:Giro', 'Expenses:Wohnen'])).toBe(
+      '#konten/ist?von=2026-07&bis=2026-12&q=miete&konto=Assets:Bank:Giro,Expenses:Wohnen',
+    );
+    expect(withAccounts('#konten/ist?konto=Assets:Depot&q=miete', [])).toBe('#konten/ist?q=miete');
+    expect(withAccounts(IST_HASH, [])).toBe('#konten/ist');
+  });
+
+  it('keeps the colons of an account in an address and encodes each other special character', () => {
+    expect(accountInHash('Assets:Bank:Giro')).toBe('Assets:Bank:Giro');
+    expect(accountInHash('Expenses:Essen & Trinken')).toBe('Expenses:Essen%20%26%20Trinken');
   });
 
   it('ignores a name that the book does not have', () => {
     expect(selectedNodes(tree, ['Assets:Bank:Giro', 'Assets:Nichts', '<script>']).map((row) => row.id)).toEqual(['Assets:Bank:Giro']);
+  });
+
+  it('ignores a row below another selected row, in each order: a selected parent includes it (D6)', () => {
+    expect(selectedNodes(tree, ['Assets:Bank', 'Assets:Bank:Giro']).map((row) => row.id)).toEqual(['Assets:Bank']);
+    expect(selectedNodes(tree, ['Assets:Bank:Giro', 'Assets:Depot', 'Assets:Bank']).map((row) => row.id)).toEqual(['Assets:Depot', 'Assets:Bank']);
+    expect(selectedNodes(tree, ['Expenses:Wohnen:Miete', 'Expenses', 'Assets:Bank:Giro']).map((row) => row.id)).toEqual(['Expenses', 'Assets:Bank:Giro']);
+    // Two rows below the same parent stay.
+    expect(selectedNodes(tree, ['Assets:Bank:Giro', 'Assets:Sparkonto']).map((row) => row.id)).toEqual(['Assets:Bank:Giro', 'Assets:Sparkonto']);
   });
 
   it('ignores the names of the two groups', () => {
@@ -85,6 +122,9 @@ describe('the row that stands for a selection (D9, D10)', () => {
     expect(selectionName(accounts)).toBe('2 Konten');
     expect(selectionName(categories)).toBe('2 Kategorien');
     expect(selectionName([...accounts, categories[0]])).toBe('3 Konten und Kategorien');
+    expect(selectionNoun(accounts)).toBe('Konten');
+    expect(selectionNoun(categories)).toBe('Kategorien');
+    expect(selectionNoun([accounts[0], categories[0]])).toBe('Konten und Kategorien');
     expect(selectionNode(categories)!.isCategory).toBe(true);
     expect(selectionNode([accounts[0], categories[0]])!.isCategory).toBe(false);
   });
@@ -94,13 +134,13 @@ describe('the rows of the list of the filter (D5)', () => {
   const options = accountOptions(tree);
 
   it('has a label for each group and the path of each row below it, in the order of the tree', () => {
-    expect(options[0]).toEqual({ label: 'Konten', isGroupLabel: true });
+    expect(options[0]).toEqual({ label: 'Konten' });
     const labels = options.map((option) => option.label);
     expect(labels).toContain('Bank › Giro');
     expect(labels).toContain('Kategorien');
     expect(labels.indexOf('Bank')).toBeLessThan(labels.indexOf('Bank › Giro'));
     expect(labels.indexOf('Konten')).toBeLessThan(labels.indexOf('Kategorien'));
-    expect(options.find((option) => option.label === 'Bank › Giro')?.id).toBe('Assets:Bank:Giro');
+    expect(options.find((option) => option.label === 'Bank › Giro')?.node?.id).toBe('Assets:Bank:Giro');
   });
 
   it('has each closed account, also without a balance', () => {
@@ -109,6 +149,8 @@ describe('the rows of the list of the filter (D5)', () => {
   });
 
   it('has no row for a group', () => {
-    expect(options.filter((option) => !option.isGroupLabel).every((option) => option.id !== 'Konten' && option.id !== 'Kategorien')).toBe(true);
+    expect(options.every((option) => option.node === undefined || !option.node.isGroup)).toBe(true);
+    // A group is a label without a row.
+    expect(options.filter((option) => option.node === undefined).map((option) => option.label)).toEqual(['Konten', 'Kategorien']);
   });
 });

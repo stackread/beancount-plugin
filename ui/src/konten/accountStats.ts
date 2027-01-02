@@ -33,17 +33,24 @@ export function statsOfNode(entries: readonly Entry[], node: AccountNode): Accou
   };
 }
 
-/** The numbers of each row of the tree, by the id of the row. */
-export function accountStats(tree: readonly AccountNode[], entries: readonly Entry[], stats = new Map<string, AccountStats>()): Map<string, AccountStats> {
-  for (const node of tree) {
-    stats.set(node.id, statsOfNode(entries, node));
-    accountStats(node.children, entries, stats);
-  }
+/** The numbers of each row of the tree and of each row below it, by the id of the row. */
+export function statsOfTree(tree: readonly AccountNode[], entries: readonly Entry[]): Map<string, AccountStats> {
+  const stats = new Map<string, AccountStats>();
+  const add = (nodes: readonly AccountNode[]) => {
+    for (const node of nodes) {
+      stats.set(node.id, statsOfNode(entries, node));
+      add(node.children);
+    }
+  };
+  add(tree);
   return stats;
 }
 
-/** The year of the newest entry of a row, of each type, or `undefined` without an entry. */
-export function newestEntryYear(entries: readonly Entry[], node: AccountNode): string | undefined {
-  const own = entriesOfNode(entries, node);
-  return own.length > 0 ? own[own.length - 1].date.slice(0, 4) : undefined;
+/**
+ * The year of the newest entry of a list of entries, of each type, or `undefined` for an empty
+ * list. Give the entries of a row (`entriesOfNode()`) or of a book: they are in the order of
+ * their dates.
+ */
+export function newestEntryYear(entries: readonly Entry[]): string | undefined {
+  return entries.length > 0 ? entries[entries.length - 1].date.slice(0, 4) : undefined;
 }

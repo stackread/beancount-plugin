@@ -83,7 +83,7 @@ export type Units = ReportUnits;
  * the sign of the book (as a posting); it is `null` when a position has no price. `units` has
  * each position that is not in euro. `monthEnds` has the balance at the end of each month, from
  * the month of the first posting to the month of `today`; a category has an empty list
- * (spec #456). The chart of the page "Kontenplan" reads it.
+ * (spec #456). The chart of the page "Ist" reads it.
  */
 export type BookAccount = ReportAccount;
 

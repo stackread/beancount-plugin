@@ -7,7 +7,17 @@ import { TERMS, tooltipText } from '../help/terms';
 import { euiI18nMapping } from '../i18n';
 import { renderWithEui } from '../test/renderWithEui';
 import { expectDataNote } from '../test/dataNote';
-import { TreeTable, ancestorIds, columnText, visibleRows, type TreeTableColumn, type TreeTableProps, type TreeTableRow } from './TreeTable';
+import {
+  RESERVED_COLUMN_KEYS,
+  TreeTable,
+  ancestorIds,
+  checkColumnKeys,
+  columnText,
+  visibleRows,
+  type TreeTableColumn,
+  type TreeTableProps,
+  type TreeTableRow,
+} from './TreeTable';
 
 const rows: TreeTableRow[] = [
   {
@@ -498,5 +508,13 @@ describe('TreeTable: optional columns (PT-17, spec #459 D19)', () => {
     expect(columnText(date, '2026-12-07')).toBe('07.12.2026');
     expect(columnText(number, null)).toBe('');
     expect(columnText(date, undefined)).toBe('');
+  });
+
+  it.each(RESERVED_COLUMN_KEYS)('throws an error for a column with the key "%s" of a fixed field of a row', (key) => {
+    expect(RESERVED_COLUMN_KEYS).toEqual(['id', 'name', 'amount']);
+    const clash: TreeTableColumn[] = [columns[0], { key, title: 'Wert', type: 'number' }];
+    expect(() => checkColumnKeys(clash)).toThrow(`The column "Wert" of TreeTable has the key "${key}".`);
+    expect(() => renderTree({ rows: withValues, columns: clash })).toThrow(/give the column a different key/);
+    expect(() => checkColumnKeys(columns)).not.toThrow();
   });
 });

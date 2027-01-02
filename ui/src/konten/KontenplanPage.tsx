@@ -38,14 +38,14 @@ import { AccountToken } from '../tree/accountToken';
 import { SearchTree, type SearchTreeProps } from '../tree/SearchTree';
 import type { TreeTableColumn, TreeTableRow } from '../tree/TreeTable';
 import { AccountDetails } from './AccountDetails';
-import { accountStats, type AccountStats } from './accountStats';
-import { accountTree, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
+import { accountInHash } from './accountSelection';
+import { statsOfTree, type AccountStats } from './accountStats';
+import { accountTree, CLOSED_LABEL, findNode, hasClosed, runningYear, shownTree, type AccountNode } from './accountTree';
 
 export const KONTENPLAN_HASH = '#konten/kontenplan';
 export const KONTENPLAN_TITLE = 'Kontenplan';
 export const KONTENPLAN_DESCRIPTION = 'Alle Konten und Kategorien des Haushaltsbuchs mit ihrem Saldo und ihren Buchungen.';
 export const SHOW_CLOSED = 'Geschlossene Konten anzeigen';
-export const CLOSED_BADGE = 'Geschlossen';
 
 /** The parameter of the address with the search text of the tree (PG-3). */
 const TREE_SEARCH_PARAM = 'baum';
@@ -53,19 +53,20 @@ const TREE_SEARCH_PARAM = 'baum';
 /** The empty state of a book without accounts (ST-2, "Action only in the chat"; L-22). */
 export const NO_ACCOUNTS = { title: 'Noch keine Konten', before: 'Ein Konto legst du im Chat mit ', command: '/beancount:onboarding', after: ' an.' };
 
-/** The help of the column "Buchungen" (H-4, H-6): one sentence that starts with the term. */
-export const BOOKINGS_HELP = 'Buchungen: die Anzahl der Buchungen des Kontos und seiner Unterkonten in allen Jahren.';
-
-/** The optional columns of the tree (D13). Each one is a field of the search (H-28). */
+/**
+ * The optional columns of the tree (D13). Each one is a field of the search (H-28). H-4, H-6: the
+ * help of "Buchungen" is one sentence that starts with the term. The definition is in
+ * src/help/terms.ts.
+ */
 export const KONTENPLAN_COLUMNS: TreeTableColumn[] = [
-  { key: 'count', title: 'Buchungen', type: 'number', help: BOOKINGS_HELP },
+  { key: 'count', title: TERMS.bookingsOfAccount.term, type: 'number', help: tooltipText(TERMS.bookingsOfAccount) },
   { key: 'first', title: 'Erste Buchung', type: 'date', searchName: 'erste' },
   { key: 'last', title: 'Letzte Buchung', type: 'date', searchName: 'letzte' },
 ];
 
 /** The hash of a row: the account stays readable, "#konten/kontenplan/Assets:Bank:Giro". */
 export function kontenplanHash(id?: string): string {
-  return id === undefined ? KONTENPLAN_HASH : `${KONTENPLAN_HASH}/${encodeURIComponent(id).replace(/%3A/gi, ':')}`;
+  return id === undefined ? KONTENPLAN_HASH : `${KONTENPLAN_HASH}/${accountInHash(id)}`;
 }
 
 /** "Assets:Bank:Giro?q=miete" → "Assets:Bank:Giro". Without a row: `undefined`. */
@@ -111,7 +112,7 @@ export function treeRows(nodes: readonly AccountNode[], stats: ReadonlyMap<strin
       amount: node.amount,
       amountNotes: node.units.map((unit) => formatUnits(unit.amount, unit.currency)),
       token: node.tokenType ? <AccountToken type={node.tokenType} inUnits={node.units.length > 0} closed={node.closed} /> : undefined,
-      badge: node.closed ? CLOSED_BADGE : undefined,
+      badge: node.closed ? CLOSED_LABEL : undefined,
       values: stat ? { count: stat.count, first: stat.first, last: stat.last } : undefined,
       children: node.children.length > 0 ? treeRows(node.children, stats) : undefined,
     };
@@ -173,7 +174,7 @@ export function KontenplanPage({ subPath }: KontenplanPageProps) {
     () => (book ? accountTree({ accounts: book.accounts, entries: book.entries, categories: book.categories, today: book.today }) : []),
     [book],
   );
-  const stats = useMemo(() => (book ? accountStats(tree, book.entries) : new Map<string, AccountStats>()), [book, tree]);
+  const stats = useMemo(() => (book ? statsOfTree(tree, book.entries) : new Map<string, AccountStats>()), [book, tree]);
   const openId = selectedIdOf(subPath);
   const found = openId === undefined ? undefined : findNode(tree, openId);
   // D14, D15: the address of a group shows the page without details.

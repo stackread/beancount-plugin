@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../demo/haushalt';
 import { isAccountOrBelow } from '../report/entries';
 import type { BookAccount, Entry } from '../report/types';
-import { accountStats, bookingsOfNode, newestEntryYear, statsOfNode } from './accountStats';
-import { accountTree, findNode, type AccountNode } from './accountTree';
+import { bookingsOfNode, newestEntryYear, statsOfNode, statsOfTree } from './accountStats';
+import { accountTree, entriesOfNode, findNode, type AccountNode } from './accountTree';
 
 const account = (name: string, type: BookAccount['type'], close: string | null = null): BookAccount => ({
   account: name,
@@ -73,7 +73,7 @@ describe('bookingsOfNode', () => {
   });
 });
 
-describe('statsOfNode and accountStats', () => {
+describe('statsOfNode and statsOfTree', () => {
   it('counts the bookings of all years and gives the dates of the oldest and of the newest one', () => {
     expect(statsOfNode(entries, node('Assets:Bank:Giro'))).toEqual({ count: 3, first: '2024-03-05', last: '2026-02-03' });
     expect(statsOfNode(entries, node('Assets:Bank:Sparbuch'))).toEqual({ count: 1, first: '2025-06-10', last: '2025-06-10' });
@@ -87,19 +87,19 @@ describe('statsOfNode and accountStats', () => {
   });
 
   it('has the numbers of each row of the tree, by the id of the row', () => {
-    const stats = accountStats(tree, entries);
+    const stats = statsOfTree(tree, entries);
     const ids = (nodes: readonly AccountNode[]): string[] => nodes.flatMap((item) => [item.id, ...ids(item.children)]);
     expect([...stats.keys()].sort()).toEqual(ids(tree).sort());
     expect(stats.get('Konten')).toEqual({ count: 4, first: '2024-03-05', last: '2026-02-03' });
     expect(stats.get('Assets:Bank')).toEqual(statsOfNode(entries, node('Assets:Bank')));
     expect(stats.get('Expenses:Auto')).toEqual({ count: 1, first: '2025-12-31', last: '2025-12-31' });
-    expect(accountStats([], entries).size).toBe(0);
+    expect(statsOfTree([], entries).size).toBe(0);
   });
 
   it('agrees with a count over the entries of the demo book, for each account and category', () => {
     const demo = demoHousehold();
     const demoTree = accountTree({ accounts: demo.accounts, entries: demo.entries, categories: demo.categories, today: demo.today });
-    const stats = accountStats(demoTree, demo.entries);
+    const stats = statsOfTree(demoTree, demo.entries);
     for (const item of demo.accounts) {
       const bookings = demo.entries.filter((one) => one.type === 'transaction' && one.postings.some((posting) => isAccountOrBelow(posting.account, item.account)));
       expect(stats.get(item.account), item.account).toEqual({
@@ -114,16 +114,16 @@ describe('statsOfNode and accountStats', () => {
 describe('newestEntryYear', () => {
   it('gives the year of the newest entry of each type', () => {
     // The note of 2026 is the newest entry of "Kredit". Its newest booking is of 2025.
-    expect(newestEntryYear(entries, node('Liabilities:Kredit'))).toBe('2026');
-    expect(newestEntryYear(entries, node('Expenses:Auto'))).toBe('2025');
-    expect(newestEntryYear(entries, node('Assets:Bank'))).toBe('2026');
+    expect(newestEntryYear(entriesOfNode(entries, node('Liabilities:Kredit')))).toBe('2026');
+    expect(newestEntryYear(entriesOfNode(entries, node('Expenses:Auto')))).toBe('2025');
+    expect(newestEntryYear(entriesOfNode(entries, node('Assets:Bank')))).toBe('2026');
     // An `open` entry is an entry.
-    expect(newestEntryYear(entries, node('Assets:Bargeld'))).toBe('2024');
-    expect(newestEntryYear(entries, node('Assets:Bank:Sparbuch'))).toBe('2025');
+    expect(newestEntryYear(entriesOfNode(entries, node('Assets:Bargeld')))).toBe('2024');
+    expect(newestEntryYear(entriesOfNode(entries, node('Assets:Bank:Sparbuch')))).toBe('2025');
   });
 
   it('gives `undefined` for a row without an entry', () => {
-    expect(newestEntryYear([], node('Assets:Bank:Giro'))).toBeUndefined();
-    expect(newestEntryYear(entries.filter((item) => item.type !== 'transaction'), node('Expenses:Auto'))).toBeUndefined();
+    expect(newestEntryYear(entriesOfNode([], node('Assets:Bank:Giro')))).toBeUndefined();
+    expect(newestEntryYear(entriesOfNode(entries.filter((item) => item.type !== 'transaction'), node('Expenses:Auto')))).toBeUndefined();
   });
 });
