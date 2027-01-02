@@ -125,7 +125,7 @@ describe('OverviewView: the tabs "Monate" and "Zeitraum" (D2, D3, D18)', () => {
     }
   });
 
-  it('has these buttons on each tab: the period, the filters and the group buttons; on "Zeitraum" also the help icons', () => {
+  it('has these buttons on each tab: the period, the filters and the group buttons; on "Monate" also the views, on "Zeitraum" the help icons', () => {
     const buttons = () => screen.getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'));
     const { unmount } = renderWithEui(<OverviewView data={demo()} today="2026-12-07" />);
     expect(buttons()).toEqual([
@@ -133,6 +133,10 @@ describe('OverviewView: the tabs "Monate" and "Zeitraum" (D2, D3, D18)', () => {
       'Über Budget (3)',
       'Ohne Budget',
       'Gruppe4',
+      // Ticket #729: the button group "Werte der Tabelle", only on the tab "Monate".
+      'Gebucht',
+      'Budget',
+      'Unterschied zum Budget',
       'Gruppe Einnahmen einklappen',
       'Gruppe Fixkosten einklappen',
       'Gruppe Variabel einklappen',

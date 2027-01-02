@@ -1,11 +1,22 @@
 // Tests of the month table of the pages "Budget > Übersicht" and "Budget > Forecast" (spec #454:
-// D4, D5, D14 to D17): the title of a month column and the configuration of the table.
+// D4, D5, D14 to D17): the title of a month column and the configuration of the table. Ticket #729:
+// the 3 views of each page (D6, D17), their cells and sums (D14, D15) and the text line (D21).
 import { describe, expect, it } from 'vitest';
 import { NBSP } from '../format';
 import type { Book, Category, Transaction } from '../report/types';
-import { forecastRows, type ForecastPlan } from './forecast';
-import { periodRows } from './model';
-import { BOOKED_VIEW, FORECAST_VIEW, monthColumnTitle, monthTable, wholeEuros } from './overview';
+import { forecastBudgetMonths, forecastRows, type ForecastPlan } from './forecast';
+import { budgetMonths, periodRows } from './model';
+import {
+  BOOKED_VIEW,
+  FORECAST_VIEW,
+  forecastMonthViews,
+  monthColumnTitle,
+  monthTable,
+  overviewMonthViews,
+  VALUES_LEGEND,
+  wholeEuros,
+} from './overview';
+import { TABLE_VALUES } from './search';
 
 const zero = (): number[] => Array<number>(12).fill(0);
 const category = (label: string, group: Category['group'], kind: Category['kind'] = 'expense', budget = zero()): Category => ({
@@ -203,5 +214,157 @@ describe('monthTable: the view "Forecast" (D17)', () => {
     expect(rows[0].forecast).toBe(3710);
     expect(rows[0].booked).toBe(1810);
     expect(monthTable(rows, period, FORECAST_VIEW)!.footer).toEqual({ name: 'Summe Ausgaben', sums: [900, 910, 950, 950, 3710] });
+  });
+});
+
+describe('the views of the month table of "Übersicht" (D6, D14, D15, D21)', () => {
+  const budget = (...first: number[]): number[] => [...first, ...Array<number>(12 - first.length).fill(0)];
+  // Jänner and Februar have budget entries. März has none: it is no budget month.
+  const categories = [
+    category('Gehalt', 'Einnahmen', 'income', budget(2000, 2000)),
+    category('Miete', 'Fixkosten', 'expense', budget(900, 900)),
+    category('Strom', 'Fixkosten', 'expense', budget(80)),
+    category('Lebensmittel', 'Variabel'),
+  ];
+  const transactions = [
+    booking('2026-01-28', 'Gehalt', 2000, true),
+    booking('2026-02-28', 'Gehalt', 1900, true),
+    booking('2026-01-03', 'Miete', 1020),
+    booking('2026-02-03', 'Miete', 820),
+    booking('2026-03-03', 'Miete', 900),
+    booking('2026-02-05', 'Lebensmittel', 50),
+    booking('2026-03-05', 'Lebensmittel', 30),
+  ];
+  const books = [book(categories, transactions)];
+  const views = overviewMonthViews(budgetMonths(books, Q1));
+  const config = (values: (typeof TABLE_VALUES)[number]) => monthTable(periodRows(books, Q1), Q1, views[values])!;
+  const row = (values: (typeof TABLE_VALUES)[number], name: string) =>
+    config(values)
+      .groups.flatMap((group) => group.rows)
+      .find((item) => item.name === name)!;
+  const group = (values: (typeof TABLE_VALUES)[number], name: string) => config(values).groups.find((item) => item.name === name)!;
+
+  it('has the legend "Werte der Tabelle" and 3 views in the order "Gebucht", "Budget", "Unterschied zum Budget"', () => {
+    expect(VALUES_LEGEND).toBe('Werte der Tabelle');
+    expect(TABLE_VALUES.map((id) => views[id].label)).toEqual(['Gebucht', 'Budget', 'Unterschied zum Budget']);
+    expect(views.standard).toBe(BOOKED_VIEW);
+  });
+
+  it('names the view and the period in the caption', () => {
+    expect(TABLE_VALUES.map((id) => config(id).title)).toEqual([
+      'Gebuchte Beträge nach Kategorie und Monat, Jänner–März 2026',
+      'Budget nach Kategorie und Monat, Jänner–März 2026',
+      'Unterschied zum Budget nach Kategorie und Monat, Jänner–März 2026',
+    ]);
+  });
+
+  it('shows in "Budget" the budget of each month, no value for the budget 0, and the budget of the period', () => {
+    expect(row('budget', 'Miete').values).toEqual([900, 900, null, 1800]);
+    expect(row('budget', 'Strom').values).toEqual([80, null, null, 80]);
+    expect(row('budget', 'Gehalt').values).toEqual([2000, 2000, null, 4000]);
+    expect(row('budget', 'Lebensmittel').values).toEqual([null, null, null, 0]);
+    expect(group('budget', 'Fixkosten').sums).toEqual([980, 900, null, 1880]);
+    expect(config('budget').footer?.sums).toEqual([980, 900, null, 1880]);
+    expect(config('budget').columns.every((column) => column.format === 'amount')).toBe(true);
+  });
+
+  it('shows in "Unterschied zum Budget" booked minus budget with a sign, for income and for expenses', () => {
+    expect(config('unterschied').columns.every((column) => column.format === 'signed')).toBe(true);
+    // An expense category over its budget in Jänner: "+". Under its budget in Februar: "−".
+    expect(row('unterschied', 'Miete').values.slice(0, 2)).toEqual([120, -80]);
+    // Income: 2.000 − 2.000 is "±0 €", 1.900 − 2.000 is "−100 €".
+    expect(row('unterschied', 'Gehalt').values.slice(0, 2)).toEqual([0, -100]);
+  });
+
+  it('shows no difference in a month that is no budget month, and in a budget month with both amounts 0 (D14)', () => {
+    // März is no budget month: empty, also with a booked amount.
+    expect(row('unterschied', 'Miete').values[2]).toBeNull();
+    expect(row('unterschied', 'Lebensmittel').values[2]).toBeNull();
+    // Februar is a budget month: "Strom" has no budget and no booking in it.
+    expect(row('unterschied', 'Strom').values.slice(0, 3)).toEqual([-80, null, null]);
+    // A budget month with one amount that is not 0 shows the difference.
+    expect(row('unterschied', 'Lebensmittel').values.slice(0, 2)).toEqual([null, 50]);
+  });
+
+  it('gives "Summe" of the difference the booked amount of the budget months minus the budget (D15)', () => {
+    // Miete: 1.020 + 820 − 1.800. The 900 € of März do not count. "Übrig" is 1.800 − 2.740 = −940.
+    expect(row('unterschied', 'Miete').values[3]).toBe(40);
+    expect(row('unterschied', 'Gehalt').values[3]).toBe(-100);
+    expect(row('unterschied', 'Strom').values[3]).toBe(-80);
+    expect(row('unterschied', 'Lebensmittel').values[3]).toBe(50);
+    expect(periodRows(books, Q1).find((item) => item.label === 'Miete')!.rest).toBe(-940);
+  });
+
+  it('is "Summe" of the first view minus "Summe" of "Budget" when each month is a budget month', () => {
+    const period = { from: '2026-01', to: '2026-02' };
+    const all = overviewMonthViews(budgetMonths(books, period));
+    const sums = (values: (typeof TABLE_VALUES)[number]) =>
+      monthTable(periodRows(books, period), period, all[values])!.groups.flatMap((item) => item.rows.map((category) => category.values[2]!));
+    expect(sums('unterschied')).toEqual(sums('standard').map((booked, index) => booked - sums('budget')[index]));
+    expect(sums('unterschied')).toEqual([-100, 40, -80, 50]);
+  });
+
+  it('adds the cells of a column in a group row and in the footer, and gives no value to a column without a value', () => {
+    expect(group('unterschied', 'Fixkosten').sums).toEqual([40, -80, null, -40]);
+    expect(group('unterschied', 'Einnahmen').sums).toEqual([0, -100, null, -100]);
+    expect(config('unterschied').footer).toEqual({ name: 'Summe Ausgaben', sums: [40, -30, null, 10] });
+  });
+
+  it('shows 0 for a difference that is not 0 and rounds to 0, and for equal amounts', () => {
+    const data = [book([category('Miete', 'Fixkosten', 'expense', budget(900, 900))], [booking('2026-01-03', 'Miete', 900.4), booking('2026-02-03', 'Miete', 900)])];
+    const table = monthTable(periodRows(data, Q1), Q1, overviewMonthViews(budgetMonths(data, Q1)).unterschied)!;
+    expect(table.groups[0].rows[0].values).toEqual([0, 0, null, 0]);
+    expect(table.groups[0].rows[0].values.some((value) => Object.is(value, -0))).toBe(false);
+  });
+
+  it('has the text line of the direction only in the view "Unterschied zum Budget" (D21)', () => {
+    expect(views.unterschied.note).toBe('Unterschied zum Budget: gebucht minus Budget. Ein Wert mit „+“ liegt über dem Budget.');
+    expect(views.standard.note).toBeUndefined();
+    expect(views.budget.note).toBeUndefined();
+  });
+});
+
+describe('the views of the month table of "Forecast" (D17, D21)', () => {
+  // The plan covers März and April. The running month is März: 1.000 € are booked, above the plan.
+  const plan: ForecastPlan = {
+    first_month: '2026-03',
+    goal_month: '2026-04',
+    amounts: { 'Expenses:Miete': { '2026-03': '950.00', '2026-04': '950.00' } },
+  };
+  const data = [
+    book(
+      [category('Miete', 'Fixkosten')],
+      [booking('2026-01-03', 'Miete', 900), booking('2026-02-03', 'Miete', 910), booking('2026-03-03', 'Miete', 1000)],
+      2026,
+      '2026-03-10',
+    ),
+  ];
+  const period = { from: '2026-01', to: '2026-04' };
+  const rows = forecastRows(data, plan, period, '2026-03');
+  const views = forecastMonthViews(forecastBudgetMonths(data, plan, period));
+  const values = (id: (typeof TABLE_VALUES)[number]) => monthTable(rows, period, views[id])!.groups[0].rows[0].values;
+
+  it('has 3 views in the order "Forecast", "Budget", "Unterschied zum Budget"', () => {
+    expect(TABLE_VALUES.map((id) => views[id].label)).toEqual(['Forecast', 'Budget', 'Unterschied zum Budget']);
+    expect(views.standard).toBe(FORECAST_VIEW);
+    expect(TABLE_VALUES.map((id) => monthTable(rows, period, views[id])!.title)).toEqual([
+      'Forecast nach Kategorie und Monat, Jänner–April 2026',
+      'Budget nach Kategorie und Monat, Jänner–April 2026',
+      'Unterschied zum Budget nach Kategorie und Monat, Jänner–April 2026',
+    ]);
+  });
+
+  it('shows the forecast, the budget of the plan, and forecast minus budget in the months of the plan', () => {
+    expect(values('standard')).toEqual([900, 910, 1000, 950, 3760]);
+    expect(values('budget')).toEqual([null, null, 950, 950, 1900]);
+    // Jänner and Februar are no budget months. "Summe": 1.000 + 950 − 1.900.
+    expect(values('unterschied')).toEqual([null, null, 50, 0, 50]);
+    expect(monthTable(rows, period, views.unterschied)!.footer?.sums).toEqual([null, null, 50, 0, 50]);
+  });
+
+  it('has the text line of the direction with "Forecast minus Budget"', () => {
+    expect(views.unterschied.note).toBe('Unterschied zum Budget: Forecast minus Budget. Ein Wert mit „+“ liegt über dem Budget.');
+    expect(views.standard.note).toBeUndefined();
+    expect(views.budget.note).toBeUndefined();
   });
 });

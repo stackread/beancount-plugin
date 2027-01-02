@@ -55,6 +55,18 @@
 // Notes" of spec #454): components/containers/tabs/ (EuiTabs of size "m" with EuiTab children;
 // `href` for primary page content, on only one set of tabs of a page; the selected tab follows
 // the address; the arrow keys move between the tabs).
+// The values of the month table (ticket #729 of spec #454): D3, D6 and D17 (on the tab "Monate", a
+// button group with the legend "Werte der Tabelle" selects one of the 3 views of the page; it is
+// below the toolbar and above the count line, so that the count line stays directly above the
+// table, TB-2), D7 (a period without a budget month has no button group and shows the first view,
+// also with another view in the hash), D18 and PG-3 (the view is in the hash: "werte=budget",
+// "werte=unterschied"; a change replaces the hash without an entry in the browser history, and
+// the page keeps the view as a state, as the search text), D21 and H-35 (the view "Unterschied zum
+// Budget" has a text line below the table: `DataNote`), CR-4 and PG-12 (each button is a stop of
+// the Tab key, and the selected view has `aria-pressed`). EUI page (read January 2027, CR-15):
+// components/navigation/buttons/group/ (children API, as src/report/YearGridTab.tsx:
+// `variant="selection"`, `type="single"`, `legend`, one EuiButton child with an id that is unique
+// on the page, `idSelected`, `onChange(id)`; no deprecated `options`, `color` or `name`).
 // The states (ticket #206): V5 and V20 (a period without budget months shows only the booked
 // amounts: no status, no toggles and a search with only the fields that show), F-11 (the text line under the tables names the budget months when only some months have
 // budget entries). EUI pages (read December 2026, CR-15):
@@ -94,6 +106,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EuiButton,
+  EuiButtonGroup,
   EuiCallOut,
   EuiContext,
   EuiDescriptionList,
@@ -150,16 +163,17 @@ import { actualRanges, parsePeriod, samePeriod, type PeriodRange } from './perio
 import { PeriodControl } from './PeriodControl';
 import { forecastChartConfig, overviewChartConfig } from './overviewChart';
 import {
-  BOOKED_VIEW,
   budgetMonthsText,
   bookedUntilText,
   FORECAST_HASH,
   FORECAST_TABS_LABEL,
   FORECAST_TITLE,
-  FORECAST_VIEW,
+  forecastMonthViews,
   forecastTables,
   monthTable,
   OVERVIEW_TABS_LABEL,
+  overviewMonthViews,
+  VALUES_LEGEND,
   LAST_BOOKING_IMPORT_TEXT,
   LAST_BOOKING_LABEL,
   LAST_BOOKING_TITLE,
@@ -177,6 +191,7 @@ import {
   periodText,
   periodWithoutBudgetText,
   VIEW_ACTIVE_PLAN,
+  type MonthTableView,
   type OverviewTables,
 } from './overview';
 import {
@@ -190,20 +205,23 @@ import {
   parseTab,
   parseViewState,
   periodViewQuery,
+  TABLE_VALUES,
   tabQuery,
   viewQuery,
   type BudgetTab,
+  type TableValues,
   type ViewState,
 } from './search';
 
 /** The props of both pages. Each page needs a `BookDataProvider`. */
 export interface BudgetPageProps {
-  /** The query of the hash: "?von=2026-01&bis=2026-12&q=…&zu=…&tab=zeitraum" (PG-3). */
+  /** The query of the hash: "?von=2026-01&bis=2026-12&q=…&zu=…&tab=zeitraum&werte=budget" (PG-3). */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
   /**
-   * Called with the new hash after each change of the search or of a collapsed group. Default:
+   * Called with the new hash after each change of the search, of a collapsed group or of the view
+   * of the month table. Default:
    * it replaces the hash without an entry in the browser history and without a "hashchange".
    */
   onReplace?: (hash: string) => void;
@@ -318,12 +336,13 @@ export interface OverviewViewProps {
   plan?: ActivePlan | null;
   /**
    * The query of the hash: the period "?von=2026-01&bis=2026-12" (without it: the running year),
-   * the search "q", the collapsed groups "zu" and the tab "tab=zeitraum" (without it: "Monate").
+   * the search "q", the collapsed groups "zu", the tab "tab=zeitraum" (without it: "Monate") and
+   * the view of the month table "werte=budget" or "werte=unterschied" (without it: the first view).
    */
   subPath?: string;
   /** Called with the new hash when the user selects a period. Default: it sets `location.hash`. */
   onNavigate?: (hash: string) => void;
-  /** Called with the new hash after a change of the search or of a group. Default: `history.replaceState`. */
+  /** Called with the new hash after a change of the search, of a group or of the view. Default: `history.replaceState`. */
   onReplace?: (hash: string) => void;
   /** The date of today as "2026-12-14" (Q16). Default: the date of the browser. */
   today?: string;
@@ -334,7 +353,7 @@ export interface ForecastViewProps extends Omit<OverviewViewProps, 'plan'> {
   plan: ActivePlan;
 }
 
-/** The search text, the collapsed groups and the tab of the hash, and the changes of them (PG-3). */
+/** The search text, the collapsed groups, the view of the month table and the tab of the hash, and the changes of them (PG-3). */
 function useViewState(
   base: string,
   subPath: string | undefined,
@@ -346,7 +365,7 @@ function useViewState(
   // `subPath`.
   const [view, setView] = useState<ViewState & { subPath?: string }>(() => ({ subPath, ...parseViewState(subPath) }));
   if (view.subPath !== subPath) setView({ subPath, ...parseViewState(subPath) });
-  const { query, collapsed } = view;
+  const { query, collapsed, values } = view;
   const changeView = (next: ViewState) => {
     setView({ subPath, ...next });
     onReplace(`${base}${viewQuery(next, subPath)}`);
@@ -357,17 +376,20 @@ function useViewState(
     // Spec #454, D18: the tab is only in the hash. A click on a tab is a link with an entry in the
     // browser history, so the page gets the new `subPath` from the app.
     tab: parseTab(subPath),
-    // The link of a tab has the current search text and groups, also after a change that only
-    // replaced the hash: the page has no new `subPath` then (D10, D18).
+    // D18: the view of the month table. A change replaces the hash, as the search does.
+    values,
+    changeValues: (next: TableValues) => changeView({ query, collapsed, values: next }),
+    // The link of a tab has the current search text, groups and view, also after a change that
+    // only replaced the hash: the page has no new `subPath` then (D10, D18).
     tabHref: (tab: BudgetTab) => `${base}${tabQuery(tab, viewQuery(view, subPath))}`,
-    changeQuery: (next: string) => changeView({ query: next, collapsed }),
+    changeQuery: (next: string) => changeView({ query: next, collapsed, values }),
     // The two tables share the collapsed groups. A group is expanded at the start.
     toggleGroup: (id: string) => {
       const next = new Set(collapsed);
       if (!next.delete(id)) next.add(id);
-      changeView({ query, collapsed: next });
+      changeView({ query, collapsed: next, values });
     },
-    // A new period keeps the search, the collapsed groups and the tab.
+    // A new period keeps the search, the collapsed groups, the view and the tab.
     selectPeriod: (next: Period) => onNavigate(`${base}${periodViewQuery(next, view, subPath)}`),
   };
 }
@@ -394,13 +416,23 @@ interface BudgetLayoutProps<I> {
   chart: Omit<TimeChartProps, 'height'> | null;
   /** The accessible name of the tabs: "Tabellen der Übersicht" (spec #454, D2). */
   tabsLabel: string;
-  /** The table of the tab "Monate" (spec #454, D4). `null` without a row. */
+  /** The table of the tab "Monate" (spec #454, D4) with the view `shownValues`. `null` without a row. */
   monthTable: GroupedPeriodTableConfig | null;
+  /**
+   * The views of the button group "Werte der Tabelle" (spec #454, D6, D17). `null` for a period
+   * without a budget month: no button group (D7).
+   */
+  monthViews: Record<TableValues, Pick<MonthTableView, 'label' | 'note'>> | null;
+  /** The view that the month table shows: the view of the hash, or the first view without a budget month. */
+  shownValues: TableValues;
   /** The two tables of the tab "Zeitraum". */
   tables: OverviewTables | null;
   /** The text line of the budget months. It shows only on the tab "Zeitraum" (spec #454, D13). */
   budgetNote: string | null;
 }
+
+/** The start of the id of each button of the group "Werte der Tabelle": unique on the page. */
+const VALUES_ID = 'budgetTableValues-';
 
 /** The parts of both pages (V10, V11). The page computes the content; this component shows it. */
 function BudgetLayout<I>({
@@ -419,10 +451,13 @@ function BudgetLayout<I>({
   chart,
   tabsLabel,
   monthTable,
+  monthViews,
+  shownValues,
   tables,
   budgetNote,
 }: BudgetLayoutProps<I>) {
-  const { collapsed, toggleGroup, selectPeriod, tab, tabHref } = view;
+  const { collapsed, toggleGroup, selectPeriod, tab, tabHref, changeValues } = view;
+  const valuesNote = monthViews?.[shownValues].note;
   const hasResult = search.matches.length > 0;
   const titleRef = useRef<HTMLSpanElement>(null);
   const isHome = !period || !home || samePeriod(period, home);
@@ -546,11 +581,35 @@ function BudgetLayout<I>({
               />
             ) : (
               <>
+                {tab === 'monate' && monthViews && (
+                  // D3, D6: the view of the month table, above the count line. Each button has an
+                  // id that is unique on the page.
+                  <>
+                    <EuiButtonGroup
+                      legend={VALUES_LEGEND}
+                      variant="selection"
+                      type="single"
+                      idSelected={`${VALUES_ID}${shownValues}`}
+                      onChange={(id) => changeValues(id.slice(VALUES_ID.length) as TableValues)}
+                    >
+                      {TABLE_VALUES.map((id) => (
+                        <EuiButton key={id} id={`${VALUES_ID}${id}`}>
+                          {monthViews[id].label}
+                        </EuiButton>
+                      ))}
+                    </EuiButtonGroup>
+                    <EuiSpacer size="m" />
+                  </>
+                )}
                 {/* TB-2, D12: one count line, directly above the header of the first table. */}
                 <TableCount search={search} data-test-subj="overviewCount" />
                 <EuiSpacer size="s" />
                 {tab === 'monate' ? (
-                  monthTable && <GroupedPeriodTable config={monthTable} collapsed={collapsed} onToggleGroup={toggleGroup} />
+                  <>
+                    {monthTable && <GroupedPeriodTable config={monthTable} collapsed={collapsed} onToggleGroup={toggleGroup} />}
+                    {/* D21, H-35: the direction of the difference. */}
+                    {monthTable && valuesNote && <DataNote data-test-subj="overviewValuesNote">{valuesNote}</DataNote>}
+                  </>
                 ) : (
                   <>
                     {tables.income && (
@@ -614,8 +673,14 @@ export function OverviewView({
   const search = useTableSearch({ schema, items, query: view.query, onQueryChange: view.changeQuery });
   const rows = useMemo(() => matchingRows(allRows, search.matches), [allRows, search.matches]);
   const tables = useMemo(() => (period ? overviewTables(rows, period, withBudget) : null), [rows, period, withBudget]);
-  // Spec #454, D4: the table of the tab "Monate" with the booked amount of each month.
-  const months = useMemo(() => (period ? monthTable(rows, period, BOOKED_VIEW) : null), [rows, period]);
+  // Spec #454, D4, D6 and D7: the table of the tab "Monate" with the selected view. A period
+  // without a budget month shows the first view, the booked amount of each month.
+  const monthViews = useMemo(() => overviewMonthViews(withBudgetMonths), [withBudgetMonths]);
+  const shownValues = withBudget ? view.values : 'standard';
+  const months = useMemo(
+    () => (period ? monthTable(rows, period, monthViews[shownValues]) : null),
+    [rows, period, monthViews, shownValues],
+  );
   // V7 to V9: with a search or a filter, the chart shows categories, else groups. It follows the
   // last valid search, as the tables do (H-33).
   const hasClauses = (search.validQuery?.ast.clauses.length ?? 0) > 0;
@@ -663,6 +728,8 @@ export function OverviewView({
       chart={chart}
       tabsLabel={OVERVIEW_TABS_LABEL}
       monthTable={months}
+      monthViews={withBudget ? monthViews : null}
+      shownValues={shownValues}
       tables={tables}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />
@@ -729,8 +796,14 @@ export function ForecastView({
   const search = useTableSearch({ schema, items, query: view.query, onQueryChange: view.changeQuery });
   const rows = useMemo(() => matchingRows(allRows, search.matches), [allRows, search.matches]);
   const tables = useMemo(() => (period ? forecastTables(rows, period, withBudget) : null), [rows, period, withBudget]);
-  // Spec #454, D17: the table of the tab "Monate" with the forecast of each month.
-  const months = useMemo(() => (period ? monthTable(rows, period, FORECAST_VIEW) : null), [rows, period]);
+  // Spec #454, D17 and D7: the table of the tab "Monate" with the selected view. A period without
+  // a budget month shows the first view, the forecast of each month.
+  const monthViews = useMemo(() => forecastMonthViews(withBudgetMonths), [withBudgetMonths]);
+  const shownValues = withBudget ? view.values : 'standard';
+  const months = useMemo(
+    () => (period ? monthTable(rows, period, monthViews[shownValues]) : null),
+    [rows, period, monthViews, shownValues],
+  );
   const hasClauses = (search.validQuery?.ast.clauses.length ?? 0) > 0;
   const chart = useMemo(
     () => (period ? forecastChartConfig(rows, period, hasClauses, bookedUntil, start, planPeriod(plan)) : null),
@@ -754,6 +827,8 @@ export function ForecastView({
       chart={chart}
       tabsLabel={FORECAST_TABS_LABEL}
       monthTable={months}
+      monthViews={withBudget ? monthViews : null}
+      shownValues={shownValues}
       tables={tables}
       budgetNote={period ? budgetMonthsText(withBudgetMonths, monthsOf(period).length) : null}
     />

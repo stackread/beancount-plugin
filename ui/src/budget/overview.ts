@@ -1,6 +1,6 @@
 // The content of the page "Budget > Übersicht" (PT-16, spec #132): the UI texts and the
 // `GroupedPeriodTable` configurations: the two tables of the tab "Zeitraum" and the month table of
-// the tab "Monate" (spec #454). No EUI component (IM-1): a typed configuration.
+// the tab "Monate" with its 3 views (spec #454). No EUI component (IM-1): a typed configuration.
 // Rules: CR-1, L-3 and V-11 (German (Austria), sentence case, the terms of the glossary:
 // "Budget", "Ausgegeben", "Eingenommen", "Übrig", "Unterschied zum
 // Budget", "Ohne Budget"), F-3 (income and expenses have their own column titles; amounts are
@@ -22,6 +22,7 @@ import { formatCount, formatDate, formatLongDate, formatMonth, formatMonthRange,
 import { TERMS, tooltipText } from '../help/terms';
 import type { StatusValue } from '../list/types';
 import type { GroupedPeriodTableConfig, PeriodTableGroup, PeriodValueFormat } from './GroupedPeriodTable';
+import type { TableValues } from './search';
 import { forecastSum, planEnd, planPeriod, withForecastSums, type ForecastPlan, type ForecastRow } from './forecast';
 import {
   euros,
@@ -204,11 +205,13 @@ export function overviewTables(rows: PeriodRow[], period: Period, withBudget = t
   };
 }
 
-// ---- The month table of the tab "Monate" (spec #454: D2, D4, D5, D14 to D17) ----
+// ---- The month table of the tab "Monate" (spec #454: D2, D4 to D7, D14 to D17, D21) ----
 // Rules: F-9 (the short month name), F-7 (a no-break space before the year), F-5 and PG-23 (whole
 // euros; a month without a value has an empty cell), PG-6 (widths in em), V-11 ("Summe" of a
 // category is the number of the tab "Zeitraum"), PG-13 (one table with one footer row; D4 is the
-// exception for the footer: it sums the expenses only).
+// exception for the footer: it sums the expenses only), F-4 and the glossary ("Unterschied zum
+// Budget" is the first value minus the budget, always with its sign; it is not "Übrig"), H-35 (the
+// text line of D21 has 2 sentences and only facts of the data).
 
 /** The accessible name of the tabs below the chart of "Übersicht" (D2). */
 export const OVERVIEW_TABS_LABEL = 'Tabellen der Übersicht';
@@ -231,11 +234,13 @@ export function wholeEuros(amount: number): number | null {
   return amount === 0 ? null : euros(amount);
 }
 
-/**
- * One view of the month table: the value that the cells show (D6, D17). The table has one view
- * at a time. Ticket #729 adds the views "Budget" and "Unterschied zum Budget".
- */
+/** The legend of the button group that selects the view of the month table (D6). */
+export const VALUES_LEGEND = 'Werte der Tabelle';
+
+/** One view of the month table: the value that the cells show (D6, D17). The table has one view at a time. */
 export interface MonthTableView<R extends PeriodRow = PeriodRow> {
+  /** The label of the view in the button group: "Gebucht". */
+  label: string;
   /** The start of the caption of the table: "Gebuchte Beträge". */
   caption: string;
   format: PeriodValueFormat;
@@ -243,10 +248,16 @@ export interface MonthTableView<R extends PeriodRow = PeriodRow> {
   cell: (month: R['months'][number], row: R) => number | null;
   /** The value of the column "Summe" of a category, in whole euros. It is never empty (D15). */
   sum: (row: R) => number;
+  /** The text line below the table (D21). Only the view "Unterschied zum Budget" has one. */
+  note?: string;
 }
+
+/** The 3 views of the month table of a page, by their value of the hash (D6, D17, D18). */
+export type MonthTableViews<R extends PeriodRow = PeriodRow> = Record<TableValues, MonthTableView<R>>;
 
 /** The first view of "Übersicht": the booked amount of each month (D6). */
 export const BOOKED_VIEW: MonthTableView = {
+  label: 'Gebucht',
   caption: 'Gebuchte Beträge',
   format: 'amount',
   cell: (month) => wholeEuros(month.booked),
@@ -255,11 +266,61 @@ export const BOOKED_VIEW: MonthTableView = {
 
 /** The first view of "Forecast": the forecast of each month (D17). */
 export const FORECAST_VIEW: MonthTableView<ForecastRow> = {
+  label: 'Forecast',
   caption: 'Forecast',
   format: 'amount',
   cell: (month) => wholeEuros(month.forecast),
   sum: (row) => row.forecast,
 };
+
+const DIFFERENCE = 'Unterschied zum Budget';
+
+/**
+ * The 3 views of a page (D6, D17): its first view, "Budget" and "Unterschied zum Budget".
+ * `firstOf` gives the amount of the first view in one month, with cents. `term` is the name of
+ * that amount in the text line of D21. `budgetMonths` are the budget months of the page.
+ */
+function monthViews<R extends PeriodRow>(
+  first: MonthTableView<R>,
+  firstOf: (month: R['months'][number]) => number,
+  term: string,
+  budgetMonths: IsoMonth[],
+): MonthTableViews<R> {
+  const withBudget = new Set(budgetMonths);
+  return {
+    standard: first,
+    budget: {
+      label: 'Budget',
+      caption: 'Budget',
+      format: 'amount',
+      cell: (month) => wholeEuros(month.budget),
+      sum: (row) => row.budget,
+    },
+    unterschied: {
+      label: DIFFERENCE,
+      caption: DIFFERENCE,
+      format: 'signed',
+      // D14: no difference in a month that is no budget month, or when both amounts are 0.
+      cell: (month) =>
+        !withBudget.has(month.month) || (firstOf(month) === 0 && month.budget === 0) ? null : euros(firstOf(month) - month.budget),
+      // D15: the first value of the budget months, rounded, minus the budget of the period. It
+      // counts the same months as the cells and as the status. It is not "Übrig".
+      sum: (row) =>
+        euros(row.months.filter((month) => withBudget.has(month.month)).reduce((total, month) => total + firstOf(month), 0)) - row.budget + 0,
+      note: `${DIFFERENCE}: ${term} minus Budget. Ein Wert mit „+“ liegt über dem Budget.`,
+    },
+  };
+}
+
+/** The views of "Übersicht": "Gebucht", "Budget", "Unterschied zum Budget" (D6). */
+export function overviewMonthViews(budgetMonths: IsoMonth[]): MonthTableViews {
+  return monthViews(BOOKED_VIEW, (month) => month.booked, 'gebucht', budgetMonths);
+}
+
+/** The views of "Forecast": "Forecast", "Budget", "Unterschied zum Budget" (D17). */
+export function forecastMonthViews(budgetMonths: IsoMonth[]): MonthTableViews<ForecastRow> {
+  return monthViews(FORECAST_VIEW, (month) => month.forecast, 'Forecast', budgetMonths);
+}
 
 /** The first column of the month table: narrower than on the tab "Zeitraum" (D16). */
 const MONTH_TABLE_NAME_WIDTH = '14em';
