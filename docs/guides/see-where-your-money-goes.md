@@ -20,10 +20,18 @@ month and category, each account, each entry, and the payments that come back ev
    ```
 
    Your browser opens with „Übersicht“ (overview), the first page of the app. All pages are in the menu on the left.
-2. Look at „Übersicht“. The chart shows each month, with one line for each group of categories. The tables below show
-   each category with its sum: „Eingenommen“ (received) for your income and „Ausgegeben“ (spent) for your expenses.
+2. Look at „Übersicht“. The chart shows each month, with one line for each group of categories. Below the chart, two
+   tabs show the numbers:
 
-   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, the search field, and a chart with one line for each group of categories](../images/app-overview.png)](../images/app-overview.png)
+   | Tab | What you see |
+   | --- | --- |
+   | „Monate“ (months) | One row for each category and one column for each month. The last column, „Summe“ (sum), has the whole period. A month without an amount is empty. In a narrow window, scroll the table to the side: the names of the categories stay. |
+   | „Zeitraum“ (period) | Each category with one sum for the whole period: „Eingenommen“ (received) for your income and „Ausgegeben“ (spent) for your expenses. |
+
+   The app opens with „Monate“. The search field is above the table, below the two tabs. It works for both tabs and
+   for the chart.
+
+   [![The page „Übersicht“: the menu on the left, the button with the period under the title, the note „Kein Plan aktiv“ with the link „Plan erstellen“, a chart with one line for each group of categories, and below it the two tabs „Monate“ and „Zeitraum“, the search field and the first rows of the table of the months](../images/app-overview.png)](../images/app-overview.png)
 
    The note „Kein Plan aktiv“ (no active plan) says that you have no budget yet. That's normal for a new book and for a
    Testbuch. [What a plan adds](#what-a-plan-adds) shows what changes with a budget.
@@ -31,7 +39,7 @@ month and category, each account, each entry, and the payments that come back ev
 3. Choose the months. Select the button with the period, for example „Jänner–November 2026“ (January to November).
    „Dieser Monat“ (this month) is the month of your last entry. „Letzter Monat“ (last month) is the month before it.
 
-   The tables now show only the month that you chose. There's no chart for a single month.
+   Both tabs now show only the month that you chose. There's no chart for a single month.
 4. See the whole year. In the menu, select „Jahresbericht“ (yearly report). The chart shows what you spent in each
    month.
 
@@ -71,8 +79,8 @@ month and category, each account, each entry, and the payments that come back ev
 - In „Journal“, select the button „Datum“ (date) next to the search field, then „Letzter Monat“ (last month). You see
   only the entries of that month. For a holiday, fill in „Erster Tag“ (first day) and „Letzter Tag“ (last day).
   „Zeitraum zurücksetzen“ (reset the period) brings all entries back.
-- On „Übersicht“, `gruppe:variabel` shows only the group „Variabel“ (variable costs). The chart then shows only these
-  categories.
+- On „Übersicht“, `gruppe:variabel` shows only the group „Variabel“ (variable costs). The chart and both tabs then
+  show only these categories.
 - In „Journal“, the filter „Status“ with „Offen“ (open) shows the entries that Claude still wants to check with you.
 
 </details>
@@ -102,7 +110,8 @@ The app has a budget only when you approved a plan. It never makes one up from y
 | Where | What a plan adds |
 | --- | --- |
 | „Übersicht“, under the title | A block that names the plan behind your budget: „Dein Budget kommt aus deinem aktiven Plan“ (your budget comes from your active plan). It shows the name of the plan, the day you approved it and its first month. „Aktiven Plan ansehen“ (see the active plan) opens the plan. |
-| „Übersicht“, the tables | The columns „Budget“ and „Übrig“ (left) next to „Ausgegeben“, and a status for each category of your expenses, for example „Im Budget“ (within the budget) or „Über Budget“ (over the budget). |
+| „Übersicht“, the tab „Monate“ | Above the table, the buttons „Gebucht“ (booked), „Budget“ and „Unterschied zum Budget“ (difference to the budget). They change what the months show. A difference with „+“ is over the budget, one with „−“ is under it. |
+| „Übersicht“, the tab „Zeitraum“ | The columns „Budget“ and „Übrig“ (left) next to „Ausgegeben“, and a status for each category of your expenses, for example „Im Budget“ (within the budget) or „Über Budget“ (over the budget). |
 | „Übersicht“, next to the search field | The filter „Über Budget“. It shows only the categories that cost more than planned. |
 | „Jahresbericht“, the chart | A dashed line for the budget, next to the line of your spending. |
 | „Jahresbericht“, the tabs „Ausgaben“ and „Einnahmen“ | Above the table, the buttons „Budget“ and „Unterschied“ (difference) next to „Ausgegeben“ or „Eingenommen“. They change what the months show. At the right end of the table, the columns „Budget“, „Erwartet bis Jahresende“ (expected by the end of the year) and „Unterschied zum Budget“ (difference to the budget). |
@@ -134,10 +143,10 @@ change in the chat, the app shows the new numbers within a few seconds. Only you
 ## Example
 
 You make a Testbuch in December 2026. Its last entry is from 30 November, so „Letzter Monat“ on „Übersicht“ is October.
-The page has the note „Kein Plan aktiv“, because a Testbuch has no plan. In the table of the expenses, the category
-„Lebensmittel-Drogerie“ (groceries) has 892 € in the column „Ausgegeben“. You want to know where they went. On
-„Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17 entries behind the 892 €:
-the supermarket, the farmers' market, the bakery.
+The page has the note „Kein Plan aktiv“, because a Testbuch has no plan. You select „Letzter Monat“. On the tab
+„Monate“, the category „Lebensmittel-Drogerie“ (groceries) has 892 € in the column „Okt.“ (October). You want to know
+where they went. On „Kontenplan“, you choose the same month and select „Lebensmittel-Drogerie“. Now you see the 17
+entries behind the 892 €: the supermarket, the farmers' market, the bakery.
 
 ## If something goes wrong
 

@@ -53,6 +53,13 @@ function demoPlan(changes: Partial<ActivePlan> = {}): ActivePlan {
   };
 }
 
+/**
+ * The query of the hash that selects the tab "Zeitraum" (spec #454): the tab with the two tables
+ * of the period. Each test of these tables selects it. OverviewTabs.test.tsx has the tests of the
+ * tabs and of the month table of "Forecast".
+ */
+const ZEITRAUM = '?tab=zeitraum';
+const MONTHS = 'Forecast nach Kategorie und Monat, Jänner 2026–Dezember 2027';
 const EXPENSES = 'Ausgaben nach Gruppe und Kategorie, Jänner 2026–Dezember 2027';
 const INCOME = 'Einnahmen nach Kategorie, Jänner 2026–Dezember 2027';
 const CHART = 'Gebucht und Forecast in € je Monat nach Gruppe, Jänner 2026–Dezember 2027';
@@ -97,7 +104,8 @@ describe('ForecastPage with an active plan', () => {
     renderForecast(source);
     expect(screen.getByRole('heading', { name: 'Forecast', level: 1 })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Grundlage: dein aktiver Plan', level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: EXPENSES })).toBeInTheDocument();
+    // Without a tab in the hash, the page shows the tab "Monate" with the month table (spec #454).
+    expect(screen.getByRole('table', { name: MONTHS })).toBeInTheDocument();
   });
 
   it('shows the error state under the page header when the plan cannot load', async () => {
@@ -126,7 +134,7 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   });
 
   it('shows the columns "Budget", "Gebucht", "Forecast" and "Status" (V32)', () => {
-    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath={ZEITRAUM} />);
     const headers = (name: string) =>
       within(table(name))
         .getAllByRole('columnheader')
@@ -136,7 +144,7 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   });
 
   it('says "Forecast", never "Erwartet", in each text of the page (V32)', async () => {
-    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath={ZEITRAUM} />);
     await userEvent.hover(helpIcon('Forecast', EXPENSES));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(/^Forecast: Gebucht plus die Beträge deines aktiven Plans/);
     expect(document.body.textContent).not.toMatch(/erwartet/i);
@@ -161,7 +169,7 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   ])('gives the title "%s" of both tables a help icon with its definition (H-4 to H-6)', async (column, text, start) => {
     expect(text.startsWith(start)).toBe(true);
     for (const tableName of [INCOME, EXPENSES]) {
-      const { unmount } = renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+      const { unmount } = renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath={ZEITRAUM} />);
       const icon = helpIcon(column, tableName);
       expect(icon.closest('th')).toHaveTextContent(column);
       // PG-12: the icon takes the keyboard focus, and the focus shows the tooltip.
@@ -174,7 +182,7 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   });
 
   it('gives each group row and the footer the sums of their rows', () => {
-    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" />);
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath={ZEITRAUM} />);
     const body = table(EXPENSES);
     const values = (row: HTMLElement) =>
       within(row)
@@ -242,15 +250,16 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
   });
 
   it('searches the fields of the columns: forecast, gebucht', () => {
-    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath="?q=gruppe%3Avariabel%20forecast%3E0" />);
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath="?q=gruppe%3Avariabel%20forecast%3E0&tab=zeitraum" />);
     expect(document.querySelector('[data-test-subj="overviewCount"]')).toHaveTextContent(/^7 von 18 Kategorien$/);
+    expect(screen.getByRole('table', { name: EXPENSES })).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
   });
 
   it('shows the shared toolbar with the toggles, the menu "Gruppe" and the count line with the reset (TB-13)', async () => {
     const user = userEvent.setup();
     const onReplace = vi.fn();
-    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" onReplace={onReplace} />);
+    renderWithEui(<ForecastView data={demo()} plan={demoPlan()} today="2026-12-07" subPath={ZEITRAUM} onReplace={onReplace} />);
     const countLine = () => document.querySelector('[data-test-subj="overviewCount"]')?.textContent;
     const group = within(document.querySelector('.euiFilterGroup') as HTMLElement);
     expect(group.getAllByRole('button').map((button) => button.textContent)).toEqual([
@@ -263,13 +272,14 @@ describe('ForecastView: the page (V10, V11, V26)', () => {
 
     await user.click(group.getByRole('button', { name: /^Gruppe/ }));
     await user.click(screen.getByRole('option', { name: /Variabel/ }));
-    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast?q=gruppe%3Avariabel');
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast?tab=zeitraum&q=gruppe%3Avariabel');
     expect(countLine()).toBe('7 von 18 Kategorien');
+    expect(screen.getByRole('table', { name: EXPENSES })).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: INCOME })).toBeNull();
     expect(legendLabels()).not.toContain('Einnahmen');
 
     await user.click(screen.getByRole('button', { name: 'Filter zurücksetzen' }));
-    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast');
+    expect(onReplace).toHaveBeenLastCalledWith('#budget/forecast?tab=zeitraum');
     expect(countLine()).toBe('18 Kategorien');
     expect(legendLabels()).toContain('Einnahmen');
   });

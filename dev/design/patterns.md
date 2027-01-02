@@ -27,7 +27,7 @@ The design of each new view and each new element uses this catalog.
 | PT-13 | Year grid | A grid of categories × the months of one year: booked amounts, budget and differences, with sums | `ui/src/grid/MonthGrid.tsx` | — |
 | PT-14 | Chat with Claude in a page | A task that the end user gives Claude in own words, with the result in the page: a plan for a goal | `ui/src/chat/Chat.tsx`, `ui/src/plan/PlanPages.tsx` | REF-E10, REF-U1 to REF-U5 |
 | PT-15 | Facts of one object | Facts of the book that the end user cannot change in the app: name, location, content, user | none yet: spec #136 builds the first page | REF-FV1, REF-A10, REF-E11 |
-| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the budget, the booked amount and the remaining amount, with a chart and a search | `ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y15, REF-E12 |
+| PT-16 | Grouped table for a period | An overview page of a period of whole months: the categories by group with the amounts of each month and of the period, in two tabs, with a chart and a search | `ui/src/budget/GroupedPeriodTable.tsx` | REF-A9, REF-Y15, REF-E12 |
 | PT-17 | Tree table | A hierarchy of rows with an amount for each row: the chart of accounts with balances | `ui/src/tree/TreeTable.tsx` | REF-B5, REF-A11, REF-Y13 |
 | PT-18 | Timeline of events | A short list of dated events, the newest first: the `event` directives of the book | `ui/src/konten/EreignissePage.tsx` (spec #133) | REF-B3, REF-E13 |
 | PT-19 | Metric grid | Rows of key figures below the chart of an overview page: one value for each card, with a trend or a progress bar, and a click to the page that explains the value | `ui/src/kennzahlen/MetricGrid.tsx` | REF-E17, REF-A12, REF-FD1, REF-LM1 |
@@ -40,7 +40,7 @@ Its chat component, the read part of
 its pages, the input of the chat (the goal, an answer, a message and the hand-over to Claude) and
 the results below the chat are built.
 PT-16 is complete: the table, the page, the period control, the search, the chart, the states and
-the forecast mode (spec #132).
+the forecast mode (spec #132), and the tabs with the month table (spec #454).
 PT-17 and PT-18 come from spec #133. Both are built.
 PT-19 is built in parts: spec #135 builds it for the page "Berichte › Kennzahlen". The component,
 the row of the period, the row of the running month and the row "Ausblick" are built.
@@ -479,7 +479,8 @@ the facts in the app. The end user changes a group of facts in the chat, or not 
 ## PT-16: Grouped table for a period
 
 An overview page for a period of whole months. It shows one row for each category, grouped by
-category group, with one set of amount columns for the period. The page has two modes: the actual
+category group. One tab has one column for each month. The other tab has one set of amount
+columns for the period. The page has two modes: the actual
 state up to the last booked day, and a forecast that adds the amounts of the active plan.
 
 - **Structure:** from top to bottom:
@@ -520,30 +521,52 @@ state up to the last booked day, and a forecast that adds the amounts of the act
 
      In each other case, a period without a budget month has no such callout. These cases are: the
      page does not know the active plan, or the period and the months of the active plan overlap.
-  3. The search toolbar of PT-10 (TB-13). Its filter group has toggles for a status, for example
-     "Über Budget (5)" and "Ohne Budget", and a menu for the groups (FL-9). The toolbar is above the
-     chart and the tables, because one search controls all of them.
-  4. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
+  3. Line chart in its own panel (PT-12): the booked amount of each month. Without a search: one
      line for each group. With a search or a filter: one line for each category of the result, 5
      at maximum (BU-1). The title then tells that the chart shows the 5 largest categories (D-7).
-     No budget lines. No chart for a period of 1 month. In the forecast mode, the expected part of
-     a line is dashed and has its own name in the legend (D-37).
-  5. Count line directly above the first table: "18 Kategorien"; during a search "5 von 18
-     Kategorien" and "Filter zurücksetzen" at its right end (TB-2). One count line counts the
-     categories of both tables. No link "Begriffe anzeigen": each column title with a special term
-     has a question-mark icon with the definition in a tooltip (H-4, H-4b).
-  6. Two tables in one panel, with aligned columns. The first table has the income, with its own
-     column titles (F-3). The second table has the expense groups and the footer row "Summe
+     No budget lines. No chart for a period of 1 month, and no chart when the search finds no
+     category. In the forecast mode, the expected part of a line is dashed and has its own name in
+     the legend (D-37).
+  4. One panel below the chart. It holds the items 5 to 12, in this order.
+  5. Tabs (PG-3): "Monate", then "Zeitraum". "Monate" is the first tab. The tabs have the medium
+     size and an accessible name, for example "Tabellen der Übersicht". Each tab is a link: a
+     click adds an entry to the browser history. A tab is a label, not a heading (PG-20).
+  6. The search toolbar of PT-10 (TB-13), inside the panel and below the tabs. Its filter group
+     has toggles for a status, for example "Über Budget (5)" and "Ohne Budget", and a menu for the
+     groups (FL-9). One search controls the chart and both tabs. The toolbar has no date control:
+     the period control of the page header is the one control for the period (FL-8).
+  7. Button group, only on the tab "Monate" and only when the period has a budget month. Its
+     legend is "Werte der Tabelle". It selects the one value that the month cells show. The
+     actual mode has "Gebucht", "Budget" and "Unterschied zum Budget". The forecast mode has
+     "Forecast" in place of "Gebucht". The first view is the default.
+  8. Count line directly above the header of the table, on both tabs: "18 Kategorien"; during a
+     search "5 von 18 Kategorien" and "Filter zurücksetzen" at its right end (TB-2). One count
+     line counts the categories of all tables of the tab. No control is between the count line and
+     the table. No link "Begriffe anzeigen": each column title with a special term has a
+     question-mark icon with the definition in a tooltip (H-4, H-4b).
+  9. Tab "Monate": the month table. It is one table for income and expenses, with compressed
+     rows. Its columns: "Kategorie", one column for each month of the period, and "Summe". Its
+     rows: the groups in their fixed order, with "Einnahmen" first, and the footer row "Summe
+     Ausgaben" (PG-8). The footer sums the expense categories only. A table without an expense
+     category has no footer. The month table has no status column and no warning badge. One table
+     with a footer for the expenses only is an exception to PG-13: two wide tables scroll apart,
+     and a sum of income and expenses has no meaning.
+  10. Tab "Zeitraum": two tables with aligned columns. The first table has the income, with its
+     own column titles (F-3). The second table has the expense groups and the footer row "Summe
      Ausgaben" (PG-8). All rows are on one page (PG-13). Two tables and a footer for the expenses
-     only are an exception to PG-13, which asks for one grid with one footer row "Summe": a sum of
-     income and expenses has no meaning.
-  7. Group row: a button that collapses the group, the group name, the count of its categories
-     "(5)", the sums of the group and the count of its categories over the budget, for example
-     "2 über Budget". The button has `aria-expanded` and a label that names the action: "Gruppe
-     Fixkosten einklappen", "Gruppe Fixkosten ausklappen" (A-11, A-12).
-  8. Text line under the tables, if a column does not count each month of the period (H-35).
-  9. Empty state in place of the tables (ST-1, ST-2): no data for the period, or no result of the
-     search. The empty state "no result" has the action "Filter zurücksetzen" (FL-9).
+     only are an exception to PG-13, which asks for one grid with one footer row "Summe".
+  11. Text line under the tables (H-35). The tab "Zeitraum" has one if a column does not count
+     each month of the period. The tab "Monate" has one only in the view "Unterschied zum
+     Budget": it tells the formula and the sign, for example "Unterschied zum Budget: gebucht
+     minus Budget. Ein Wert mit „+“ liegt über dem Budget."
+  12. Empty state "no result of the search" in place of the button group, the count line and the
+     tables (ST-2). The tabs and the toolbar stay. It has the action "Filter zurücksetzen" (FL-9).
+  13. Empty state "no data for the period" in place of the chart and the panel (ST-1, ST-2).
+  14. Group row, in each table: a button that collapses the group, the group name, the count of
+     its categories "(5)" and the sums of the group. On the tab "Zeitraum", it also shows the
+     count of its categories over the budget, for example "2 über Budget". The button has
+     `aria-expanded` and a label that names the action: "Gruppe Fixkosten einklappen", "Gruppe
+     Fixkosten ausklappen" (A-11, A-12). Both tabs share the collapsed groups.
 - **Marks:** a category over its budget has a warning badge with a warning icon, the text "Über
   Budget" and a tooltip that tells the next step (E-20, HS-3). A category without budget entries
   has the status "Ohne Budget". Income rows have no status. No mark uses color alone (CR-4, A-10).
@@ -552,11 +575,12 @@ state up to the last booked day, and a forecast that adds the amounts of the act
     the model of `MonthGrid` (PT-13). EUI has no table with row grouping (REF-E12). Use it as
     [`ui/README.md`](../../ui/README.md#use-groupedperiodtable) tells.
   - `model.ts`: the rows and the sums of a period of whole months across the books (PT-0).
-  - `overview.ts`: the UI texts and the two table configurations of the page.
+  - `overview.ts`: the UI texts and the table configurations of the page: the two tables of the
+    tab "Zeitraum", and the month table with its 3 views.
   - `search.ts`: the configurations of the toolbar (`SearchSchema`) and the hash.
   - `OverviewPage.tsx`: the pages "Budget > Übersicht" and "Budget > Forecast", one view in two
-    modes (`BudgetLayout`), with the page header, the toolbar, the chart, the count line, the two
-    tables and the empty states. It reads its period from the hash
+    modes (`BudgetLayout`), with the page header, the chart, the panel with the tabs and the
+    empty states. It reads its period from the hash
     (`von`, `bis`). The default period of "Übersicht" is the running year up to the running month.
   - `BudgetSource.tsx`: the block of the source of the budget of "Budget > Übersicht".
   - `forecast.ts`: the model of the forecast against the active plan (V21, V22 of spec #132).
@@ -566,21 +590,64 @@ state up to the last booked day, and a forecast that adds the amounts of the act
   - `InfoPopover` of `ui/src/help/`: the information icon of the page header with its popover.
     Use it as [`ui/README.md`](../../ui/README.md#the-help-folder) tells.
   - Demo: `#zeitraumtabelle` on the catalog page.
-- **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, TB-2, TB-13), `flows` (FL-8, FL-9, ST-1, ST-2,
+- **Rules:** `pages` (PG-1, PG-3 to PG-9, PG-11 to PG-14, PG-20, PG-23, PG-25, TB-2, TB-13), `flows` (FL-8, FL-9, ST-1, ST-2,
   ST-4), `charts` (D-7, D-37), the budget BU-1, `numbers` (F-1 to F-5, F-8 to F-11, F-13),
   `messages` (E-17, E-20), `help` (H-4 to H-10, H-21, H-27 to H-36), `text` (A-10 to A-12), `status`
   (HS-3, HS-9), `implementation` (CR-15, IM-1). More rules of this pattern:
-  - The period, the search text and the collapsed groups are in the URL hash, for example
-    `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…` (PG-3).
-  - The table has one set of amount columns for the period, not one set for each month: 12 months
-    then give 39 columns. It has one row for each category, not for each group: with one row for
-    each group, the search finds only groups.
+  - The period, the search text, the collapsed groups, the tab and the view of the month table
+    are in the URL hash, for example
+    `#budget/uebersicht?von=2026-01&bis=2026-12&q=…&zu=…&tab=zeitraum&werte=budget` (PG-3).
+    - `tab=zeitraum` selects the second tab. The first tab has no parameter.
+    - `werte=budget` and `werte=unterschied` select the second and the third view. The first
+      view has no parameter.
+    - Each other value of `tab` or `werte` counts as the first tab or the first view. A period
+      without a budget month shows the first view, also with another view in the hash.
+    - A change of the view replaces the hash without an entry in the browser history, as the
+      search does.
+    - A change of one parameter keeps each other parameter. The link of a tab has the current
+      search text, view and collapsed groups.
+  - The search text stays on a change of the tab. This is an exception to PG-3, which removes
+    the search text on a change of the tab: both tabs have one toolbar with the same fields.
+  - The tables of the tab "Zeitraum" have one set of amount columns for the period, not one set
+    for each month: 12 months then give 39 columns. The month table has one amount in each month
+    cell, and the button group selects it. Each table has one row for each category, not for
+    each group: with one row for each group, the search finds only groups.
+  - The month table has no maximum number of month columns. It scrolls horizontally inside its
+    panel, and the page does not (PG-25). The title of a month column is the short month name
+    (F-9): "Jän.". When the first and the last month of the period are in different years, the
+    title also has a no-break space and the year with 2 digits: "Jän. 26". A month column has a
+    width for "−12.345 €". The column "Kategorie" is narrower than on the tab "Zeitraum": 12
+    months and "Summe" fit into the panel at a window width of 1440 px.
+  - A month cell without a value is empty: no dot, no dash and no "0 €". "No value" means: the
+    amount of the model, with its cents, is 0. This is an exception to PG-23, which says that
+    an amount of zero is a value. The reason: a category has a cell for each month of the
+    period, and a month without a booking or without a budget entry has the amount 0 in the
+    model. A table of mostly "0 €" hides the months with an amount. The year grid (PT-13) does
+    the same.
+  - An amount that is not 0 and rounds to 0 shows "0 €". A cell of a group row or of the footer
+    is empty when each cell of its column is empty.
+  - "Unterschied zum Budget" is the first value minus the budget, for income and for expenses,
+    always with its sign: "+120 €", "−80 €", "±0 €" (F-4). It is not "Übrig".
+  - A difference cell of a category is the rounded first value of the month minus the rounded
+    budget of the month. So the 3 views of one month agree: "101 €" booked and "50 €" budget
+    give "+51 €", also when the amounts are 100,50 € and 50,40 €. The cell is empty when its
+    month is no budget month, or when both amounts of the model are 0. A budget month with one
+    amount that is not 0 shows its difference, also "±0 €".
+  - The column "Summe" of a category is the value of the period from the model: the same number
+    as on the tab "Zeitraum" (V-11). In the view "Unterschied zum Budget", it is the first value
+    of the budget months, rounded, minus the budget of the period. So the rounded months of one
+    row can add to 1 € more or less than its "Summe". "Summe" of a group row and of the footer
+    adds the "Summe" of their rows. "Summe" is never empty.
   - The remaining amount ("Übrig" in the [glossary](../language-standard/glossary.md)) has no "+"
     (F-4).
   - A row rounds its amount to whole euros (F-5). A group sum and the footer add the rounded
-    rows, so that each sum agrees with the rows that the user sees.
-  - A period without budget entries shows only the booked amounts: no budget columns, no status
-    and no filter for a status. The search offers only the columns that show.
+    rows, so that each sum agrees with the rows that the user sees. In the month table, a group
+    row and the footer add the rounded cells of each month column.
+  - A period without budget entries shows only the booked amounts: no budget columns, no status,
+    no filter for a status and no button group. The search offers only the columns that show.
+    Exception: both tabs use one search configuration, also the fields and the filters of
+    columns that only the tab "Zeitraum" shows, for example "Über Budget". One search controls
+    both tabs and the chart, so its fields do not change with the tab.
   - A budget is only a budget entry of the book. An approved plan writes the entries. A budget
     never shows without its source: budget entries without an active plan that covers them show
     with the block "Dein Budget kommt aus dem Haushaltsbuch" (spec #453).
