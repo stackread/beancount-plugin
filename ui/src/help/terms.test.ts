@@ -29,7 +29,7 @@ describe('TERMS: the definitions of the special terms (spec #450)', () => {
 
   it('tells in the definition of "Saldo" how securities and foreign currencies count (spec #456, D7)', () => {
     expect(tooltipText(TERMS.balanceOfAccount)).toBe(
-      'Saldo: der Stand eines Kontos am letzten gebuchten Tag. Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs. Eine Kategorie zeigt die Summe ihrer Buchungen im Zeitraum der Seite.',
+      'Saldo: der Stand eines Kontos am letzten gebuchten Tag. Wertpapiere und Fremdwährungen zählen mit ihrem letzten Kurs. Eine Kategorie zeigt die Summe ihrer Buchungen in diesem Jahr.',
     );
   });
 
